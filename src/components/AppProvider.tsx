@@ -12,6 +12,7 @@ interface DashboardSummary {
   masteredWords: number;
   totalWords: number;
   weakWordsCount: number;
+  lecturesCount?: number;
 }
 
 interface AppContextValue {
@@ -55,6 +56,7 @@ const DEFAULT_STATS: DashboardSummary = {
   masteredWords: 0,
   totalWords: 0,
   weakWordsCount: 0,
+  lecturesCount: 0,
 };
 
 const AppContext = createContext<AppContextValue>({
@@ -142,6 +144,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             masteredWords: Number(pData.stats.masteredWords || 0),
             totalWords: Number(pData.stats.totalWords || 0),
             weakWordsCount: Number(pData.stats.weakWordsCount || 0),
+            lecturesCount: Number(pData.stats.lecturesCount || 0),
           });
         }
       } else {
