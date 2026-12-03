@@ -2,6 +2,50 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { NextResponse } from "next/server";
+import { resolveChildAccess } from "@/lib/auth";
+import { allowRequest, getClientIp } from "@/lib/rate-limit";
+
+const CACHE_MAX_BYTES = 500 * 1024 * 1024;
+const CACHE_TARGET_BYTES = 450 * 1024 * 1024;
+const CACHE_CHECK_INTERVAL_MS = 10 * 60 * 1000;
+
+declare global {
+  var __rafeeqTtsCacheCheck: { lastAt: number; writes: number } | undefined;
+}
+
+/** Keep the audio cache under CACHE_MAX_BYTES by evicting least-recently-used files. */
+function enforceCacheCap(dir: string) {
+  const state = (globalThis.__rafeeqTtsCacheCheck ||= { lastAt: 0, writes: 0 });
+  state.writes += 1;
+  const now = Date.now();
+  if (now - state.lastAt < CACHE_CHECK_INTERVAL_MS && state.writes < 200) return;
+  state.lastAt = now;
+  state.writes = 0;
+  try {
+    const files = fs
+      .readdirSync(dir)
+      .filter((f) => f.endsWith(".mp3"))
+      .map((f) => {
+        const full = path.join(dir, f);
+        const st = fs.statSync(full);
+        return { full, size: st.size, mtime: st.mtimeMs };
+      });
+    let total = files.reduce((acc, f) => acc + f.size, 0);
+    if (total <= CACHE_MAX_BYTES) return;
+    files.sort((a, b) => a.mtime - b.mtime);
+    for (const f of files) {
+      if (total <= CACHE_TARGET_BYTES) break;
+      try {
+        fs.unlinkSync(f.full);
+        total -= f.size;
+      } catch {
+        // ignore
+      }
+    }
+  } catch {
+    // non-fatal
+  }
+}
 
 function getCacheDir(): string {
   const dbPath =
@@ -33,6 +77,18 @@ async function fetchAudioBuffer(url: string): Promise<Buffer | null> {
 }
 
 export async function GET(request: Request) {
+  const access = await resolveChildAccess(request);
+  if (!access.isParent && !access.isStudent) {
+    return NextResponse.json({ error: "يجب تسجيل الدخول أولاً" }, { status: 401 });
+  }
+  const who = access.parentId || access.childId || "anon";
+  if (
+    !allowRequest(`tts:ip:${getClientIp(request)}`, 240, 60 * 1000) ||
+    !allowRequest(`tts:user:${who}`, 240, 60 * 1000)
+  ) {
+    return NextResponse.json({ error: "طلبات كثيرة، انتظر قليلاً" }, { status: 429 });
+  }
+
   const { searchParams } = new URL(request.url);
   const rawText = (searchParams.get("text") || searchParams.get("word") || "")
     .replace(/\s+/g, " ")
@@ -53,11 +109,13 @@ export async function GET(request: Request) {
 
   if (fs.existsSync(cachePath)) {
     const buf = fs.readFileSync(cachePath);
+    const nowDate = new Date();
+    fs.utimes(cachePath, nowDate, nowDate, () => {});
     return new NextResponse(new Uint8Array(buf), {
       status: 200,
       headers: {
         "Content-Type": "audio/mpeg",
-        "Cache-Control": "public, max-age=31536000, immutable",
+        "Cache-Control": "private, max-age=31536000, immutable",
       },
     });
   }
@@ -77,6 +135,7 @@ export async function GET(request: Request) {
 
   try {
     fs.writeFileSync(cachePath, buffer);
+    enforceCacheCap(path.dirname(cachePath));
   } catch {
     // Non-fatal if cache write fails
   }
@@ -85,7 +144,7 @@ export async function GET(request: Request) {
     status: 200,
     headers: {
       "Content-Type": "audio/mpeg",
-      "Cache-Control": "public, max-age=31536000, immutable",
+      "Cache-Control": "private, max-age=31536000, immutable",
     },
   });
 }

@@ -10,8 +10,32 @@ import {
   getWordsByFolder,
 } from "@/lib/db";
 import { generateLessonAudioOverview } from "@/lib/gemini";
-import { saveMediaBuffer } from "@/lib/media-storage";
+import { findActiveJobForFolder, getAudioJob, startAudioJob } from "@/lib/audio-jobs";
+import { getAuthenticatedParent } from "@/lib/auth";
+import { deleteMediaFile, saveMediaBuffer, transcodeWavToMp3 } from "@/lib/media-storage";
+import { mediaQuotaError, reserveAiCall } from "@/lib/quotas";
 import type { Folder } from "@/lib/types";
+
+export async function GET(request: Request) {
+  const parent = await getAuthenticatedParent();
+  if (!parent) {
+    return NextResponse.json({ error: "يجب تسجيل دخول ولي الأمر أولاً" }, { status: 401 });
+  }
+  const jobId = (new URL(request.url).searchParams.get("jobId") || "").trim();
+  const job = jobId ? getAudioJob(jobId) : null;
+  if (!job || job.parentId !== parent.id) {
+    return NextResponse.json(
+      { status: "missing", error: "انقطعت عملية التوليد (ربما أُعيد تشغيل السيرفر). حاول مرة أخرى." },
+      { status: 404 }
+    );
+  }
+  return NextResponse.json({
+    jobId: job.id,
+    status: job.status,
+    mediaId: job.mediaId || null,
+    error: job.error || null,
+  });
+}
 
 export async function POST(request: Request) {
   try {
@@ -25,8 +49,8 @@ export async function POST(request: Request) {
     if (!body.folderId) {
       return NextResponse.json({ error: "معرف المجلد مطلوب" }, { status: 400 });
     }
-    const { error } = await requireParentOwnsFolder(body.folderId);
-    if (error) return error;
+    const { parent, error } = await requireParentOwnsFolder(body.folderId);
+    if (error || !parent) return error!;
 
     const folder = getDb()
       .prepare("SELECT * FROM folders WHERE id = ?")
@@ -87,31 +111,72 @@ export async function POST(request: Request) {
         singlePositivePage ? ` (ص ${singlePositivePage})` : ""
       }`;
 
-    const generated = await generateLessonAudioOverview({
-      title: folder.name,
-      subjectType: folder.subject_type,
-      gradeLevel: folder.grade_level,
-      contextText,
-      style,
+    const existing = findActiveJobForFolder(folder.id);
+    if (existing) {
+      return NextResponse.json(
+        {
+          jobId: existing.id,
+          status: existing.status,
+          message: "جاري توليد شرح صوتي لهذا المجلد بالفعل، انتظر حتى ينتهي.",
+        },
+        { status: 202 }
+      );
+    }
+
+    const quotaErr = reserveAiCall(parent);
+    if (quotaErr) {
+      return NextResponse.json({ error: quotaErr }, { status: 429 });
+    }
+
+    const job = startAudioJob({
+      parentId: parent.id,
+      parentRole: parent.role,
+      folderId: folder.id,
+      run: async () => {
+        const generated = await generateLessonAudioOverview({
+          title: folder.name,
+          subjectType: folder.subject_type,
+          gradeLevel: folder.grade_level,
+          contextText,
+          style,
+        });
+
+        // Compress WAV -> MP3 (~6x smaller); keep WAV if ffmpeg is unavailable
+        const mp3 = await transcodeWavToMp3(generated.audioBuffer);
+        const audioBuffer = mp3 || generated.audioBuffer;
+        const ext = mp3 ? "mp3" : generated.ext;
+        const mimeType = mp3 ? "audio/mpeg" : generated.mimeType;
+
+        const quotaErrAfter = mediaQuotaError(parent, audioBuffer.length);
+        if (quotaErrAfter) throw new Error(quotaErrAfter);
+
+        const mediaId = `med-${crypto.randomUUID()}`;
+        const fileName = saveMediaBuffer(mediaId, ext, audioBuffer);
+
+        let saved: ReturnType<typeof addLessonMedia>;
+        try {
+          saved = addLessonMedia({
+          id: mediaId,
+          folder_id: folder.id,
+          title: defaultTitle,
+          media_type: "audio",
+          source_origin: "ai_podcast",
+          mime_type: mimeType,
+          file_path: fileName,
+          script_text: generated.scriptText,
+          source_page: singlePositivePage,
+          file_size: audioBuffer.length,
+          });
+        } catch {
+          // Folder was deleted while generating: don't leave an orphan file behind
+          deleteMediaFile(fileName);
+          throw new Error("تم حذف المجلد أثناء التوليد، لم يتم حفظ الشرح.");
+        }
+        return saved.id;
+      },
     });
 
-    const mediaId = `med-${crypto.randomUUID().slice(0, 8)}`;
-    const fileName = saveMediaBuffer(mediaId, generated.ext, generated.audioBuffer);
-
-    const saved = addLessonMedia({
-      id: mediaId,
-      folder_id: folder.id,
-      title: defaultTitle,
-      media_type: "audio",
-      source_origin: "ai_podcast",
-      mime_type: generated.mimeType,
-      file_path: fileName,
-      script_text: generated.scriptText,
-      source_page: singlePositivePage,
-      file_size: generated.audioBuffer.length,
-    });
-
-    return NextResponse.json({ media: saved }, { status: 201 });
+    return NextResponse.json({ jobId: job.id, status: job.status }, { status: 202 });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "تعذر توليد الشرح الصوتي بالذكاء الاصطناعي" },

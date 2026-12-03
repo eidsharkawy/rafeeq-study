@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ChevronDown,
   ChevronUp,
@@ -17,22 +17,39 @@ import {
 } from "lucide-react";
 import type { LessonMedia } from "@/lib/types";
 
+const YT_ID_RE = /^[A-Za-z0-9_-]{11}$/;
+
+function ytEmbed(id: string | null | undefined): string | null {
+  return id && YT_ID_RE.test(id) ? `https://www.youtube-nocookie.com/embed/${id}` : null;
+}
+
+async function readJsonSafe(res: Response): Promise<{ error?: string; [k: string]: unknown }> {
+  try {
+    return await res.json();
+  } catch {
+    if (res.status === 413) {
+      return { error: "حجم الملف أكبر من الحد المسموح على السيرفر." };
+    }
+    return { error: `حدث خطأ غير متوقع (${res.status})` };
+  }
+}
+
 function extractYouTubeEmbedUrl(url: string): string | null {
   try {
     const u = new URL(url);
     const host = u.hostname.replace(/^www\./, "");
     if (host === "youtu.be") {
       const id = u.pathname.replace(/^\//, "").split("/")[0];
-      return id ? `https://www.youtube-nocookie.com/embed/${id}` : null;
+      return ytEmbed(id);
     }
     if (host === "youtube.com" || host === "m.youtube.com") {
       if (u.pathname === "/watch") {
         const id = u.searchParams.get("v");
-        return id ? `https://www.youtube-nocookie.com/embed/${id}` : null;
+        return ytEmbed(id);
       }
       if (u.pathname.startsWith("/shorts/") || u.pathname.startsWith("/embed/")) {
         const id = u.pathname.split("/")[2];
-        return id ? `https://www.youtube-nocookie.com/embed/${id}` : null;
+        return ytEmbed(id);
       }
     }
   } catch {
@@ -82,6 +99,25 @@ export function LessonMediaPlayer({
   const [openTranscripts, setOpenTranscripts] = useState<Record<string, boolean>>({});
   const [statusMsg, setStatusMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const [usage, setUsage] = useState<{ usedBytes: number; quotaBytes: number } | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+
+  const loadUsage = useCallback(async () => {
+    if (!canManage) return;
+    try {
+      const res = await fetch("/api/media/usage", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        setUsage({ usedBytes: Number(data.usedBytes || 0), quotaBytes: Number(data.quotaBytes || 0) });
+      }
+    } catch {
+      // ignore
+    }
+  }, [canManage]);
+
+  useEffect(() => {
+    loadUsage();
+  }, [loadUsage, media.length]);
 
   if (media.length === 0 && !canManage) {
     return null;
@@ -102,10 +138,32 @@ export function LessonMediaPlayer({
           style: aiStyle,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "تعذر توليد الشرح الصوتي");
-      setStatusMsg("تم توليد وحفظ الشرح الصوتي بنجاح!");
-      onMediaChanged?.();
+      const data = await readJsonSafe(res);
+      if (!res.ok || typeof data.jobId !== "string") {
+        throw new Error(data.error || "تعذر توليد الشرح الصوتي");
+      }
+      setStatusMsg("جاري توليد الشرح الصوتي... قد يستغرق ذلك دقيقة أو دقيقتين.");
+
+      const jobId = data.jobId;
+      const startedAt = Date.now();
+      // Poll the background job until it finishes (max ~8 minutes)
+      while (Date.now() - startedAt < 8 * 60 * 1000) {
+        await new Promise((r) => setTimeout(r, 3000));
+        const pollRes = await fetch(`/api/ai/generate-audio?jobId=${encodeURIComponent(jobId)}`, {
+          cache: "no-store",
+        });
+        const poll = await readJsonSafe(pollRes);
+        if (!pollRes.ok) throw new Error(poll.error || "انقطعت عملية التوليد. حاول مرة أخرى.");
+        if (poll.status === "done") {
+          setStatusMsg("تم توليد وحفظ الشرح الصوتي بنجاح!");
+          onMediaChanged?.();
+          return;
+        }
+        if (poll.status === "error") {
+          throw new Error(poll.error || "تعذر توليد الشرح الصوتي");
+        }
+      }
+      throw new Error("استغرق التوليد وقتاً طويلاً. حدّث الصفحة بعد قليل للتحقق.");
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "تعذر توليد الشرح الصوتي");
     } finally {
@@ -122,20 +180,55 @@ export function LessonMediaPlayer({
     try {
       if (uploadMode === "file") {
         if (!file) throw new Error("اختر ملف صوت أو فيديو أولاً");
-        const fd = new FormData();
-        fd.append("folderId", folderId);
-        fd.append("title", title.trim() || file.name.replace(/\.[^.]+$/, ""));
-        fd.append("sourceOrigin", sourceOrigin);
-        if (sourcePage.trim()) {
-          fd.append("sourcePage", sourcePage.trim());
-        } else if (selectedPages.length === 1 && selectedPages[0] > 0) {
-          fd.append("sourcePage", String(selectedPages[0]));
+        const isVideo = file.type.startsWith("video/") || /\.(mp4|m4v|mov)$/i.test(file.name);
+        const maxBytes = (isVideo ? 120 : 60) * 1024 * 1024;
+        if (file.size > maxBytes) {
+          throw new Error(isVideo ? "حجم الفيديو يتجاوز الحد الأقصى (120 ميجابايت)" : "حجم الملف الصوتي يتجاوز الحد الأقصى (60 ميجابايت)");
         }
-        fd.append("file", file);
+        if (usage && usage.usedBytes + file.size > usage.quotaBytes) {
+          throw new Error("المساحة المتاحة لحسابك لا تكفي لهذا الملف. احذف بعض ملفات الشرح القديمة أولاً.");
+        }
+        const params = new URLSearchParams({
+          folderId,
+          title: title.trim() || file.name.replace(/\.[^.]+$/, ""),
+          sourceOrigin,
+          filename: file.name,
+        });
+        if (sourcePage.trim()) {
+          params.set("sourcePage", sourcePage.trim());
+        } else if (selectedPages.length === 1 && selectedPages[0] > 0) {
+          params.set("sourcePage", String(selectedPages[0]));
+        }
 
-        const res = await fetch("/api/media", { method: "POST", body: fd });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "تعذر رفع الملف");
+        // Raw body upload (streamed to disk on the server) with progress reporting
+        const result = await new Promise<{ status: number; data: { error?: string } }>((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open("POST", `/api/media?${params.toString()}`);
+          xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+          xhr.upload.onprogress = (ev) => {
+            if (ev.lengthComputable) setUploadProgress(Math.round((ev.loaded / ev.total) * 100));
+          };
+          xhr.onload = () => {
+            let data: { error?: string } = {};
+            try {
+              data = JSON.parse(xhr.responseText || "{}");
+            } catch {
+              data = {
+                error:
+                  xhr.status === 413
+                    ? "حجم الملف أكبر من الحد المسموح على السيرفر."
+                    : `حدث خطأ غير متوقع (${xhr.status})`,
+              };
+            }
+            resolve({ status: xhr.status, data });
+          };
+          xhr.onerror = () => reject(new Error("انقطع الاتصال أثناء رفع الملف"));
+          xhr.send(file);
+        });
+        setUploadProgress(null);
+        if (result.status < 200 || result.status >= 300) {
+          throw new Error(result.data.error || "تعذر رفع الملف");
+        }
       } else {
         if (!externalUrl.trim()) throw new Error("أدخل الرابط أولاً");
         const pageVal = sourcePage.trim()
@@ -155,7 +248,7 @@ export function LessonMediaPlayer({
             source_page: pageVal,
           }),
         });
-        const data = await res.json();
+        const data = await readJsonSafe(res);
         if (!res.ok) throw new Error(data.error || "تعذر حفظ الرابط");
       }
 
@@ -169,6 +262,7 @@ export function LessonMediaPlayer({
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "حدث خطأ أثناء الحفظ");
     } finally {
+      setUploadProgress(null);
       setUploading(false);
     }
   };
@@ -180,7 +274,7 @@ export function LessonMediaPlayer({
     try {
       const res = await fetch(`/api/media/${id}`, { method: "DELETE" });
       if (!res.ok) {
-        const data = await res.json();
+        const data = await readJsonSafe(res);
         throw new Error(data.error || "تعذر الحذف");
       }
       onMediaChanged?.();
@@ -246,6 +340,25 @@ export function LessonMediaPlayer({
           </div>
         )}
       </div>
+
+      {canManage && usage && usage.quotaBytes > 0 && (
+        <div className="space-y-1">
+          <div className="flex items-center justify-between text-[11px] font-bold text-[#5C6370]">
+            <span>مساحة ملفات الشرح المستخدمة</span>
+            <span dir="ltr">
+              {formatFileSize(usage.usedBytes) || "0 KB"} / {formatFileSize(usage.quotaBytes)}
+            </span>
+          </div>
+          <div className="h-2 rounded-full bg-[#F2EADB] overflow-hidden">
+            <div
+              className={`h-full rounded-full ${
+                usage.usedBytes / usage.quotaBytes > 0.9 ? "bg-[#C93B3B]" : "bg-[#146B5E]"
+              }`}
+              style={{ width: `${Math.min(100, (usage.usedBytes / usage.quotaBytes) * 100)}%` }}
+            />
+          </div>
+        </div>
+      )}
 
       {statusMsg && (
         <div className="p-3 rounded-2xl bg-[#146B5E]/10 border border-[#146B5E]/30 text-xs font-bold text-[#146B5E]">
@@ -355,7 +468,11 @@ export function LessonMediaPlayer({
               disabled={uploading}
               className="tactile-btn tactile-btn-teal px-4 py-2 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50"
             >
-              {uploading ? "جاري الحفظ..." : "حفظ الشرح"}
+              {uploading
+                ? uploadProgress !== null
+                  ? `جاري الرفع... ${uploadProgress}%`
+                  : "جاري الحفظ..."
+                : "حفظ الشرح"}
             </button>
             <button
               type="button"

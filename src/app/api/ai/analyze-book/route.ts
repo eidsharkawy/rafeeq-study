@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
 import { requireParentSession } from "@/lib/auth";
 import { analyzeBookStructure } from "@/lib/gemini";
+import { reserveAiCall } from "@/lib/quotas";
 
 export async function POST(request: Request) {
-  const { error } = await requireParentSession();
-  if (error) return error;
+  const { parent, error } = await requireParentSession();
+  if (error || !parent) return error!;
+  const quotaErr = reserveAiCall(parent);
+  if (quotaErr) return NextResponse.json({ error: quotaErr }, { status: 429 });
 
   try {
     const formData = await request.formData();

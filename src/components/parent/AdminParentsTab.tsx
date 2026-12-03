@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Ban, BookOpen, CheckCircle2, RefreshCw, ShieldCheck, Users } from "lucide-react";
+import { Ban, BookOpen, CheckCircle2, HardDrive, Hourglass, RefreshCw, ShieldCheck, Users } from "lucide-react";
 import type { ParentAccount } from "@/lib/types";
 
 export function AdminParentsTab() {
@@ -31,6 +31,10 @@ export function AdminParentsTab() {
 
   const handleToggleStatus = async (p: ParentAccount) => {
     const nextStatus = p.status === "active" ? "disabled" : "active";
+    await updateStatus(p, nextStatus);
+  };
+
+  const updateStatus = async (p: ParentAccount, nextStatus: "active" | "disabled") => {
     setUpdatingId(p.id);
     setError("");
     try {
@@ -50,6 +54,8 @@ export function AdminParentsTab() {
   };
 
   const activeCount = parents.filter((p) => p.status === "active").length;
+  const pendingCount = parents.filter((p) => p.status === "pending").length;
+  const formatMb = (bytes?: number) => `${((bytes || 0) / (1024 * 1024)).toFixed(1)} MB`;
   const totalChildren = parents.reduce((acc, p) => acc + Number(p.children_count || 0), 0);
   const totalWords = parents.reduce((acc, p) => acc + Number(p.words_count || 0), 0);
 
@@ -74,6 +80,13 @@ export function AdminParentsTab() {
           <div className="text-2xl font-extrabold text-[#E05A2B]">{totalWords}</div>
         </div>
       </div>
+
+      {pendingCount > 0 && (
+        <div className="p-4 rounded-2xl bg-[#9A6B16]/10 border border-[#9A6B16]/30 text-sm font-bold text-[#9A6B16] flex items-center gap-2">
+          <Hourglass className="w-4 h-4 shrink-0" />
+          <span>يوجد {pendingCount} حساب جديد في انتظار موافقتك. راجع القائمة بالأسفل.</span>
+        </div>
+      )}
 
       {/* List Header */}
       <div className="tactile-card rounded-3xl p-5 sm:p-6 space-y-4">
@@ -112,6 +125,7 @@ export function AdminParentsTab() {
             {parents.map((p) => {
               const isOwner = p.role === "owner";
               const isDisabled = p.status === "disabled";
+              const isPending = p.status === "pending";
               const initial = (p.name || p.email || "م").trim().charAt(0).toUpperCase();
 
               return (
@@ -120,7 +134,9 @@ export function AdminParentsTab() {
                   className={`p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 ${
                     isDisabled
                       ? "bg-[#C93B3B]/5 border-[#C93B3B]/25 opacity-80"
-                      : "bg-[#FAF6EE] border-[#E4D9C8]"
+                      : isPending
+                        ? "bg-[#9A6B16]/5 border-[#9A6B16]/30"
+                        : "bg-[#FAF6EE] border-[#E4D9C8]"
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
@@ -145,10 +161,12 @@ export function AdminParentsTab() {
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                             isDisabled
                               ? "bg-[#C93B3B]/15 text-[#C93B3B]"
-                              : "bg-[#146B5E]/12 text-[#146B5E]"
+                              : isPending
+                                ? "bg-[#9A6B16]/15 text-[#9A6B16]"
+                                : "bg-[#146B5E]/12 text-[#146B5E]"
                           }`}
                         >
-                          {isDisabled ? "معطّل" : "نشط"}
+                          {isDisabled ? "معطّل" : isPending ? "في انتظار الموافقة" : "نشط"}
                         </span>
                       </div>
                       <div className="text-xs text-[#5C6370] font-mono truncate" dir="ltr">
@@ -166,11 +184,38 @@ export function AdminParentsTab() {
                           <BookOpen className="w-3 h-3" />
                           {p.words_count || 0} كلمة
                         </span>
+                        <span>•</span>
+                        <span className="inline-flex items-center gap-1">
+                          <HardDrive className="w-3 h-3" />
+                          {formatMb(p.media_bytes)}
+                        </span>
                       </div>
                     </div>
                   </div>
 
-                  {!isOwner && (
+                  {!isOwner && isPending && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={updatingId === p.id}
+                        onClick={() => updateStatus(p, "active")}
+                        className="px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 bg-[#146B5E] text-[#FFFDF9]"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>موافقة وتفعيل</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={updatingId === p.id}
+                        onClick={() => updateStatus(p, "disabled")}
+                        className="px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 bg-[#C93B3B]/10 text-[#C93B3B] hover:bg-[#C93B3B]/20"
+                      >
+                        <Ban className="w-3.5 h-3.5" />
+                        <span>رفض</span>
+                      </button>
+                    </div>
+                  )}
+                  {!isOwner && !isPending && (
                     <button
                       type="button"
                       disabled={updatingId === p.id}

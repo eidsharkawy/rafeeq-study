@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { deleteMediaFiles } from "@/lib/media-storage";
 import { requireFolderAccess, requireParentOwnsFolder } from "@/lib/auth";
 import {
   getCardsByFolder,
@@ -7,6 +8,7 @@ import {
   getFolderPageBreakdown,
   getFoldersWithStats,
   getMediaByFolder,
+  getMediaFilesForFolderTree,
   getQuestionsByFolder,
   getSourcesByFolder,
   getWordsByFolder,
@@ -151,9 +153,12 @@ export async function DELETE(
   if (error) return error;
 
   const db = getDb();
+  // Collect media files of this folder and all sub-folders before the cascade removes their rows
+  const mediaFiles = getMediaFilesForFolderTree(id);
   const result = db.prepare("DELETE FROM folders WHERE id = ?").run(id);
   if (result.changes === 0) {
     return NextResponse.json({ error: "المجلد غير موجود" }, { status: 404 });
   }
+  deleteMediaFiles(mediaFiles);
   return NextResponse.json({ ok: true });
 }

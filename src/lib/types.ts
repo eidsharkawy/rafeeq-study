@@ -5,7 +5,7 @@ export type SourceType = "pdf" | "image" | "text";
 export type MediaType = "audio" | "video";
 export type MediaSourceOrigin = "upload" | "notebooklm" | "ai_podcast" | "link";
 export type ParentRole = "owner" | "parent";
-export type ParentStatus = "active" | "disabled";
+export type ParentStatus = "active" | "disabled" | "pending";
 
 export interface ParentAccount {
   id: string;
@@ -19,6 +19,7 @@ export interface ParentAccount {
   children_count?: number;
   folders_count?: number;
   words_count?: number;
+  media_bytes?: number;
 }
 
 export interface ChildProfile {

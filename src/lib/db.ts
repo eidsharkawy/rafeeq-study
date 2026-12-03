@@ -55,9 +55,17 @@ function createSchema(db: DatabaseSync) {
       name TEXT NOT NULL DEFAULT '',
       avatar_url TEXT NOT NULL DEFAULT '',
       role TEXT NOT NULL DEFAULT 'parent' CHECK(role IN ('owner','parent')),
-      status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','disabled')),
+      status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','disabled','pending')),
       created_at TEXT NOT NULL,
-      last_login_at TEXT NOT NULL
+      last_login_at TEXT NOT NULL,
+      session_version INTEGER NOT NULL DEFAULT 0
+    );
+
+    CREATE TABLE IF NOT EXISTS ai_usage (
+      parent_id TEXT NOT NULL,
+      day TEXT NOT NULL,
+      count INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (parent_id, day)
     );
 
     CREATE TABLE IF NOT EXISTS children (
@@ -236,6 +244,44 @@ function createSchema(db: DatabaseSync) {
     }
   }
 
+  // Safe migration: allow 'pending' parent status (approval flow) + session_version column
+  const parentsSchemaRow = db
+    .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'parents'")
+    .get() as { sql?: string } | undefined;
+  if (parentsSchemaRow?.sql && !parentsSchemaRow.sql.includes("'pending'")) {
+    const parentCols = db.prepare("PRAGMA table_info(parents)").all() as Array<{ name: string }>;
+    const hasSv = parentCols.some((c) => c.name === "session_version");
+    db.exec("PRAGMA foreign_keys = OFF");
+    try {
+      db.exec(`
+        BEGIN TRANSACTION;
+        CREATE TABLE parents_new (
+          id TEXT PRIMARY KEY,
+          google_sub TEXT UNIQUE,
+          email TEXT NOT NULL UNIQUE,
+          name TEXT NOT NULL DEFAULT '',
+          avatar_url TEXT NOT NULL DEFAULT '',
+          role TEXT NOT NULL DEFAULT 'parent' CHECK(role IN ('owner','parent')),
+          status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','disabled','pending')),
+          created_at TEXT NOT NULL,
+          last_login_at TEXT NOT NULL,
+          session_version INTEGER NOT NULL DEFAULT 0
+        );
+        INSERT INTO parents_new (id, google_sub, email, name, avatar_url, role, status, created_at, last_login_at, session_version)
+        SELECT id, google_sub, email, name, avatar_url, role, status, created_at, last_login_at, ${hasSv ? "session_version" : "0"}
+        FROM parents;
+        DROP TABLE parents;
+        ALTER TABLE parents_new RENAME TO parents;
+        COMMIT;
+      `);
+    } catch (err) {
+      db.exec("ROLLBACK");
+      throw err;
+    } finally {
+      db.exec("PRAGMA foreign_keys = ON");
+    }
+  }
+
   // Safe migrations for per-student login credentials & multi-parent ownership
   const childrenCols = db.prepare("PRAGMA table_info(children)").all() as Array<{ name: string }>;
   if (!childrenCols.some((c) => c.name === "parent_id")) {
@@ -271,10 +317,6 @@ function seedInitialData(db: DatabaseSync) {
     .get() as { value: string } | undefined;
 
   if (!existingChildName) {
-    const defaultPin = process.env.PARENT_DEFAULT_PIN || "";
-    const salt = crypto.randomBytes(16).toString("hex");
-    const pinHash = hashPinWithSalt(defaultPin, salt);
-
     const defaults: Array<[string, string]> = [
       ["child_name", "بطل المذاكرة"],
       ["gemini_model", process.env.GEMINI_MODEL || "gemini-3.8-flash"],
@@ -283,8 +325,6 @@ function seedInitialData(db: DatabaseSync) {
       ["tts_accent", "en-US"],
       ["sound_enabled", "1"],
       ["pin_configured", "0"],
-      ["parent_pin_salt", salt],
-      ["parent_pin_hash", pinHash],
     ];
 
     const insertSetting = db.prepare(
@@ -707,7 +747,7 @@ function toPublicParentAccount(row: Record<string, unknown>): ParentAccount {
     name: String(row.name || ""),
     avatar_url: String(row.avatar_url || ""),
     role: row.role === "owner" ? "owner" : "parent",
-    status: row.status === "disabled" ? "disabled" : "active",
+    status: row.status === "disabled" ? "disabled" : row.status === "pending" ? "pending" : "active",
     created_at: String(row.created_at || ""),
     last_login_at: String(row.last_login_at || ""),
   };
@@ -726,7 +766,7 @@ export function getAllParentsWithStats(): ParentAccount[] {
   const rows = db
     .prepare(
       `SELECT * FROM parents
-       ORDER BY CASE WHEN role = 'owner' THEN 0 ELSE 1 END ASC, created_at DESC`
+       ORDER BY CASE WHEN role = 'owner' THEN 0 WHEN status = 'pending' THEN 1 ELSE 2 END ASC, created_at DESC`
     )
     .all() as Array<Record<string, unknown>>;
 
@@ -753,6 +793,17 @@ export function getAllParentsWithStats(): ParentAccount[] {
     )
     .all() as Array<{ parent_id: string; cnt: number }>;
 
+  const mediaAgg = db
+    .prepare(
+      `SELECT c.parent_id AS parent_id, COALESCE(SUM(m.file_size), 0) AS total
+       FROM lesson_media m
+       JOIN folders f ON m.folder_id = f.id
+       JOIN children c ON f.child_id = c.id
+       GROUP BY c.parent_id`
+    )
+    .all() as Array<{ parent_id: string; total: number }>;
+  const mMap = new Map(mediaAgg.map((r) => [r.parent_id, Number(r.total || 0)]));
+
   const cMap = new Map(childAgg.map((r) => [r.parent_id, Number(r.cnt || 0)]));
   const fMap = new Map(folderAgg.map((r) => [r.parent_id, Number(r.cnt || 0)]));
   const wMap = new Map(wordAgg.map((r) => [r.parent_id, Number(r.cnt || 0)]));
@@ -764,6 +815,7 @@ export function getAllParentsWithStats(): ParentAccount[] {
       children_count: cMap.get(p.id) || 0,
       folders_count: fMap.get(p.id) || 0,
       words_count: wMap.get(p.id) || 0,
+      media_bytes: mMap.get(p.id) || 0,
     };
   });
 }
@@ -780,7 +832,13 @@ export function updateParentStatus(
   if (existing.role === "owner") {
     return { ok: false, error: "لا يمكن تعطيل حساب المالك" };
   }
-  db.prepare("UPDATE parents SET status = ? WHERE id = ?").run(status, parentId);
+  if (status === "active") {
+    db.prepare("UPDATE parents SET status = ? WHERE id = ?").run(status, parentId);
+  } else {
+    db.prepare(
+      "UPDATE parents SET status = ?, session_version = session_version + 1 WHERE id = ?"
+    ).run(status, parentId);
+  }
   return { ok: true, parent: getParentById(parentId) || undefined };
 }
 
@@ -818,9 +876,10 @@ export function upsertGoogleParent(input: {
            name = ?,
            avatar_url = ?,
            role = ?,
+           status = CASE WHEN ? = 'owner' THEN 'active' ELSE status END,
            last_login_at = ?
        WHERE id = ?`
-    ).run(sub, email, name, avatarUrl, nextRole, now, existing.id);
+    ).run(sub, email, name, avatarUrl, nextRole, nextRole, now, existing.id);
 
     const updated = getParentById(existing.id)!;
     return { ok: true, parent: updated, isNew: false };
@@ -853,11 +912,13 @@ export function upsertGoogleParent(input: {
   const id = `par-${crypto.randomUUID().slice(0, 8)}`;
   const role: ParentRole =
     configuredOwnerEmail && configuredOwnerEmail === email ? "owner" : "parent";
+  // New parents must be approved by the owner before they can use the app
+  const initialStatus: ParentStatus = role === "owner" ? "active" : "pending";
 
   db.prepare(
     `INSERT INTO parents (id, google_sub, email, name, avatar_url, role, status, created_at, last_login_at)
-     VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?)`
-  ).run(id, sub, email, name, avatarUrl, role, now, now);
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(id, sub, email, name, avatarUrl, role, initialStatus, now, now);
 
   // Auto-seed starter student profile + subject folders for the new parent
   const firstWord = name.split(/\s+/)[0] || "";
@@ -996,7 +1057,19 @@ export function getChildPasswordVersion(childId: string): string | null {
     .prepare("SELECT password_hash, password_salt FROM children WHERE id = ?")
     .get(childId) as { password_hash?: string | null; password_salt?: string | null } | undefined;
   if (!row || !row.password_hash || !row.password_salt) return null;
-  return String(row.password_hash).slice(0, 12);
+  return passwordVersionFromHash(String(row.password_hash));
+}
+
+export function passwordVersionFromHash(hash: string): string {
+  return crypto.createHash("sha256").update(`pv:${hash}`).digest("hex").slice(0, 16);
+}
+
+export function getLegacyChildPasswordVersion(childId: string): string | null {
+  const db = getDb();
+  const row = db
+    .prepare("SELECT password_hash FROM children WHERE id = ?")
+    .get(childId) as { password_hash?: string | null } | undefined;
+  return row?.password_hash ? String(row.password_hash).slice(0, 12) : null;
 }
 
 export function verifyChildCredentials(
@@ -1024,7 +1097,7 @@ export function verifyChildCredentials(
 
   return {
     child: toPublicChildProfile(row),
-    passwordVersion: storedHash.slice(0, 12),
+    passwordVersion: passwordVersionFromHash(storedHash),
   };
 }
 
@@ -1381,7 +1454,10 @@ export function updateChild(
   return getChildById(id);
 }
 
-export function deleteChild(id: string, parentId?: string): { ok: boolean; error?: string } {
+export function deleteChild(
+  id: string,
+  parentId?: string
+): { ok: boolean; error?: string; mediaFiles?: string[] } {
   const db = getDb();
   const existing = getChildById(id);
   if (!existing || (parentId && existing.parent_id !== parentId)) {
@@ -1395,10 +1471,14 @@ export function deleteChild(id: string, parentId?: string): { ok: boolean; error
     return { ok: false, error: "لا يمكن حذف آخر طفل؛ يجب وجود طفل واحد على الأقل." };
   }
 
+  const mediaFiles = getMediaFilesForChild(id);
+  db.prepare(
+    "DELETE FROM lesson_media WHERE folder_id IN (SELECT id FROM folders WHERE child_id = ?)"
+  ).run(id);
   db.prepare("DELETE FROM folders WHERE child_id = ?").run(id);
   db.prepare("DELETE FROM practice_sessions WHERE child_id = ?").run(id);
   db.prepare("DELETE FROM children WHERE id = ?").run(id);
-  return { ok: true };
+  return { ok: true, mediaFiles };
 }
 
 export function getAllFoldersRaw(childId?: string): Folder[] {
@@ -2492,7 +2572,7 @@ export function addLessonMedia(input: {
   file_size?: number;
 }): LessonMedia {
   const db = getDb();
-  const id = input.id?.trim() || `med-${crypto.randomUUID().slice(0, 8)}`;
+  const id = input.id?.trim() || `med-${crypto.randomUUID()}`;
   const now = new Date().toISOString();
   const sourceOrigin: MediaSourceOrigin = input.source_origin || "upload";
 
@@ -2525,4 +2605,99 @@ export function deleteLessonMedia(id: string): { ok: boolean; filePath?: string 
   if (!existing) return { ok: false };
   db.prepare("DELETE FROM lesson_media WHERE id = ?").run(id);
   return { ok: true, filePath: existing.file_path || undefined };
+}
+
+export function getMediaFilesForChild(childId: string): string[] {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      `SELECT m.file_path AS file_path FROM lesson_media m
+       JOIN folders f ON m.folder_id = f.id
+       WHERE f.child_id = ? AND m.file_path != ''`
+    )
+    .all(childId) as Array<{ file_path: string }>;
+  return rows.map((r) => r.file_path);
+}
+
+export function getMediaFilesForFolderTree(folderId: string): string[] {
+  const db = getDb();
+  const ids = getDescendantFolderIds(folderId);
+  if (ids.length === 0) return [];
+  const placeholders = ids.map(() => "?").join(",");
+  const rows = db
+    .prepare(
+      `SELECT file_path FROM lesson_media WHERE folder_id IN (${placeholders}) AND file_path != ''`
+    )
+    .all(...ids) as Array<{ file_path: string }>;
+  return rows.map((r) => r.file_path);
+}
+
+export function getAllMediaRowsForParent(parentId: string): LessonMedia[] {
+  const db = getDb();
+  return db
+    .prepare(
+      `SELECT m.* FROM lesson_media m
+       JOIN folders f ON m.folder_id = f.id
+       JOIN children c ON f.child_id = c.id
+       WHERE c.parent_id = ?`
+    )
+    .all(parentId) as unknown as LessonMedia[];
+}
+
+export function getParentMediaBytes(parentId: string): number {
+  const db = getDb();
+  const row = db
+    .prepare(
+      `SELECT COALESCE(SUM(m.file_size), 0) AS total
+       FROM lesson_media m
+       JOIN folders f ON m.folder_id = f.id
+       JOIN children c ON f.child_id = c.id
+       WHERE c.parent_id = ?`
+    )
+    .get(parentId) as { total: number } | undefined;
+  return Number(row?.total || 0);
+}
+
+export function getParentSessionVersion(parentId: string): number {
+  const db = getDb();
+  const row = db.prepare("SELECT session_version FROM parents WHERE id = ?").get(parentId) as
+    | { session_version?: number }
+    | undefined;
+  return Number(row?.session_version || 0);
+}
+
+export function bumpParentSessionVersion(parentId: string): number {
+  const db = getDb();
+  db.prepare("UPDATE parents SET session_version = session_version + 1 WHERE id = ?").run(parentId);
+  return getParentSessionVersion(parentId);
+}
+
+function riyadhDay(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(new Date());
+}
+
+export function getAiUsageToday(parentId: string): number {
+  const db = getDb();
+  const row = db
+    .prepare("SELECT count FROM ai_usage WHERE parent_id = ? AND day = ?")
+    .get(parentId, riyadhDay()) as { count: number } | undefined;
+  return Number(row?.count || 0);
+}
+
+/** Atomically reserve one AI call for today. Returns false when the daily cap is reached. */
+export function consumeAiCall(parentId: string, dailyLimit: number): { ok: boolean; used: number } {
+  const db = getDb();
+  const day = riyadhDay();
+  const used = getAiUsageToday(parentId);
+  if (used >= dailyLimit) return { ok: false, used };
+  db.prepare(
+    `INSERT INTO ai_usage (parent_id, day, count) VALUES (?, ?, 1)
+     ON CONFLICT(parent_id, day) DO UPDATE SET count = count + 1`
+  ).run(parentId, day);
+  db.prepare("DELETE FROM ai_usage WHERE day < ?").run(
+    new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(
+      new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+    )
+  );
+  return { ok: true, used: used + 1 };
 }
