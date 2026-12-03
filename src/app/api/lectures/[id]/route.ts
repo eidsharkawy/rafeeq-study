@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireLectureAccess, toPublicLecture } from "@/lib/lecture-access";
+import { canDeleteLecture, requireLectureAccess, toPublicLecture } from "@/lib/lecture-access";
 import { cancelLecture } from "@/lib/lecture-jobs";
 import {
   deleteLecture,
@@ -25,14 +25,16 @@ export async function GET(request: Request, context: Ctx) {
     .get(r.lecture.folder_id) as { name: string; parent_name: string | null } | undefined;
   const { searchParams } = new URL(request.url);
   const light = searchParams.get("light") === "1";
+  const extras = { position_sec: getPosition(id, r.viewerId), can_delete: canDeleteLecture(r.lecture, r.access) };
   return NextResponse.json({
     lecture: toPublicLecture(
       { ...r.lecture, folder_name: folder?.name, parent_folder_name: folder?.parent_name ?? null },
-      { position_sec: getPosition(id, r.viewerId) }
+      extras
     ),
     segments: light ? undefined : getLectureSegments(id),
     bookmarks: light ? undefined : listBookmarks(id, r.viewerId),
     canManage: r.access.isParent,
+    canDelete: extras.can_delete,
   });
 }
 
@@ -55,7 +57,12 @@ export async function DELETE(request: Request, context: Ctx) {
   const { id } = await context.params;
   const r = await requireLectureAccess(id, request);
   if (r.error) return r.error;
-  if (!r.access.isParent) return NextResponse.json({ error: "الحذف لولي الأمر فقط" }, { status: 403 });
+  if (!canDeleteLecture(r.lecture, r.access)) {
+    return NextResponse.json(
+      { error: "تقدر تحذف المحاضرات اللي رفعتها أنت بس. حذف باقي المحاضرات لولي الأمر." },
+      { status: 403 }
+    );
+  }
   cancelLecture(id);
   for (const f of deleteLecture(id)) deleteMediaFile(f);
   return NextResponse.json({ ok: true });

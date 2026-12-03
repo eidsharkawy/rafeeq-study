@@ -9,7 +9,7 @@ import { RetryCard } from "./RetryCard";
 import { formatDuration, isLectureWorking, type PublicLecture } from "@/lib/lecture-client";
 
 /** Audio lectures of a folder (and its sub-folders) with inline mini players. */
-export function FolderLectures({ folderId, canManage }: { folderId: string; canManage: boolean }) {
+export function FolderLectures({ folderId, canUpload }: { folderId: string; canUpload: boolean }) {
   const [lectures, setLectures] = useState<PublicLecture[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [showUpload, setShowUpload] = useState(false);
@@ -35,7 +35,7 @@ export function FolderLectures({ folderId, canManage }: { folderId: string; canM
 
   if (failed) return <RetryCard title="المحاضرات الصوتية" onRetry={load} className="mb-8" />;
   if (lectures === null) return null;
-  if (lectures.length === 0 && !canManage) return null;
+  if (lectures.length === 0 && !canUpload) return null;
 
   return (
     <section className="mb-8 tactile-card rounded-3xl p-4 sm:p-5 space-y-4" aria-labelledby={`lectures-${folderId}`}>
@@ -46,7 +46,7 @@ export function FolderLectures({ folderId, canManage }: { folderId: string; canM
           {lectures.length > 0 && <span className="text-sm text-[#5C6370] font-bold">({lectures.length})</span>}
         </h2>
         <div className="flex items-center gap-2">
-          {canManage && (
+          {canUpload && (
             <button
               type="button"
               onClick={() => setShowUpload((v) => !v)}
@@ -67,7 +67,7 @@ export function FolderLectures({ folderId, canManage }: { folderId: string; canM
         </div>
       </div>
 
-      {canManage && showUpload && (
+      {canUpload && showUpload && (
         <LectureUploader
           folderId={folderId}
           onUploaded={() => {

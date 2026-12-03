@@ -1,10 +1,29 @@
 import { NextResponse } from "next/server";
 import { requireFolderAccess, type ChildAccessContext } from "./auth";
+import { getChildById } from "./db";
 import { getLecture, type LectureRow } from "./lectures";
 import { getLectureStage, resumeOrphanedLectures } from "./lecture-jobs";
 
 export function viewerIdFor(access: ChildAccessContext): string {
   return access.isParent ? `p:${access.parentId}` : `c:${access.childId}`;
+}
+
+/** Parent-granted per-child flag. Off by default for every student. */
+export function childMayUploadLectures(childId: string | null | undefined): boolean {
+  if (!childId) return false;
+  return Boolean(getChildById(childId)?.can_upload_lectures);
+}
+
+export function accessMayUploadLectures(access: ChildAccessContext): boolean {
+  if (access.isParent) return true;
+  if (access.isStudent) return childMayUploadLectures(access.childId);
+  return false;
+}
+
+/** Parent can delete any lecture; a student can delete only ones they uploaded themselves. */
+export function canDeleteLecture(lecture: Pick<LectureRow, "uploaded_by">, access: ChildAccessContext): boolean {
+  if (access.isParent) return true;
+  return Boolean(access.isStudent && access.childId && lecture.uploaded_by === access.childId);
 }
 
 /** Only the owning student and their parent may touch a lecture (401 when logged out). */
@@ -55,11 +74,13 @@ export interface PublicLecture {
   bookmarks_count?: number;
   created_at: string;
   stream_url: string;
+  uploaded_by: string;
+  can_delete?: boolean;
 }
 
 export function toPublicLecture(
   l: LectureRow & { folder_name?: string; parent_folder_name?: string | null; file_size?: number },
-  extra?: { position_sec?: number; bookmarks_count?: number }
+  extra?: { position_sec?: number; bookmarks_count?: number; can_delete?: boolean }
 ): PublicLecture {
   const st = getLectureStage(l.id);
   let status = l.status;
@@ -90,5 +111,7 @@ export function toPublicLecture(
     bookmarks_count: extra?.bookmarks_count,
     created_at: l.created_at,
     stream_url: `/api/media/${l.media_id}/stream`,
+    uploaded_by: l.uploaded_by || "parent",
+    can_delete: extra?.can_delete,
   };
 }

@@ -60,7 +60,7 @@ interface FolderPayload {
 }
 
 function FolderDetailInner() {
-  const { settings, authenticated } = useApp();
+  const { settings, authenticated, activeChild } = useApp();
   const params = useParams<{ id: string }>();
   const searchParams = useSearchParams();
   const folderId = params.id;
@@ -931,7 +931,7 @@ function FolderDetailInner() {
       )}
 
       {/* Audio lectures (recorded lectures + transcripts) */}
-      <FolderLectures folderId={folder.id} canManage={authenticated} />
+      <FolderLectures folderId={folder.id} canUpload={authenticated || Boolean(activeChild?.can_upload_lectures)} />
 
       {/* Audio & Video Lesson Explanations (NotebookLM + AI Podcast) */}
       {(activeMedia.length > 0 || authenticated) && (

@@ -378,6 +378,9 @@ function createSchema(db: DatabaseSync) {
   if (!childrenCols.some((c) => c.name === "daily_goal_xp")) {
     db.exec("ALTER TABLE children ADD COLUMN daily_goal_xp INTEGER NOT NULL DEFAULT 40");
   }
+  if (!childrenCols.some((c) => c.name === "can_upload_lectures")) {
+    db.exec("ALTER TABLE children ADD COLUMN can_upload_lectures INTEGER NOT NULL DEFAULT 0");
+  }
 
   db.exec(`
     CREATE INDEX IF NOT EXISTS idx_children_parent ON children(parent_id);
@@ -1032,6 +1035,7 @@ function toPublicChildProfile(row: Record<string, unknown>): ChildProfile {
     created_at: String(row.created_at || ""),
     username,
     has_password: hasPassword,
+    can_upload_lectures: Number(row.can_upload_lectures || 0) === 1,
   };
 }
 
@@ -1451,6 +1455,7 @@ export function updateChild(
     username?: string;
     password?: string;
     clearCredentials?: boolean;
+    can_upload_lectures?: boolean;
   }
 ): ChildProfile | null {
   const db = getDb();
@@ -1477,6 +1482,10 @@ export function updateChild(
   if (typeof input.color === "string" && input.color.trim()) {
     fields.push("color = ?");
     values.push(input.color.trim());
+  }
+  if (typeof input.can_upload_lectures === "boolean") {
+    fields.push("can_upload_lectures = ?");
+    values.push(input.can_upload_lectures ? "1" : "0");
   }
 
   if (input.clearCredentials) {

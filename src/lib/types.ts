@@ -33,6 +33,8 @@ export interface ChildProfile {
   created_at: string;
   username?: string | null;
   has_password?: boolean;
+  /** Parent-granted permission to upload audio lectures to their own folders. */
+  can_upload_lectures?: boolean;
   folders_count?: number;
   words_count?: number;
   total_stars?: number;
