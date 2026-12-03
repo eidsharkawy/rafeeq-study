@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireChildAccess } from "@/lib/auth";
 import { getWordOwnerChildId, getWordOwnerParentId, recordWordProgress } from "@/lib/db";
+import { awardWordXp } from "@/lib/gamification";
+import { allowRequest } from "@/lib/rate-limit";
 
 export async function POST(
   request: Request,
@@ -28,6 +30,11 @@ export async function POST(
     }
   }
 
+  const wordChildId = getWordOwnerChildId(id);
+  if (!allowRequest(`progress:${wordChildId || access.childId}`, 180, 60_000)) {
+    return NextResponse.json({ error: "إجابات كتير بسرعة، استنى شوية" }, { status: 429 });
+  }
+
   try {
     const body = (await request.json()) as { correct?: boolean; mode?: string };
     const mode = typeof body.mode === "string" ? body.mode.replace(/[^a-z-]/g, "").slice(0, 30) : "";
@@ -35,6 +42,7 @@ export async function POST(
     if (!updated) {
       return NextResponse.json({ error: "الكلمة غير موجودة" }, { status: 404 });
     }
+    if (wordChildId) awardWordXp(wordChildId, id, Boolean(body.correct), mode);
     return NextResponse.json({ word: updated });
   } catch {
     return NextResponse.json({ error: "طلب غير صالح" }, { status: 400 });

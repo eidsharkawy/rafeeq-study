@@ -1,0 +1,100 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import { Flame, Target, Zap } from "lucide-react";
+import { useApp } from "./AppProvider";
+import { RewardsCelebration } from "./RewardsCelebration";
+import type { GamificationSummary } from "@/lib/gamification";
+
+/** XP, daily goal, streak and badges. Used on the child home and (read-only) in the parent area. */
+export function GamificationPanel({ childId, compact = false, celebrate = true }: { childId?: string; compact?: boolean; celebrate?: boolean }) {
+  const { activeChild } = useApp();
+  const [summary, setSummary] = useState<GamificationSummary | null>(null);
+
+  const load = useCallback(() => {
+    const q = childId ? `?childId=${encodeURIComponent(childId)}` : "";
+    fetch(`/api/gamification${q}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => setSummary(json?.summary || null))
+      .catch(() => {});
+  }, [childId]);
+
+  useEffect(() => {
+    load();
+  }, [load, activeChild?.id]);
+
+  if (!summary) return null;
+  const goalPct = Math.min(100, Math.round((summary.xpToday / Math.max(1, summary.dailyGoal)) * 100));
+  const earnedCount = summary.badges.filter((b) => b.earned).length;
+
+  return (
+    <section className={`${compact ? "" : "mb-7"} tactile-card rounded-3xl p-5 sm:p-6 space-y-4`}>
+      {celebrate && <RewardsCelebration onSeen={load} />}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="p-4 rounded-2xl bg-[#146B5E]/8 border border-[#146B5E]/25 space-y-2 sm:col-span-1">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-extrabold text-[#146B5E] flex items-center gap-1.5">
+              <Target className="w-4 h-4" /> هدف النهارده
+            </span>
+            <span className="text-xs font-bold text-[#5C6370]">
+              {summary.xpToday}/{summary.dailyGoal} XP
+            </span>
+          </div>
+          <div className="h-3 rounded-full bg-[#E4D9C8] overflow-hidden">
+            <div
+              className="h-full rounded-full bg-[#146B5E] transition-all"
+              style={{ width: `${goalPct}%` }}
+            />
+          </div>
+          <div className="text-xs font-bold text-[#5C6370]">
+            {summary.goalReachedToday ? "تم تحقيق الهدف 🎯" : `باقي ${summary.dailyGoal - summary.xpToday} نقطة`}
+          </div>
+        </div>
+        <div className="p-4 rounded-2xl bg-[#E05A2B]/8 border border-[#E05A2B]/25 flex items-center gap-3">
+          <Flame className="w-9 h-9 text-[#E05A2B] shrink-0" />
+          <div>
+            <div className="text-2xl font-extrabold text-[#1F242B]">{summary.streak} يوم</div>
+            <div className="text-xs font-bold text-[#5C6370]">
+              سلسلة المذاكرة • الأفضل {summary.bestStreak}
+              {!summary.activeToday && summary.streak > 0 && " • ذاكر النهارده عشان متقطعش!"}
+            </div>
+          </div>
+        </div>
+        <div className="p-4 rounded-2xl bg-[#2457A7]/8 border border-[#2457A7]/25 flex items-center gap-3">
+          <Zap className="w-9 h-9 text-[#2457A7] shrink-0" />
+          <div className="flex-1">
+            <div className="text-2xl font-extrabold text-[#1F242B]">
+              {summary.xpTotal} <span className="text-sm">XP</span>
+            </div>
+            <div className="text-xs font-bold text-[#5C6370]">المستوى {summary.level}</div>
+            <div className="h-1.5 rounded-full bg-[#E4D9C8] overflow-hidden mt-1">
+              <div className="h-full bg-[#2457A7]" style={{ width: `${summary.levelProgress}%` }} />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div className="text-sm font-extrabold text-[#1F242B] mb-2">
+          الأوسمة ({earnedCount}/{summary.badges.length})
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {summary.badges.map((b) => (
+            <div
+              key={b.code}
+              title={b.desc}
+              className={`px-3 py-2 rounded-2xl border text-xs font-bold flex items-center gap-1.5 ${
+                b.earned
+                  ? "bg-[#E6A817]/15 border-[#E6A817]/45 text-[#9A6B16]"
+                  : "bg-[#F2EADB] border-[#E4D9C8] text-[#5C6370] opacity-60 grayscale"
+              }`}
+            >
+              <span className="text-base">{b.emoji}</span>
+              <span>{b.title}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}

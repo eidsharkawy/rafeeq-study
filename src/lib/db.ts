@@ -76,6 +76,28 @@ function createSchema(db: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS idx_attempts_child_day ON word_attempts(child_id, day);
     CREATE INDEX IF NOT EXISTS idx_attempts_word ON word_attempts(word_id);
 
+    CREATE TABLE IF NOT EXISTS xp_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      child_id TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      xp INTEGER NOT NULL,
+      ref TEXT NOT NULL DEFAULT '',
+      day TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_xp_child_day ON xp_events(child_id, day);
+
+    CREATE TABLE IF NOT EXISTS child_rewards (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      child_id TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      code TEXT NOT NULL,
+      day TEXT NOT NULL DEFAULT '',
+      earned_at TEXT NOT NULL,
+      seen INTEGER NOT NULL DEFAULT 0,
+      UNIQUE(child_id, kind, code, day)
+    );
+
     CREATE TABLE IF NOT EXISTS ai_usage (
       parent_id TEXT NOT NULL,
       day TEXT NOT NULL,
@@ -310,6 +332,9 @@ function createSchema(db: DatabaseSync) {
   }
   if (!childrenCols.some((c) => c.name === "password_hash")) {
     db.exec("ALTER TABLE children ADD COLUMN password_hash TEXT");
+  }
+  if (!childrenCols.some((c) => c.name === "daily_goal_xp")) {
+    db.exec("ALTER TABLE children ADD COLUMN daily_goal_xp INTEGER NOT NULL DEFAULT 40");
   }
 
   db.exec(`
@@ -2380,42 +2405,8 @@ export function getDashboardStats(childId?: string) {
           .all()
   ) as unknown as PracticeSession[];
 
-  const dayRows = (
-    resolvedChildId
-      ? db
-          .prepare(
-            `SELECT DISTINCT substr(created_at, 1, 10) AS day
-             FROM practice_sessions
-             WHERE child_id = ?
-             ORDER BY day DESC
-             LIMIT 60`
-          )
-          .all(resolvedChildId)
-      : db
-          .prepare(
-            `SELECT DISTINCT substr(created_at, 1, 10) AS day
-             FROM practice_sessions
-             ORDER BY day DESC
-             LIMIT 60`
-          )
-          .all()
-  ) as Array<{ day: string }>;
-
-  // Calculate consecutive active streak ending today or yesterday
-  let streakDays = 0;
-  if (dayRows.length > 0) {
-    const daySet = new Set(dayRows.map((d) => d.day));
-    const today = new Date();
-    const todayStr = today.toISOString().slice(0, 10);
-    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-    let cursor = daySet.has(todayStr) ? today : daySet.has(yesterday) ? new Date(Date.now() - 86400000) : null;
-    while (cursor) {
-      const key = cursor.toISOString().slice(0, 10);
-      if (!daySet.has(key)) break;
-      streakDays += 1;
-      cursor = new Date(cursor.getTime() - 86400000);
-    }
-  }
+  // Consecutive active days (Riyadh calendar) ending today or yesterday
+  const streakDays = resolvedChildId ? computeStreak(resolvedChildId).current : 0;
 
   const subjectAccuracy = (
     resolvedChildId
@@ -2835,4 +2826,55 @@ export function getRecentMistakes(childId: string, days = 14, limit = 15) {
 
 function dayKeyFromOffset(days: number): string {
   return dayKey(Date.now() - days * 24 * 60 * 60 * 1000);
+}
+
+/** Distinct active days (Riyadh calendar) for a child, newest first. */
+export function getActivityDays(childId: string, maxDays = 400): string[] {
+  const db = getDb();
+  const days = new Set<string>();
+  const xpDays = db
+    .prepare("SELECT DISTINCT day FROM xp_events WHERE child_id = ? ORDER BY day DESC LIMIT ?")
+    .all(childId, maxDays) as Array<{ day: string }>;
+  for (const r of xpDays) days.add(r.day);
+  const attemptDays = db
+    .prepare("SELECT DISTINCT day FROM word_attempts WHERE child_id = ? ORDER BY day DESC LIMIT ?")
+    .all(childId, maxDays) as Array<{ day: string }>;
+  for (const r of attemptDays) days.add(r.day);
+  // Sessions recorded before XP tracking existed only have a UTC timestamp.
+  const sessionRows = db
+    .prepare("SELECT created_at FROM practice_sessions WHERE child_id = ? ORDER BY created_at DESC LIMIT 2000")
+    .all(childId) as Array<{ created_at: string }>;
+  for (const r of sessionRows) {
+    const t = Date.parse(r.created_at);
+    if (Number.isFinite(t)) days.add(dayKey(t));
+  }
+  return Array.from(days).sort().reverse();
+}
+
+/** Current streak (alive if the child was active today or yesterday) and the best streak. */
+export function computeStreak(childId: string): { current: number; best: number; activeToday: boolean } {
+  const days = getActivityDays(childId);
+  if (days.length === 0) return { current: 0, best: 0, activeToday: false };
+  const set = new Set(days);
+  const prevDay = (d: string) => {
+    const t = Date.parse(`${d}T12:00:00+03:00`) - 24 * 60 * 60 * 1000;
+    return dayKey(t);
+  };
+  const today = dayKey();
+  const activeToday = set.has(today);
+  let cursor: string | null = activeToday ? today : set.has(prevDay(today)) ? prevDay(today) : null;
+  let current = 0;
+  while (cursor && set.has(cursor)) {
+    current += 1;
+    cursor = prevDay(cursor);
+  }
+  let best = 0;
+  let run = 0;
+  let last = "";
+  for (const d of [...days].reverse()) {
+    run = last && prevDay(d) === last ? run + 1 : 1;
+    best = Math.max(best, run);
+    last = d;
+  }
+  return { current, best: Math.max(best, current), activeToday };
 }

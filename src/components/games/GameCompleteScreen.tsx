@@ -4,6 +4,7 @@ import React, { useEffect } from "react";
 import Link from "next/link";
 import confetti from "canvas-confetti";
 import { RotateCcw, Sparkles, Star, Trophy } from "lucide-react";
+import { RewardsCelebration } from "../RewardsCelebration";
 
 interface GameCompleteScreenProps {
   score: number;
@@ -50,6 +51,7 @@ export function GameCompleteScreen({
 
   return (
     <div className="max-w-xl mx-auto tactile-card rounded-3xl p-6 sm:p-9 text-center space-y-6">
+      <RewardsCelebration delayMs={1500} />
       <div className="w-20 h-20 rounded-3xl bg-[#E6A817]/15 text-[#E6A817] flex items-center justify-center mx-auto">
         <Trophy className="w-10 h-10" />
       </div>
