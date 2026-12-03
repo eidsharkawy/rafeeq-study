@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { ReviewTodayCard } from "@/components/ReviewTodayCard";
 import { useApp } from "@/components/AppProvider";
 import { FolderIcon, SUBJECT_META } from "@/components/SubjectBadge";
 import { speakEnglish } from "@/lib/tts";
@@ -239,6 +240,9 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Smart review (spaced repetition) */}
+      <ReviewTodayCard />
 
       {/* Global Word Search Across All Units & Pages */}
       <section className="mb-7 tactile-card rounded-3xl p-4 sm:p-5 space-y-3">

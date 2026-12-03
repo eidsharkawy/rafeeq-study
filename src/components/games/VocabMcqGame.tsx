@@ -77,7 +77,7 @@ export function VocabMcqGame({
     fetch(`/api/words/${current.word.id}/progress`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ correct: isCorrect }),
+      body: JSON.stringify({ correct: isCorrect, mode: "vocab-mcq" }),
     }).catch(() => {});
   };
 

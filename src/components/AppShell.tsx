@@ -17,6 +17,7 @@ import {
   UserPlus,
   Volume2,
   VolumeX,
+  CalendarCheck,
 } from "lucide-react";
 import { useApp } from "./AppProvider";
 
@@ -39,6 +40,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const navItems = [
     { href: "/", label: "مذاكرتي", icon: Home, active: pathname === "/" || pathname.startsWith("/folder") },
+    {
+      href: "/review",
+      label: "راجع النهارده",
+      icon: CalendarCheck,
+      active: pathname.startsWith("/review"),
+    },
     {
       href: "/weak-words",
       label: "الكلمات الصعبة",
@@ -247,7 +254,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link
               key={item.href}
               href={item.href}
-              className={`relative flex flex-col items-center justify-center gap-0.5 px-4 py-1.5 rounded-xl min-w-[84px] min-h-[48px] transition-colors ${
+              className={`relative flex flex-col items-center justify-center gap-0.5 px-2 py-1.5 rounded-xl min-w-[72px] min-h-[48px] transition-colors ${
                 item.active ? "text-[#E05A2B] bg-[#E05A2B]/10" : "text-[#5C6370]"
               }`}
             >

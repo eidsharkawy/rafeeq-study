@@ -67,7 +67,7 @@ export function FlashcardsGame({
     fetch(`/api/words/${current.id}/progress`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ correct: known }),
+      body: JSON.stringify({ correct: known, mode: "flashcards" }),
     }).catch(() => {});
 
     const nextKnown = known ? knownCount + 1 : knownCount;

@@ -2,6 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { dayKey, endOfTodayIso } from "./dates";
 import type {
   ChildProfile,
   Folder,
@@ -60,6 +61,20 @@ function createSchema(db: DatabaseSync) {
       last_login_at TEXT NOT NULL,
       session_version INTEGER NOT NULL DEFAULT 0
     );
+
+    CREATE TABLE IF NOT EXISTS word_attempts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      child_id TEXT NOT NULL,
+      word_id TEXT NOT NULL,
+      correct INTEGER NOT NULL,
+      mode TEXT NOT NULL DEFAULT '',
+      mastery_before INTEGER NOT NULL DEFAULT 0,
+      mastery_after INTEGER NOT NULL DEFAULT 0,
+      day TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_attempts_child_day ON word_attempts(child_id, day);
+    CREATE INDEX IF NOT EXISTS idx_attempts_word ON word_attempts(word_id);
 
     CREATE TABLE IF NOT EXISTS ai_usage (
       parent_id TEXT NOT NULL,
@@ -2188,19 +2203,59 @@ export function addLessonSource(
   return db.prepare("SELECT * FROM lesson_sources WHERE id = ?").get(id) as unknown as LessonSource;
 }
 
-export function recordWordProgress(wordId: string, correct: boolean): VocabWord | null {
+/**
+ * Leitner-style spaced repetition (boxes 0-5 stored in mastery_level).
+ * - Correct on a due (or never-reviewed) word: move up one box; next review after 1/3/7/14/30 days.
+ * - Correct on a word that is not due yet: counted, but no promotion (cramming doesn't skip boxes).
+ * - Wrong: drop two boxes (one if it wasn't due) and bring it back in 10 minutes, i.e. today.
+ */
+const LEITNER_INTERVAL_DAYS = [0, 1, 3, 7, 14, 30];
+
+export function recordWordProgress(
+  wordId: string,
+  correct: boolean,
+  mode = ""
+): VocabWord | null {
   const db = getDb();
   const current = db.prepare("SELECT * FROM vocab_words WHERE id = ?").get(wordId) as unknown as
     | VocabWord
     | undefined;
   if (!current) return null;
 
-  const intervalsDays = [0, 1, 3, 7, 14, 30];
-  const nextMastery = correct
-    ? Math.min(5, current.mastery_level + 1)
-    : Math.max(0, current.mastery_level - 1);
-  const days = correct ? intervalsDays[nextMastery] : 0;
-  const nextReview = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+  const nowMs = Date.now();
+  const isDue = !current.next_review_at || new Date(current.next_review_at).getTime() <= nowMs;
+  let nextMastery = current.mastery_level;
+  let nextReview = current.next_review_at || new Date(nowMs).toISOString();
+  if (correct) {
+    if (isDue) {
+      nextMastery = Math.min(5, current.mastery_level + 1);
+      nextReview = new Date(
+        nowMs + LEITNER_INTERVAL_DAYS[nextMastery] * 24 * 60 * 60 * 1000
+      ).toISOString();
+    }
+  } else {
+    nextMastery = Math.max(0, current.mastery_level - (isDue ? 2 : 1));
+    nextReview = new Date(nowMs + 10 * 60 * 1000).toISOString();
+  }
+
+  const childRow = db
+    .prepare("SELECT child_id FROM folders WHERE id = ?")
+    .get(current.folder_id) as { child_id: string } | undefined;
+  if (childRow?.child_id) {
+    db.prepare(
+      `INSERT INTO word_attempts (child_id, word_id, correct, mode, mastery_before, mastery_after, day, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      childRow.child_id,
+      wordId,
+      correct ? 1 : 0,
+      String(mode || "").slice(0, 30),
+      current.mastery_level,
+      nextMastery,
+      dayKey(nowMs),
+      new Date(nowMs).toISOString()
+    );
+  }
 
   db.prepare(
     `UPDATE vocab_words
@@ -2700,4 +2755,84 @@ export function consumeAiCall(parentId: string, dailyLimit: number): { ok: boole
     )
   );
   return { ok: true, used: used + 1 };
+}
+
+/** Words due for review today (Leitner schedule) plus a few never-reviewed words. */
+export function getDueWords(childId: string, limit = 20, newLimit = 5): VocabWord[] {
+  const db = getDb();
+  const due = db
+    .prepare(
+      `SELECT w.* FROM vocab_words w
+       JOIN folders f ON w.folder_id = f.id
+       WHERE f.child_id = ? AND w.next_review_at IS NOT NULL AND w.next_review_at <= ?
+       ORDER BY w.next_review_at ASC, w.mastery_level ASC
+       LIMIT ?`
+    )
+    .all(childId, endOfTodayIso(), limit) as unknown as VocabWord[];
+  const room = Math.min(newLimit, Math.max(0, limit - due.length));
+  if (room === 0) return due;
+  const fresh = db
+    .prepare(
+      `SELECT w.* FROM vocab_words w
+       JOIN folders f ON w.folder_id = f.id
+       WHERE f.child_id = ? AND w.next_review_at IS NULL
+       ORDER BY w.created_at ASC
+       LIMIT ?`
+    )
+    .all(childId, room) as unknown as VocabWord[];
+  return [...due, ...fresh];
+}
+
+export function getReviewSummary(childId: string) {
+  const db = getDb();
+  const dueRow = db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM vocab_words w
+       JOIN folders f ON w.folder_id = f.id
+       WHERE f.child_id = ? AND w.next_review_at IS NOT NULL AND w.next_review_at <= ?`
+    )
+    .get(childId, endOfTodayIso()) as { n: number };
+  const newRow = db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM vocab_words w
+       JOIN folders f ON w.folder_id = f.id
+       WHERE f.child_id = ? AND w.next_review_at IS NULL`
+    )
+    .get(childId) as { n: number };
+  const todayRow = db
+    .prepare(
+      `SELECT COUNT(DISTINCT word_id) AS words, COALESCE(SUM(correct), 0) AS correct, COUNT(*) AS attempts
+       FROM word_attempts WHERE child_id = ? AND day = ?`
+    )
+    .get(childId, dayKey()) as { words: number; correct: number; attempts: number };
+  return {
+    dueCount: Number(dueRow.n || 0),
+    newCount: Number(newRow.n || 0),
+    reviewedToday: Number(todayRow.words || 0),
+    attemptsToday: Number(todayRow.attempts || 0),
+    correctToday: Number(todayRow.correct || 0),
+  };
+}
+
+/** Words the child got wrong most often in the last N days (from logged attempts). */
+export function getRecentMistakes(childId: string, days = 14, limit = 15) {
+  const db = getDb();
+  return db
+    .prepare(
+      `SELECT w.*, SUM(CASE WHEN a.correct = 0 THEN 1 ELSE 0 END) AS recent_wrong, COUNT(*) AS recent_attempts
+       FROM word_attempts a
+       JOIN vocab_words w ON w.id = a.word_id
+       WHERE a.child_id = ? AND a.day >= ?
+       GROUP BY w.id
+       HAVING recent_wrong > 0
+       ORDER BY recent_wrong DESC, recent_attempts DESC
+       LIMIT ?`
+    )
+    .all(childId, dayKeyFromOffset(days), limit) as unknown as Array<
+    VocabWord & { recent_wrong: number; recent_attempts: number }
+  >;
+}
+
+function dayKeyFromOffset(days: number): string {
+  return dayKey(Date.now() - days * 24 * 60 * 60 * 1000);
 }
