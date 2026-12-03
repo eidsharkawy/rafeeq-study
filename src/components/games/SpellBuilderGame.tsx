@@ -95,7 +95,7 @@ export function SpellBuilderGame({
     fetch(`/api/words/${current.id}/progress`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ correct: isCorrect }),
+      body: JSON.stringify({ correct: isCorrect, mode: "spell-builder" }),
     }).catch(() => {});
   };
 

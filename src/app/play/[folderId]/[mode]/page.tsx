@@ -30,6 +30,8 @@ function PlayPageInner() {
   const searchParams = useSearchParams();
   const { folderId, mode } = params;
   const isWeakMode = folderId === "weak";
+  const isReviewMode = folderId === "review";
+  const isVirtualFolder = isWeakMode || isReviewMode;
   const pagesParam = (searchParams.get("pages") || "").trim();
   const activePagesList = pagesParam
     ? pagesParam
@@ -59,13 +61,13 @@ function PlayPageInner() {
     let active = true;
     setLoading(true);
 
-    if (isWeakMode) {
-      fetch("/api/words?weakOnly=true", { cache: "no-store" })
+    if (isVirtualFolder) {
+      fetch(isReviewMode ? "/api/review?limit=20" : "/api/words?weakOnly=true", { cache: "no-store" })
         .then((r) => r.json())
         .then((data) => {
           if (!active) return;
-          setTitle("الكلمات الصعبة");
-          setWords(data.words || []);
+          setTitle(isReviewMode ? "راجع النهارده" : "الكلمات الصعبة");
+          setWords((isReviewMode ? data.due : data.words) || []);
         })
         .catch(() => {
           if (active) setError("تعذر تحميل الكلمات");
@@ -109,12 +111,14 @@ function PlayPageInner() {
     return () => {
       active = false;
     };
-  }, [folderId, isWeakMode, pagesParam]);
+  }, [folderId, isVirtualFolder, isReviewMode, pagesParam]);
 
-  const backHref = isWeakMode
+  const backHref = isReviewMode
+    ? "/review"
+    : isWeakMode
     ? "/weak-words"
     : `/folder/${folderId}${pagesParam ? `?pages=${encodeURIComponent(pagesParam)}` : ""}`;
-  const dbFolderId = isWeakMode ? null : folderId;
+  const dbFolderId = isVirtualFolder ? null : folderId;
 
   const effectiveQuizQuestions = useMemo(
     () =>

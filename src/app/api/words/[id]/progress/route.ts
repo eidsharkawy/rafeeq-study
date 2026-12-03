@@ -29,8 +29,9 @@ export async function POST(
   }
 
   try {
-    const body = (await request.json()) as { correct?: boolean };
-    const updated = recordWordProgress(id, Boolean(body.correct));
+    const body = (await request.json()) as { correct?: boolean; mode?: string };
+    const mode = typeof body.mode === "string" ? body.mode.replace(/[^a-z-]/g, "").slice(0, 30) : "";
+    const updated = recordWordProgress(id, Boolean(body.correct), mode);
     if (!updated) {
       return NextResponse.json({ error: "الكلمة غير موجودة" }, { status: 404 });
     }
