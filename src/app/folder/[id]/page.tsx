@@ -19,6 +19,7 @@ import {
   Home,
   Keyboard,
   Layers,
+  Mic,
   PenLine,
   Printer,
   Puzzle,
@@ -381,6 +382,14 @@ function FolderDetailInner() {
       desc: "اسمع الكلمة واكتبها",
       icon: PenLine,
       accent: "bg-[#7A5A12] text-[#FFFDF9]",
+      enabled: activeWords.length >= 1,
+    },
+    {
+      mode: "pronounce",
+      title: "انطق الكلمة",
+      desc: "سجّل صوتك وخد نجوم",
+      icon: Mic,
+      accent: "bg-[#7A4FB5] text-[#FFFDF9]",
       enabled: activeWords.length >= 1,
     },
   ];

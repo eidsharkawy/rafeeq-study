@@ -2878,3 +2878,10 @@ export function computeStreak(childId: string): { current: number; best: number;
   }
   return { current, best: Math.max(best, current), activeToday };
 }
+
+export function getWordText(wordId: string): string | null {
+  const row = getDb().prepare("SELECT word FROM vocab_words WHERE id = ?").get(wordId) as
+    | { word: string }
+    | undefined;
+  return row?.word ?? null;
+}

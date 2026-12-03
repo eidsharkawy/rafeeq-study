@@ -7,6 +7,7 @@ import { ArrowRight } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { ConceptCardsGame } from "@/components/games/ConceptCardsGame";
 import { DictationGame } from "@/components/games/DictationGame";
+import { PronunciationGame } from "@/components/games/PronunciationGame";
 import { FlashcardsGame } from "@/components/games/FlashcardsGame";
 import { ListenPickGame } from "@/components/games/ListenPickGame";
 import { MatchPairsGame } from "@/components/games/MatchPairsGame";
@@ -184,6 +185,8 @@ function PlayPageInner() {
         <SpellBuilderGame words={words} folderId={dbFolderId} backHref={backHref} />
       ) : mode === "dictation" && words.length > 0 ? (
         <DictationGame words={words} folderId={dbFolderId} backHref={backHref} />
+      ) : mode === "pronounce" && words.length > 0 ? (
+        <PronunciationGame words={words} folderId={dbFolderId} backHref={backHref} />
       ) : mode === "subject-quiz" && effectiveQuizQuestions.length > 0 ? (
         <SubjectQuizGame questions={effectiveQuizQuestions} folderId={dbFolderId} backHref={backHref} />
       ) : mode === "concept-cards" && cards.length > 0 ? (
