@@ -1,0 +1,39 @@
+services:
+  rafeeq:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rafeeq-study
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      - NODE_ENV=production
+      - DATABASE_PATH=/app/data/rafeeq.db
+    volumes:
+      - ./data:/app/data
+
+# لتشغيل الموقع بدومين مع شهادة أمان HTTPS تلقائية، أزل التعليق عن خدمة caddy بالأسفل
+# وأضف ملف Caddyfile فيه اسم الدومين:
+#   study.yourdomain.com {
+#     reverse_proxy rafeeq:3000
+#   }
+#
+#  caddy:
+#    image: caddy:2-alpine
+#    restart: unless-stopped
+#    ports:
+#      - "80:80"
+#      - "443:443"
+#    volumes:
+#      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+#      - caddy_data:/data
+#      - caddy_config:/config
+#    depends_on:
+#      - rafeeq
+#
+#volumes:
+#  caddy_data:
+#  caddy_config:

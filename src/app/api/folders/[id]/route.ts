@@ -1,0 +1,159 @@
+import { NextResponse } from "next/server";
+import { requireFolderAccess, requireParentOwnsFolder } from "@/lib/auth";
+import {
+  getCardsByFolder,
+  getDb,
+  getFolderBreadcrumbs,
+  getFolderPageBreakdown,
+  getFoldersWithStats,
+  getMediaByFolder,
+  getQuestionsByFolder,
+  getSourcesByFolder,
+  getWordsByFolder,
+} from "@/lib/db";
+import type { FolderKind, SubjectType } from "@/lib/types";
+
+export async function GET(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const { id } = await context.params;
+  const { error } = await requireFolderAccess(id, request);
+  if (error) return error;
+
+  const ownerRow = getDb()
+    .prepare("SELECT child_id FROM folders WHERE id = ?")
+    .get(id) as { child_id: string } | undefined;
+  const scopedFolders = ownerRow ? getFoldersWithStats(ownerRow.child_id) : getFoldersWithStats();
+  const folder = scopedFolders.find((f) => f.id === id);
+
+  if (!folder) {
+    return NextResponse.json({ error: "المجلد غير موجود" }, { status: 404 });
+  }
+
+  const { searchParams } = new URL(request.url);
+  const rawPages = (searchParams.get("pages") || "").trim();
+  const pagesFilter = rawPages
+    ? rawPages
+        .split(",")
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0)
+        .map((s) => Number(s))
+        .filter((n) => Number.isInteger(n) && n >= 0 && n <= 5000)
+    : [];
+  const activeFilter = pagesFilter.length > 0 ? Array.from(new Set(pagesFilter)) : undefined;
+
+  const children = scopedFolders.filter((f) => f.parent_id === id);
+  const breadcrumbs = getFolderBreadcrumbs(id);
+  const availablePages = getFolderPageBreakdown(id, true);
+  const words = getWordsByFolder(id, true, activeFilter);
+  const cards = getCardsByFolder(id, true, activeFilter);
+  const questions = getQuestionsByFolder(id, true, activeFilter);
+  const sources = getSourcesByFolder(id);
+  const media = getMediaByFolder(id, true, activeFilter);
+  const folderNames: Record<string, string> = {};
+  for (const f of scopedFolders) {
+    folderNames[f.id] = f.name;
+  }
+
+  return NextResponse.json({
+    folder,
+    breadcrumbs,
+    children,
+    words,
+    cards,
+    questions,
+    sources,
+    media,
+    availablePages,
+    folderNames,
+  });
+}
+
+export async function PATCH(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const { id } = await context.params;
+  const { error } = await requireParentOwnsFolder(id);
+  if (error) return error;
+
+  const db = getDb();
+  const existing = db.prepare("SELECT * FROM folders WHERE id = ?").get(id);
+  if (!existing) {
+    return NextResponse.json({ error: "المجلد غير موجود" }, { status: 404 });
+  }
+
+  try {
+    const body = (await request.json()) as {
+      name?: string;
+      kind?: FolderKind;
+      subject_type?: SubjectType;
+      grade_level?: string;
+      color?: string;
+      icon?: string;
+      description?: string;
+    };
+
+    const fields: string[] = [];
+    const values: Array<string | number> = [];
+
+    if (typeof body.name === "string" && body.name.trim()) {
+      fields.push("name = ?");
+      values.push(body.name.trim());
+    }
+    if (body.kind && ["grade", "subject", "unit"].includes(body.kind)) {
+      fields.push("kind = ?");
+      values.push(body.kind);
+    }
+    if (
+      body.subject_type &&
+      ["english", "arabic", "science", "social", "math", "other"].includes(body.subject_type)
+    ) {
+      fields.push("subject_type = ?");
+      values.push(body.subject_type);
+    }
+    if (typeof body.grade_level === "string") {
+      fields.push("grade_level = ?");
+      values.push(body.grade_level.trim());
+    }
+    if (typeof body.color === "string" && body.color.trim()) {
+      fields.push("color = ?");
+      values.push(body.color.trim());
+    }
+    if (typeof body.icon === "string" && body.icon.trim()) {
+      fields.push("icon = ?");
+      values.push(body.icon.trim());
+    }
+    if (typeof body.description === "string") {
+      fields.push("description = ?");
+      values.push(body.description.trim());
+    }
+
+    if (fields.length > 0) {
+      values.push(id);
+      db.prepare(`UPDATE folders SET ${fields.join(", ")} WHERE id = ?`).run(...values);
+    }
+
+    const updated = db.prepare("SELECT * FROM folders WHERE id = ?").get(id);
+    return NextResponse.json({ folder: updated });
+  } catch {
+    return NextResponse.json({ error: "تعذر تحديث المجلد" }, { status: 400 });
+  }
+}
+
+export async function DELETE(
+  _request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const { id } = await context.params;
+  const { error } = await requireParentOwnsFolder(id);
+  if (error) return error;
+
+  const db = getDb();
+  const result = db.prepare("DELETE FROM folders WHERE id = ?").run(id);
+  if (result.changes === 0) {
+    return NextResponse.json({ error: "المجلد غير موجود" }, { status: 404 });
+  }
+  return NextResponse.json({ ok: true });
+}

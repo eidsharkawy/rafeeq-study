@@ -1,0 +1,41 @@
+import { NextResponse } from "next/server";
+import { requireChildAccess } from "@/lib/auth";
+import { getWordOwnerChildId, getWordOwnerParentId, recordWordProgress } from "@/lib/db";
+
+export async function POST(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const { access, error } = await requireChildAccess(request);
+  if (error) return error;
+
+  const { id } = await context.params;
+  if (access.isParent) {
+    const ownerParentId = getWordOwnerParentId(id);
+    if (!ownerParentId) {
+      return NextResponse.json({ error: "الكلمة غير موجودة" }, { status: 404 });
+    }
+    if (ownerParentId !== access.parentId) {
+      return NextResponse.json({ error: "غير مصرح" }, { status: 403 });
+    }
+  } else {
+    const ownerId = getWordOwnerChildId(id);
+    if (!ownerId) {
+      return NextResponse.json({ error: "الكلمة غير موجودة" }, { status: 404 });
+    }
+    if (ownerId !== access.childId) {
+      return NextResponse.json({ error: "لا يمكنك تعديل تقدم طالب آخر" }, { status: 403 });
+    }
+  }
+
+  try {
+    const body = (await request.json()) as { correct?: boolean };
+    const updated = recordWordProgress(id, Boolean(body.correct));
+    if (!updated) {
+      return NextResponse.json({ error: "الكلمة غير موجودة" }, { status: 404 });
+    }
+    return NextResponse.json({ word: updated });
+  } catch {
+    return NextResponse.json({ error: "طلب غير صالح" }, { status: 400 });
+  }
+}

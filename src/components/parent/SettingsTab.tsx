@@ -1,0 +1,351 @@
+"use client";
+
+import React, { useState } from "react";
+import { Check, Download, KeyRound, LogOut, Save, ShieldCheck, Trash2, Turtle, Volume2 } from "lucide-react";
+import { speakEnglish } from "@/lib/tts";
+import { useApp } from "../AppProvider";
+
+export function SettingsTab({ onLogout }: { onLogout: () => void }) {
+  const { settings, isOwner, refreshState } = useApp();
+  const [childName, setChildName] = useState(settings.childName);
+  const [geminiApiKeys, setGeminiApiKeys] = useState("");
+  const [keysMode, setKeysMode] = useState<"append" | "replace">("append");
+  const [geminiExtractModel, setGeminiExtractModel] = useState(
+    settings.geminiExtractModel || settings.geminiModel || "gemini-3.8-flash"
+  );
+  const [geminiSmartModel, setGeminiSmartModel] = useState(
+    settings.geminiSmartModel || "gemini-4-hydrogen"
+  );
+  const [ttsAccent, setTtsAccent] = useState<"en-US" | "en-GB">(settings.ttsAccent);
+  const [soundEnabled, setSoundEnabled] = useState(settings.soundEnabled);
+  const [saving, setSaving] = useState(false);
+  const [savedMsg, setSavedMsg] = useState("");
+
+  const [newPin, setNewPin] = useState("");
+  const [pinMsg, setPinMsg] = useState("");
+
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setSavedMsg("");
+    try {
+      const payload: Record<string, unknown> = {
+        ttsAccent,
+        soundEnabled,
+      };
+      if (isOwner) {
+        payload.childName = childName;
+        payload.geminiApiKeys = geminiApiKeys.trim() || undefined;
+        payload.keysMode = keysMode;
+        payload.geminiExtractModel = geminiExtractModel;
+        payload.geminiSmartModel = geminiSmartModel;
+        payload.geminiModel = geminiExtractModel;
+      }
+
+      const res = await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error("تعذر حفظ الإعدادات");
+      setGeminiApiKeys("");
+      await refreshState();
+      setSavedMsg("تم حفظ الإعدادات بنجاح");
+    } catch (err) {
+      setSavedMsg(err instanceof Error ? err.message : "خطأ");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleClearDbKeys = async () => {
+    setSaving(true);
+    setSavedMsg("");
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ keysMode: "clear" }),
+      });
+      if (res.ok) {
+        await refreshState();
+        setSavedMsg("تم مسح المفاتيح المضافة من الواجهة (الاعتماد الآن على .env فقط)");
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleChangePin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPinMsg("");
+    const res = await fetch("/api/auth/parent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "change_pin", newPin }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setPinMsg(data.error || "تعذر تغيير الرقم السري");
+    } else {
+      setNewPin("");
+      setPinMsg("تم تحديث الرقم السري بنجاح");
+      await refreshState();
+    }
+  };
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* Main Settings */}
+      <form onSubmit={handleSaveSettings} className="tactile-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <h3 className="text-lg font-extrabold text-[#1F242B]">
+          {isOwner ? "إعدادات التطبيق والذكاء الاصطناعي" : "إعدادات الصوت والنطق"}
+        </h3>
+
+        {isOwner ? (
+          <>
+            <div>
+              <label className="block text-xs font-bold text-[#1F242B] mb-1.5">اسم الطفل</label>
+              <input
+                type="text"
+                value={childName}
+                onChange={(e) => setChildName(e.target.value)}
+                className="w-full px-4 py-2.5 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] text-sm font-bold outline-none focus:border-[#2457A7]"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="block text-xs font-bold text-[#1F242B]">
+                  مفاتيح Google Gemini API (يدعم التبديل التلقائي بين عدة مفاتيح)
+                </label>
+                <span className="px-2.5 py-0.5 rounded-full bg-[#146B5E]/12 text-[#146B5E] text-[11px] font-bold">
+                  {settings.geminiKeysCount} {settings.geminiKeysCount === 1 ? "مفتاح نشط" : "مفاتيح نشطة"}
+                </span>
+              </div>
+
+              {settings.maskedKeys.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {settings.maskedKeys.map((mk, idx) => (
+                    <span
+                      key={idx}
+                      dir="ltr"
+                      className="px-2.5 py-1 rounded-lg bg-[#F2EADB] border border-[#E4D9C8] text-[11px] font-mono font-bold text-[#1F242B]"
+                    >
+                      #{idx + 1} {mk}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <textarea
+                rows={3}
+                value={geminiApiKeys}
+                onChange={(e) => setGeminiApiKeys(e.target.value)}
+                placeholder={"أدخل مفتاحاً أو أكثر (كل مفتاح في سطر أو مفصول بفاصلة):\nAIzaSy...\nAIzaSy..."}
+                dir="ltr"
+                className="w-full px-4 py-2.5 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] text-xs font-mono outline-none focus:border-[#2457A7]"
+              />
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold">
+                <div className="flex items-center gap-3">
+                  <label className="flex items-center gap-1 cursor-pointer">
+                    <input
+                      type="radio"
+                      checked={keysMode === "append"}
+                      onChange={() => setKeysMode("append")}
+                      className="accent-[#146B5E]"
+                    />
+                    <span>إضافة فوق المفاتيح الحالية</span>
+                  </label>
+                  <label className="flex items-center gap-1 cursor-pointer">
+                    <input
+                      type="radio"
+                      checked={keysMode === "replace"}
+                      onChange={() => setKeysMode("replace")}
+                      className="accent-[#E05A2B]"
+                    />
+                    <span>استبدال المفاتيح المضافة</span>
+                  </label>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleClearDbKeys}
+                  className="text-[#C93B3B] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Trash2 className="w-3 h-3" />
+                  <span>مسح مفاتيح الواجهة</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-[#1F242B] mb-1.5">
+                  موديل الاستخراج من PDF والصور
+                </label>
+                <select
+                  value={geminiExtractModel}
+                  onChange={(e) => setGeminiExtractModel(e.target.value)}
+                  className="w-full px-4 py-2.5 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] text-sm font-bold outline-none focus:border-[#2457A7]"
+                >
+                  <option value="gemini-3.8-flash">Gemini 3.8 Flash (الافتراضي للاستخراج السريع)</option>
+                  <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (ذكي جداً)</option>
+                  <option value="gemini-3.5-flash">Gemini 3.5 Flash (دقة عالية)</option>
+                  <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (خفيف وسريع)</option>
+                  <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite (احتياطي)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[#1F242B] mb-1.5">
+                  موديل الأسئلة والشرح والأمثلة
+                </label>
+                <select
+                  value={geminiSmartModel}
+                  onChange={(e) => setGeminiSmartModel(e.target.value)}
+                  className="w-full px-4 py-2.5 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] text-sm font-bold outline-none focus:border-[#2457A7]"
+                >
+                  <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (الأذكى للأسئلة — الافتراضي)</option>
+                  <option value="gemini-3.8-flash">Gemini 3.8 Flash (سريع ومتوازن)</option>
+                  <option value="gemini-3.5-flash">Gemini 3.5 Flash (دقة عالية)</option>
+                  <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (الأوفر)</option>
+                  <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite (احتياطي)</option>
+                </select>
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="p-4 rounded-2xl bg-[#146B5E]/8 border border-[#146B5E]/20 text-xs text-[#1F242B] flex items-start gap-2.5 leading-relaxed">
+            <ShieldCheck className="w-4 h-4 text-[#146B5E] shrink-0 mt-0.5" />
+            <span>
+              الذكاء الاصطناعي مفعّل وجاهز للاستخدام تلقائياً في حسابك لاستخراج الدروس والاختبارات من
+              الكتب والصور، وتُدار إعداداته مركزياً من قِبل مالك النظام.
+            </span>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="block text-xs font-bold text-[#1F242B] mb-1.5">لكنة نطق الإنجليزية</label>
+            <div className="flex items-center gap-2">
+              <select
+                value={ttsAccent}
+                onChange={(e) => setTtsAccent(e.target.value as "en-US" | "en-GB")}
+                className="flex-1 px-4 py-2.5 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] text-sm font-bold outline-none"
+              >
+                <option value="en-US">الأمريكية (US)</option>
+                <option value="en-GB">البريطانية (UK)</option>
+              </select>
+              <button
+                type="button"
+                onClick={() => speakEnglish("elephant", { accent: ttsAccent })}
+                title="جرّب النطق"
+                className="px-3 py-2.5 rounded-xl bg-[#2457A7]/12 text-[#2457A7] text-xs font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
+              >
+                <Volume2 className="w-4 h-4" />
+                <span>جرّب</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => speakEnglish("elephant", { accent: ttsAccent, slow: true })}
+                title="جرّب النطق البطيء"
+                className="px-2.5 py-2.5 rounded-xl bg-[#F2EADB] text-[#5C6370] text-xs font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
+              >
+                <Turtle className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          <div className="flex items-end">
+            <label className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] cursor-pointer">
+              <span className="text-xs font-bold text-[#1F242B]">المؤثرات الصوتية</span>
+              <input
+                type="checkbox"
+                checked={soundEnabled}
+                onChange={(e) => setSoundEnabled(e.target.checked)}
+                className="w-4 h-4 accent-[#146B5E]"
+              />
+            </label>
+          </div>
+        </div>
+
+        {savedMsg && (
+          <div className="text-xs font-bold text-[#146B5E] flex items-center gap-1.5">
+            <Check className="w-4 h-4" />
+            <span>{savedMsg}</span>
+          </div>
+        )}
+
+        <button
+          type="submit"
+          disabled={saving}
+          className="tactile-btn tactile-btn-teal px-5 py-3 rounded-2xl text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
+        >
+          <Save className="w-4 h-4" />
+          <span>{saving ? "جاري الحفظ..." : "حفظ الإعدادات"}</span>
+        </button>
+      </form>
+
+      {/* PIN (Owner only) + Backup + Logout */}
+      <div className="space-y-5">
+        {isOwner && (
+          <form onSubmit={handleChangePin} className="tactile-card rounded-3xl p-5 sm:p-6 space-y-4">
+            <h3 className="text-lg font-extrabold text-[#1F242B] flex items-center gap-2">
+              <KeyRound className="w-5 h-5 text-[#E05A2B]" />
+              <span>تغيير الرقم السري الاحتياطي للمالك</span>
+            </h3>
+
+            <input
+              type="password"
+              inputMode="numeric"
+              pattern="\d{4,8}"
+              required
+              value={newPin}
+              onChange={(e) => setNewPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
+              placeholder="رقم سري جديد (4-8 أرقام)"
+              dir="ltr"
+              className="w-full px-4 py-2.5 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] text-center text-lg font-bold tracking-widest outline-none"
+            />
+
+            {pinMsg && <div className="text-xs font-bold text-[#146B5E]">{pinMsg}</div>}
+
+            <button
+              type="submit"
+              disabled={newPin.length < 4}
+              className="tactile-btn tactile-btn-soft px-5 py-2.5 rounded-xl text-sm font-bold cursor-pointer disabled:opacity-50"
+            >
+              تحديث الرقم السري
+            </button>
+          </form>
+        )}
+
+        <div className="tactile-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <h3 className="text-lg font-extrabold text-[#1F242B]">النسخ الاحتياطي وإدارة الجلسة</h3>
+          <p className="text-xs text-[#5C6370]">
+            يمكنك تحميل نسخة احتياطية كاملة بصيغة JSON لكل المجلدات والكلمات والاختبارات وتقدم الطفل في أي وقت.
+          </p>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <a
+              href="/api/backup"
+              className="tactile-btn tactile-btn-primary px-5 py-2.5 rounded-xl text-sm font-bold inline-flex items-center gap-2"
+            >
+              <Download className="w-4 h-4" />
+              <span>تنزيل نسخة احتياطية (JSON)</span>
+            </a>
+
+            <button
+              type="button"
+              onClick={onLogout}
+              className="tactile-btn tactile-btn-soft px-4 py-2.5 rounded-xl text-sm font-bold text-[#C93B3B] inline-flex items-center gap-2 cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>قفل وضع ولي الأمر</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

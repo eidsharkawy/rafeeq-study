@@ -1,0 +1,273 @@
+"use client";
+
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { usePathname } from "next/navigation";
+import type { ChildProfile, ParentAccount, PublicSettings } from "@/lib/types";
+import { StudentLoginGate } from "./StudentLoginGate";
+
+interface DashboardSummary {
+  totalStars: number;
+  streakDays: number;
+  masteredWords: number;
+  totalWords: number;
+  weakWordsCount: number;
+}
+
+interface AppContextValue {
+  settings: PublicSettings;
+  authenticated: boolean;
+  parentAccount: ParentAccount | null;
+  isOwner: boolean;
+  studentAuthenticated: boolean;
+  loginRequired: boolean;
+  hasConfiguredStudents: boolean;
+  authLoaded: boolean;
+  stats: DashboardSummary;
+  childrenList: ChildProfile[];
+  activeChild: ChildProfile | null;
+  selectChild: (childId: string) => Promise<void>;
+  studentLogout: () => Promise<void>;
+  parentLogout: () => Promise<void>;
+  soundMuted: boolean;
+  toggleMute: () => void;
+  refreshState: () => Promise<void>;
+}
+
+const DEFAULT_SETTINGS: PublicSettings = {
+  childName: "بطل المذاكرة",
+  geminiModel: "gemini-3.8-flash",
+  geminiExtractModel: "gemini-3.8-flash",
+  geminiSmartModel: "gemini-4-hydrogen",
+  ttsAccent: "en-US",
+  soundEnabled: true,
+  pinConfigured: false,
+  googleAuthConfigured: false,
+  hasGeminiKey: false,
+  maskedKey: "",
+  geminiKeysCount: 0,
+  maskedKeys: [],
+};
+
+const DEFAULT_STATS: DashboardSummary = {
+  totalStars: 0,
+  streakDays: 0,
+  masteredWords: 0,
+  totalWords: 0,
+  weakWordsCount: 0,
+};
+
+const AppContext = createContext<AppContextValue>({
+  settings: DEFAULT_SETTINGS,
+  authenticated: false,
+  parentAccount: null,
+  isOwner: false,
+  studentAuthenticated: false,
+  loginRequired: true,
+  hasConfiguredStudents: true,
+  authLoaded: false,
+  stats: DEFAULT_STATS,
+  childrenList: [],
+  activeChild: null,
+  selectChild: async () => {},
+  studentLogout: async () => {},
+  parentLogout: async () => {},
+  soundMuted: false,
+  toggleMute: () => {},
+  refreshState: async () => {},
+});
+
+export function AppProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const [settings, setSettings] = useState<PublicSettings>(DEFAULT_SETTINGS);
+  const [authenticated, setAuthenticated] = useState(false);
+  const [parentAccount, setParentAccount] = useState<ParentAccount | null>(null);
+  const [isOwner, setIsOwner] = useState(false);
+  const [studentAuthenticated, setStudentAuthenticated] = useState(false);
+  const [loginRequired, setLoginRequired] = useState(true);
+  const [hasConfiguredStudents, setHasConfiguredStudents] = useState(true);
+  const [authLoaded, setAuthLoaded] = useState(false);
+  const [stats, setStats] = useState<DashboardSummary>(DEFAULT_STATS);
+  const [childrenList, setChildrenList] = useState<ChildProfile[]>([]);
+  const [activeChildId, setActiveChildId] = useState<string>("");
+  const [soundMuted, setSoundMuted] = useState(false);
+
+  const refreshState = useCallback(async () => {
+    try {
+      const [authRes, practiceRes, childrenRes] = await Promise.all([
+        fetch("/api/auth/parent", { cache: "no-store" }),
+        fetch("/api/practice", { cache: "no-store" }),
+        fetch("/api/children", { cache: "no-store" }),
+      ]);
+
+      if (authRes.ok) {
+        const data = await authRes.json();
+        setAuthenticated(Boolean(data.authenticated));
+        setParentAccount(data.parent || null);
+        setIsOwner(Boolean(data.isOwner));
+        setSettings({
+          childName: data.childName || "بطل المذاكرة",
+          geminiModel: data.geminiExtractModel || data.geminiModel || "gemini-3.8-flash",
+          geminiExtractModel: data.geminiExtractModel || data.geminiModel || "gemini-3.8-flash",
+          geminiSmartModel: data.geminiSmartModel || "gemini-4-hydrogen",
+          ttsAccent: data.ttsAccent === "en-GB" ? "en-GB" : "en-US",
+          soundEnabled: data.soundEnabled !== false,
+          pinConfigured: Boolean(data.pinConfigured),
+          googleAuthConfigured: Boolean(data.googleAuthConfigured),
+          hasGeminiKey: Boolean(data.hasGeminiKey),
+          maskedKey: data.maskedKey || "",
+          geminiKeysCount: Number(data.geminiKeysCount || 0),
+          maskedKeys: Array.isArray(data.maskedKeys) ? data.maskedKeys : [],
+        });
+      }
+
+      if (practiceRes.ok) {
+        const pData = await practiceRes.json();
+        if (pData.stats) {
+          setStats({
+            totalStars: Number(pData.stats.totalStars || 0),
+            streakDays: Number(pData.stats.streakDays || 0),
+            masteredWords: Number(pData.stats.masteredWords || 0),
+            totalWords: Number(pData.stats.totalWords || 0),
+            weakWordsCount: Number(pData.stats.weakWordsCount || 0),
+          });
+        }
+      } else {
+        setStats(DEFAULT_STATS);
+      }
+
+      if (childrenRes.ok) {
+        const cData = await childrenRes.json();
+        setChildrenList(Array.isArray(cData.children) ? cData.children : []);
+        setActiveChildId(cData.activeChildId || "");
+        setStudentAuthenticated(Boolean(cData.studentAuthenticated));
+        setLoginRequired(cData.loginRequired !== false);
+        setHasConfiguredStudents(Boolean(cData.hasConfiguredStudents));
+      }
+    } catch {
+      // Ignore transient network errors
+    } finally {
+      setAuthLoaded(true);
+    }
+  }, []);
+
+  const selectChild = useCallback(
+    async (childId: string) => {
+      try {
+        const res = await fetch("/api/children/select", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ childId }),
+        });
+        if (res.ok) {
+          setActiveChildId(childId);
+          await refreshState();
+        }
+      } catch {
+        // Ignore network errors
+      }
+    },
+    [refreshState]
+  );
+
+  const studentLogout = useCallback(async () => {
+    try {
+      await fetch("/api/auth/student", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "logout" }),
+      });
+    } catch {
+      // Ignore network errors
+    } finally {
+      setStudentAuthenticated(false);
+      setChildrenList([]);
+      setActiveChildId("");
+      setStats(DEFAULT_STATS);
+      await refreshState();
+    }
+  }, [refreshState]);
+
+  const parentLogout = useCallback(async () => {
+    try {
+      await fetch("/api/auth/parent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "logout" }),
+      });
+    } catch {
+      // Ignore network errors
+    } finally {
+      setAuthenticated(false);
+      setParentAccount(null);
+      setIsOwner(false);
+      setStudentAuthenticated(false);
+      setChildrenList([]);
+      setActiveChildId("");
+      setStats(DEFAULT_STATS);
+      await refreshState();
+    }
+  }, [refreshState]);
+
+  const activeChild = useMemo(
+    () => childrenList.find((c) => c.id === activeChildId) || childrenList[0] || null,
+    [childrenList, activeChildId]
+  );
+
+  useEffect(() => {
+    refreshState();
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.getVoices();
+    }
+  }, [refreshState]);
+
+  const toggleMute = useCallback(() => {
+    setSoundMuted((prev) => !prev);
+  }, []);
+
+  const isPublicAuthRoute = Boolean(
+    pathname?.startsWith("/parent") ||
+      pathname?.startsWith("/login") ||
+      pathname?.startsWith("/privacy") ||
+      pathname?.startsWith("/terms")
+  );
+  const mustShowStudentLogin =
+    !isPublicAuthRoute && authLoaded && !studentAuthenticated && !authenticated;
+
+  return (
+    <AppContext.Provider
+      value={{
+        settings,
+        authenticated,
+        parentAccount,
+        isOwner,
+        studentAuthenticated,
+        loginRequired,
+        hasConfiguredStudents,
+        authLoaded,
+        stats,
+        childrenList,
+        activeChild,
+        selectChild,
+        studentLogout,
+        parentLogout,
+        soundMuted: soundMuted || !settings.soundEnabled,
+        toggleMute,
+        refreshState,
+      }}
+    >
+      {!isPublicAuthRoute && !authLoaded ? (
+        <div className="min-h-dvh flex items-center justify-center bg-[#FAF6EE] text-sm font-bold text-[#5C6370]">
+          جاري تحميل الحساب...
+        </div>
+      ) : mustShowStudentLogin ? (
+        <StudentLoginGate />
+      ) : (
+        children
+      )}
+    </AppContext.Provider>
+  );
+}
+
+export function useApp() {
+  return useContext(AppContext);
+}

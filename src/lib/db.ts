@@ -1,0 +1,2528 @@
+import { DatabaseSync } from "node:sqlite";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import type {
+  ChildProfile,
+  Folder,
+  FolderKind,
+  FolderPageSummary,
+  FolderWithStats,
+  LessonMedia,
+  LessonSource,
+  MediaSourceOrigin,
+  MediaType,
+  ParentAccount,
+  ParentRole,
+  ParentStatus,
+  PracticeSession,
+  QuestionType,
+  QuizQuestion,
+  SourceType,
+  StudyCard,
+  SubjectType,
+  VocabWord,
+} from "./types";
+
+declare global {
+  var __rafeeqDb: DatabaseSync | undefined;
+}
+
+function getDatabasePath(): string {
+  return process.env.DATABASE_PATH || path.join(process.cwd(), "data", "rafeeq.db");
+}
+
+function hashPinWithSalt(pin: string, salt: string): string {
+  return crypto.scryptSync(pin, salt, 32).toString("hex");
+}
+
+function createSchema(db: DatabaseSync) {
+  db.exec(`
+    PRAGMA journal_mode = WAL;
+    PRAGMA foreign_keys = ON;
+    PRAGMA busy_timeout = 5000;
+
+    CREATE TABLE IF NOT EXISTS app_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS parents (
+      id TEXT PRIMARY KEY,
+      google_sub TEXT UNIQUE,
+      email TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL DEFAULT '',
+      avatar_url TEXT NOT NULL DEFAULT '',
+      role TEXT NOT NULL DEFAULT 'parent' CHECK(role IN ('owner','parent')),
+      status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','disabled')),
+      created_at TEXT NOT NULL,
+      last_login_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS children (
+      id TEXT PRIMARY KEY,
+      parent_id TEXT NOT NULL DEFAULT 'parent-owner',
+      name TEXT NOT NULL,
+      grade_level TEXT NOT NULL DEFAULT '',
+      avatar TEXT NOT NULL DEFAULT '🦁',
+      color TEXT NOT NULL DEFAULT '#E05A2B',
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      username TEXT,
+      password_salt TEXT,
+      password_hash TEXT,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS folders (
+      id TEXT PRIMARY KEY,
+      parent_id TEXT REFERENCES folders(id) ON DELETE CASCADE,
+      child_id TEXT NOT NULL DEFAULT 'child-default',
+      name TEXT NOT NULL,
+      kind TEXT NOT NULL CHECK(kind IN ('grade','subject','unit')),
+      subject_type TEXT NOT NULL DEFAULT 'english' CHECK(subject_type IN ('english','arabic','science','social','math','other')),
+      grade_level TEXT NOT NULL DEFAULT '',
+      color TEXT NOT NULL DEFAULT '#2457A7',
+      icon TEXT NOT NULL DEFAULT 'book',
+      description TEXT NOT NULL DEFAULT '',
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS vocab_words (
+      id TEXT PRIMARY KEY,
+      folder_id TEXT NOT NULL REFERENCES folders(id) ON DELETE CASCADE,
+      word TEXT NOT NULL,
+      meaning_ar TEXT NOT NULL,
+      phonetic_ar TEXT NOT NULL DEFAULT '',
+      syllables TEXT NOT NULL DEFAULT '',
+      part_of_speech TEXT NOT NULL DEFAULT '',
+      example_en TEXT NOT NULL DEFAULT '',
+      example_ar TEXT NOT NULL DEFAULT '',
+      emoji TEXT NOT NULL DEFAULT '📝',
+      difficulty INTEGER NOT NULL DEFAULT 1,
+      mastery_level INTEGER NOT NULL DEFAULT 0,
+      correct_count INTEGER NOT NULL DEFAULT 0,
+      wrong_count INTEGER NOT NULL DEFAULT 0,
+      next_review_at TEXT,
+      source_page INTEGER,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS study_cards (
+      id TEXT PRIMARY KEY,
+      folder_id TEXT NOT NULL REFERENCES folders(id) ON DELETE CASCADE,
+      front TEXT NOT NULL,
+      back TEXT NOT NULL,
+      hint TEXT NOT NULL DEFAULT '',
+      mastery_level INTEGER NOT NULL DEFAULT 0,
+      source_page INTEGER,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS questions (
+      id TEXT PRIMARY KEY,
+      folder_id TEXT NOT NULL REFERENCES folders(id) ON DELETE CASCADE,
+      question_type TEXT NOT NULL CHECK(question_type IN ('mcq','true_false','fill_blank')),
+      prompt TEXT NOT NULL,
+      options_json TEXT NOT NULL DEFAULT '[]',
+      correct_answer TEXT NOT NULL,
+      explanation_ar TEXT NOT NULL DEFAULT '',
+      difficulty INTEGER NOT NULL DEFAULT 1,
+      source_page INTEGER,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS lesson_sources (
+      id TEXT PRIMARY KEY,
+      folder_id TEXT NOT NULL REFERENCES folders(id) ON DELETE CASCADE,
+      source_name TEXT NOT NULL,
+      source_type TEXT NOT NULL CHECK(source_type IN ('pdf','image','text')),
+      summary_text TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS practice_sessions (
+      id TEXT PRIMARY KEY,
+      folder_id TEXT REFERENCES folders(id) ON DELETE SET NULL,
+      child_id TEXT NOT NULL DEFAULT 'child-default',
+      mode TEXT NOT NULL,
+      score INTEGER NOT NULL DEFAULT 0,
+      total INTEGER NOT NULL DEFAULT 0,
+      stars_earned INTEGER NOT NULL DEFAULT 0,
+      duration_sec INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS lesson_media (
+      id TEXT PRIMARY KEY,
+      folder_id TEXT NOT NULL REFERENCES folders(id) ON DELETE CASCADE,
+      title TEXT NOT NULL,
+      media_type TEXT NOT NULL CHECK(media_type IN ('audio','video')),
+      source_origin TEXT NOT NULL DEFAULT 'upload',
+      mime_type TEXT NOT NULL DEFAULT '',
+      file_path TEXT NOT NULL DEFAULT '',
+      external_url TEXT NOT NULL DEFAULT '',
+      script_text TEXT NOT NULL DEFAULT '',
+      source_page INTEGER,
+      file_size INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_folders_parent ON folders(parent_id);
+    CREATE INDEX IF NOT EXISTS idx_words_folder ON vocab_words(folder_id);
+    CREATE INDEX IF NOT EXISTS idx_cards_folder ON study_cards(folder_id);
+    CREATE INDEX IF NOT EXISTS idx_questions_folder ON questions(folder_id);
+    CREATE INDEX IF NOT EXISTS idx_sources_folder ON lesson_sources(folder_id);
+    CREATE INDEX IF NOT EXISTS idx_media_folder ON lesson_media(folder_id);
+    CREATE INDEX IF NOT EXISTS idx_sessions_created ON practice_sessions(created_at DESC);
+  `);
+
+  // Safe migrations for multi-child & math subject CHECK constraint
+  const folderCols = db.prepare("PRAGMA table_info(folders)").all() as Array<{ name: string }>;
+  if (!folderCols.some((c) => c.name === "child_id")) {
+    db.exec("ALTER TABLE folders ADD COLUMN child_id TEXT NOT NULL DEFAULT 'child-default'");
+  }
+
+  const foldersSchemaRow = db
+    .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'folders'")
+    .get() as { sql?: string } | undefined;
+  if (foldersSchemaRow?.sql && !foldersSchemaRow.sql.includes("'math'")) {
+    db.exec("PRAGMA foreign_keys = OFF");
+    try {
+      db.exec(`
+        BEGIN TRANSACTION;
+        CREATE TABLE folders_new (
+          id TEXT PRIMARY KEY,
+          parent_id TEXT REFERENCES folders(id) ON DELETE CASCADE,
+          child_id TEXT NOT NULL DEFAULT 'child-default',
+          name TEXT NOT NULL,
+          kind TEXT NOT NULL CHECK(kind IN ('grade','subject','unit')),
+          subject_type TEXT NOT NULL DEFAULT 'english' CHECK(subject_type IN ('english','arabic','science','social','math','other')),
+          grade_level TEXT NOT NULL DEFAULT '',
+          color TEXT NOT NULL DEFAULT '#2457A7',
+          icon TEXT NOT NULL DEFAULT 'book',
+          description TEXT NOT NULL DEFAULT '',
+          sort_order INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL
+        );
+        INSERT INTO folders_new (
+          id, parent_id, child_id, name, kind, subject_type, grade_level, color, icon, description, sort_order, created_at
+        )
+        SELECT
+          id, parent_id, child_id, name, kind, subject_type, grade_level, color, icon, description, sort_order, created_at
+        FROM folders;
+        DROP TABLE folders;
+        ALTER TABLE folders_new RENAME TO folders;
+        COMMIT;
+      `);
+    } catch (err) {
+      db.exec("ROLLBACK");
+      throw err;
+    } finally {
+      db.exec("PRAGMA foreign_keys = ON");
+    }
+  }
+  const sessionCols = db.prepare("PRAGMA table_info(practice_sessions)").all() as Array<{ name: string }>;
+  if (!sessionCols.some((c) => c.name === "child_id")) {
+    db.exec("ALTER TABLE practice_sessions ADD COLUMN child_id TEXT NOT NULL DEFAULT 'child-default'");
+  }
+
+  // Safe migrations for page-level splitting (source_page column)
+  for (const tbl of ["vocab_words", "study_cards", "questions"] as const) {
+    const cols = db.prepare(`PRAGMA table_info(${tbl})`).all() as Array<{ name: string }>;
+    if (!cols.some((c) => c.name === "source_page")) {
+      db.exec(`ALTER TABLE ${tbl} ADD COLUMN source_page INTEGER`);
+    }
+  }
+
+  // Safe migrations for per-student login credentials & multi-parent ownership
+  const childrenCols = db.prepare("PRAGMA table_info(children)").all() as Array<{ name: string }>;
+  if (!childrenCols.some((c) => c.name === "parent_id")) {
+    db.exec("ALTER TABLE children ADD COLUMN parent_id TEXT NOT NULL DEFAULT 'parent-owner'");
+  }
+  if (!childrenCols.some((c) => c.name === "username")) {
+    db.exec("ALTER TABLE children ADD COLUMN username TEXT");
+  }
+  if (!childrenCols.some((c) => c.name === "password_salt")) {
+    db.exec("ALTER TABLE children ADD COLUMN password_salt TEXT");
+  }
+  if (!childrenCols.some((c) => c.name === "password_hash")) {
+    db.exec("ALTER TABLE children ADD COLUMN password_hash TEXT");
+  }
+
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_children_parent ON children(parent_id);
+    CREATE INDEX IF NOT EXISTS idx_folders_child ON folders(child_id);
+    CREATE INDEX IF NOT EXISTS idx_sessions_child ON practice_sessions(child_id);
+    CREATE INDEX IF NOT EXISTS idx_words_page ON vocab_words(folder_id, source_page);
+    CREATE INDEX IF NOT EXISTS idx_cards_page ON study_cards(folder_id, source_page);
+    CREATE INDEX IF NOT EXISTS idx_questions_page ON questions(folder_id, source_page);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_children_username ON children(LOWER(username)) WHERE username IS NOT NULL AND username != '';
+  `);
+}
+
+function seedInitialData(db: DatabaseSync) {
+  const now = new Date().toISOString();
+
+  // Seed default settings if missing
+  const existingChildName = db
+    .prepare("SELECT value FROM app_settings WHERE key = 'child_name'")
+    .get() as { value: string } | undefined;
+
+  if (!existingChildName) {
+    const defaultPin = process.env.PARENT_DEFAULT_PIN || "1234";
+    const salt = crypto.randomBytes(16).toString("hex");
+    const pinHash = hashPinWithSalt(defaultPin, salt);
+
+    const defaults: Array<[string, string]> = [
+      ["child_name", "بطل المذاكرة"],
+      ["gemini_model", process.env.GEMINI_MODEL || "gemini-3.8-flash"],
+      ["gemini_extract_model", process.env.GEMINI_EXTRACT_MODEL || "gemini-3.8-flash"],
+      ["gemini_smart_model", process.env.GEMINI_SMART_MODEL || "gemini-4-hydrogen"],
+      ["tts_accent", "en-US"],
+      ["sound_enabled", "1"],
+      ["pin_configured", "0"],
+      ["parent_pin_salt", salt],
+      ["parent_pin_hash", pinHash],
+    ];
+
+    const insertSetting = db.prepare(
+      "INSERT OR IGNORE INTO app_settings (key, value, updated_at) VALUES (?, ?, ?)"
+    );
+    for (const [k, v] of defaults) {
+      insertSetting.run(k, v, now);
+    }
+  }
+
+  // Ensure dual-model defaults exist on existing databases
+  const insertDualDefaults = db.prepare(
+    "INSERT OR IGNORE INTO app_settings (key, value, updated_at) VALUES (?, ?, ?)"
+  );
+  insertDualDefaults.run(
+    "gemini_extract_model",
+    process.env.GEMINI_EXTRACT_MODEL || "gemini-3.8-flash",
+    now
+  );
+  insertDualDefaults.run(
+    "gemini_smart_model",
+    process.env.GEMINI_SMART_MODEL || "gemini-4-hydrogen",
+    now
+  );
+
+  // Upgrade legacy / overloaded Gemini model defaults to fast Gemini 3.5 Flash Lite
+  db.prepare(
+    `UPDATE app_settings
+     SET value = 'gemini-3.5-flash-lite', updated_at = ?
+     WHERE key = 'gemini_model'
+       AND value IN ('gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-pro', 'gemini-3.5-flash', 'gemini-4-hydrogen')`
+  ).run(now);
+
+  // Ensure owner parent record exists and owns existing children
+  const ownerEmail = (process.env.OWNER_EMAIL || "owner@local").trim().toLowerCase();
+  db.prepare(
+    `INSERT OR IGNORE INTO parents (id, google_sub, email, name, avatar_url, role, status, created_at, last_login_at)
+     VALUES ('parent-owner', NULL, ?, 'المالك', '', 'owner', 'active', ?, ?)`
+  ).run(ownerEmail || "owner@local", now, now);
+  if (process.env.OWNER_EMAIL?.trim()) {
+    db.prepare(
+      `UPDATE parents
+       SET email = ?
+       WHERE id = 'parent-owner' AND google_sub IS NULL AND email = 'owner@local'`
+    ).run(ownerEmail);
+  }
+
+  // Ensure at least one child profile exists and backfill existing records
+  const childrenCountRow = db.prepare("SELECT COUNT(*) AS cnt FROM children").get() as {
+    cnt: number;
+  };
+  if (childrenCountRow.cnt === 0) {
+    const savedNameRow = db
+      .prepare("SELECT value FROM app_settings WHERE key = 'child_name'")
+      .get() as { value: string } | undefined;
+    db.prepare(
+      `INSERT INTO children (id, parent_id, name, grade_level, avatar, color, sort_order, created_at)
+       VALUES (?, 'parent-owner', ?, ?, ?, ?, 1, ?)`
+    ).run(
+      "child-default",
+      savedNameRow?.value || "بطل المذاكرة",
+      "الصف الرابع الابتدائي",
+      "🦁",
+      "#E05A2B",
+      now
+    );
+  }
+  db.prepare("UPDATE children SET parent_id = 'parent-owner' WHERE parent_id IS NULL OR parent_id = ''").run();
+
+  const firstChildRow = db
+    .prepare("SELECT id FROM children ORDER BY sort_order ASC, created_at ASC LIMIT 1")
+    .get() as { id: string } | undefined;
+  const fallbackChildId = firstChildRow?.id || "child-default";
+  db.prepare("UPDATE folders SET child_id = ? WHERE child_id IS NULL OR child_id = ''").run(
+    fallbackChildId
+  );
+  db.prepare("UPDATE practice_sessions SET child_id = ? WHERE child_id IS NULL OR child_id = ''").run(
+    fallbackChildId
+  );
+
+  // Seed starter folders once when folders table is empty
+  const folderCountRow = db.prepare("SELECT COUNT(*) AS cnt FROM folders").get() as {
+    cnt: number;
+  };
+  if (folderCountRow.cnt > 0) return;
+
+  const gradeId = "grade-4-primary";
+  const enSubjectId = "subj-english-g4";
+  const enUnitId = "unit-english-everyday";
+  const sciSubjectId = "subj-science-g4";
+  const sciUnitId = "unit-science-adaptation";
+  const arSubjectId = "subj-arabic-g4";
+  const socSubjectId = "subj-social-g4";
+
+  const insertFolder = db.prepare(`
+    INSERT INTO folders (id, parent_id, name, kind, subject_type, grade_level, color, icon, description, sort_order, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+
+  insertFolder.run(
+    gradeId,
+    null,
+    "الصف الرابع الابتدائي",
+    "grade",
+    "other",
+    "الصف الرابع الابتدائي",
+    "#E05A2B",
+    "graduation-cap",
+    "مواد ودروس الفصل الدراسي المنظمة بالوحدات",
+    1,
+    now
+  );
+
+  insertFolder.run(
+    enSubjectId,
+    gradeId,
+    "اللغة الإنجليزية",
+    "subject",
+    "english",
+    "الصف الرابع الابتدائي",
+    "#2457A7",
+    "languages",
+    "حفظ الكلمات بالنطق الصحيح والألعاب التفاعلية",
+    1,
+    now
+  );
+
+  insertFolder.run(
+    enUnitId,
+    enSubjectId,
+    "Unit 1: Everyday Words",
+    "unit",
+    "english",
+    "الصف الرابع الابتدائي",
+    "#2457A7",
+    "book-open",
+    "كلمات أساسية شائعة مع النطق الصوتي والمقاطع والأمثلة",
+    1,
+    now
+  );
+
+  insertFolder.run(
+    sciSubjectId,
+    gradeId,
+    "العلوم",
+    "subject",
+    "science",
+    "الصف الرابع الابتدائي",
+    "#146B5E",
+    "flask",
+    "ملخصات المفاهيم العلمية والاختبارات التفاعلية",
+    2,
+    now
+  );
+
+  insertFolder.run(
+    sciUnitId,
+    sciSubjectId,
+    "الدرس الأول: التكيف والبقاء",
+    "unit",
+    "science",
+    "الصف الرابع الابتدائي",
+    "#146B5E",
+    "leaf",
+    "كيف تتكيف الكائنات الحية مع بيئاتها المختلفة",
+    1,
+    now
+  );
+
+  insertFolder.run(
+    arSubjectId,
+    gradeId,
+    "اللغة العربية",
+    "subject",
+    "arabic",
+    "الصف الرابع الابتدائي",
+    "#B85C38",
+    "feather",
+    "القراءة والنصوص والقواعد النحوية — أضف دروسك من لوحة ولي الأمر",
+    3,
+    now
+  );
+
+  insertFolder.run(
+    socSubjectId,
+    gradeId,
+    "الدراسات الاجتماعية",
+    "subject",
+    "social",
+    "الصف الرابع الابتدائي",
+    "#9A6B16",
+    "globe",
+    "الجغرافيا والتاريخ والخرائط — أضف دروسك من لوحة ولي الأمر",
+    4,
+    now
+  );
+
+  const insertWord = db.prepare(`
+    INSERT INTO vocab_words (
+      id, folder_id, word, meaning_ar, phonetic_ar, syllables, part_of_speech,
+      example_en, example_ar, emoji, difficulty, mastery_level, correct_count, wrong_count, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, ?)
+  `);
+
+  const starterWords = [
+    ["w-en-1", "elephant", "فيل", "إي-لِ-فانت", "el·e·phant", "noun", "The elephant has a long trunk.", "الفيل لديه خرطوم طويل.", "🐘", 1],
+    ["w-en-2", "breakfast", "وجبة الإفطار", "بْرِيك-فاست", "break·fast", "noun", "I eat cheese and bread for breakfast.", "أتناول الجبن والخبز في الإفطار.", "🍳", 1],
+    ["w-en-3", "mountain", "جبل", "ماوْن-تِن", "moun·tain", "noun", "We climbed a high mountain.", "تسلقنا جبلاً عالياً.", "⛰️", 2],
+    ["w-en-4", "library", "مكتبة", "لاي-بْرَ-ري", "li·brar·y", "noun", "She reads stories in the library.", "هي تقرأ القصص في المكتبة.", "📚", 2],
+    ["w-en-5", "discover", "يكتشف", "دِس-كَا-ڤَر", "dis·cov·er", "verb", "Scientists discover amazing things.", "يكتشف العلماء أشياء مدهشة.", "🔍", 2],
+    ["w-en-6", "delicious", "لذيذ", "دِي-لِ-شَس", "de·li·cious", "adjective", "This mango juice is delicious!", "عصير المانجو هذا لذيذ!", "🥭", 2],
+    ["w-en-7", "neighbor", "جار", "نِي-بَر", "neigh·bor", "noun", "Our neighbor is very kind.", "جارنا لطيف جداً.", "🏡", 2],
+    ["w-en-8", "protect", "يحمي", "بْرو-تِكْت", "pro·tect", "verb", "We must protect our environment.", "يجب أن نحمي بيئتنا.", "🛡️", 2],
+  ] as const;
+
+  for (const [id, word, meaning, phonetic, syl, pos, exEn, exAr, emoji, diff] of starterWords) {
+    insertWord.run(id, enUnitId, word, meaning, phonetic, syl, pos, exEn, exAr, emoji, diff, now);
+  }
+
+  const insertQuestion = db.prepare(`
+    INSERT INTO questions (id, folder_id, question_type, prompt, options_json, correct_answer, explanation_ar, difficulty, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+
+  const enQuestions = [
+    ["q-en-1", "mcq", "ما معنى كلمة (delicious) باللغة العربية؟", JSON.stringify(["لذيذ", "خطير", "سريع", "قديم"]), "لذيذ", "كلمة delicious صفة معناها لذيذ مثل: This food is delicious.", 1],
+    ["q-en-2", "mcq", "أي كلمة إنجليزية تعني (يكتشف)؟", JSON.stringify(["protect", "discover", "climb", "sleep"]), "discover", "discover معناها يكتشف، أما protect فمعناها يحمي.", 1],
+    ["q-en-3", "fill_blank", "أكمل الجملة: She reads books in the ______. (مكتبة)", JSON.stringify([]), "library", "المكان الذي نقرأ فيه الكتب هو library (مكتبة).", 2],
+    ["q-en-4", "true_false", "كلمة (neighbor) تعني جبل.", JSON.stringify(["صح", "خطأ"]), "خطأ", "neighbor معناها جار، أما جبل فمعناها mountain.", 1],
+  ] as const;
+
+  for (const [id, type, prompt, opts, ans, exp, diff] of enQuestions) {
+    insertQuestion.run(id, enUnitId, type, prompt, opts, ans, exp, diff, now);
+  }
+
+  const insertCard = db.prepare(`
+    INSERT INTO study_cards (id, folder_id, front, back, hint, mastery_level, created_at)
+    VALUES (?, ?, ?, ?, ?, 0, ?)
+  `);
+
+  const sciCards = [
+    ["c-sci-1", "ما المقصود بالتكيف (Adaptation)؟", "هو تغير في سلوك أو تركيب الكائن الحي يساعده على البقاء والتكاثر في بيئته.", "تذكر: الجمل وثعلب الفنك"],
+    ["c-sci-2", "التكيف التركيبي", "تغير يحدث في تركيب جسم الحيوان نفسه، مثل الفراء الأبيض للدب القطبي أو الأرجل الطويلة.", "جزء من الجسم نفسه"],
+    ["c-sci-3", "التكيف السلوكي", "تغير في تصرف أو سلوك الحيوان، مثل هجرة الطيور أو اختباء السحالي في الظل وقت الحر.", "تصرف يقوم به الحيوان"],
+    ["c-sci-4", "أهمية التخفي (Camouflage)", "يساعد الحيوان على الاختباء من الأعداء أو التسلل لصيد الفريسة عن طريق التشابه مع لون البيئة.", "مثل الحرباء والدب القطبي"],
+  ] as const;
+
+  for (const [id, front, back, hint] of sciCards) {
+    insertCard.run(id, sciUnitId, front, back, hint, now);
+  }
+
+  const sciQuestions = [
+    ["q-sci-1", "mcq", "الفراء الأبيض السميك للدب القطبي يُعد مثالاً على:", JSON.stringify(["التكيف التركيبي", "التكيف السلوكي", "الهجرة الموسمية", "التنفس الخيشومي"]), "التكيف التركيبي", "لأن الفراء جزء من تركيب جسم الدب القطبي يساعده على الدفء والتخفي في الثلج.", 1],
+    ["q-sci-2", "mcq", "اختباء ثعلب الفنك في الجحور نهاراً لتجنب الحر يُعتبر:", JSON.stringify(["تكيفاً سلوكياً", "تكيفاً تركيبياً", "انقراضاً", "تغذية"]), "تكيفاً سلوكياً", "الاختباء في الجحر تصرف وسلوك يقوم به الحيوان وليس جزءاً من تركيب جسمه.", 1],
+    ["q-sci-3", "true_false", "تساعد الأذن الطويلة لثعلب الفنك على فقدان الحرارة الزائدة وتبريد جسمه في الصحراء.", JSON.stringify(["صح", "خطأ"]), "صح", "الأذن الكبيرة تعمل كمبرد طبيعي لتخفيف حرارة الجسم في البيئة الصحراوية.", 1],
+    ["q-sci-4", "true_false", "هجرة الطيور في الشتاء بحثاً عن الدفء تُعد تكيفاً تركيبياً.", JSON.stringify(["صح", "خطأ"]), "خطأ", "هجرة الطيور هي تكيف سلوكي لأنها تصرف تقوم به الطيور.", 1],
+    ["q-sci-5", "fill_blank", "القدرة على الاندماج مع البيئة المحيطة للاختباء من الأعداء تُسمى ______.", JSON.stringify([]), "التخفي", "التخفي يساعد الكائن الحي على البقاء بعيداً عن المفترسات أو اصطياد فرائسه.", 2],
+  ] as const;
+
+  for (const [id, type, prompt, opts, ans, exp, diff] of sciQuestions) {
+    insertQuestion.run(id, sciUnitId, type, prompt, opts, ans, exp, diff, now);
+  }
+
+  db.prepare(`
+    INSERT INTO lesson_sources (id, folder_id, source_name, source_type, summary_text, created_at)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `).run(
+    "src-sci-1",
+    sciUnitId,
+    "ملخص الدرس الأول: التكيف والبقاء",
+    "text",
+    "التكيف هو سمة تساعد الكائن الحي على البقاء في بيئته. ينقسم إلى تكيف تركيبي (مثل فراء الدب القطبي وأذن ثعلب الفنك) وتكيف سلوكي (مثل هجرة الطيور واختباء السحالي في الظل). التخفي يساعد الحيوانات على الاختباء.",
+    now
+  );
+}
+
+export function parseLessonPageRange(description: string): { start: number; end: number } | null {
+  const m = String(description || "").match(/(\d{1,4})\s*(?:–|—|-|إلى|to)\s*(\d{1,4})/);
+  if (!m) return null;
+  const start = Number(m[1]);
+  const end = Number(m[2]);
+  if (!Number.isInteger(start) || !Number.isInteger(end) || start < 1 || end < start) return null;
+  return { start, end };
+}
+
+export function repairEmptySubLessonFolders(db: DatabaseSync): {
+  unitsRepaired: number;
+  movedWords: number;
+  movedCards: number;
+  movedQuestions: number;
+} {
+  let unitsRepaired = 0;
+  let movedWords = 0;
+  let movedCards = 0;
+  let movedQuestions = 0;
+
+  const parentUnits = db
+    .prepare(
+      `SELECT DISTINCT p.id AS id
+       FROM folders p
+       WHERE EXISTS (SELECT 1 FROM folders c WHERE c.parent_id = p.id AND c.kind = 'unit')`
+    )
+    .all() as Array<{ id: string }>;
+
+  for (const unit of parentUnits) {
+    const children = db
+      .prepare("SELECT id, description FROM folders WHERE parent_id = ? AND kind = 'unit'")
+      .all(unit.id) as Array<{ id: string; description: string }>;
+    if (children.length === 0) continue;
+
+    // Only repair units where ALL sub-lessons are currently empty and parent holds items
+    let childrenTotal = 0;
+    for (const ch of children) {
+      for (const tbl of ["vocab_words", "study_cards", "questions"] as const) {
+        const cntRow = db
+          .prepare(`SELECT COUNT(*) AS c FROM ${tbl} WHERE folder_id = ?`)
+          .get(ch.id) as { c: number };
+        childrenTotal += Number(cntRow.c || 0);
+      }
+    }
+    if (childrenTotal > 0) continue;
+
+    let parentTotal = 0;
+    for (const tbl of ["vocab_words", "study_cards", "questions"] as const) {
+      const cntRow = db
+        .prepare(`SELECT COUNT(*) AS c FROM ${tbl} WHERE folder_id = ?`)
+        .get(unit.id) as { c: number };
+      parentTotal += Number(cntRow.c || 0);
+    }
+    if (parentTotal === 0) continue;
+
+    const sortedRanges = children
+      .map((ch) => {
+        const range = parseLessonPageRange(ch.description);
+        return range ? { id: ch.id, start: range.start, end: range.end } : null;
+      })
+      .filter((x): x is { id: string; start: number; end: number } => x !== null)
+      .sort((a, b) => a.start - b.start);
+
+    if (sortedRanges.length === 0) continue;
+
+    const matchChild = (sourcePage: number | null): string | null => {
+      if (sourcePage === null || !Number.isFinite(sourcePage)) return null;
+      const direct = sortedRanges.find((r) => r.start <= sourcePage && sourcePage <= r.end);
+      if (direct) return direct.id;
+      if (sourcePage >= sortedRanges[0].start - 2 && sourcePage < sortedRanges[0].start) {
+        return sortedRanges[0].id;
+      }
+      for (let i = 0; i < sortedRanges.length - 1; i++) {
+        if (sortedRanges[i].end < sourcePage && sourcePage < sortedRanges[i + 1].start) {
+          return sortedRanges[i].id;
+        }
+      }
+      return null;
+    };
+
+    db.exec("BEGIN TRANSACTION");
+    try {
+      let unitMoved = 0;
+      for (const tbl of ["vocab_words", "study_cards", "questions"] as const) {
+        const rows = db
+          .prepare(`SELECT id, source_page FROM ${tbl} WHERE folder_id = ?`)
+          .all(unit.id) as Array<{ id: string; source_page: number | null }>;
+        const updateStmt = db.prepare(`UPDATE ${tbl} SET folder_id = ? WHERE id = ?`);
+        for (const r of rows) {
+          const targetId = matchChild(r.source_page);
+          if (!targetId) continue;
+          updateStmt.run(targetId, r.id);
+          unitMoved += 1;
+          if (tbl === "vocab_words") movedWords += 1;
+          else if (tbl === "study_cards") movedCards += 1;
+          else movedQuestions += 1;
+        }
+      }
+      db.exec("COMMIT");
+      if (unitMoved > 0) unitsRepaired += 1;
+    } catch (err) {
+      db.exec("ROLLBACK");
+      throw err;
+    }
+  }
+
+  return { unitsRepaired, movedWords, movedCards, movedQuestions };
+}
+
+export function getDb(): DatabaseSync {
+  if (!globalThis.__rafeeqDb) {
+    const dbPath = getDatabasePath();
+    fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+    const db = new DatabaseSync(dbPath);
+    createSchema(db);
+    seedInitialData(db);
+    repairEmptySubLessonFolders(db);
+    globalThis.__rafeeqDb = db;
+  }
+  return globalThis.__rafeeqDb;
+}
+
+export function getSetting(key: string): string | null {
+  const db = getDb();
+  const row = db.prepare("SELECT value FROM app_settings WHERE key = ?").get(key) as
+    | { value: string }
+    | undefined;
+  return row ? row.value : null;
+}
+
+export function setSetting(key: string, value: string) {
+  const db = getDb();
+  const now = new Date().toISOString();
+  db.prepare(
+    `INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
+  ).run(key, value, now);
+}
+
+function toPublicParentAccount(row: Record<string, unknown>): ParentAccount {
+  return {
+    id: String(row.id),
+    email: String(row.email || ""),
+    name: String(row.name || ""),
+    avatar_url: String(row.avatar_url || ""),
+    role: row.role === "owner" ? "owner" : "parent",
+    status: row.status === "disabled" ? "disabled" : "active",
+    created_at: String(row.created_at || ""),
+    last_login_at: String(row.last_login_at || ""),
+  };
+}
+
+export function getParentById(id: string): ParentAccount | null {
+  const db = getDb();
+  const row = db.prepare("SELECT * FROM parents WHERE id = ?").get(id) as
+    | Record<string, unknown>
+    | undefined;
+  return row ? toPublicParentAccount(row) : null;
+}
+
+export function getAllParentsWithStats(): ParentAccount[] {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      `SELECT * FROM parents
+       ORDER BY CASE WHEN role = 'owner' THEN 0 ELSE 1 END ASC, created_at DESC`
+    )
+    .all() as Array<Record<string, unknown>>;
+
+  const childAgg = db
+    .prepare("SELECT parent_id, COUNT(*) AS cnt FROM children GROUP BY parent_id")
+    .all() as Array<{ parent_id: string; cnt: number }>;
+
+  const folderAgg = db
+    .prepare(
+      `SELECT c.parent_id AS parent_id, COUNT(f.id) AS cnt
+       FROM folders f
+       JOIN children c ON f.child_id = c.id
+       GROUP BY c.parent_id`
+    )
+    .all() as Array<{ parent_id: string; cnt: number }>;
+
+  const wordAgg = db
+    .prepare(
+      `SELECT c.parent_id AS parent_id, COUNT(w.id) AS cnt
+       FROM vocab_words w
+       JOIN folders f ON w.folder_id = f.id
+       JOIN children c ON f.child_id = c.id
+       GROUP BY c.parent_id`
+    )
+    .all() as Array<{ parent_id: string; cnt: number }>;
+
+  const cMap = new Map(childAgg.map((r) => [r.parent_id, Number(r.cnt || 0)]));
+  const fMap = new Map(folderAgg.map((r) => [r.parent_id, Number(r.cnt || 0)]));
+  const wMap = new Map(wordAgg.map((r) => [r.parent_id, Number(r.cnt || 0)]));
+
+  return rows.map((row) => {
+    const p = toPublicParentAccount(row);
+    return {
+      ...p,
+      children_count: cMap.get(p.id) || 0,
+      folders_count: fMap.get(p.id) || 0,
+      words_count: wMap.get(p.id) || 0,
+    };
+  });
+}
+
+export function updateParentStatus(
+  parentId: string,
+  status: ParentStatus
+): { ok: boolean; parent?: ParentAccount; error?: string } {
+  const db = getDb();
+  const existing = getParentById(parentId);
+  if (!existing) {
+    return { ok: false, error: "حساب ولي الأمر غير موجود" };
+  }
+  if (existing.role === "owner") {
+    return { ok: false, error: "لا يمكن تعطيل حساب المالك" };
+  }
+  db.prepare("UPDATE parents SET status = ? WHERE id = ?").run(status, parentId);
+  return { ok: true, parent: getParentById(parentId) || undefined };
+}
+
+export function upsertGoogleParent(input: {
+  googleSub: string;
+  email: string;
+  name: string;
+  avatarUrl: string;
+}): { ok: true; parent: ParentAccount; isNew: boolean } | { ok: false; disabled: true } {
+  const db = getDb();
+  const now = new Date().toISOString();
+  const sub = input.googleSub.trim();
+  const email = input.email.trim().toLowerCase();
+  const name = (input.name || email.split("@")[0] || "ولي أمر").trim();
+  const avatarUrl = (input.avatarUrl || "").trim();
+  const configuredOwnerEmail = (process.env.OWNER_EMAIL || "").trim().toLowerCase();
+
+  const existingBySubOrEmail = db
+    .prepare("SELECT * FROM parents WHERE google_sub = ? OR LOWER(email) = LOWER(?) LIMIT 1")
+    .get(sub, email) as Record<string, unknown> | undefined;
+
+  if (existingBySubOrEmail) {
+    const existing = toPublicParentAccount(existingBySubOrEmail);
+    if (existing.status === "disabled") {
+      return { ok: false, disabled: true };
+    }
+    const nextRole: ParentRole =
+      existing.role === "owner" || (configuredOwnerEmail && configuredOwnerEmail === email)
+        ? "owner"
+        : "parent";
+    db.prepare(
+      `UPDATE parents
+       SET google_sub = COALESCE(google_sub, ?),
+           email = ?,
+           name = ?,
+           avatar_url = ?,
+           role = ?,
+           last_login_at = ?
+       WHERE id = ?`
+    ).run(sub, email, name, avatarUrl, nextRole, now, existing.id);
+
+    const updated = getParentById(existing.id)!;
+    return { ok: true, parent: updated, isNew: false };
+  }
+
+  // Link unclaimed 'parent-owner' slot seamlessly when appropriate
+  const ownerRow = db.prepare("SELECT * FROM parents WHERE id = 'parent-owner'").get() as
+    | Record<string, unknown>
+    | undefined;
+  const anyLinkedOwner = db
+    .prepare("SELECT id FROM parents WHERE role = 'owner' AND google_sub IS NOT NULL LIMIT 1")
+    .get() as { id: string } | undefined;
+
+  if (
+    ownerRow &&
+    !ownerRow.google_sub &&
+    ((configuredOwnerEmail && configuredOwnerEmail === email) ||
+      (!configuredOwnerEmail && !anyLinkedOwner))
+  ) {
+    db.prepare(
+      `UPDATE parents
+       SET google_sub = ?, email = ?, name = ?, avatar_url = ?, role = 'owner', last_login_at = ?
+       WHERE id = 'parent-owner'`
+    ).run(sub, email, name, avatarUrl, now);
+    const updated = getParentById("parent-owner")!;
+    return { ok: true, parent: updated, isNew: false };
+  }
+
+  // Brand-new parent account
+  const id = `par-${crypto.randomUUID().slice(0, 8)}`;
+  const role: ParentRole =
+    configuredOwnerEmail && configuredOwnerEmail === email ? "owner" : "parent";
+
+  db.prepare(
+    `INSERT INTO parents (id, google_sub, email, name, avatar_url, role, status, created_at, last_login_at)
+     VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?)`
+  ).run(id, sub, email, name, avatarUrl, role, now, now);
+
+  // Auto-seed starter student profile + subject folders for the new parent
+  const firstWord = name.split(/\s+/)[0] || "";
+  createChild({
+    parent_id: id,
+    name: firstWord ? `طالب ${firstWord}` : "بطل المذاكرة",
+    grade_level: "الصف الرابع الابتدائي",
+    avatar: "🦁",
+    color: "#E05A2B",
+    createStarterFolders: true,
+  });
+
+  const created = getParentById(id)!;
+  return { ok: true, parent: created, isNew: true };
+}
+
+function toPublicChildProfile(row: Record<string, unknown>): ChildProfile {
+  const username =
+    typeof row.username === "string" && row.username.trim() ? row.username.trim() : null;
+  const hasPassword = Boolean(row.password_hash && row.password_salt);
+  return {
+    id: String(row.id),
+    parent_id: typeof row.parent_id === "string" ? row.parent_id : "parent-owner",
+    name: String(row.name),
+    grade_level: String(row.grade_level || ""),
+    avatar: String(row.avatar || "🦁"),
+    color: String(row.color || "#E05A2B"),
+    sort_order: Number(row.sort_order || 0),
+    created_at: String(row.created_at || ""),
+    username,
+    has_password: hasPassword,
+  };
+}
+
+function normalizeStudentUsername(raw?: string | null): string | null {
+  if (typeof raw !== "string") return null;
+  const cleaned = raw.trim().toLowerCase();
+  if (!cleaned) return null;
+  if (!/^[\p{L}\p{N}._-]{2,32}$/u.test(cleaned)) {
+    throw new Error("اسم المستخدم يجب أن يكون من 2 إلى 32 حرفاً أو رقماً بدون مسافات");
+  }
+  return cleaned;
+}
+
+function hashStudentPassword(password: string): { salt: string; hash: string } {
+  const pwd = String(password || "");
+  if (pwd.length < 4 || pwd.length > 64) {
+    throw new Error("كلمة المرور يجب أن تكون من 4 إلى 64 حرفاً أو رقماً");
+  }
+  const salt = crypto.randomBytes(16).toString("hex");
+  const hash = hashPinWithSalt(pwd, salt);
+  return { salt, hash };
+}
+
+function isUsernameTaken(username: string, excludeChildId?: string): boolean {
+  const db = getDb();
+  const row = excludeChildId
+    ? (db
+        .prepare("SELECT id FROM children WHERE LOWER(username) = LOWER(?) AND id != ? LIMIT 1")
+        .get(username, excludeChildId) as { id: string } | undefined)
+    : (db
+        .prepare("SELECT id FROM children WHERE LOWER(username) = LOWER(?) LIMIT 1")
+        .get(username) as { id: string } | undefined);
+  return Boolean(row);
+}
+
+export function getAllChildren(parentId?: string): ChildProfile[] {
+  const db = getDb();
+  const rows = parentId
+    ? (db
+        .prepare("SELECT * FROM children WHERE parent_id = ? ORDER BY sort_order ASC, created_at ASC")
+        .all(parentId) as Array<Record<string, unknown>>)
+    : (db
+        .prepare("SELECT * FROM children ORDER BY sort_order ASC, created_at ASC")
+        .all() as Array<Record<string, unknown>>);
+
+  const folderAgg = db
+    .prepare("SELECT child_id, COUNT(*) AS cnt FROM folders GROUP BY child_id")
+    .all() as Array<{ child_id: string; cnt: number }>;
+
+  const wordAgg = db
+    .prepare(
+      `SELECT f.child_id AS child_id, COUNT(w.id) AS cnt
+       FROM vocab_words w
+       JOIN folders f ON w.folder_id = f.id
+       GROUP BY f.child_id`
+    )
+    .all() as Array<{ child_id: string; cnt: number }>;
+
+  const starsAgg = db
+    .prepare(
+      "SELECT child_id, COALESCE(SUM(stars_earned), 0) AS total_stars FROM practice_sessions GROUP BY child_id"
+    )
+    .all() as Array<{ child_id: string; total_stars: number }>;
+
+  const fMap = new Map(folderAgg.map((r) => [r.child_id, Number(r.cnt || 0)]));
+  const wMap = new Map(wordAgg.map((r) => [r.child_id, Number(r.cnt || 0)]));
+  const sMap = new Map(starsAgg.map((r) => [r.child_id, Number(r.total_stars || 0)]));
+
+  return rows.map((row) => {
+    const profile = toPublicChildProfile(row);
+    return {
+      ...profile,
+      folders_count: fMap.get(profile.id) || 0,
+      words_count: wMap.get(profile.id) || 0,
+      total_stars: sMap.get(profile.id) || 0,
+    };
+  });
+}
+
+export function getChildById(id: string): ChildProfile | null {
+  const db = getDb();
+  const row = db.prepare("SELECT * FROM children WHERE id = ?").get(id) as
+    | Record<string, unknown>
+    | undefined;
+  return row ? toPublicChildProfile(row) : null;
+}
+
+export function hasAnyStudentCredentials(): boolean {
+  const db = getDb();
+  const row = db
+    .prepare(
+      `SELECT id FROM children
+       WHERE username IS NOT NULL AND TRIM(username) != ''
+         AND password_hash IS NOT NULL AND TRIM(password_hash) != ''
+         AND password_salt IS NOT NULL AND TRIM(password_salt) != ''
+       LIMIT 1`
+    )
+    .get() as { id: string } | undefined;
+  return Boolean(row);
+}
+
+export function getChildPasswordVersion(childId: string): string | null {
+  const db = getDb();
+  const row = db
+    .prepare("SELECT password_hash, password_salt FROM children WHERE id = ?")
+    .get(childId) as { password_hash?: string | null; password_salt?: string | null } | undefined;
+  if (!row || !row.password_hash || !row.password_salt) return null;
+  return String(row.password_hash).slice(0, 12);
+}
+
+export function verifyChildCredentials(
+  username: string,
+  password: string
+): { child: ChildProfile; passwordVersion: string } | null {
+  const cleanedUser = String(username || "").trim().toLowerCase();
+  const pwd = String(password || "");
+  if (!cleanedUser || !pwd) return null;
+
+  const db = getDb();
+  const row = db
+    .prepare("SELECT * FROM children WHERE LOWER(username) = LOWER(?) LIMIT 1")
+    .get(cleanedUser) as Record<string, unknown> | undefined;
+  if (!row) return null;
+
+  const salt = typeof row.password_salt === "string" ? row.password_salt : "";
+  const storedHash = typeof row.password_hash === "string" ? row.password_hash : "";
+  if (!salt || !storedHash) return null;
+
+  const derived = crypto.scryptSync(pwd, salt, 32);
+  const expected = Buffer.from(storedHash, "hex");
+  if (derived.length !== expected.length) return null;
+  if (!crypto.timingSafeEqual(derived, expected)) return null;
+
+  return {
+    child: toPublicChildProfile(row),
+    passwordVersion: storedHash.slice(0, 12),
+  };
+}
+
+export function getFolderOwnerChildId(folderId: string): string | null {
+  const db = getDb();
+  const row = db.prepare("SELECT child_id FROM folders WHERE id = ?").get(folderId) as
+    | { child_id: string }
+    | undefined;
+  return row ? row.child_id : null;
+}
+
+export function getWordOwnerChildId(wordId: string): string | null {
+  const db = getDb();
+  const row = db
+    .prepare(
+      `SELECT f.child_id AS child_id
+       FROM vocab_words w
+       JOIN folders f ON w.folder_id = f.id
+       WHERE w.id = ?`
+    )
+    .get(wordId) as { child_id: string } | undefined;
+  return row ? row.child_id : null;
+}
+
+export function getCardOwnerChildId(cardId: string): string | null {
+  const db = getDb();
+  const row = db
+    .prepare(
+      `SELECT f.child_id AS child_id
+       FROM study_cards c
+       JOIN folders f ON c.folder_id = f.id
+       WHERE c.id = ?`
+    )
+    .get(cardId) as { child_id: string } | undefined;
+  return row ? row.child_id : null;
+}
+
+export function getChildOwnerParentId(childId: string): string | null {
+  const db = getDb();
+  const row = db.prepare("SELECT parent_id FROM children WHERE id = ?").get(childId) as
+    | { parent_id?: string | null }
+    | undefined;
+  return row ? row.parent_id || "parent-owner" : null;
+}
+
+export function getFolderOwnerParentId(folderId: string): string | null {
+  const db = getDb();
+  const row = db
+    .prepare(
+      `SELECT c.parent_id AS parent_id
+       FROM folders f
+       JOIN children c ON f.child_id = c.id
+       WHERE f.id = ?`
+    )
+    .get(folderId) as { parent_id?: string | null } | undefined;
+  return row ? row.parent_id || "parent-owner" : null;
+}
+
+export function getWordOwnerParentId(wordId: string): string | null {
+  const db = getDb();
+  const row = db
+    .prepare(
+      `SELECT c.parent_id AS parent_id
+       FROM vocab_words w
+       JOIN folders f ON w.folder_id = f.id
+       JOIN children c ON f.child_id = c.id
+       WHERE w.id = ?`
+    )
+    .get(wordId) as { parent_id?: string | null } | undefined;
+  return row ? row.parent_id || "parent-owner" : null;
+}
+
+export function getCardOwnerParentId(cardId: string): string | null {
+  const db = getDb();
+  const row = db
+    .prepare(
+      `SELECT c.parent_id AS parent_id
+       FROM study_cards sc
+       JOIN folders f ON sc.folder_id = f.id
+       JOIN children c ON f.child_id = c.id
+       WHERE sc.id = ?`
+    )
+    .get(cardId) as { parent_id?: string | null } | undefined;
+  return row ? row.parent_id || "parent-owner" : null;
+}
+
+export function getQuestionOwnerParentId(questionId: string): string | null {
+  const db = getDb();
+  const row = db
+    .prepare(
+      `SELECT c.parent_id AS parent_id
+       FROM questions q
+       JOIN folders f ON q.folder_id = f.id
+       JOIN children c ON f.child_id = c.id
+       WHERE q.id = ?`
+    )
+    .get(questionId) as { parent_id?: string | null } | undefined;
+  return row ? row.parent_id || "parent-owner" : null;
+}
+
+export function resolveChildId(requestedId?: string | null, parentId?: string): string {
+  const db = getDb();
+  if (requestedId) {
+    const found = parentId
+      ? (db
+          .prepare("SELECT id FROM children WHERE id = ? AND parent_id = ?")
+          .get(requestedId, parentId) as { id: string } | undefined)
+      : (db.prepare("SELECT id FROM children WHERE id = ?").get(requestedId) as
+          | { id: string }
+          | undefined);
+    if (found) return found.id;
+  }
+  if (parentId) {
+    const first = db
+      .prepare("SELECT id FROM children WHERE parent_id = ? ORDER BY sort_order ASC, created_at ASC LIMIT 1")
+      .get(parentId) as { id: string } | undefined;
+    return first?.id || "";
+  }
+  const first = db
+    .prepare("SELECT id FROM children ORDER BY sort_order ASC, created_at ASC LIMIT 1")
+    .get() as { id: string } | undefined;
+  return first?.id || "child-default";
+}
+
+export function createChild(input: {
+  parent_id?: string;
+  name: string;
+  grade_level?: string;
+  avatar?: string;
+  color?: string;
+  username?: string;
+  password?: string;
+  createStarterFolders?: boolean;
+}): ChildProfile {
+  const db = getDb();
+  const id = `ch-${crypto.randomUUID().slice(0, 8)}`;
+  const parentId = (input.parent_id || "parent-owner").trim() || "parent-owner";
+  const now = new Date().toISOString();
+  const maxOrderRow = db
+    .prepare("SELECT COALESCE(MAX(sort_order), 0) AS m FROM children WHERE parent_id = ?")
+    .get(parentId) as { m: number };
+
+  const grade = (input.grade_level || "الصف الرابع الابتدائي").trim();
+  const avatar = (input.avatar || "🦁").trim();
+  const color = (input.color || "#E05A2B").trim();
+
+  const normalizedUsername = normalizeStudentUsername(input.username);
+  const rawPassword = typeof input.password === "string" ? input.password : "";
+  if (normalizedUsername && !rawPassword) {
+    throw new Error("يرجى إدخال كلمة المرور مع اسم المستخدم");
+  }
+  if (!normalizedUsername && rawPassword) {
+    throw new Error("يرجى إدخال اسم المستخدم مع كلمة المرور");
+  }
+  let pwdSalt: string | null = null;
+  let pwdHash: string | null = null;
+  if (normalizedUsername && rawPassword) {
+    if (isUsernameTaken(normalizedUsername)) {
+      throw new Error("اسم المستخدم مستخدم لطالب آخر بالفعل");
+    }
+    const hashed = hashStudentPassword(rawPassword);
+    pwdSalt = hashed.salt;
+    pwdHash = hashed.hash;
+  }
+
+  db.prepare(
+    `INSERT INTO children (id, parent_id, name, grade_level, avatar, color, sort_order, username, password_salt, password_hash, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    id,
+    parentId,
+    input.name.trim(),
+    grade,
+    avatar,
+    color,
+    Number(maxOrderRow.m) + 1,
+    normalizedUsername,
+    pwdSalt,
+    pwdHash,
+    now
+  );
+
+  if (input.createStarterFolders !== false) {
+    const gradeFolder = createFolder({
+      parent_id: null,
+      child_id: id,
+      name: grade || "المواد الدراسية",
+      kind: "grade",
+      subject_type: "other",
+      grade_level: grade,
+      color,
+      icon: "graduation-cap",
+      description: `مجلدات ${input.name.trim()} الدراسية`,
+    });
+
+    const starterSubjects: Array<{
+      name: string;
+      subject_type: SubjectType;
+      color: string;
+      icon: string;
+      desc: string;
+    }> = [
+      {
+        name: "اللغة الإنجليزية",
+        subject_type: "english",
+        color: "#2457A7",
+        icon: "languages",
+        desc: "حفظ الكلمات بالنطق الصحيح والألعاب التفاعلية",
+      },
+      {
+        name: "اللغة العربية",
+        subject_type: "arabic",
+        color: "#B85C38",
+        icon: "feather",
+        desc: "القراءة والنصوص والقواعد النحوية",
+      },
+      {
+        name: "العلوم",
+        subject_type: "science",
+        color: "#146B5E",
+        icon: "flask",
+        desc: "ملخصات المفاهيم العلمية والاختبارات التفاعلية",
+      },
+      {
+        name: "الدراسات الاجتماعية",
+        subject_type: "social",
+        color: "#9A6B16",
+        icon: "globe",
+        desc: "الجغرافيا والتاريخ والخرائط",
+      },
+      {
+        name: "الرياضيات",
+        subject_type: "math",
+        color: "#6D28D9",
+        icon: "calculator",
+        desc: "القوانين والمسائل الحسابية وخطوات الحل",
+      },
+    ];
+
+    for (const s of starterSubjects) {
+      createFolder({
+        parent_id: gradeFolder.id,
+        child_id: id,
+        name: s.name,
+        kind: "subject",
+        subject_type: s.subject_type,
+        grade_level: grade,
+        color: s.color,
+        icon: s.icon,
+        description: s.desc,
+      });
+    }
+  }
+
+  const created = getChildById(id);
+  if (!created) {
+    throw new Error("تعذر قراءة ملف الطفل بعد إنشائه");
+  }
+  return created;
+}
+
+export function updateChild(
+  id: string,
+  input: {
+    name?: string;
+    grade_level?: string;
+    avatar?: string;
+    color?: string;
+    username?: string;
+    password?: string;
+    clearCredentials?: boolean;
+  }
+): ChildProfile | null {
+  const db = getDb();
+  const existingRow = db.prepare("SELECT * FROM children WHERE id = ?").get(id) as
+    | Record<string, unknown>
+    | undefined;
+  if (!existingRow) return null;
+
+  const fields: string[] = [];
+  const values: Array<string | null> = [];
+
+  if (typeof input.name === "string" && input.name.trim()) {
+    fields.push("name = ?");
+    values.push(input.name.trim());
+  }
+  if (typeof input.grade_level === "string") {
+    fields.push("grade_level = ?");
+    values.push(input.grade_level.trim());
+  }
+  if (typeof input.avatar === "string" && input.avatar.trim()) {
+    fields.push("avatar = ?");
+    values.push(input.avatar.trim());
+  }
+  if (typeof input.color === "string" && input.color.trim()) {
+    fields.push("color = ?");
+    values.push(input.color.trim());
+  }
+
+  if (input.clearCredentials) {
+    fields.push("username = NULL", "password_salt = NULL", "password_hash = NULL");
+  } else {
+    const existingHasPassword = Boolean(existingRow.password_hash && existingRow.password_salt);
+    const existingUsername =
+      typeof existingRow.username === "string" && existingRow.username.trim()
+        ? existingRow.username.trim().toLowerCase()
+        : null;
+
+    const usernameProvided = input.username !== undefined;
+    const nextUsername = usernameProvided
+      ? normalizeStudentUsername(input.username)
+      : existingUsername;
+    const nextPassword = typeof input.password === "string" ? input.password : "";
+
+    if (nextPassword && !nextUsername) {
+      throw new Error("يرجى إدخال اسم مستخدم مع كلمة المرور");
+    }
+    if (nextUsername && !existingHasPassword && !nextPassword) {
+      throw new Error("يرجى إدخال كلمة مرور مع اسم المستخدم");
+    }
+
+    if (usernameProvided) {
+      if (nextUsername && isUsernameTaken(nextUsername, id)) {
+        throw new Error("اسم المستخدم مستخدم لطالب آخر بالفعل");
+      }
+      fields.push("username = ?");
+      values.push(nextUsername);
+      if (!nextUsername && !nextPassword) {
+        fields.push("password_salt = NULL", "password_hash = NULL");
+      }
+    }
+
+    if (nextPassword) {
+      const { salt, hash } = hashStudentPassword(nextPassword);
+      fields.push("password_salt = ?", "password_hash = ?");
+      values.push(salt, hash);
+    }
+  }
+
+  if (fields.length > 0) {
+    values.push(id);
+    db.prepare(`UPDATE children SET ${fields.join(", ")} WHERE id = ?`).run(...values);
+
+    const first = db
+      .prepare(
+        "SELECT id FROM children WHERE parent_id = 'parent-owner' ORDER BY sort_order ASC, created_at ASC LIMIT 1"
+      )
+      .get() as { id: string } | undefined;
+    if (first?.id === id && typeof input.name === "string" && input.name.trim()) {
+      setSetting("child_name", input.name.trim());
+    }
+  }
+
+  return getChildById(id);
+}
+
+export function deleteChild(id: string, parentId?: string): { ok: boolean; error?: string } {
+  const db = getDb();
+  const existing = getChildById(id);
+  if (!existing || (parentId && existing.parent_id !== parentId)) {
+    return { ok: false, error: "ملف الطفل غير موجود" };
+  }
+  const ownerParentId = existing.parent_id || "parent-owner";
+  const countRow = db
+    .prepare("SELECT COUNT(*) AS cnt FROM children WHERE parent_id = ?")
+    .get(ownerParentId) as { cnt: number };
+  if (countRow.cnt <= 1) {
+    return { ok: false, error: "لا يمكن حذف آخر طفل؛ يجب وجود طفل واحد على الأقل." };
+  }
+
+  db.prepare("DELETE FROM folders WHERE child_id = ?").run(id);
+  db.prepare("DELETE FROM practice_sessions WHERE child_id = ?").run(id);
+  db.prepare("DELETE FROM children WHERE id = ?").run(id);
+  return { ok: true };
+}
+
+export function getAllFoldersRaw(childId?: string): Folder[] {
+  const db = getDb();
+  if (childId) {
+    return db
+      .prepare("SELECT * FROM folders WHERE child_id = ? ORDER BY sort_order ASC, created_at ASC")
+      .all(childId) as unknown as Folder[];
+  }
+  return db
+    .prepare("SELECT * FROM folders ORDER BY sort_order ASC, created_at ASC")
+    .all() as unknown as Folder[];
+}
+
+export function getDescendantFolderIds(rootFolderId: string): string[] {
+  const all = getAllFoldersRaw();
+  const byParent = new Map<string, string[]>();
+  for (const f of all) {
+    if (f.parent_id) {
+      const list = byParent.get(f.parent_id) || [];
+      list.push(f.id);
+      byParent.set(f.parent_id, list);
+    }
+  }
+  const result: string[] = [];
+  const queue = [rootFolderId];
+  const seen = new Set<string>();
+  while (queue.length > 0) {
+    const current = queue.shift()!;
+    if (seen.has(current)) continue;
+    seen.add(current);
+    result.push(current);
+    const children = byParent.get(current) || [];
+    for (const c of children) queue.push(c);
+  }
+  return result;
+}
+
+export function getFolderBreadcrumbs(folderId: string): Folder[] {
+  const all = getAllFoldersRaw();
+  const map = new Map(all.map((f) => [f.id, f]));
+  const chain: Folder[] = [];
+  let cur = map.get(folderId);
+  const guard = new Set<string>();
+  while (cur && !guard.has(cur.id)) {
+    guard.add(cur.id);
+    chain.unshift(cur);
+    cur = cur.parent_id ? map.get(cur.parent_id) : undefined;
+  }
+  return chain;
+}
+
+export function getFoldersWithStats(childId?: string): FolderWithStats[] {
+  const db = getDb();
+  const all = getAllFoldersRaw(childId);
+
+  const wordAgg = db
+    .prepare(
+      `SELECT folder_id,
+              COUNT(*) AS total,
+              SUM(CASE WHEN mastery_level >= 3 THEN 1 ELSE 0 END) AS mastered,
+              SUM(CASE WHEN wrong_count > correct_count OR mastery_level <= 1 THEN 1 ELSE 0 END) AS weak
+       FROM vocab_words GROUP BY folder_id`
+    )
+    .all() as Array<{ folder_id: string; total: number; mastered: number; weak: number }>;
+
+  const cardAgg = db
+    .prepare("SELECT folder_id, COUNT(*) AS total FROM study_cards GROUP BY folder_id")
+    .all() as Array<{ folder_id: string; total: number }>;
+
+  const qAgg = db
+    .prepare("SELECT folder_id, COUNT(*) AS total FROM questions GROUP BY folder_id")
+    .all() as Array<{ folder_id: string; total: number }>;
+
+  const wordMap = new Map(wordAgg.map((r) => [r.folder_id, r]));
+  const cardMap = new Map(cardAgg.map((r) => [r.folder_id, r.total]));
+  const qMap = new Map(qAgg.map((r) => [r.folder_id, r.total]));
+
+  const childrenMap = new Map<string, string[]>();
+  for (const f of all) {
+    if (f.parent_id) {
+      const list = childrenMap.get(f.parent_id) || [];
+      list.push(f.id);
+      childrenMap.set(f.parent_id, list);
+    }
+  }
+
+  return all.map((folder) => {
+    const descIds = getDescendantFolderIds(folder.id);
+    let words_count = 0;
+    let mastered_words_count = 0;
+    let weak_words_count = 0;
+    let cards_count = 0;
+    let questions_count = 0;
+
+    for (const id of descIds) {
+      const w = wordMap.get(id);
+      if (w) {
+        words_count += Number(w.total || 0);
+        mastered_words_count += Number(w.mastered || 0);
+        weak_words_count += Number(w.weak || 0);
+      }
+      cards_count += Number(cardMap.get(id) || 0);
+      questions_count += Number(qMap.get(id) || 0);
+    }
+
+    return {
+      ...folder,
+      words_count,
+      mastered_words_count,
+      weak_words_count,
+      cards_count,
+      questions_count,
+      children_count: (childrenMap.get(folder.id) || []).length,
+    };
+  });
+}
+
+export function normalizePageValue(v: unknown): number | null {
+  if (v === null || v === undefined || v === "") return null;
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < 1 || n > 5000) return null;
+  return n;
+}
+
+function buildPageFilterSql(pages?: number[]): { clause: string; params: number[] } {
+  if (!pages || pages.length === 0) {
+    return { clause: "", params: [] };
+  }
+  const normalized = Array.from(
+    new Set(
+      pages
+        .map((p) => Number(p))
+        .filter((p) => Number.isInteger(p) && p >= 0 && p <= 5000)
+    )
+  );
+  if (normalized.length === 0) {
+    return { clause: "", params: [] };
+  }
+  const includeNull = normalized.includes(0);
+  const posPages = normalized.filter((p) => p > 0);
+  const parts: string[] = [];
+  if (posPages.length > 0) {
+    parts.push(`source_page IN (${posPages.map(() => "?").join(",")})`);
+  }
+  if (includeNull) {
+    parts.push("source_page IS NULL");
+  }
+  return {
+    clause: ` AND (${parts.join(" OR ")})`,
+    params: posPages,
+  };
+}
+
+export function getWordsByFolder(
+  folderId: string,
+  recursive = true,
+  pages?: number[]
+): VocabWord[] {
+  const db = getDb();
+  const ids = recursive ? getDescendantFolderIds(folderId) : [folderId];
+  if (ids.length === 0) return [];
+  const placeholders = ids.map(() => "?").join(",");
+  const { clause, params } = buildPageFilterSql(pages);
+  return db
+    .prepare(
+      `SELECT * FROM vocab_words
+       WHERE folder_id IN (${placeholders})${clause}
+       ORDER BY COALESCE(source_page, 999999) ASC, mastery_level ASC, created_at ASC`
+    )
+    .all(...ids, ...params) as unknown as VocabWord[];
+}
+
+export function getWeakWords(limit = 50, childId?: string): VocabWord[] {
+  const db = getDb();
+  if (childId) {
+    return db
+      .prepare(
+        `SELECT w.* FROM vocab_words w
+         JOIN folders f ON w.folder_id = f.id
+         WHERE f.child_id = ? AND (w.wrong_count > w.correct_count OR w.mastery_level < 3)
+         ORDER BY (w.wrong_count - w.correct_count) DESC, w.mastery_level ASC, w.created_at ASC
+         LIMIT ?`
+      )
+      .all(childId, limit) as unknown as VocabWord[];
+  }
+  return db
+    .prepare(
+      `SELECT * FROM vocab_words
+       WHERE wrong_count > correct_count OR mastery_level < 3
+       ORDER BY (wrong_count - correct_count) DESC, mastery_level ASC, created_at ASC
+       LIMIT ?`
+    )
+    .all(limit) as unknown as VocabWord[];
+}
+
+export function getCardsByFolder(
+  folderId: string,
+  recursive = true,
+  pages?: number[]
+): StudyCard[] {
+  const db = getDb();
+  const ids = recursive ? getDescendantFolderIds(folderId) : [folderId];
+  if (ids.length === 0) return [];
+  const placeholders = ids.map(() => "?").join(",");
+  const { clause, params } = buildPageFilterSql(pages);
+  return db
+    .prepare(
+      `SELECT * FROM study_cards
+       WHERE folder_id IN (${placeholders})${clause}
+       ORDER BY COALESCE(source_page, 999999) ASC, created_at ASC`
+    )
+    .all(...ids, ...params) as unknown as StudyCard[];
+}
+
+export function getQuestionsByFolder(
+  folderId: string,
+  recursive = true,
+  pages?: number[]
+): QuizQuestion[] {
+  const db = getDb();
+  const ids = recursive ? getDescendantFolderIds(folderId) : [folderId];
+  if (ids.length === 0) return [];
+  const placeholders = ids.map(() => "?").join(",");
+  const { clause, params } = buildPageFilterSql(pages);
+  const rows = db
+    .prepare(
+      `SELECT * FROM questions
+       WHERE folder_id IN (${placeholders})${clause}
+       ORDER BY COALESCE(source_page, 999999) ASC, created_at ASC`
+    )
+    .all(...ids, ...params) as Array<{
+    id: string;
+    folder_id: string;
+    question_type: QuestionType;
+    prompt: string;
+    options_json: string;
+    correct_answer: string;
+    explanation_ar: string;
+    difficulty: number;
+    source_page: number | null;
+    created_at: string;
+  }>;
+
+  return rows.map((r) => {
+    let options: string[] = [];
+    try {
+      const parsed = JSON.parse(r.options_json);
+      if (Array.isArray(parsed)) options = parsed.map(String);
+    } catch {
+      options = [];
+    }
+    return {
+      id: r.id,
+      folder_id: r.folder_id,
+      question_type: r.question_type,
+      prompt: r.prompt,
+      options,
+      correct_answer: r.correct_answer,
+      explanation_ar: r.explanation_ar,
+      difficulty: r.difficulty,
+      source_page: r.source_page ?? null,
+      created_at: r.created_at,
+    };
+  });
+}
+
+export function getFolderPageBreakdown(
+  folderId: string,
+  recursive = true
+): FolderPageSummary[] {
+  const db = getDb();
+  const ids = recursive ? getDescendantFolderIds(folderId) : [folderId];
+  if (ids.length === 0) return [];
+  const placeholders = ids.map(() => "?").join(",");
+
+  const pageMap = new Map<number | null, FolderPageSummary>();
+  const ensureEntry = (page: number | null) => {
+    let entry = pageMap.get(page);
+    if (!entry) {
+      entry = {
+        page,
+        words_count: 0,
+        mastered_words_count: 0,
+        cards_count: 0,
+        questions_count: 0,
+      };
+      pageMap.set(page, entry);
+    }
+    return entry;
+  };
+
+  const wordRows = db
+    .prepare(
+      `SELECT source_page, COUNT(*) AS cnt,
+              SUM(CASE WHEN mastery_level >= 3 THEN 1 ELSE 0 END) AS mastered
+       FROM vocab_words
+       WHERE folder_id IN (${placeholders})
+       GROUP BY source_page`
+    )
+    .all(...ids) as Array<{ source_page: number | null; cnt: number; mastered: number }>;
+
+  for (const r of wordRows) {
+    const entry = ensureEntry(r.source_page ?? null);
+    entry.words_count += Number(r.cnt || 0);
+    entry.mastered_words_count += Number(r.mastered || 0);
+  }
+
+  const cardRows = db
+    .prepare(
+      `SELECT source_page, COUNT(*) AS cnt
+       FROM study_cards
+       WHERE folder_id IN (${placeholders})
+       GROUP BY source_page`
+    )
+    .all(...ids) as Array<{ source_page: number | null; cnt: number }>;
+
+  for (const r of cardRows) {
+    const entry = ensureEntry(r.source_page ?? null);
+    entry.cards_count += Number(r.cnt || 0);
+  }
+
+  const qRows = db
+    .prepare(
+      `SELECT source_page, COUNT(*) AS cnt
+       FROM questions
+       WHERE folder_id IN (${placeholders})
+       GROUP BY source_page`
+    )
+    .all(...ids) as Array<{ source_page: number | null; cnt: number }>;
+
+  for (const r of qRows) {
+    const entry = ensureEntry(r.source_page ?? null);
+    entry.questions_count += Number(r.cnt || 0);
+  }
+
+  return Array.from(pageMap.values()).sort((a, b) => {
+    if (a.page === null && b.page === null) return 0;
+    if (a.page === null) return 1;
+    if (b.page === null) return -1;
+    return a.page - b.page;
+  });
+}
+
+export function getSourcesByFolder(folderId: string): LessonSource[] {
+  const db = getDb();
+  return db
+    .prepare("SELECT * FROM lesson_sources WHERE folder_id = ? ORDER BY created_at DESC")
+    .all(folderId) as unknown as LessonSource[];
+}
+
+export function createFolder(input: {
+  parent_id: string | null;
+  child_id?: string;
+  name: string;
+  kind: FolderKind;
+  subject_type: SubjectType;
+  grade_level: string;
+  color: string;
+  icon: string;
+  description: string;
+}): Folder {
+  const db = getDb();
+  const id = `fld-${crypto.randomUUID().slice(0, 8)}`;
+  const now = new Date().toISOString();
+
+  let effectiveChildId = resolveChildId(input.child_id);
+  if (input.parent_id) {
+    const parentRow = db
+      .prepare("SELECT child_id FROM folders WHERE id = ?")
+      .get(input.parent_id) as { child_id: string } | undefined;
+    if (parentRow?.child_id) {
+      effectiveChildId = parentRow.child_id;
+    }
+  }
+
+  const maxOrderRow = db
+    .prepare(
+      "SELECT COALESCE(MAX(sort_order), 0) AS m FROM folders WHERE child_id = ? AND parent_id IS ?"
+    )
+    .get(effectiveChildId, input.parent_id) as { m: number };
+
+  db.prepare(
+    `INSERT INTO folders (id, parent_id, child_id, name, kind, subject_type, grade_level, color, icon, description, sort_order, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    id,
+    input.parent_id,
+    effectiveChildId,
+    input.name.trim(),
+    input.kind,
+    input.subject_type,
+    input.grade_level.trim(),
+    input.color || "#2457A7",
+    input.icon || "book",
+    input.description.trim(),
+    Number(maxOrderRow.m) + 1,
+    now
+  );
+
+  return db.prepare("SELECT * FROM folders WHERE id = ?").get(id) as unknown as Folder;
+}
+
+export function addVocabWords(
+  folderId: string,
+  items: Array<{
+    word: string;
+    meaning_ar: string;
+    phonetic_ar?: string;
+    syllables?: string;
+    part_of_speech?: string;
+    example_en?: string;
+    example_ar?: string;
+    emoji?: string;
+    difficulty?: number;
+    source_page?: number | null;
+  }>,
+  options?: { replaceSamePages?: boolean }
+): VocabWord[] {
+  const db = getDb();
+  const now = new Date().toISOString();
+
+  if (options?.replaceSamePages) {
+    const pagesToClear = Array.from(
+      new Set(
+        items
+          .map((it) => normalizePageValue(it.source_page))
+          .filter((p): p is number => p !== null)
+      )
+    );
+    if (pagesToClear.length > 0) {
+      db.prepare(
+        `DELETE FROM vocab_words WHERE folder_id = ? AND source_page IN (${pagesToClear
+          .map(() => "?")
+          .join(",")})`
+      ).run(folderId, ...pagesToClear);
+    }
+  }
+
+  const existingRows = db
+    .prepare(
+      "SELECT id, LOWER(word) AS w, source_page, phonetic_ar, example_en FROM vocab_words WHERE folder_id = ?"
+    )
+    .all(folderId) as Array<{
+    id: string;
+    w: string;
+    source_page: number | null;
+    phonetic_ar: string;
+    example_en: string;
+  }>;
+
+  const byWordAndPage = new Map<
+    string,
+    { id: string; phonetic_ar: string; example_en: string }
+  >();
+  const nullPageByWord = new Map<string, string>();
+  for (const r of existingRows) {
+    byWordAndPage.set(`${r.w}::${r.source_page ?? -1}`, {
+      id: r.id,
+      phonetic_ar: r.phonetic_ar || "",
+      example_en: r.example_en || "",
+    });
+    if (r.source_page === null && !nullPageByWord.has(r.w)) {
+      nullPageByWord.set(r.w, r.id);
+    }
+  }
+
+  const stmt = db.prepare(`
+    INSERT INTO vocab_words (
+      id, folder_id, word, meaning_ar, phonetic_ar, syllables, part_of_speech,
+      example_en, example_ar, emoji, difficulty, mastery_level, correct_count, wrong_count, source_page, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, ?, ?)
+  `);
+  const updatePageStmt = db.prepare("UPDATE vocab_words SET source_page = ? WHERE id = ?");
+  const enrichExistingStmt = db.prepare(
+    `UPDATE vocab_words
+     SET phonetic_ar = COALESCE(NULLIF(phonetic_ar, ''), ?),
+         example_en = COALESCE(NULLIF(example_en, ''), ?),
+         example_ar = COALESCE(NULLIF(example_ar, ''), ?),
+         syllables = COALESCE(NULLIF(syllables, ''), ?)
+     WHERE id = ?`
+  );
+
+  const created: VocabWord[] = [];
+  for (const item of items) {
+    const cleanWord = item.word?.trim();
+    const cleanMeaning = item.meaning_ar?.trim();
+    if (!cleanWord || !cleanMeaning) continue;
+
+    const key = cleanWord.toLowerCase();
+    const nextPage = normalizePageValue(item.source_page);
+    const pageKey = `${key}::${nextPage ?? -1}`;
+
+    const samePageExisting = byWordAndPage.get(pageKey);
+    if (samePageExisting) {
+      if (
+        (!samePageExisting.phonetic_ar && item.phonetic_ar?.trim()) ||
+        (!samePageExisting.example_en && item.example_en?.trim())
+      ) {
+        enrichExistingStmt.run(
+          (item.phonetic_ar || "").trim(),
+          (item.example_en || "").trim(),
+          (item.example_ar || "").trim(),
+          (item.syllables || "").trim(),
+          samePageExisting.id
+        );
+      }
+      continue;
+    }
+
+    const nullExistingId = nextPage !== null ? nullPageByWord.get(key) : undefined;
+    if (nullExistingId) {
+      updatePageStmt.run(nextPage, nullExistingId);
+      nullPageByWord.delete(key);
+      byWordAndPage.set(pageKey, {
+        id: nullExistingId,
+        phonetic_ar: (item.phonetic_ar || "").trim(),
+        example_en: (item.example_en || "").trim(),
+      });
+      continue;
+    }
+
+    const id = `w-${crypto.randomUUID().slice(0, 10)}`;
+    stmt.run(
+      id,
+      folderId,
+      cleanWord,
+      cleanMeaning,
+      (item.phonetic_ar || "").trim(),
+      (item.syllables || "").trim(),
+      (item.part_of_speech || "").trim(),
+      (item.example_en || "").trim(),
+      (item.example_ar || "").trim(),
+      (item.emoji || "📝").trim(),
+      Math.min(3, Math.max(1, Number(item.difficulty || 1))),
+      nextPage,
+      now
+    );
+    byWordAndPage.set(pageKey, {
+      id,
+      phonetic_ar: (item.phonetic_ar || "").trim(),
+      example_en: (item.example_en || "").trim(),
+    });
+    if (nextPage === null && !nullPageByWord.has(key)) {
+      nullPageByWord.set(key, id);
+    }
+    const row = db.prepare("SELECT * FROM vocab_words WHERE id = ?").get(id) as unknown as VocabWord;
+    created.push(row);
+  }
+  return created;
+}
+
+export function addStudyCards(
+  folderId: string,
+  items: Array<{ front: string; back: string; hint?: string; source_page?: number | null }>,
+  options?: { replaceSamePages?: boolean }
+): StudyCard[] {
+  const db = getDb();
+  const now = new Date().toISOString();
+
+  if (options?.replaceSamePages) {
+    const pagesToClear = Array.from(
+      new Set(
+        items
+          .map((it) => normalizePageValue(it.source_page))
+          .filter((p): p is number => p !== null)
+      )
+    );
+    if (pagesToClear.length > 0) {
+      db.prepare(
+        `DELETE FROM study_cards WHERE folder_id = ? AND source_page IN (${pagesToClear
+          .map(() => "?")
+          .join(",")})`
+      ).run(folderId, ...pagesToClear);
+    }
+  }
+
+  const existingRows = db
+    .prepare("SELECT id, LOWER(front) AS f, source_page FROM study_cards WHERE folder_id = ?")
+    .all(folderId) as Array<{ id: string; f: string; source_page: number | null }>;
+  const byFrontAndPage = new Map<string, string>();
+  const nullPageByFront = new Map<string, string>();
+  for (const r of existingRows) {
+    byFrontAndPage.set(`${r.f}::${r.source_page ?? -1}`, r.id);
+    if (r.source_page === null && !nullPageByFront.has(r.f)) {
+      nullPageByFront.set(r.f, r.id);
+    }
+  }
+
+  const stmt = db.prepare(
+    `INSERT INTO study_cards (id, folder_id, front, back, hint, mastery_level, source_page, created_at)
+     VALUES (?, ?, ?, ?, ?, 0, ?, ?)`
+  );
+  const updatePageStmt = db.prepare("UPDATE study_cards SET source_page = ? WHERE id = ?");
+
+  const created: StudyCard[] = [];
+  for (const item of items) {
+    const cleanFront = item.front?.trim();
+    const cleanBack = item.back?.trim();
+    if (!cleanFront || !cleanBack) continue;
+
+    const key = cleanFront.toLowerCase();
+    const nextPage = normalizePageValue(item.source_page);
+    const pageKey = `${key}::${nextPage ?? -1}`;
+
+    if (byFrontAndPage.has(pageKey)) {
+      continue;
+    }
+
+    const nullExistingId = nextPage !== null ? nullPageByFront.get(key) : undefined;
+    if (nullExistingId) {
+      updatePageStmt.run(nextPage, nullExistingId);
+      nullPageByFront.delete(key);
+      byFrontAndPage.set(pageKey, nullExistingId);
+      continue;
+    }
+
+    const id = `c-${crypto.randomUUID().slice(0, 10)}`;
+    stmt.run(
+      id,
+      folderId,
+      cleanFront,
+      cleanBack,
+      (item.hint || "").trim(),
+      nextPage,
+      now
+    );
+    byFrontAndPage.set(pageKey, id);
+    if (nextPage === null && !nullPageByFront.has(key)) {
+      nullPageByFront.set(key, id);
+    }
+    created.push(db.prepare("SELECT * FROM study_cards WHERE id = ?").get(id) as unknown as StudyCard);
+  }
+  return created;
+}
+
+export function addQuestions(
+  folderId: string,
+  items: Array<{
+    question_type: QuestionType;
+    prompt: string;
+    options?: string[];
+    correct_answer: string;
+    explanation_ar?: string;
+    difficulty?: number;
+    source_page?: number | null;
+  }>
+): QuizQuestion[] {
+  const db = getDb();
+  const now = new Date().toISOString();
+  const stmt = db.prepare(
+    `INSERT INTO questions (id, folder_id, question_type, prompt, options_json, correct_answer, explanation_ar, difficulty, source_page, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  );
+  const created: QuizQuestion[] = [];
+  for (const item of items) {
+    if (!item.prompt?.trim() || !item.correct_answer?.trim()) continue;
+    const id = `q-${crypto.randomUUID().slice(0, 10)}`;
+    const opts =
+      item.question_type === "true_false"
+        ? ["صح", "خطأ"]
+        : Array.isArray(item.options)
+          ? item.options.map((o) => String(o).trim()).filter(Boolean)
+          : [];
+    const sourcePage = normalizePageValue(item.source_page);
+    stmt.run(
+      id,
+      folderId,
+      item.question_type,
+      item.prompt.trim(),
+      JSON.stringify(opts),
+      item.correct_answer.trim(),
+      (item.explanation_ar || "").trim(),
+      Math.min(3, Math.max(1, Number(item.difficulty || 1))),
+      sourcePage,
+      now
+    );
+    created.push({
+      id,
+      folder_id: folderId,
+      question_type: item.question_type,
+      prompt: item.prompt.trim(),
+      options: opts,
+      correct_answer: item.correct_answer.trim(),
+      explanation_ar: (item.explanation_ar || "").trim(),
+      difficulty: Math.min(3, Math.max(1, Number(item.difficulty || 1))),
+      source_page: sourcePage,
+      created_at: now,
+    });
+  }
+  return created;
+}
+
+export function addLessonSource(
+  folderId: string,
+  sourceName: string,
+  sourceType: SourceType,
+  summaryText: string
+): LessonSource {
+  const db = getDb();
+  const id = `src-${crypto.randomUUID().slice(0, 10)}`;
+  const now = new Date().toISOString();
+  db.prepare(
+    `INSERT INTO lesson_sources (id, folder_id, source_name, source_type, summary_text, created_at)
+     VALUES (?, ?, ?, ?, ?, ?)`
+  ).run(id, folderId, sourceName.trim(), sourceType, summaryText.trim(), now);
+  return db.prepare("SELECT * FROM lesson_sources WHERE id = ?").get(id) as unknown as LessonSource;
+}
+
+export function recordWordProgress(wordId: string, correct: boolean): VocabWord | null {
+  const db = getDb();
+  const current = db.prepare("SELECT * FROM vocab_words WHERE id = ?").get(wordId) as unknown as
+    | VocabWord
+    | undefined;
+  if (!current) return null;
+
+  const intervalsDays = [0, 1, 3, 7, 14, 30];
+  const nextMastery = correct
+    ? Math.min(5, current.mastery_level + 1)
+    : Math.max(0, current.mastery_level - 1);
+  const days = correct ? intervalsDays[nextMastery] : 0;
+  const nextReview = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+
+  db.prepare(
+    `UPDATE vocab_words
+     SET mastery_level = ?,
+         correct_count = correct_count + ?,
+         wrong_count = wrong_count + ?,
+         next_review_at = ?
+     WHERE id = ?`
+  ).run(nextMastery, correct ? 1 : 0, correct ? 0 : 1, nextReview, wordId);
+
+  return db.prepare("SELECT * FROM vocab_words WHERE id = ?").get(wordId) as unknown as VocabWord;
+}
+
+export function recordPracticeSession(input: {
+  folder_id: string | null;
+  child_id?: string;
+  mode: string;
+  score: number;
+  total: number;
+  stars_earned: number;
+  duration_sec: number;
+}): PracticeSession {
+  const db = getDb();
+  const id = `ses-${crypto.randomUUID().slice(0, 10)}`;
+  const now = new Date().toISOString();
+
+  let effectiveChildId = resolveChildId(input.child_id);
+  if (input.folder_id) {
+    const fRow = db
+      .prepare("SELECT child_id FROM folders WHERE id = ?")
+      .get(input.folder_id) as { child_id: string } | undefined;
+    if (fRow?.child_id) {
+      effectiveChildId = fRow.child_id;
+    }
+  }
+
+  db.prepare(
+    `INSERT INTO practice_sessions (id, folder_id, child_id, mode, score, total, stars_earned, duration_sec, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    id,
+    input.folder_id || null,
+    effectiveChildId,
+    input.mode,
+    input.score,
+    input.total,
+    input.stars_earned,
+    input.duration_sec,
+    now
+  );
+  return db
+    .prepare("SELECT * FROM practice_sessions WHERE id = ?")
+    .get(id) as unknown as PracticeSession;
+}
+
+export function getDashboardStats(childId?: string) {
+  const db = getDb();
+  const resolvedChildId = childId ? resolveChildId(childId) : null;
+
+  const starsRow = (
+    resolvedChildId
+      ? db
+          .prepare(
+            "SELECT COALESCE(SUM(stars_earned), 0) AS total_stars FROM practice_sessions WHERE child_id = ?"
+          )
+          .get(resolvedChildId)
+      : db
+          .prepare("SELECT COALESCE(SUM(stars_earned), 0) AS total_stars FROM practice_sessions")
+          .get()
+  ) as { total_stars: number };
+
+  const wordsAgg = (
+    resolvedChildId
+      ? db
+          .prepare(
+            `SELECT COUNT(*) AS total_words,
+                    SUM(CASE WHEN w.mastery_level >= 3 THEN 1 ELSE 0 END) AS mastered_words,
+                    SUM(CASE WHEN w.wrong_count > w.correct_count OR w.mastery_level < 2 THEN 1 ELSE 0 END) AS weak_words
+             FROM vocab_words w
+             JOIN folders f ON w.folder_id = f.id
+             WHERE f.child_id = ?`
+          )
+          .get(resolvedChildId)
+      : db
+          .prepare(
+            `SELECT COUNT(*) AS total_words,
+                    SUM(CASE WHEN mastery_level >= 3 THEN 1 ELSE 0 END) AS mastered_words,
+                    SUM(CASE WHEN wrong_count > correct_count OR mastery_level < 2 THEN 1 ELSE 0 END) AS weak_words
+             FROM vocab_words`
+          )
+          .get()
+  ) as { total_words: number; mastered_words: number; weak_words: number };
+
+  const sessionsCountRow = (
+    resolvedChildId
+      ? db
+          .prepare("SELECT COUNT(*) AS total_sessions FROM practice_sessions WHERE child_id = ?")
+          .get(resolvedChildId)
+      : db.prepare("SELECT COUNT(*) AS total_sessions FROM practice_sessions").get()
+  ) as { total_sessions: number };
+
+  const recentSessions = (
+    resolvedChildId
+      ? db
+          .prepare(
+            `SELECT ps.*, f.name AS folder_name, f.subject_type AS subject_type
+             FROM practice_sessions ps
+             LEFT JOIN folders f ON ps.folder_id = f.id
+             WHERE ps.child_id = ?
+             ORDER BY ps.created_at DESC
+             LIMIT 20`
+          )
+          .all(resolvedChildId)
+      : db
+          .prepare(
+            `SELECT ps.*, f.name AS folder_name, f.subject_type AS subject_type
+             FROM practice_sessions ps
+             LEFT JOIN folders f ON ps.folder_id = f.id
+             ORDER BY ps.created_at DESC
+             LIMIT 20`
+          )
+          .all()
+  ) as unknown as PracticeSession[];
+
+  const dayRows = (
+    resolvedChildId
+      ? db
+          .prepare(
+            `SELECT DISTINCT substr(created_at, 1, 10) AS day
+             FROM practice_sessions
+             WHERE child_id = ?
+             ORDER BY day DESC
+             LIMIT 60`
+          )
+          .all(resolvedChildId)
+      : db
+          .prepare(
+            `SELECT DISTINCT substr(created_at, 1, 10) AS day
+             FROM practice_sessions
+             ORDER BY day DESC
+             LIMIT 60`
+          )
+          .all()
+  ) as Array<{ day: string }>;
+
+  // Calculate consecutive active streak ending today or yesterday
+  let streakDays = 0;
+  if (dayRows.length > 0) {
+    const daySet = new Set(dayRows.map((d) => d.day));
+    const today = new Date();
+    const todayStr = today.toISOString().slice(0, 10);
+    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    let cursor = daySet.has(todayStr) ? today : daySet.has(yesterday) ? new Date(Date.now() - 86400000) : null;
+    while (cursor) {
+      const key = cursor.toISOString().slice(0, 10);
+      if (!daySet.has(key)) break;
+      streakDays += 1;
+      cursor = new Date(cursor.getTime() - 86400000);
+    }
+  }
+
+  const subjectAccuracy = (
+    resolvedChildId
+      ? db
+          .prepare(
+            `SELECT COALESCE(f.subject_type, 'other') AS subject_type,
+                    SUM(ps.score) AS total_score,
+                    SUM(ps.total) AS total_possible,
+                    COUNT(*) AS sessions_count
+             FROM practice_sessions ps
+             LEFT JOIN folders f ON ps.folder_id = f.id
+             WHERE ps.total > 0 AND ps.child_id = ?
+             GROUP BY COALESCE(f.subject_type, 'other')`
+          )
+          .all(resolvedChildId)
+      : db
+          .prepare(
+            `SELECT COALESCE(f.subject_type, 'other') AS subject_type,
+                    SUM(ps.score) AS total_score,
+                    SUM(ps.total) AS total_possible,
+                    COUNT(*) AS sessions_count
+             FROM practice_sessions ps
+             LEFT JOIN folders f ON ps.folder_id = f.id
+             WHERE ps.total > 0
+             GROUP BY COALESCE(f.subject_type, 'other')`
+          )
+          .all()
+  ) as Array<{
+    subject_type: SubjectType;
+    total_score: number;
+    total_possible: number;
+    sessions_count: number;
+  }>;
+
+  return {
+    totalStars: Number(starsRow.total_stars || 0),
+    totalWords: Number(wordsAgg.total_words || 0),
+    masteredWords: Number(wordsAgg.mastered_words || 0),
+    weakWordsCount: Number(wordsAgg.weak_words || 0),
+    totalSessions: Number(sessionsCountRow.total_sessions || 0),
+    streakDays,
+    recentSessions,
+    subjectAccuracy,
+  };
+}
+
+export interface SearchWordHit extends VocabWord {
+  folder_name: string;
+  parent_folder_name: string | null;
+  subject_type: SubjectType;
+}
+
+export interface SearchCardHit extends StudyCard {
+  folder_name: string;
+  parent_folder_name: string | null;
+  subject_type: SubjectType;
+}
+
+export function searchStudyContent(
+  query: string,
+  childId?: string,
+  limit = 30
+): { words: SearchWordHit[]; cards: SearchCardHit[] } {
+  const q = query.trim();
+  if (!q) return { words: [], cards: [] };
+
+  const db = getDb();
+  const resolvedChildId = childId ? resolveChildId(childId) : null;
+  const lower = q.toLowerCase();
+  const likeAny = `%${q}%`;
+  const likeLowerAny = `%${lower}%`;
+  const likeLowerPrefix = `${lower}%`;
+  const numPage = /^\d+$/.test(q) ? Number(q) : null;
+
+  const childFilter = resolvedChildId ? "f.child_id = ? AND " : "";
+  const childParams = resolvedChildId ? [resolvedChildId] : [];
+  const pageCondWord = numPage !== null ? " OR w.source_page = ?" : "";
+  const pageCondCard = numPage !== null ? " OR c.source_page = ?" : "";
+  const pageParams = numPage !== null ? [numPage] : [];
+
+  const words = db
+    .prepare(
+      `SELECT w.*,
+              f.name AS folder_name,
+              pf.name AS parent_folder_name,
+              f.subject_type AS subject_type
+       FROM vocab_words w
+       JOIN folders f ON w.folder_id = f.id
+       LEFT JOIN folders pf ON f.parent_id = pf.id
+       WHERE ${childFilter}(
+         LOWER(w.word) LIKE ?
+         OR w.meaning_ar LIKE ?
+         OR w.phonetic_ar LIKE ?${pageCondWord}
+       )
+       ORDER BY
+         CASE
+           WHEN LOWER(w.word) = ? THEN 0
+           WHEN LOWER(w.word) LIKE ? THEN 1
+           WHEN w.meaning_ar LIKE ? THEN 2
+           ELSE 3
+         END,
+         COALESCE(w.source_page, 999999) ASC,
+         w.word ASC
+       LIMIT ?`
+    )
+    .all(
+      ...childParams,
+      likeLowerAny,
+      likeAny,
+      likeAny,
+      ...pageParams,
+      lower,
+      likeLowerPrefix,
+      `${q}%`,
+      limit
+    ) as unknown as SearchWordHit[];
+
+  const cards = db
+    .prepare(
+      `SELECT c.*,
+              f.name AS folder_name,
+              pf.name AS parent_folder_name,
+              f.subject_type AS subject_type
+       FROM study_cards c
+       JOIN folders f ON c.folder_id = f.id
+       LEFT JOIN folders pf ON f.parent_id = pf.id
+       WHERE ${childFilter}(
+         c.front LIKE ?
+         OR c.back LIKE ?${pageCondCard}
+       )
+       ORDER BY COALESCE(c.source_page, 999999) ASC, c.created_at DESC
+       LIMIT ?`
+    )
+    .all(
+      ...childParams,
+      likeAny,
+      likeAny,
+      ...pageParams,
+      Math.min(15, limit)
+    ) as unknown as SearchCardHit[];
+
+  return { words, cards };
+}
+
+export function getMediaByFolder(
+  folderId: string,
+  includeDescendants = true,
+  pages?: number[]
+): LessonMedia[] {
+  const db = getDb();
+  const ids = includeDescendants ? getDescendantFolderIds(folderId) : [folderId];
+  const placeholders = ids.map(() => "?").join(",");
+  const pf = buildPageFilterSql(pages);
+  return db
+    .prepare(
+      `SELECT * FROM lesson_media
+       WHERE folder_id IN (${placeholders})${pf.clause}
+       ORDER BY COALESCE(source_page, 999999) ASC, created_at DESC`
+    )
+    .all(...ids, ...pf.params) as unknown as LessonMedia[];
+}
+
+export function getMediaById(id: string): LessonMedia | null {
+  const db = getDb();
+  const row = db.prepare("SELECT * FROM lesson_media WHERE id = ?").get(id) as
+    | LessonMedia
+    | undefined;
+  return row || null;
+}
+
+export function getMediaOwnerChildId(mediaId: string): string | null {
+  const db = getDb();
+  const row = db
+    .prepare(
+      `SELECT f.child_id AS child_id
+       FROM lesson_media m
+       JOIN folders f ON m.folder_id = f.id
+       WHERE m.id = ?`
+    )
+    .get(mediaId) as { child_id: string } | undefined;
+  return row ? row.child_id : null;
+}
+
+export function getMediaOwnerParentId(mediaId: string): string | null {
+  const db = getDb();
+  const row = db
+    .prepare(
+      `SELECT c.parent_id AS parent_id
+       FROM lesson_media m
+       JOIN folders f ON m.folder_id = f.id
+       JOIN children c ON f.child_id = c.id
+       WHERE m.id = ?`
+    )
+    .get(mediaId) as { parent_id?: string | null } | undefined;
+  return row ? row.parent_id || "parent-owner" : null;
+}
+
+export function addLessonMedia(input: {
+  id?: string;
+  folder_id: string;
+  title: string;
+  media_type: MediaType;
+  source_origin?: MediaSourceOrigin;
+  mime_type?: string;
+  file_path?: string;
+  external_url?: string;
+  script_text?: string;
+  source_page?: number | null;
+  file_size?: number;
+}): LessonMedia {
+  const db = getDb();
+  const id = input.id?.trim() || `med-${crypto.randomUUID().slice(0, 8)}`;
+  const now = new Date().toISOString();
+  const sourceOrigin: MediaSourceOrigin = input.source_origin || "upload";
+
+  db.prepare(
+    `INSERT INTO lesson_media (
+       id, folder_id, title, media_type, source_origin, mime_type,
+       file_path, external_url, script_text, source_page, file_size, created_at
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    id,
+    input.folder_id,
+    input.title.trim() || "شرح الدرس",
+    input.media_type,
+    sourceOrigin,
+    (input.mime_type || "").trim(),
+    (input.file_path || "").trim(),
+    (input.external_url || "").trim(),
+    (input.script_text || "").trim(),
+    normalizePageValue(input.source_page),
+    Math.max(0, Math.round(Number(input.file_size || 0))),
+    now
+  );
+
+  return getMediaById(id)!;
+}
+
+export function deleteLessonMedia(id: string): { ok: boolean; filePath?: string } {
+  const db = getDb();
+  const existing = getMediaById(id);
+  if (!existing) return { ok: false };
+  db.prepare("DELETE FROM lesson_media WHERE id = ?").run(id);
+  return { ok: true, filePath: existing.file_path || undefined };
+}
