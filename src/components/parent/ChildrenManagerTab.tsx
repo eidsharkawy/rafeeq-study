@@ -403,7 +403,7 @@ export function ChildrenManagerTab({
       {/* Add New Child Form */}
       <form onSubmit={handleAddChild} className="lg:col-span-5 tactile-card rounded-3xl p-5 sm:p-6 space-y-4 h-fit">
         <h3 className="text-lg font-extrabold text-[#1F242B] flex items-center gap-2">
-          <Plus className="w-5 h-5 text-[#E05A2B]" />
+          <Plus className="w-5 h-5 text-[#C44A20]" />
           <span>إضافة طفل جديد (بملف منفصل تماماً)</span>
         </h3>
 

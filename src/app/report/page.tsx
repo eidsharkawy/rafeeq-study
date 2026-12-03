@@ -136,7 +136,7 @@ function ReportInner() {
       <section className="report-box tactile-card rounded-3xl p-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div>
           <div className="text-xs font-bold text-[#5C6370]">سلسلة المذاكرة الحالية</div>
-          <div className="text-2xl font-extrabold text-[#E05A2B]">🔥 {report.streak} يوم</div>
+          <div className="text-2xl font-extrabold text-[#C44A20]">🔥 {report.streak} يوم</div>
           <div className="text-xs text-[#5C6370]">أفضل سلسلة: {report.bestStreak} يوم</div>
         </div>
         <div>

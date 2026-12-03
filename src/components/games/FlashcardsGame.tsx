@@ -132,7 +132,7 @@ export function FlashcardsGame({
         <button
           type="button"
           onClick={() => setAutoSpeak((v) => !v)}
-          className={`px-3 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer shrink-0 ${
+          className={`px-3 py-2 min-h-[44px] rounded-xl text-xs font-bold border transition-colors cursor-pointer shrink-0 ${
             autoSpeak
               ? "bg-[#2457A7]/10 border-[#2457A7]/30 text-[#2457A7]"
               : "bg-[#FFFDF9] border-[#E4D9C8] text-[#5C6370]"
@@ -243,7 +243,7 @@ export function FlashcardsGame({
         <button
           type="button"
           onClick={() => handleGrade(false)}
-          className="tactile-btn tactile-btn-soft py-4 rounded-2xl font-extrabold text-base text-[#E05A2B] flex items-center justify-center gap-2 cursor-pointer"
+          className="tactile-btn tactile-btn-soft py-4 rounded-2xl font-extrabold text-base text-[#C44A20] flex items-center justify-center gap-2 cursor-pointer"
         >
           <RotateCw className="w-5 h-5" />
           <span>لسه شوية (أعدها)</span>

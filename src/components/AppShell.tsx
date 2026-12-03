@@ -21,7 +21,15 @@ import {
 } from "lucide-react";
 import { useApp } from "./AppProvider";
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({
+  children,
+  variant = "kid",
+}: {
+  children: React.ReactNode;
+  /** "parent" = separate parent shell: no kid nav, stars or sound toggle. */
+  variant?: "kid" | "parent";
+}) {
+  const isParentShell = variant === "parent";
   const pathname = usePathname();
   const router = useRouter();
   const {
@@ -38,7 +46,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   } = useApp();
   const [switcherOpen, setSwitcherOpen] = useState(false);
 
-  const navItems = [
+  const allNavItems = [
     { href: "/", label: "مذاكرتي", icon: Home, active: pathname === "/" || pathname.startsWith("/folder") },
     {
       href: "/review",
@@ -61,6 +69,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     },
   ];
 
+  // Kid nav: parent tab only for a signed-in parent; kids get a small lock icon instead.
+  const navItems = authenticated ? allNavItems : allNavItems.filter((i) => i.href !== "/parent");
+
   const handlePickChild = async (childId: string) => {
     setSwitcherOpen(false);
     await selectChild(childId);
@@ -70,30 +81,38 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="min-h-dvh flex flex-col pb-20 xl:pb-8">
+    <div className={`min-h-dvh flex flex-col ${isParentShell ? "pb-8" : "pb-20 xl:pb-8"}`}>
       {/* Top Desktop/Tablet Navigation */}
-      <header className="sticky top-0 z-40 bg-[#FAF6EE]/92 backdrop-blur-md border-b border-[#E4D9C8]">
+      <header
+        className={`sticky top-0 z-40 backdrop-blur-md border-b ${
+          isParentShell ? "bg-[#1F242B] border-[#1F242B]" : "bg-[#FAF6EE]/92 border-[#E4D9C8]"
+        }`}
+      >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
           {/* Brand */}
-          <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-            <div className="w-10 h-10 rounded-2xl bg-[#E05A2B] text-[#FFFDF9] flex items-center justify-center shadow-[0_3px_0_0_#B54119] group-hover:scale-105 transition-transform">
+          <Link href="/" className="flex items-center gap-2.5 group shrink-0 min-h-[44px] min-w-[44px]">
+            <div className="w-10 h-10 rounded-2xl bg-[#C44A20] text-[#FFFDF9] flex items-center justify-center shadow-[0_3px_0_0_#8E3414] group-hover:scale-105 transition-transform">
               <BookOpen className="w-5 h-5" />
             </div>
             <div className="leading-tight hidden sm:block">
-              <div className="font-bold text-lg text-[#1F242B] tracking-tight">رفيق</div>
-              <div className="text-[11px] text-[#5C6370]">رفيقك في المذاكرة</div>
+              <div className={`font-bold text-lg tracking-tight ${isParentShell ? "text-[#FFFDF9]" : "text-[#1F242B]"}`}>
+                {isParentShell ? "رفيق | ولي الأمر" : "رفيق"}
+              </div>
+              <div className={`text-[11px] ${isParentShell ? "text-[#E4D9C8]" : "text-[#5C6370]"}`}>
+                {isParentShell ? "منطقة الأهل للإدارة والمتابعة" : "رفيقك في المذاكرة"}
+              </div>
             </div>
           </Link>
 
           {/* Desktop Links */}
-          <nav className="hidden xl:flex items-center gap-1.5 bg-[#F2EADB] p-1 rounded-2xl border border-[#E4D9C8]">
+          <nav className={`${isParentShell ? "hidden" : "hidden xl:flex"} items-center gap-1.5 bg-[#F2EADB] p-1 rounded-2xl border border-[#E4D9C8]`}>
             {navItems.map((item) => {
               const Icon = item.icon;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-all ${
+                  className={`flex items-center gap-2 px-3.5 py-2 min-h-[44px] rounded-xl text-sm font-semibold whitespace-nowrap transition-all ${
                     item.active
                       ? "bg-[#FFFDF9] text-[#1F242B] shadow-sm border border-[#E4D9C8]"
                       : "text-[#5C6370] hover:text-[#1F242B]"
@@ -102,7 +121,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <Icon className="w-4 h-4" />
                   <span>{item.label}</span>
                   {item.badge !== undefined && (
-                    <span className="px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-[#E05A2B] text-[#FFFDF9]">
+                    <span className="px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-[#C44A20] text-[#FFFDF9]">
                       {item.badge}
                     </span>
                   )}
@@ -112,21 +131,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
 
           {/* Active Child Badge / Switcher + Counters + Sound Toggle */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            {!authenticated && studentAuthenticated && activeChild && (
+          <div className="flex items-center gap-1 sm:gap-2">
+            {!isParentShell && !authenticated && studentAuthenticated && activeChild && (
               <div className="flex items-center gap-1.5">
-                <div className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] text-xs sm:text-sm font-bold text-[#1F242B]">
+                <div className="flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] text-xs sm:text-sm font-bold text-[#1F242B]">
                   <span className="text-base leading-none">{activeChild.avatar || "🦁"}</span>
-                  <span className="max-w-[85px] sm:max-w-[120px] truncate">{activeChild.name}</span>
+                  <span className="max-w-[56px] sm:max-w-[120px] truncate">{activeChild.name}</span>
                 </div>
                 <button
                   type="button"
                   onClick={studentLogout}
                   title="تسجيل الخروج"
-                  className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] hover:border-[#C93B3B] text-xs font-bold text-[#C93B3B] transition-colors cursor-pointer"
+                  aria-label="تسجيل الخروج"
+                  className="flex items-center justify-center gap-1 min-w-[44px] px-2.5 sm:px-3 py-1.5 min-h-[44px] rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] hover:border-[#C93B3B] text-xs font-bold text-[#C93B3B] transition-colors cursor-pointer"
                 >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>تسجيل الخروج</span>
+                  <LogOut className="w-4 h-4" />
+                  <span className="hidden sm:inline">تسجيل الخروج</span>
                 </button>
               </div>
             )}
@@ -138,11 +158,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <button
                       type="button"
                       onClick={() => setSwitcherOpen((v) => !v)}
-                      className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] hover:border-[#2457A7] text-xs sm:text-sm font-bold text-[#1F242B] cursor-pointer"
+                      className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 min-h-[44px] rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] hover:border-[#2457A7] text-xs sm:text-sm font-bold text-[#1F242B] cursor-pointer"
                       title="تبديل ملف الطفل (ولي الأمر)"
                     >
                       <span className="text-base leading-none">{activeChild.avatar || "🦁"}</span>
-                      <span className="max-w-[85px] sm:max-w-[120px] truncate">{activeChild.name}</span>
+                      <span className="max-w-[56px] sm:max-w-[120px] truncate">{activeChild.name}</span>
                       <ChevronDown className="w-3.5 h-3.5 text-[#5C6370]" />
                     </button>
 
@@ -204,7 +224,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   type="button"
                   onClick={parentLogout}
                   title="خروج ولي الأمر للتحويل لشاشة دخول الطالب"
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] hover:border-[#C93B3B] text-xs font-bold text-[#C93B3B] transition-colors cursor-pointer"
+                  aria-label="خروج ولي الأمر"
+                  className="flex items-center justify-center gap-1 min-w-[44px] px-2.5 py-1.5 min-h-[44px] rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] hover:border-[#C93B3B] text-xs font-bold text-[#C93B3B] transition-colors cursor-pointer"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">خروج ولي الأمر</span>
@@ -212,17 +233,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
             )}
 
+            {!isParentShell && (
+            <>
             <div
               title="أيام الاستمرار المتتالية"
               className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] text-sm font-bold text-[#1F242B]"
             >
-              <Flame className="w-4 h-4 text-[#E05A2B]" />
+              <Flame className="w-4 h-4 text-[#C44A20]" />
               <span>{stats.streakDays}</span>
             </div>
 
             <div
               title="مجموع النجوم"
-              className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] text-xs sm:text-sm font-bold text-[#1F242B]"
+              className="flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] text-xs sm:text-sm font-bold text-[#1F242B]"
             >
               <Star className="w-4 h-4 text-[#E6A817] fill-[#E6A817]" />
               <span>{stats.totalStars}</span>
@@ -232,11 +255,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={toggleMute}
               title={soundMuted ? "تشغيل المؤثرات الصوتية" : "كتم المؤثرات الصوتية"}
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] flex items-center justify-center text-[#5C6370] hover:text-[#1F242B] transition-colors cursor-pointer"
+              className="w-11 h-11 shrink-0 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] flex items-center justify-center text-[#5C6370] hover:text-[#1F242B] transition-colors cursor-pointer"
               aria-label={soundMuted ? "تشغيل الصوت" : "كتم الصوت"}
             >
               {soundMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
             </button>
+
+            {!authenticated && (
+              <Link
+                href="/parent"
+                title="دخول ولي الأمر"
+                aria-label="دخول ولي الأمر"
+                className="w-11 h-11 shrink-0 rounded-xl bg-[#F2EADB] border border-[#E4D9C8] flex items-center justify-center text-[#5C6370] hover:text-[#1F242B] transition-colors"
+              >
+                <Lock className="w-4 h-4" />
+              </Link>
+            )}
+            </>
+            )}
+
+            {isParentShell && !authenticated && (
+              <Link
+                href="/login"
+                className="inline-flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-xl bg-[#FFFDF9] text-[#1F242B] text-xs sm:text-sm font-extrabold"
+              >
+                <Home className="w-4 h-4" />
+                <span>دخول الطالب</span>
+              </Link>
+            )}
           </div>
         </div>
       </header>
@@ -246,7 +292,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {children}
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      {/* Mobile Bottom Navigation (kid shell only) */}
+      {!isParentShell && (
       <nav className="xl:hidden fixed bottom-0 inset-x-0 z-40 bg-[#FFFDF9]/95 backdrop-blur-md border-t border-[#E4D9C8] px-3 py-2 flex items-center justify-around">
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -255,13 +302,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               key={item.href}
               href={item.href}
               className={`relative flex flex-col items-center justify-center gap-0.5 px-2 py-1.5 rounded-xl min-w-[72px] min-h-[48px] transition-colors ${
-                item.active ? "text-[#E05A2B] bg-[#E05A2B]/10" : "text-[#5C6370]"
+                item.active ? "text-[#C44A20] bg-[#C44A20]/10" : "text-[#5C6370]"
               }`}
             >
               <Icon className="w-5 h-5" />
               <span className="text-[11px] font-bold">{item.label}</span>
               {item.badge !== undefined && (
-                <span className="absolute top-1 left-3 px-1.5 text-[10px] font-bold rounded-full bg-[#E05A2B] text-[#FFFDF9]">
+                <span className="absolute top-1 left-3 px-1.5 text-[10px] font-bold rounded-full bg-[#C44A20] text-[#FFFDF9]">
                   {item.badge}
                 </span>
               )}
@@ -269,6 +316,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           );
         })}
       </nav>
+      )}
     </div>
   );
 }

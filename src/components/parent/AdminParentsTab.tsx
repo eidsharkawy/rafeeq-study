@@ -76,8 +76,8 @@ export function AdminParentsTab() {
           <div className="text-2xl font-extrabold text-[#2457A7]">{totalChildren}</div>
         </div>
         <div className="tactile-card rounded-2xl p-4 space-y-1">
-          <div className="text-xs font-bold text-[#E05A2B]">إجمالي الكلمات</div>
-          <div className="text-2xl font-extrabold text-[#E05A2B]">{totalWords}</div>
+          <div className="text-xs font-bold text-[#C44A20]">إجمالي الكلمات</div>
+          <div className="text-2xl font-extrabold text-[#C44A20]">{totalWords}</div>
         </div>
       </div>
 

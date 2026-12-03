@@ -15,7 +15,7 @@ export function LegalDocument({
         <div className="text-center space-y-2.5">
           <Link
             href="/"
-            className="w-16 h-16 rounded-3xl bg-[#E05A2B] text-[#FFFDF9] flex items-center justify-center shadow-[0_5px_0_0_#B54119] mx-auto"
+            className="w-16 h-16 rounded-3xl bg-[#C44A20] text-[#FFFDF9] flex items-center justify-center shadow-[0_5px_0_0_#8E3414] mx-auto"
             aria-label="رفيق المذاكرة"
           >
             <BookOpen className="w-8 h-8" />

@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { AlertTriangle, BookOpen, Eye, EyeOff, KeyRound, Lock, LogIn, User } from "lucide-react";
+import { AlertTriangle, BookOpen, Eye, EyeOff, GraduationCap, KeyRound, Lock, LogIn, User } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { LegalFooter } from "./LegalFooter";
 
@@ -53,15 +53,34 @@ export function StudentLoginGate() {
     <div className="min-h-dvh flex items-center justify-center px-4 py-10 bg-[#FAF6EE]">
       <div className="w-full max-w-md space-y-5">
         <div className="text-center space-y-2.5">
-          <div className="w-16 h-16 rounded-3xl bg-[#E05A2B] text-[#FFFDF9] flex items-center justify-center shadow-[0_5px_0_0_#B54119] mx-auto">
+          <div className="w-16 h-16 rounded-3xl bg-[#C44A20] text-[#FFFDF9] flex items-center justify-center shadow-[0_5px_0_0_#8E3414] mx-auto">
             <BookOpen className="w-8 h-8" />
           </div>
+          <div className="text-sm font-extrabold text-[#C44A20] tracking-wide">رفيق المذاكرة</div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B]">
-            تسجيل دخول الطالب
+            أهلاً بيك! ادخل وابدأ مذاكرتك
           </h1>
-          <p className="text-sm text-[#5C6370]">
-            أدخل اسم المستخدم وكلمة المرور للوصول إلى ملفك وموادك الخاصة فقط
+          <p className="text-sm text-[#5C6370] text-balance max-w-sm mx-auto">
+            اكتب اسمك والرمز السري عشان تفتح ملفك ومواد مذاكرتك
           </p>
+        </div>
+
+        {/* Who is signing in? */}
+        <div className="grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl bg-[#F2EADB] border border-[#E4D9C8]" aria-label="نوع الحساب">
+          <span
+            aria-current="true"
+            className="min-h-[48px] rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] shadow-sm flex items-center justify-center gap-2 text-sm font-extrabold text-[#1F242B]"
+          >
+            <GraduationCap className="w-5 h-5 text-[#146B5E]" />
+            <span>أنا طالب</span>
+          </span>
+          <Link
+            href="/parent"
+            className="min-h-[48px] rounded-xl flex items-center justify-center gap-2 text-sm font-bold text-[#5C6370] hover:text-[#1F242B] hover:bg-[#FFFDF9]/60 transition-colors"
+          >
+            <Lock className="w-4 h-4" />
+            <span>أنا ولي أمر</span>
+          </Link>
         </div>
 
         {authLoaded && !hasConfiguredStudents && (
@@ -75,7 +94,7 @@ export function StudentLoginGate() {
             </div>
             <Link
               href="/parent?tab=children"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1F242B] text-[#FFFDF9] text-xs font-extrabold"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-xl bg-[#1F242B] text-[#FFFDF9] text-xs font-extrabold"
             >
               <Lock className="w-3.5 h-3.5" />
               <span>فتح لوحة ولي الأمر الآن</span>
@@ -95,7 +114,7 @@ export function StudentLoginGate() {
 
           <div>
             <label className="block text-xs font-bold text-[#1F242B] mb-1.5">
-              اسم المستخدم
+              اسمك (اسم المستخدم)
             </label>
             <div className="relative">
               <User className="w-4 h-4 text-[#5C6370] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -106,15 +125,15 @@ export function StudentLoginGate() {
                 required
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="student_name"
-                className="w-full pr-10 pl-4 py-3 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] text-sm font-bold text-left outline-none focus:border-[#2457A7]"
+                placeholder="اكتب اسمك هنا"
+                className="w-full pr-10 pl-4 py-3 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] text-sm font-bold text-left outline-none placeholder:text-[#6B6358] placeholder:font-semibold focus:border-[#2457A7] focus-visible:ring-2 focus-visible:ring-[#2457A7]/30"
               />
             </div>
           </div>
 
           <div>
             <label className="block text-xs font-bold text-[#1F242B] mb-1.5">
-              كلمة المرور
+              الرمز السري (كلمة المرور)
             </label>
             <div className="relative">
               <KeyRound className="w-4 h-4 text-[#5C6370] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -125,16 +144,16 @@ export function StudentLoginGate() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••"
-                className="w-full pr-10 pl-11 py-3 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] text-sm font-bold text-left outline-none focus:border-[#2457A7]"
+                placeholder="اكتب الرمز السري"
+                className="w-full pr-10 pl-14 py-3 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] text-sm font-bold text-left outline-none placeholder:text-[#6B6358] placeholder:font-semibold focus:border-[#2457A7] focus-visible:ring-2 focus-visible:ring-[#2457A7]/30"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-[#5C6370] hover:text-[#1F242B] cursor-pointer"
+                className="absolute left-1 top-1/2 -translate-y-1/2 w-11 h-11 rounded-xl flex items-center justify-center text-[#5C6370] hover:text-[#1F242B] cursor-pointer"
                 aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
               >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
               </button>
             </div>
           </div>
@@ -142,22 +161,12 @@ export function StudentLoginGate() {
           <button
             type="submit"
             disabled={submitting || !username.trim() || !password}
-            className="w-full tactile-btn tactile-btn-primary py-3.5 rounded-2xl text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            className="w-full tactile-btn tactile-btn-primary min-h-[48px] py-3.5 rounded-2xl text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >
-            <LogIn className="w-4 h-4" />
+            <LogIn className="w-4 h-4 rtl:-scale-x-100" />
             <span>{submitting ? "جاري تسجيل الدخول..." : "دخول إلى حسابي"}</span>
           </button>
         </form>
-
-        <div className="text-center">
-          <Link
-            href="/parent"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#F2EADB] border border-[#E4D9C8] text-xs font-bold text-[#5C6370] hover:text-[#1F242B] transition-colors"
-          >
-            <Lock className="w-3.5 h-3.5" />
-            <span>دخول ولي الأمر (إدارة الطلاب والمواد)</span>
-          </Link>
-        </div>
 
         <LegalFooter />
       </div>

@@ -103,10 +103,10 @@ export function ProgressReportTab() {
 
         <div className="tactile-card rounded-2xl p-4">
           <div className="flex items-center gap-2 text-xs font-bold text-[#5C6370]">
-            <Flame className="w-4 h-4 text-[#E05A2B]" />
+            <Flame className="w-4 h-4 text-[#C44A20]" />
             <span>أيام الاستمرار</span>
           </div>
-          <div className="text-2xl font-extrabold text-[#E05A2B] mt-1">{stats.streakDays} يوم</div>
+          <div className="text-2xl font-extrabold text-[#C44A20] mt-1">{stats.streakDays} يوم</div>
         </div>
 
         <div className="tactile-card rounded-2xl p-4">
@@ -162,7 +162,7 @@ export function ProgressReportTab() {
       <div className="tactile-card rounded-3xl p-5 sm:p-6 space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-extrabold text-[#1F242B] flex items-center gap-2">
-            <TrendingDown className="w-5 h-5 text-[#E05A2B]" />
+            <TrendingDown className="w-5 h-5 text-[#C44A20]" />
             <span>أكثر الكلمات احتياجاً للمراجعة ({weakWords.length})</span>
           </h3>
         </div>

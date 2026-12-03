@@ -122,7 +122,7 @@ export function ConceptCardsGame({
           </div>
 
           <div className="flip-face flip-face-back absolute inset-0 tactile-card rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-between text-center">
-            <span className="px-3 py-1 rounded-full bg-[#E05A2B]/10 text-xs font-bold text-[#E05A2B]">
+            <span className="px-3 py-1 rounded-full bg-[#C44A20]/10 text-xs font-bold text-[#C44A20]">
               الإجابة والشرح
             </span>
             <p className="text-lg sm:text-xl font-bold text-[#1F242B] leading-relaxed">
@@ -137,7 +137,7 @@ export function ConceptCardsGame({
         <button
           type="button"
           onClick={() => handleGrade(false)}
-          className="tactile-btn tactile-btn-soft py-4 rounded-2xl font-extrabold text-base text-[#E05A2B] flex items-center justify-center gap-2 cursor-pointer"
+          className="tactile-btn tactile-btn-soft py-4 rounded-2xl font-extrabold text-base text-[#C44A20] flex items-center justify-center gap-2 cursor-pointer"
         >
           <RotateCw className="w-5 h-5" />
           <span>سأراجعها لاحقاً</span>

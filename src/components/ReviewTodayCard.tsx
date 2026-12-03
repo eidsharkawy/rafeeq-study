@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CalendarCheck, ChevronLeft, PartyPopper } from "lucide-react";
 import { useApp } from "./AppProvider";
 import type { VocabWord } from "@/lib/types";
+import { CardSkeleton, RetryCard } from "./RetryCard";
 
 interface ReviewPayload {
   due: VocabWord[];
@@ -15,21 +16,34 @@ interface ReviewPayload {
 export function ReviewTodayCard() {
   const { activeChild } = useApp();
   const [data, setData] = useState<ReviewPayload | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
     fetch("/api/review?limit=20", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("bad status"))))
       .then((json) => {
-        if (active && json) setData(json);
+        if (!active) return;
+        setData(json);
+        setFailed(false);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) setFailed(true);
+      });
     return () => {
       active = false;
     };
-  }, [activeChild?.id]);
+  }, [activeChild?.id, attempt]);
 
-  if (!data) return null;
+  const retry = () => {
+    setFailed(false);
+    setAttempt((n) => n + 1);
+  };
+
+  if (failed) return <RetryCard title="راجع النهارده" onRetry={retry} />;
+  if (!data) return <CardSkeleton />;
+
   const { due, summary } = data;
   if (due.length === 0 && summary.reviewedToday === 0) return null;
 

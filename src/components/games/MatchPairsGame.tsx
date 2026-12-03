@@ -215,7 +215,7 @@ export function MatchPairsGame({
                     : mismatched
                       ? "bg-[#C93B3B]/15 border-[#C93B3B] text-[#C93B3B] animate-shake"
                       : selected
-                        ? "bg-[#E05A2B] border-[#E05A2B] text-[#FFFDF9] shadow-md scale-[1.02]"
+                        ? "bg-[#C44A20] border-[#E05A2B] text-[#FFFDF9] shadow-md scale-[1.02]"
                         : "bg-[#FFFDF9] border-[#E4D9C8] text-[#1F242B] hover:border-[#E05A2B]"
                 }`}
               >

@@ -293,7 +293,7 @@ export default function HomePage() {
                         type="button"
                         onClick={() => speakEnglish(w.word, { accent: settings.ttsAccent })}
                         aria-label={`نطق ${w.word}`}
-                        className="w-9 h-9 rounded-xl bg-[#2457A7]/12 text-[#2457A7] hover:bg-[#2457A7] hover:text-[#FFFDF9] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                        className="w-11 h-11 rounded-xl bg-[#2457A7]/12 text-[#2457A7] hover:bg-[#2457A7] hover:text-[#FFFDF9] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
                       >
                         <Volume2 className="w-4 h-4" />
                       </button>
@@ -406,7 +406,7 @@ export default function HomePage() {
           {activeGrade && (
             <Link
               href={`/folder/${activeGrade.id}`}
-              className="text-xs sm:text-sm font-bold text-[#2457A7] hover:underline inline-flex items-center gap-1"
+              className="text-xs sm:text-sm font-bold text-[#2457A7] hover:underline inline-flex items-center gap-1 min-h-[44px]"
             >
               <span>عرض الكل</span>
               <ChevronLeft className="w-4 h-4" />
@@ -457,13 +457,13 @@ export default function HomePage() {
                       </div>
                       <div>
                         <div className="text-[11px] font-bold text-[#5C6370]">{meta.label}</div>
-                        <h3 className="text-lg sm:text-xl font-extrabold text-[#1F242B] group-hover:text-[#E05A2B] transition-colors">
+                        <h3 className="text-lg sm:text-xl font-extrabold text-[#1F242B] group-hover:text-[#C44A20] transition-colors">
                           {folder.name}
                         </h3>
                       </div>
                     </div>
 
-                    <span className="w-9 h-9 rounded-xl bg-[#F2EADB] text-[#5C6370] group-hover:bg-[#E05A2B] group-hover:text-[#FFFDF9] flex items-center justify-center transition-colors shrink-0">
+                    <span className="w-9 h-9 rounded-xl bg-[#F2EADB] text-[#5C6370] group-hover:bg-[#C44A20] group-hover:text-[#FFFDF9] flex items-center justify-center transition-colors shrink-0">
                       <ArrowLeft className="w-4 h-4" />
                     </span>
                   </div>

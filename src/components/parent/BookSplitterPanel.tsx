@@ -1220,7 +1220,7 @@ export function BookSplitterPanel({
                             type="button"
                             disabled={runningQueue}
                             onClick={() => handleRetryUnit(u, true)}
-                            className="px-2 py-1 rounded-lg bg-[#E05A2B] text-[#FFFDF9] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                            className="px-2 py-1 rounded-lg bg-[#C44A20] text-[#FFFDF9] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                           >
                             <RefreshCw className="w-3 h-3" />
                             <span>استكمال الفاشل</span>

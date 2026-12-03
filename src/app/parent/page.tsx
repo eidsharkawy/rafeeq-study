@@ -18,7 +18,7 @@ import { postToServiceWorker } from "@/lib/pwa-client";
 type ParentTab = "folders" | "ai" | "report" | "children" | "settings" | "admin";
 
 function ParentContent() {
-  const { authenticated, parentAccount, isOwner, refreshState, childrenList, activeChild, selectChild } =
+  const { authenticated, authLoaded, parentAccount, isOwner, refreshState, childrenList, activeChild, selectChild } =
     useApp();
   const searchParams = useSearchParams();
   const initialFolderParam = searchParams.get("folder") || "";
@@ -71,7 +71,18 @@ function ParentContent() {
     await refreshState();
   };
 
-  if (!unlocked) {
+  // Wait for the account/settings fetch so the PIN screen never flashes (or opens wrongly).
+  if (!authLoaded) {
+    return (
+      <div className="max-w-md mx-auto my-4 px-4">
+        <div className="tactile-card rounded-3xl p-8 text-center text-sm font-bold text-[#5C6370] animate-pulse">
+          جاري تحميل الحساب...
+        </div>
+      </div>
+    );
+  }
+
+  if (!unlocked && !authenticated) {
     return <PinGate onUnlocked={() => setUnlocked(true)} />;
   }
 
@@ -205,7 +216,7 @@ function ParentContent() {
 
 export default function ParentPage() {
   return (
-    <AppShell>
+    <AppShell variant="parent">
       <Suspense fallback={<div className="h-64 rounded-3xl bg-[#F2EADB] animate-pulse" />}>
         <ParentContent />
       </Suspense>

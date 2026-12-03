@@ -137,7 +137,7 @@ export function DictationGame({
           <button
             type="button"
             onClick={() => speakEnglish(current.word, { slow: true, accent: settings.ttsAccent })}
-            className="tactile-btn tactile-btn-soft px-3 py-2 rounded-xl text-xs font-bold text-[#5C6370] inline-flex items-center gap-1.5 cursor-pointer"
+            className="tactile-btn tactile-btn-soft px-3 py-2 min-h-[44px] rounded-xl text-xs font-bold text-[#5C6370] inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Turtle className="w-4 h-4" />
             <span>ببطء</span>

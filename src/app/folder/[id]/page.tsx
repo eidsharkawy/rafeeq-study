@@ -357,7 +357,7 @@ function FolderDetailInner() {
       title: "اسمع واختار",
       desc: "استمع للنطق وحدد الكلمة",
       icon: Ear,
-      accent: "bg-[#E05A2B] text-[#FFFDF9]",
+      accent: "bg-[#C44A20] text-[#FFFDF9]",
       enabled: activeWords.length >= 2,
     },
     {
@@ -470,7 +470,7 @@ function FolderDetailInner() {
           )}
           {activeQuestions.length > 0 && (
             <div className="px-3.5 py-2 rounded-2xl bg-[#F2EADB] border border-[#E4D9C8] text-center">
-              <div className="text-lg font-extrabold text-[#E05A2B]">{activeQuestions.length}</div>
+              <div className="text-lg font-extrabold text-[#C44A20]">{activeQuestions.length}</div>
               <div className="text-[11px] font-bold text-[#5C6370]">سؤال</div>
             </div>
           )}
@@ -847,7 +847,7 @@ function FolderDetailInner() {
                       <FolderIcon icon={child.icon} subjectType={child.subject_type} className="w-5 h-5" />
                     </div>
                     <div className="min-w-0">
-                      <div className="font-bold text-base text-[#1F242B] truncate group-hover:text-[#E05A2B]">
+                      <div className="font-bold text-base text-[#1F242B] truncate group-hover:text-[#C44A20]">
                         {child.name}
                       </div>
                       <div className="text-xs text-[#5C6370] mt-0.5">
@@ -861,7 +861,7 @@ function FolderDetailInner() {
                       </div>
                     </div>
                   </div>
-                  <ArrowLeft className="w-4 h-4 text-[#5C6370] group-hover:text-[#E05A2B] shrink-0" />
+                  <ArrowLeft className="w-4 h-4 text-[#5C6370] group-hover:text-[#C44A20] shrink-0" />
                 </Link>
               );
             })}
@@ -874,7 +874,7 @@ function FolderDetailInner() {
         <section className="mb-8 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B] flex items-center gap-2">
-              <Gamepad2 className="w-5 h-5 text-[#E05A2B]" />
+              <Gamepad2 className="w-5 h-5 text-[#C44A20]" />
               <span>ألعاب حفظ الكلمات الإنجليزية</span>
             </h2>
             {selectedPages.length > 0 ? (
@@ -917,7 +917,7 @@ function FolderDetailInner() {
                     <Icon className="w-5 h-5" />
                   </div>
                   <div>
-                    <div className="font-extrabold text-sm sm:text-base text-[#1F242B] group-hover:text-[#E05A2B]">
+                    <div className="font-extrabold text-sm sm:text-base text-[#1F242B] group-hover:text-[#C44A20]">
                       {g.title}
                     </div>
                     <div className="text-xs text-[#5C6370] mt-0.5">{g.desc}</div>
@@ -1005,7 +1005,7 @@ function FolderDetailInner() {
                 className="tactile-card tactile-card-interactive rounded-2xl p-5 flex items-center justify-between gap-4"
               >
                 <div className="flex items-center gap-3.5">
-                  <div className="w-12 h-12 rounded-2xl bg-[#E05A2B] text-[#FFFDF9] flex items-center justify-center">
+                  <div className="w-12 h-12 rounded-2xl bg-[#C44A20] text-[#FFFDF9] flex items-center justify-center">
                     <FileQuestion className="w-6 h-6" />
                   </div>
                   <div>
@@ -1021,7 +1021,7 @@ function FolderDetailInner() {
                     </div>
                   </div>
                 </div>
-                <ArrowLeft className="w-5 h-5 text-[#E05A2B]" />
+                <ArrowLeft className="w-5 h-5 text-[#C44A20]" />
               </Link>
             )}
           </div>

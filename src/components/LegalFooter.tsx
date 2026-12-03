@@ -3,12 +3,12 @@ import Link from "next/link";
 export function LegalFooter() {
   return (
     <nav
-      className="flex items-center justify-center gap-3 text-[11px] font-semibold text-[#5C6370]"
+      className="flex items-center justify-center gap-1 text-xs font-semibold text-[#5C6370]"
       aria-label="الصفحات القانونية"
     >
       <Link
         href="/privacy"
-        className="hover:text-[#1F242B] hover:underline underline-offset-4 transition-colors"
+        className="inline-flex items-center justify-center min-h-[44px] px-3 hover:text-[#1F242B] hover:underline underline-offset-4 transition-colors"
       >
         سياسة الخصوصية
       </Link>
@@ -17,7 +17,7 @@ export function LegalFooter() {
       </span>
       <Link
         href="/terms"
-        className="hover:text-[#1F242B] hover:underline underline-offset-4 transition-colors"
+        className="inline-flex items-center justify-center min-h-[44px] px-3 hover:text-[#1F242B] hover:underline underline-offset-4 transition-colors"
       >
         شروط الاستخدام
       </Link>

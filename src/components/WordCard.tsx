@@ -136,7 +136,7 @@ export function WordCard({ word }: { word: VocabWord }) {
                 <button
                   type="button"
                   onClick={handleSpeakExample}
-                  className="w-8 h-8 rounded-lg bg-[#FFFDF9] border border-[#E4D9C8] text-[#2457A7] flex items-center justify-center shrink-0 cursor-pointer"
+                  className="w-11 h-11 rounded-lg bg-[#FFFDF9] border border-[#E4D9C8] text-[#2457A7] flex items-center justify-center shrink-0 cursor-pointer"
                   aria-label="نطق الجملة"
                 >
                   <Volume2 className="w-4 h-4" />
