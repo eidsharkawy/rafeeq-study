@@ -2,7 +2,11 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  serverExternalPackages: ["node:sqlite"],
+  serverExternalPackages: ["node:sqlite", "@napi-rs/canvas"],
+  // Bundled Arabic/Latin fonts used to render "فيديو شرح" slides on the server
+  outputFileTracingIncludes: {
+    "/api/ai/generate-video": ["./assets/fonts/**/*"],
+  },
   images: {
     unoptimized: true,
   },

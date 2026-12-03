@@ -64,8 +64,22 @@ function formatFileSize(bytes: number): string {
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
+const VIDEO_STAGES: Array<{ key: string; label: string }> = [
+  { key: "script", label: "كتابة الشرح" },
+  { key: "audio", label: "تسجيل الصوت" },
+  { key: "slides", label: "تجهيز الشرايح" },
+  { key: "compose", label: "تركيب الفيديو" },
+];
+
+function videoStageIndex(stage: string | null): number {
+  if (stage === "saving") return VIDEO_STAGES.length;
+  const i = VIDEO_STAGES.findIndex((s) => s.key === stage);
+  return i < 0 ? 0 : i;
+}
+
 const ORIGIN_LABELS: Record<string, { label: string; cls: string }> = {
   ai_podcast: { label: "بودكاست AI", cls: "bg-[#146B5E] text-[#FFFDF9]" },
+  ai_video: { label: "فيديو شرح AI", cls: "bg-[#7A3FB0] text-[#FFFDF9]" },
   notebooklm: { label: "NotebookLM", cls: "bg-[#2457A7] text-[#FFFDF9]" },
   upload: { label: "ملف مرفوع", cls: "bg-[#E05A2B] text-[#FFFDF9]" },
   link: { label: "رابط خارجي", cls: "bg-[#9A6B16] text-[#FFFDF9]" },
@@ -86,6 +100,8 @@ export function LessonMediaPlayer({
 }) {
   const [aiStyle, setAiStyle] = useState<"podcast" | "teacher">("podcast");
   const [generatingAi, setGeneratingAi] = useState(false);
+  const [generatingVideo, setGeneratingVideo] = useState(false);
+  const [videoStage, setVideoStage] = useState<string | null>(null);
   const [showUploadBox, setShowUploadBox] = useState(false);
   const [uploadMode, setUploadMode] = useState<"file" | "link">("file");
   const [title, setTitle] = useState("");
@@ -168,6 +184,53 @@ export function LessonMediaPlayer({
       setErrorMsg(err instanceof Error ? err.message : "تعذر توليد الشرح الصوتي");
     } finally {
       setGeneratingAi(false);
+    }
+  };
+
+  const handleGenerateVideo = async () => {
+    if (!canManage || generatingVideo) return;
+    setGeneratingVideo(true);
+    setVideoStage("script");
+    setErrorMsg("");
+    setStatusMsg("");
+    try {
+      const res = await fetch("/api/ai/generate-video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          folderId,
+          pages: selectedPages.length > 0 ? selectedPages : undefined,
+        }),
+      });
+      const data = await readJsonSafe(res);
+      if (!res.ok || typeof data.jobId !== "string") {
+        throw new Error(data.error || "تعذر تجهيز فيديو الشرح");
+      }
+      if (typeof data.stage === "string") setVideoStage(data.stage);
+      const jobId = data.jobId;
+      const startedAt = Date.now();
+      while (Date.now() - startedAt < 14 * 60 * 1000) {
+        await new Promise((r) => setTimeout(r, 3000));
+        const pollRes = await fetch(`/api/ai/generate-video?jobId=${encodeURIComponent(jobId)}`, {
+          cache: "no-store",
+        });
+        const poll = await readJsonSafe(pollRes);
+        if (!pollRes.ok) throw new Error(poll.error || "انقطعت عملية التوليد. حاول مرة أخرى.");
+        if (typeof poll.stage === "string") setVideoStage(poll.stage);
+        if (poll.status === "done") {
+          setStatusMsg("تم تجهيز فيديو الشرح وحفظه في الدرس!");
+          onMediaChanged?.();
+          loadUsage();
+          return;
+        }
+        if (poll.status === "error") throw new Error(poll.error || "تعذر تجهيز فيديو الشرح");
+      }
+      throw new Error("استغرق تجهيز الفيديو وقتاً طويلاً. حدّث الصفحة بعد قليل للتحقق.");
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "تعذر تجهيز فيديو الشرح");
+    } finally {
+      setGeneratingVideo(false);
+      setVideoStage(null);
     }
   };
 
@@ -331,6 +394,21 @@ export function LessonMediaPlayer({
 
             <button
               type="button"
+              disabled={generatingVideo}
+              onClick={handleGenerateVideo}
+              title="فيديو شرائح مع شرح صوتي، يُحفظ في الدرس (2-5 دقائق)"
+              className="tactile-btn px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 bg-[#7A3FB0] text-[#FFFDF9]"
+            >
+              {generatingVideo ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Video className="w-3.5 h-3.5" />
+              )}
+              <span>{generatingVideo ? "جاري تجهيز الفيديو..." : "اعمل فيديو شرح"}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setShowUploadBox((v) => !v)}
               className="tactile-btn tactile-btn-primary px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
@@ -357,6 +435,39 @@ export function LessonMediaPlayer({
               style={{ width: `${Math.min(100, (usage.usedBytes / usage.quotaBytes) * 100)}%` }}
             />
           </div>
+        </div>
+      )}
+
+      {canManage && generatingVideo && (
+        <div className="p-3 rounded-2xl bg-[#7A3FB0]/8 border border-[#7A3FB0]/25 space-y-2" aria-live="polite">
+          <p className="text-xs font-extrabold text-[#7A3FB0]">
+            جاري تجهيز فيديو الشرح... يستغرق عادة 2 إلى 5 دقائق، ويمكنك متابعة المذاكرة في هذه الأثناء.
+          </p>
+          <ol className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+            {VIDEO_STAGES.map((st, i) => {
+              const current = videoStageIndex(videoStage);
+              const state = i < current ? "done" : i === current ? "active" : "todo";
+              return (
+                <li
+                  key={st.key}
+                  className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold inline-flex items-center gap-1.5 ${
+                    state === "done"
+                      ? "bg-[#146B5E] text-[#FFFDF9]"
+                      : state === "active"
+                        ? "bg-[#7A3FB0] text-[#FFFDF9]"
+                        : "bg-[#FFFDF9] border border-[#E4D9C8] text-[#5C6370]"
+                  }`}
+                >
+                  {state === "active" ? (
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                  ) : (
+                    <span>{state === "done" ? "✓" : i + 1}</span>
+                  )}
+                  <span>{st.label}</span>
+                </li>
+              );
+            })}
+          </ol>
         </div>
       )}
 
