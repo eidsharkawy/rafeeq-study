@@ -73,7 +73,8 @@ const VIDEO_STAGES: Array<{ key: string; label: string }> = [
 
 function videoStageIndex(stage: string | null): number {
   if (stage === "saving") return VIDEO_STAGES.length;
-  const i = VIDEO_STAGES.findIndex((s) => s.key === stage);
+  const base = (stage || "").split(":")[0];
+  const i = VIDEO_STAGES.findIndex((s) => s.key === base);
   return i < 0 ? 0 : i;
 }
 
@@ -396,7 +397,7 @@ export function LessonMediaPlayer({
               type="button"
               disabled={generatingVideo}
               onClick={handleGenerateVideo}
-              title="فيديو شرائح مع شرح صوتي، يُحفظ في الدرس (2-5 دقائق)"
+              title="فيديو شرائح مع شرح صوتي مسجّل لكل شريحة، يُحفظ في الدرس (2-5 دقائق)"
               className="tactile-btn px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 bg-[#7A3FB0] text-[#FFFDF9]"
             >
               {generatingVideo ? (
@@ -463,7 +464,12 @@ export function LessonMediaPlayer({
                   ) : (
                     <span>{state === "done" ? "✓" : i + 1}</span>
                   )}
-                  <span>{st.label}</span>
+                  <span>
+                    {st.label}
+                    {state === "active" && st.key === "audio" && videoStage?.includes(":")
+                      ? ` (${videoStage.split(":")[1].replace("/", " من ")})`
+                      : ""}
+                  </span>
                 </li>
               );
             })}
