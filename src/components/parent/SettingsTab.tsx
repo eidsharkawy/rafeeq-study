@@ -300,11 +300,11 @@ export function SettingsTab({ onLogout }: { onLogout: () => void }) {
             <input
               type="password"
               inputMode="numeric"
-              pattern="\d{4,8}"
+              pattern="\d{4,10}"
               required
               value={newPin}
-              onChange={(e) => setNewPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
-              placeholder="رقم سري جديد (4-8 أرقام)"
+              onChange={(e) => setNewPin(e.target.value.replace(/\D/g, "").slice(0, 10))}
+              placeholder="رقم سري جديد (4-10 أرقام)"
               dir="ltr"
               className="w-full px-4 py-2.5 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] text-center text-lg font-bold tracking-widest outline-none"
             />
