@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Cairo, Plus_Jakarta_Sans, Readex_Pro } from "next/font/google";
 import "./globals.css";
 import { AppProvider } from "@/components/AppProvider";
+import { PwaRegister } from "@/components/PwaRegister";
 
 const cairo = Cairo({
   subsets: ["arabic", "latin"],
@@ -28,6 +29,16 @@ export const metadata: Metadata = {
   title: "رفيق المذاكرة | تعلم الإنجليزية والمواد الدراسية بذكاء",
   description:
     "تطبيق مذاكرة تفاعلي للأطفال: نطق صوتي للكلمات الإنجليزية، ألعاب حفظ وتثبيت، واستخراج الدروس والاختبارات بالذكاء الاصطناعي من الكتب والصور.",
+  manifest: "/manifest.webmanifest",
+  applicationName: "رفيق المذاكرة",
+  appleWebApp: { capable: true, title: "رفيق المذاكرة", statusBarStyle: "default" },
+  icons: {
+    icon: [
+      { url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+  },
 };
 
 export const viewport: Viewport = {
@@ -49,6 +60,7 @@ export default function RootLayout({
     >
       <body className="antialiased selection:bg-[#E05A2B]/20 selection:text-[#1F242B]">
         <AppProvider>{children}</AppProvider>
+        <PwaRegister />
       </body>
     </html>
   );

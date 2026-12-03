@@ -13,6 +13,7 @@ import { PinGate } from "@/components/parent/PinGate";
 import { ProgressReportTab } from "@/components/parent/ProgressReportTab";
 import { SettingsTab } from "@/components/parent/SettingsTab";
 import type { FolderWithStats } from "@/lib/types";
+import { postToServiceWorker } from "@/lib/pwa-client";
 
 type ParentTab = "folders" | "ai" | "report" | "children" | "settings" | "admin";
 
@@ -60,6 +61,7 @@ function ParentContent() {
   }, [unlocked, loadFolders]);
 
   const handleLogout = async () => {
+    postToServiceWorker({ type: "logout" });
     await fetch("/api/auth/parent", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
