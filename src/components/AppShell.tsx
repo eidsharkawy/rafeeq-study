@@ -70,7 +70,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="min-h-dvh flex flex-col pb-20 md:pb-8">
+    <div className="min-h-dvh flex flex-col pb-20 xl:pb-8">
       {/* Top Desktop/Tablet Navigation */}
       <header className="sticky top-0 z-40 bg-[#FAF6EE]/92 backdrop-blur-md border-b border-[#E4D9C8]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
@@ -86,14 +86,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
 
           {/* Desktop Links */}
-          <nav className="hidden md:flex items-center gap-1.5 bg-[#F2EADB] p-1 rounded-2xl border border-[#E4D9C8]">
+          <nav className="hidden xl:flex items-center gap-1.5 bg-[#F2EADB] p-1 rounded-2xl border border-[#E4D9C8]">
             {navItems.map((item) => {
               const Icon = item.icon;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-all ${
                     item.active
                       ? "bg-[#FFFDF9] text-[#1F242B] shadow-sm border border-[#E4D9C8]"
                       : "text-[#5C6370] hover:text-[#1F242B]"
@@ -247,7 +247,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </main>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#FFFDF9]/95 backdrop-blur-md border-t border-[#E4D9C8] px-3 py-2 flex items-center justify-around">
+      <nav className="xl:hidden fixed bottom-0 inset-x-0 z-40 bg-[#FFFDF9]/95 backdrop-blur-md border-t border-[#E4D9C8] px-3 py-2 flex items-center justify-around">
         {navItems.map((item) => {
           const Icon = item.icon;
           return (
