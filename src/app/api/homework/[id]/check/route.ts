@@ -1,4 +1,7 @@
+import { hasAnnotations } from "@/lib/annotations";
+import type { InlineFileInput } from "@/lib/gemini";
 import { saveHomeworkSession, scoreFromItems, toPublicSession } from "@/lib/homework";
+import { renderAnnotatedPage } from "@/lib/homework-render";
 import { checkAnswers, homeworkAiError } from "@/lib/homework-ai";
 import {
   aiAvailable,
@@ -58,7 +61,8 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
   saveHomeworkSession(session);
 
   const answerImages = session.images.filter((i) => i.kind === "answer");
-  if (Object.keys(session.answers).length === 0 && answerImages.length === 0) {
+  const useAnnotations = String(form.get("useAnnotations") || "") === "1" && hasAnnotations(session.annotations);
+  if (Object.keys(session.answers).length === 0 && answerImages.length === 0 && !useAnnotations) {
     return json({ error: "اكتب إجاباتك أو صوّر ورقة الحل الأول ✍️" }, 400);
   }
   if (!aiAvailable()) return json({ error: "الذكاء الاصطناعي مش متاح دلوقتي" }, 503);
@@ -69,9 +73,20 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
   if (quotaErr) return json({ error: quotaErr, quota: true }, 429);
 
   try {
+    // The kid's writing on the page itself, rendered onto the page image (not stored).
+    const annotated: InlineFileInput[] = [];
+    if (useAnnotations) {
+      for (let i = 0; i < session.images.length; i++) {
+        const img = session.images[i];
+        if (img.kind !== "page" || !(session.annotations.pages[String(i)] || []).length) continue;
+        const { buf } = await renderAnnotatedPage(img, i, session.annotations, "jpeg");
+        annotated.push({ mimeType: "image/jpeg", dataBase64: buf.toString("base64"), name: `annotated-${i}.jpg` });
+      }
+    }
     const out = await checkAnswers({
       questions: session.questions,
       answers: session.answers,
+      annotatedPages: annotated,
       answerImages: imagesAsInline(answerImages),
       gradeLevel: gradeForChild(session.child_id),
     });

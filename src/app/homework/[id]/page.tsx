@@ -13,6 +13,7 @@ import {
   Lightbulb,
   Loader2,
   NotebookPen,
+  PenLine,
   RefreshCw,
   Send,
   Sparkles,
@@ -21,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { HomeworkAnnotator } from "@/components/HomeworkAnnotator";
 import { RetryCard } from "@/components/RetryCard";
 import {
   compressImage,
@@ -111,12 +113,20 @@ export default function HomeworkSessionPage() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState<string>("");
   const [error, setError] = useState<ApiError | null>(null);
+  const [hasWriting, setHasWriting] = useState(false);
+  const [showPad, setShowPad] = useState<boolean | null>(null);
 
   const load = useCallback(() => {
     setLoadFailed(false);
     fetch(`/api/homework/${id}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((j) => setSession(j.session))
+      .then((j) => {
+        setSession(j.session);
+        const s = j.session as HwSession;
+        const writing = Object.values(s.annotations?.pages || {}).some((l) => l.length > 0);
+        setHasWriting(writing);
+        setShowPad((v) => (v === null ? writing || s.mode === "solo" || s.status === "new" : v));
+      })
       .catch(() => setLoadFailed(true));
   }, [id]);
 
@@ -189,6 +199,25 @@ export default function HomeworkSessionPage() {
 
           {error && <ErrorBox error={error} onClose={() => setError(null)} />}
 
+          {session.images.some((i) => i.kind === "page") &&
+            (showPad ? (
+              <HomeworkAnnotator
+                sessionId={session.id}
+                pageIndexes={session.images.filter((i) => i.kind === "page").map((i) => i.index)}
+                initial={session.annotations}
+                onSavedChange={setHasWriting}
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowPad(true)}
+                className="tactile-btn tactile-btn-soft w-full min-h-[52px] rounded-2xl text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <PenLine className="w-5 h-5 text-[#C44A20]" />
+                <span>اكتب وحل على الصفحة نفسها</span>
+              </button>
+            ))}
+
           {session.status === "new" && (
             <section className="tactile-card rounded-3xl p-6 text-center space-y-4">
               <Bot className="w-12 h-12 text-[#C44A20] mx-auto" />
@@ -213,7 +242,15 @@ export default function HomeworkSessionPage() {
           )}
 
           {session.status === "ready" && session.mode === "solo" && (
-            <SoloView session={session} setSession={setSession} busy={busy} setBusy={setBusy} setError={setError} act={act} />
+            <SoloView
+              session={session}
+              setSession={setSession}
+              busy={busy}
+              setBusy={setBusy}
+              setError={setError}
+              act={act}
+              hasWriting={hasWriting}
+            />
           )}
 
           {session.status === "done" && <ResultView session={session} />}
@@ -459,6 +496,7 @@ function SoloView({
   setBusy,
   setError,
   act,
+  hasWriting,
 }: {
   session: HwSession;
   setSession: (s: HwSession) => void;
@@ -466,7 +504,9 @@ function SoloView({
   setBusy: (b: string) => void;
   setError: (e: ApiError | null) => void;
   act: ActFn;
+  hasWriting: boolean;
 }) {
+  const [useWriting, setUseWriting] = useState(true);
   const [answers, setAnswers] = useState<Record<string, string>>(session.answers || {});
   const [photos, setPhotos] = useState<File[]>([]);
   const dirty = useRef(false);
@@ -503,6 +543,7 @@ function SoloView({
     try {
       const form = new FormData();
       form.append("answers", JSON.stringify(answers));
+      if (hasWriting && useWriting) form.append("useAnnotations", "1");
       for (const f of photos) form.append("answerImages", await compressImage(f), "answers.jpg");
       const res = await fetch(`/api/homework/${session.id}/check`, { method: "POST", body: form });
       const j = await res.json().catch(() => ({}));
@@ -627,6 +668,17 @@ function SoloView({
           ))}
           {answeredPhotos > 0 && <span className="text-xs text-[#5C6370]">محفوظ {answeredPhotos} صورة</span>}
         </div>
+        {hasWriting && (
+          <label className="flex items-center gap-3 min-h-[44px] cursor-pointer text-sm font-bold text-[#1F242B]">
+            <input
+              type="checkbox"
+              checked={useWriting}
+              onChange={(e) => setUseWriting(e.target.checked)}
+              className="w-6 h-6 accent-[#146B5E] cursor-pointer"
+            />
+            <span>صحّح كمان من كتابتي على الصفحة ✍️</span>
+          </label>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <div className="text-sm font-bold text-[#5C6370]">
             جاوبت {answeredCount} من {session.questions.length}
@@ -634,7 +686,9 @@ function SoloView({
           <button
             type="button"
             onClick={check}
-            disabled={!!busy || (answeredCount === 0 && photos.length === 0 && answeredPhotos === 0)}
+            disabled={
+              !!busy || (answeredCount === 0 && photos.length === 0 && answeredPhotos === 0 && !(hasWriting && useWriting))
+            }
             className="tactile-btn tactile-btn-primary min-h-[56px] px-8 rounded-2xl text-base font-extrabold inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer"
           >
             {busy === "check" ? <Loader2 className="w-5 h-5 animate-spin" /> : <ClipboardCheck className="w-5 h-5" />}

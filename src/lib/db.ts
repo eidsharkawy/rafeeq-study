@@ -236,6 +236,19 @@ function createSchema(db: DatabaseSync) {
       updated_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS homework_books (
+      id TEXT PRIMARY KEY,
+      parent_id TEXT NOT NULL,
+      child_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      file_path TEXT NOT NULL,
+      file_size INTEGER NOT NULL DEFAULT 0,
+      page_count INTEGER NOT NULL DEFAULT 0,
+      page_offset INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_homework_books_child ON homework_books(child_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_homework_child ON homework_sessions(child_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_homework_parent ON homework_sessions(parent_id);
     CREATE INDEX IF NOT EXISTS idx_folders_parent ON folders(parent_id);
@@ -246,6 +259,11 @@ function createSchema(db: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS idx_media_folder ON lesson_media(folder_id);
     CREATE INDEX IF NOT EXISTS idx_sessions_created ON practice_sessions(created_at DESC);
   `);
+
+  const hwCols = db.prepare("PRAGMA table_info(homework_sessions)").all() as Array<{ name: string }>;
+  if (!hwCols.some((c) => c.name === "annotations_json")) {
+    db.exec("ALTER TABLE homework_sessions ADD COLUMN annotations_json TEXT NOT NULL DEFAULT '{}'");
+  }
 
   // Safe migrations for multi-child & math subject CHECK constraint
   const folderCols = db.prepare("PRAGMA table_info(folders)").all() as Array<{ name: string }>;
@@ -1554,6 +1572,19 @@ export function deleteChild(
     }
   }
   db.prepare("DELETE FROM homework_sessions WHERE child_id = ?").run(id);
+  const bookRows = db
+    .prepare("SELECT id, file_path FROM homework_books WHERE child_id = ?")
+    .all(id) as Array<{ id: string; file_path: string }>;
+  for (const b of bookRows) {
+    if (b.file_path) mediaFiles.push(b.file_path);
+    const cacheDir = path.join(path.dirname(getDatabasePath()), "lesson-media", "book-cache", b.id.replace(/[^a-zA-Z0-9_-]/g, ""));
+    try {
+      fs.rmSync(cacheDir, { recursive: true, force: true });
+    } catch {
+      // cache is rebuildable
+    }
+  }
+  db.prepare("DELETE FROM homework_books WHERE child_id = ?").run(id);
   db.prepare("DELETE FROM children WHERE id = ?").run(id);
   return { ok: true, mediaFiles };
 }
@@ -2741,7 +2772,10 @@ export function getParentMediaBytes(parentId: string): number {
   const hw = db
     .prepare("SELECT COALESCE(SUM(image_bytes), 0) AS total FROM homework_sessions WHERE parent_id = ?")
     .get(parentId) as { total: number } | undefined;
-  return Number(row?.total || 0) + Number(hw?.total || 0);
+  const books = db
+    .prepare("SELECT COALESCE(SUM(file_size), 0) AS total FROM homework_books WHERE parent_id = ?")
+    .get(parentId) as { total: number } | undefined;
+  return Number(row?.total || 0) + Number(hw?.total || 0) + Number(books?.total || 0);
 }
 
 export function getParentSessionVersion(parentId: string): number {

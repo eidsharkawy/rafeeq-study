@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { ChevronDown, Loader2, NotebookPen, Trash2 } from "lucide-react";
+import { BookOpen, ChevronDown, Download, FileDown, FileUp, Loader2, NotebookPen, Trash2 } from "lucide-react";
+import { MAX_BOOK_MB, uploadBookPdf } from "@/lib/book-upload-client";
 import { useApp } from "../AppProvider";
 import { RetryCard } from "../RetryCard";
 import {
@@ -9,6 +10,7 @@ import {
   isLatin,
   MODE_LABELS,
   SUBJECT_LABELS,
+  type HwBook,
   type HwListItem,
   type HwSession,
 } from "@/lib/homework-client";
@@ -21,6 +23,124 @@ function Txt({ text }: { text: string }) {
     <span dir={ltr ? "ltr" : "rtl"} className={`whitespace-pre-wrap ${ltr ? "font-english" : ""}`}>
       {text}
     </span>
+  );
+}
+
+function BooksManager({ childId, childName }: { childId: string; childName: string }) {
+  const [books, setBooks] = useState<HwBook[] | null>(null);
+  const [pct, setPct] = useState<number | null>(null);
+  const [msg, setMsg] = useState("");
+  const [offsets, setOffsets] = useState<Record<string, string>>({});
+  const fileRef = React.useRef<HTMLInputElement>(null);
+  const q = childId ? `?childId=${encodeURIComponent(childId)}` : "";
+
+  const load = useCallback(() => {
+    fetch(`/api/books${q}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((j) => setBooks(j.books || []))
+      .catch(() => setBooks([]));
+  }, [q]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const upload = async (f: File) => {
+    setMsg("");
+    if (f.size > MAX_BOOK_MB * 1024 * 1024) return setMsg(`الكتاب أكبر من ${MAX_BOOK_MB} ميجابايت`);
+    setPct(0);
+    const r = await uploadBookPdf(f, { title: f.name.replace(/\.pdf$/i, "") || "كتاب", childId }, setPct);
+    setPct(null);
+    if (!r.ok) setMsg(r.error || "معرفناش نرفع الكتاب");
+    load();
+  };
+
+  const saveOffset = async (b: HwBook) => {
+    const firstFilePage = Math.round(Number(offsets[b.id]));
+    if (!Number.isFinite(firstFilePage) || firstFilePage < 1) return;
+    await fetch(`/api/books/${b.id}${q}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ page_offset: firstFilePage - 1 }),
+    });
+    load();
+  };
+
+  const remove = async (b: HwBook) => {
+    if (!window.confirm(`تحذف كتاب «${b.title}»؟ (الواجبات اللي اتعملت منه هتفضل)`)) return;
+    await fetch(`/api/books/${b.id}${q}`, { method: "DELETE" });
+    load();
+  };
+
+  return (
+    <div className="tactile-card rounded-3xl p-4 sm:p-5 space-y-3">
+      <input
+        ref={fileRef}
+        type="file"
+        accept="application/pdf,.pdf"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) upload(f);
+          e.target.value = "";
+        }}
+      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div className="font-extrabold text-[#1F242B] flex items-center gap-1.5">
+            <BookOpen className="w-4 h-4 text-[#C44A20]" /> كتب الواجب ({childName})
+          </div>
+          <p className="text-xs text-[#5C6370]">ارفع كتاب المدرسة PDF مرة واحدة، والطفل يختار صفحة الواجب منه من «حل الواجب ← من الكتاب».</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          disabled={pct !== null}
+          className="tactile-btn tactile-btn-primary min-h-[44px] px-4 rounded-xl text-sm font-bold inline-flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
+        >
+          {pct !== null ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileUp className="w-4 h-4" />}
+          <span>{pct !== null ? `بيرفع ${pct}%` : "ضيف كتاب PDF"}</span>
+        </button>
+      </div>
+      {msg && <div role="alert" className="text-sm font-bold text-[#A12F2F]">{msg}</div>}
+      {books === null ? (
+        <div className="h-12 rounded-2xl bg-[#F2EADB] animate-pulse" />
+      ) : books.length === 0 ? (
+        <div className="text-sm text-[#5C6370]">لسه مفيش كتب.</div>
+      ) : (
+        <ul className="divide-y divide-[#E4D9C8]">
+          {books.map((b) => (
+            <li key={b.id} className="py-2.5 flex flex-wrap items-center gap-3">
+              <img src={`/api/books/${b.id}/page/1?size=thumb${q.replace("?", "&")}`} alt="" loading="lazy" className="w-10 h-14 object-cover rounded-md border border-[#E4D9C8] bg-[#F2EADB]" />
+              <div className="min-w-0 flex-1">
+                <div className="font-bold text-[#1F242B] truncate">{b.title}</div>
+                <div className="text-xs text-[#5C6370]">{b.page_count} صفحة • {b.size_mb} ميجا</div>
+              </div>
+              <label className="flex items-center gap-1.5 text-xs font-bold text-[#5C6370]">
+                <span>صفحة 1 في الكتاب = صفحة الملف</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={b.page_count}
+                  value={offsets[b.id] ?? String(b.page_offset + 1)}
+                  onChange={(e) => setOffsets((o) => ({ ...o, [b.id]: e.target.value }))}
+                  onBlur={() => saveOffset(b)}
+                  className="w-16 min-h-[44px] rounded-lg border-2 border-[#E4D9C8] bg-[#FFFDF9] px-2 text-sm text-[#1F242B]"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => remove(b)}
+                aria-label="حذف الكتاب"
+                className="w-11 h-11 rounded-xl flex items-center justify-center text-[#C93B3B] hover:bg-[#C93B3B]/10 cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -80,6 +200,7 @@ export function HomeworkTab() {
 
   return (
     <div className="space-y-4">
+      {activeChild && <BooksManager childId={activeChild.id} childName={activeChild.name} />}
       <div className="grid grid-cols-3 gap-3">
         {[
           { label: "واجبات", value: list.length },
@@ -126,7 +247,7 @@ export function HomeworkTab() {
                       <span className="truncate">{s.title || "واجب"}</span>
                     </span>
                     <span className="block text-[11px] font-bold text-[#5C6370] pr-5">
-                      {SUBJECT_LABELS[s.subject] || "واجب"} • {s.questions_count} سؤال
+                      {SUBJECT_LABELS[s.subject] || "واجب"} • {s.questions_count} سؤال{s.annotated ? " • ✍️ كتب على الصفحة" : ""}
                       <span className="md:hidden">
                         {" "}• {formatRiyadhDate(s.created_at)} • {s.mode ? MODE_LABELS[s.mode] : "لسه ما بدأش"} • تلميحات {s.hints_used} • حلول {s.solutions_shown}
                       </span>
@@ -163,13 +284,36 @@ export function HomeworkTab() {
                       <div className="h-24 rounded-2xl bg-[#F2EADB] animate-pulse" />
                     ) : (
                       <div className="space-y-3 pt-3">
-                        <div className="flex gap-2 overflow-x-auto">
-                          {detail.images.map((img) => (
-                            <a key={img.index} href={`/api/homework/${detail.id}/image?i=${img.index}${query.replace("?", "&")}`} target="_blank" rel="noreferrer" className="shrink-0 w-16 h-20 rounded-xl overflow-hidden border border-[#E4D9C8]">
-                              <img src={`/api/homework/${detail.id}/image?i=${img.index}${query.replace("?", "&")}`} alt={img.kind === "page" ? "صفحة الواجب" : "ورقة الإجابات"} className="w-full h-full object-cover" />
-                            </a>
-                          ))}
+                        <div className="flex gap-3 overflow-x-auto pb-1">
+                          {detail.images.map((img) => {
+                            const qs = query.replace("?", "&");
+                            const src =
+                              img.kind === "page"
+                                ? `/api/homework/${detail.id}/export?format=png&i=${img.index}&inline=1${qs}`
+                                : `/api/homework/${detail.id}/image?i=${img.index}${qs}`;
+                            return (
+                              <div key={img.index} className="shrink-0 w-36 sm:w-44 space-y-1">
+                                <a href={src} target="_blank" rel="noreferrer" className="block rounded-xl overflow-hidden border border-[#E4D9C8] bg-white">
+                                  <img src={src} alt={img.kind === "page" ? "صفحة الواجب بكتابة الطفل" : "ورقة الإجابات"} loading="lazy" className="w-full aspect-[3/4] object-cover object-top" />
+                                </a>
+                                {img.kind === "page" && (
+                                  <a
+                                    href={`/api/homework/${detail.id}/export?format=png&i=${img.index}${qs}`}
+                                    className="flex items-center justify-center gap-1 min-h-[44px] rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] text-xs font-bold text-[#1F242B]"
+                                  >
+                                    <Download className="w-3.5 h-3.5" /> صورة
+                                  </a>
+                                )}
+                              </div>
+                            );
+                          })}
                         </div>
+                        <a
+                          href={`/api/homework/${detail.id}/export?format=pdf${query.replace("?", "&")}`}
+                          className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-[#1F242B] text-[#FFFDF9] text-sm font-bold"
+                        >
+                          <FileDown className="w-4 h-4" /> تحميل الواجب PDF
+                        </a>
                         {detail.result?.summary && <p className="text-sm text-[#1F242B] font-bold">{detail.result.summary}</p>}
                         <ol className="space-y-2">
                           {detail.questions.map((q) => {
