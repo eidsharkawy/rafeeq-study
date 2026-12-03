@@ -1549,3 +1549,52 @@ ${params.contextText.slice(0, 8000)}`;
     ext: "wav",
   };
 }
+
+/**
+ * Fallback pronunciation scoring for browsers without the Web Speech API.
+ * The audio is sent inline (never written to disk) and only a score comes back.
+ */
+export async function scorePronunciation(params: {
+  targetWord: string;
+  audioBase64: string;
+  mimeType: string;
+}): Promise<{ heard: string; score: number; tip_ar: string }> {
+  const prompt = `You are a kind English pronunciation coach for an Arabic-speaking child.
+The child tried to say the English word or phrase: "${params.targetWord.replace(/"/g, "")}".
+Listen to the attached audio. Return JSON with:
+- heard: what you actually heard (English text, empty if silence/noise)
+- score: integer 0-100 for how close the pronunciation is to the target (100 = clear and correct)
+- tip_ar: one very short encouraging tip in simple Egyptian Arabic (max 12 words)`;
+
+  const { text } = await generateContentWithRetry(
+    getExtractModel(),
+    {
+      contents: [
+        {
+          role: "user",
+          parts: [{ text: prompt }, { inlineData: { mimeType: params.mimeType, data: params.audioBase64 } }],
+        },
+      ],
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            heard: { type: Type.STRING },
+            score: { type: Type.INTEGER },
+            tip_ar: { type: Type.STRING },
+          },
+          required: ["heard", "score", "tip_ar"],
+        },
+      },
+    },
+    20000
+  );
+  if (!text) throw new Error("لم يرجع الذكاء الاصطناعي نتيجة");
+  const parsed = JSON.parse(text) as { heard?: string; score?: number; tip_ar?: string };
+  return {
+    heard: String(parsed.heard || "").slice(0, 100),
+    score: Math.max(0, Math.min(100, Math.round(Number(parsed.score) || 0))),
+    tip_ar: String(parsed.tip_ar || "").slice(0, 160),
+  };
+}
