@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Award, Flame, History, Star, TrendingDown, Volume2 } from "lucide-react";
+import Link from "next/link";
+import { Award, FileBarChart, Flame, History, Star, TrendingDown, Volume2 } from "lucide-react";
 import { speakEnglish } from "@/lib/tts";
 import type { PracticeSession, SubjectType, VocabWord } from "@/lib/types";
 import { useApp } from "../AppProvider";
@@ -62,6 +63,24 @@ export function ProgressReportTab() {
 
   return (
     <div className="space-y-6">
+      {activeChild?.id && (
+        <Link
+          href={`/report?childId=${encodeURIComponent(activeChild.id)}`}
+          className="tactile-card tactile-card-interactive rounded-2xl p-4 flex items-center justify-between gap-3"
+        >
+          <span className="flex items-center gap-2.5">
+            <span className="w-10 h-10 rounded-xl bg-[#2457A7] text-[#FFFDF9] flex items-center justify-center">
+              <FileBarChart className="w-5 h-5" />
+            </span>
+            <span>
+              <span className="block font-extrabold text-[#1F242B]">التقرير الأسبوعي</span>
+              <span className="block text-xs text-[#5C6370]">آخر ٧ أيام مقارنة بالأسبوع السابق • قابل للطباعة</span>
+            </span>
+          </span>
+          <span className="text-sm font-bold text-[#2457A7]">عرض ←</span>
+        </Link>
+      )}
+
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div className="tactile-card rounded-2xl p-4">
