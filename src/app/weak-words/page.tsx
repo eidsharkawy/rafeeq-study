@@ -25,7 +25,7 @@ export default function WeakWordsPage() {
   const games = [
     { mode: "flashcards", title: "بطاقات النطق", icon: Layers, color: "bg-[#2457A7]" },
     { mode: "vocab-mcq", title: "اختيار من متعدد", icon: CheckCircle2, color: "bg-[#146B5E]" },
-    { mode: "listen-pick", title: "اسمع واختار", icon: Ear, color: "bg-[#E05A2B]" },
+    { mode: "listen-pick", title: "اسمع واختار", icon: Ear, color: "bg-[#C44A20]" },
     { mode: "match-pairs", title: "لعبة التوصيل", icon: Puzzle, color: "bg-[#9A6B16]" },
     { mode: "spell-builder", title: "رتّب الحروف", icon: Keyboard, color: "bg-[#B85C38]" },
     { mode: "dictation", title: "الإملاء", icon: PenLine, color: "bg-[#7A5A12]" },
@@ -36,7 +36,7 @@ export default function WeakWordsPage() {
     <AppShell>
       <section className="tactile-card rounded-3xl p-6 sm:p-8 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E05A2B]/10 text-[#E05A2B] text-xs font-bold">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#C44A20]/10 text-[#C44A20] text-xs font-bold">
             <Sparkles className="w-3.5 h-3.5" />
             <span>خطة تقوية الكلمات</span>
           </div>
@@ -49,7 +49,7 @@ export default function WeakWordsPage() {
         </div>
 
         <div className="px-4 py-3 rounded-2xl bg-[#F2EADB] border border-[#E4D9C8] text-center shrink-0">
-          <div className="text-2xl font-extrabold text-[#E05A2B]">{words.length}</div>
+          <div className="text-2xl font-extrabold text-[#C44A20]">{words.length}</div>
           <div className="text-xs font-bold text-[#5C6370]">كلمة للمراجعة</div>
         </div>
       </section>

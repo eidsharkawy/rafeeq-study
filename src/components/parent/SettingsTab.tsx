@@ -293,7 +293,7 @@ export function SettingsTab({ onLogout }: { onLogout: () => void }) {
         {isOwner && (
           <form onSubmit={handleChangePin} className="tactile-card rounded-3xl p-5 sm:p-6 space-y-4">
             <h3 className="text-lg font-extrabold text-[#1F242B] flex items-center gap-2">
-              <KeyRound className="w-5 h-5 text-[#E05A2B]" />
+              <KeyRound className="w-5 h-5 text-[#C44A20]" />
               <span>تغيير الرقم السري الاحتياطي للمالك</span>
             </h3>
 

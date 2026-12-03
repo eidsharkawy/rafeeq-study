@@ -961,7 +961,7 @@ export function AiStudioTab({
 
           {draftQuestions.length > 0 && (
             <div className="space-y-2.5">
-              <h4 className="font-bold text-sm text-[#E05A2B]">
+              <h4 className="font-bold text-sm text-[#C44A20]">
                 الأسئلة المقترحة ({draftQuestions.length})
               </h4>
               {draftQuestions.map((q, idx) => (

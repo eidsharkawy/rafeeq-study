@@ -19,7 +19,7 @@ interface ReviewPayload {
 const REVIEW_GAMES = [
   { mode: "flashcards", title: "بطاقات النطق", icon: Layers, color: "bg-[#2457A7]", min: 1 },
   { mode: "vocab-mcq", title: "اختيار من متعدد", icon: CheckCircle2, color: "bg-[#146B5E]", min: 2 },
-  { mode: "listen-pick", title: "اسمع واختار", icon: Ear, color: "bg-[#E05A2B]", min: 2 },
+  { mode: "listen-pick", title: "اسمع واختار", icon: Ear, color: "bg-[#C44A20]", min: 2 },
   { mode: "spell-builder", title: "رتّب الحروف", icon: Keyboard, color: "bg-[#B85C38]", min: 1 },
   { mode: "dictation", title: "الإملاء", icon: PenLine, color: "bg-[#9A6B16]", min: 1 },
   { mode: "pronounce", title: "انطق الكلمة", icon: Mic, color: "bg-[#7A4FB5]", min: 1 },

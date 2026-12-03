@@ -82,7 +82,7 @@ const ORIGIN_LABELS: Record<string, { label: string; cls: string }> = {
   ai_podcast: { label: "بودكاست AI", cls: "bg-[#146B5E] text-[#FFFDF9]" },
   ai_video: { label: "فيديو شرح AI", cls: "bg-[#7A3FB0] text-[#FFFDF9]" },
   notebooklm: { label: "NotebookLM", cls: "bg-[#2457A7] text-[#FFFDF9]" },
-  upload: { label: "ملف مرفوع", cls: "bg-[#E05A2B] text-[#FFFDF9]" },
+  upload: { label: "ملف مرفوع", cls: "bg-[#C44A20] text-[#FFFDF9]" },
   link: { label: "رابط خارجي", cls: "bg-[#9A6B16] text-[#FFFDF9]" },
 };
 
@@ -622,7 +622,7 @@ export function LessonMediaPlayer({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2 min-w-0">
                     {m.media_type === "video" ? (
-                      <FileVideo className="w-4 h-4 text-[#E05A2B] shrink-0" />
+                      <FileVideo className="w-4 h-4 text-[#C44A20] shrink-0" />
                     ) : (
                       <FileAudio className="w-4 h-4 text-[#146B5E] shrink-0" />
                     )}

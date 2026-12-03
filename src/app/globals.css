@@ -7,8 +7,8 @@
   --border-warm: #e4d9c8;
   --ink-primary: #1f242b;
   --ink-muted: #5c6370;
-  --accent-terracotta: #e05a2b;
-  --accent-terracotta-dark: #b54119;
+  --accent-terracotta: #c44a20;
+  --accent-terracotta-dark: #8e3414;
   --accent-teal: #146b5e;
   --accent-teal-dark: #0e4e44;
   --accent-marigold: #e6a817;
@@ -77,7 +77,7 @@
 }
 
 .tactile-btn-primary:hover {
-  background-color: #d25023;
+  background-color: #b54119;
 }
 
 .tactile-btn-primary:active {

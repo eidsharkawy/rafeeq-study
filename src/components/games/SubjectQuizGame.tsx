@@ -141,7 +141,7 @@ export function SubjectQuizGame({
       </div>
       <div className="h-2.5 rounded-full bg-[#F2EADB] border border-[#E4D9C8] overflow-hidden">
         <div
-          className="h-full bg-[#E05A2B] transition-all duration-300"
+          className="h-full bg-[#C44A20] transition-all duration-300"
           style={{ width: `${Math.round(((index + 1) / activeQs.length) * 100)}%` }}
         />
       </div>

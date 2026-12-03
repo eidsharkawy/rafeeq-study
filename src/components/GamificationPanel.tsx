@@ -5,25 +5,48 @@ import { Flame, Target, Zap } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { RewardsCelebration } from "./RewardsCelebration";
 import type { GamificationSummary } from "@/lib/gamification";
+import { CardSkeleton, RetryCard } from "./RetryCard";
 
 /** XP, daily goal, streak and badges. Used on the child home and (read-only) in the parent area. */
 export function GamificationPanel({ childId, compact = false, celebrate = true }: { childId?: string; compact?: boolean; celebrate?: boolean }) {
   const { activeChild } = useApp();
   const [summary, setSummary] = useState<GamificationSummary | null>(null);
 
+  const [failed, setFailed] = useState(false);
+
   const load = useCallback(() => {
     const q = childId ? `?childId=${encodeURIComponent(childId)}` : "";
     fetch(`/api/gamification${q}`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((json) => setSummary(json?.summary || null))
-      .catch(() => {});
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("bad status"))))
+      .then((json) => {
+        if (json?.summary) {
+          setSummary(json.summary);
+          setFailed(false);
+        } else {
+          setFailed(true);
+        }
+      })
+      .catch(() => setFailed(true));
   }, [childId]);
 
   useEffect(() => {
     load();
   }, [load, activeChild?.id]);
 
-  if (!summary) return null;
+  const spacing = compact ? "" : "mb-7";
+  if (!summary && failed) {
+    return (
+      <RetryCard
+        title="نقاطك وأوسمتك"
+        className={spacing}
+        onRetry={() => {
+          setFailed(false);
+          load();
+        }}
+      />
+    );
+  }
+  if (!summary) return <CardSkeleton className={spacing} height="h-40" />;
   const goalPct = Math.min(100, Math.round((summary.xpToday / Math.max(1, summary.dailyGoal)) * 100));
   const earnedCount = summary.badges.filter((b) => b.earned).length;
 
@@ -50,8 +73,8 @@ export function GamificationPanel({ childId, compact = false, celebrate = true }
             {summary.goalReachedToday ? "تم تحقيق الهدف 🎯" : `باقي ${summary.dailyGoal - summary.xpToday} نقطة`}
           </div>
         </div>
-        <div className="p-4 rounded-2xl bg-[#E05A2B]/8 border border-[#E05A2B]/25 flex items-center gap-3">
-          <Flame className="w-9 h-9 text-[#E05A2B] shrink-0" />
+        <div className="p-4 rounded-2xl bg-[#C44A20]/8 border border-[#E05A2B]/25 flex items-center gap-3">
+          <Flame className="w-9 h-9 text-[#C44A20] shrink-0" />
           <div>
             <div className="text-2xl font-extrabold text-[#1F242B]">{summary.streak} يوم</div>
             <div className="text-xs font-bold text-[#5C6370]">

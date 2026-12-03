@@ -169,11 +169,11 @@ export function PinGate({ onUnlocked }: { onUnlocked: () => void }) {
         <button
           type="button"
           onClick={() => setShowPinSection((v) => !v)}
-          className="w-full px-4 py-2.5 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] text-xs font-extrabold text-[#1F242B] flex items-center justify-between cursor-pointer hover:border-[#2457A7]"
+          className="w-full px-4 py-2.5 min-h-[44px] rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] text-xs font-extrabold text-[#1F242B] flex items-center justify-between cursor-pointer hover:border-[#2457A7]"
         >
           <span className="inline-flex items-center gap-1.5">
             <ShieldCheck className="w-4 h-4 text-[#146B5E]" />
-            <span>دخول المالك بالرقم السري (PIN احتياطي)</span>
+            <span>دخول المالك بالرقم السري (احتياطي)</span>
           </span>
           {showPinSection ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
         </button>
@@ -188,7 +188,7 @@ export function PinGate({ onUnlocked }: { onUnlocked: () => void }) {
                     setMode("setup");
                     setError("");
                   }}
-                  className={`flex-1 py-2 rounded-lg text-xs font-bold cursor-pointer ${
+                  className={`flex-1 py-2 min-h-[44px] rounded-lg text-xs font-bold cursor-pointer ${
                     mode === "setup" ? "bg-[#FFFDF9] text-[#1F242B] shadow-xs" : "text-[#5C6370]"
                   }`}
                 >
@@ -200,7 +200,7 @@ export function PinGate({ onUnlocked }: { onUnlocked: () => void }) {
                     setMode("login");
                     setError("");
                   }}
-                  className={`flex-1 py-2 rounded-lg text-xs font-bold cursor-pointer ${
+                  className={`flex-1 py-2 min-h-[44px] rounded-lg text-xs font-bold cursor-pointer ${
                     mode === "login" ? "bg-[#FFFDF9] text-[#1F242B] shadow-xs" : "text-[#5C6370]"
                   }`}
                 >

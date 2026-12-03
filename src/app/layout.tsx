@@ -58,7 +58,7 @@ export default function RootLayout({
       dir="rtl"
       className={`${cairo.variable} ${readex.variable} ${jakarta.variable}`}
     >
-      <body className="antialiased selection:bg-[#E05A2B]/20 selection:text-[#1F242B]">
+      <body className="antialiased selection:bg-[#C44A20]/20 selection:text-[#1F242B]">
         <AppProvider>{children}</AppProvider>
         <PwaRegister />
       </body>
