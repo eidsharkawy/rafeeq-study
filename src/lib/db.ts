@@ -381,6 +381,14 @@ function createSchema(db: DatabaseSync) {
   if (!childrenCols.some((c) => c.name === "can_upload_lectures")) {
     db.exec("ALTER TABLE children ADD COLUMN can_upload_lectures INTEGER NOT NULL DEFAULT 0");
   }
+  if (!childrenCols.some((c) => c.name === "can_add_sources")) {
+    db.exec("ALTER TABLE children ADD COLUMN can_add_sources INTEGER NOT NULL DEFAULT 1");
+  }
+
+  const sourceCols = db.prepare("PRAGMA table_info(lesson_sources)").all() as Array<{ name: string }>;
+  if (!sourceCols.some((c) => c.name === "uploaded_by")) {
+    db.exec("ALTER TABLE lesson_sources ADD COLUMN uploaded_by TEXT NOT NULL DEFAULT 'parent'");
+  }
 
   db.exec(`
     CREATE INDEX IF NOT EXISTS idx_children_parent ON children(parent_id);
@@ -1036,6 +1044,7 @@ function toPublicChildProfile(row: Record<string, unknown>): ChildProfile {
     username,
     has_password: hasPassword,
     can_upload_lectures: Number(row.can_upload_lectures || 0) === 1,
+    can_add_sources: Number(row.can_add_sources ?? 1) === 1,
   };
 }
 
@@ -1456,6 +1465,7 @@ export function updateChild(
     password?: string;
     clearCredentials?: boolean;
     can_upload_lectures?: boolean;
+    can_add_sources?: boolean;
   }
 ): ChildProfile | null {
   const db = getDb();
@@ -1486,6 +1496,10 @@ export function updateChild(
   if (typeof input.can_upload_lectures === "boolean") {
     fields.push("can_upload_lectures = ?");
     values.push(input.can_upload_lectures ? "1" : "0");
+  }
+  if (typeof input.can_add_sources === "boolean") {
+    fields.push("can_add_sources = ?");
+    values.push(input.can_add_sources ? "1" : "0");
   }
 
   if (input.clearCredentials) {
@@ -2293,16 +2307,49 @@ export function addLessonSource(
   folderId: string,
   sourceName: string,
   sourceType: SourceType,
-  summaryText: string
+  summaryText: string,
+  uploadedBy = "parent"
 ): LessonSource {
   const db = getDb();
   const id = `src-${crypto.randomUUID().slice(0, 10)}`;
   const now = new Date().toISOString();
+  const uploader = (uploadedBy || "parent").trim() || "parent";
   db.prepare(
-    `INSERT INTO lesson_sources (id, folder_id, source_name, source_type, summary_text, created_at)
-     VALUES (?, ?, ?, ?, ?, ?)`
-  ).run(id, folderId, sourceName.trim(), sourceType, summaryText.trim(), now);
+    `INSERT INTO lesson_sources (id, folder_id, source_name, source_type, summary_text, uploaded_by, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`
+  ).run(id, folderId, sourceName.trim(), sourceType, summaryText.trim(), uploader, now);
   return db.prepare("SELECT * FROM lesson_sources WHERE id = ?").get(id) as unknown as LessonSource;
+}
+
+export function getLessonSourceById(id: string): LessonSource | null {
+  const db = getDb();
+  const row = db.prepare("SELECT * FROM lesson_sources WHERE id = ?").get(id) as unknown as LessonSource | undefined;
+  return row || null;
+}
+
+export function updateLessonSource(
+  id: string,
+  input: { source_name?: string; summary_text?: string }
+): LessonSource | null {
+  const db = getDb();
+  const existing = getLessonSourceById(id);
+  if (!existing) return null;
+  const name =
+    typeof input.source_name === "string" && input.source_name.trim()
+      ? input.source_name.trim()
+      : existing.source_name;
+  const summary =
+    typeof input.summary_text === "string" && input.summary_text.trim()
+      ? input.summary_text.trim()
+      : existing.summary_text;
+  db.prepare("UPDATE lesson_sources SET source_name = ?, summary_text = ? WHERE id = ?").run(name, summary, id);
+  return getLessonSourceById(id);
+}
+
+export function deleteLessonSource(id: string): boolean {
+  const db = getDb();
+  const result = db.prepare("DELETE FROM lesson_sources WHERE id = ?").run(id);
+  return result.changes > 0;
 }
 
 /**

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { requireChildAccess, requireFolderAccess, requireParentOwnsFolder } from "@/lib/auth";
+import { requireChildAccess, requireFolderAccess } from "@/lib/auth";
+import { requireMayAddSources } from "@/lib/source-access";
 import { addQuestions, getQuestionsByFolder } from "@/lib/db";
 import type { QuestionType } from "@/lib/types";
 
@@ -36,7 +37,7 @@ export async function POST(request: Request) {
     if (!body.folder_id || !Array.isArray(body.questions) || body.questions.length === 0) {
       return NextResponse.json({ error: "بيانات الأسئلة غير مكتملة" }, { status: 400 });
     }
-    const { error } = await requireParentOwnsFolder(body.folder_id);
+    const { error } = await requireMayAddSources(body.folder_id, request);
     if (error) return error;
 
     const questions = addQuestions(body.folder_id, body.questions);

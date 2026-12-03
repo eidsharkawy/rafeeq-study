@@ -33,6 +33,8 @@ import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { LessonMediaPlayer } from "@/components/LessonMediaPlayer";
 import { FolderLectures } from "@/components/FolderLectures";
+import { FolderSources } from "@/components/FolderSources";
+import { SourceImporter } from "@/components/SourceImporter";
 import { FolderIcon, SUBJECT_META } from "@/components/SubjectBadge";
 import { WordCard } from "@/components/WordCard";
 import { estimateSmartQuizCount } from "@/lib/quiz-builder";
@@ -42,6 +44,7 @@ import type {
   FolderPageSummary,
   FolderWithStats,
   LessonMedia,
+  LessonSource,
   QuizQuestion,
   StudyCard,
   VocabWord,
@@ -55,6 +58,8 @@ interface FolderPayload {
   cards: StudyCard[];
   questions: QuizQuestion[];
   media?: LessonMedia[];
+  sources?: LessonSource[];
+  canAddSources?: boolean;
   availablePages?: FolderPageSummary[];
   folderNames?: Record<string, string>;
 }
@@ -73,6 +78,7 @@ function FolderDetailInner() {
   const [showPages, setShowPages] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [refreshNonce, setRefreshNonce] = useState(0);
+  const [showSourceImporter, setShowSourceImporter] = useState(false);
   const [generatingAiQuiz, setGeneratingAiQuiz] = useState(false);
   const [aiQuizStatus, setAiQuizStatus] = useState("");
   const [selectedPages, setSelectedPages] = useState<number[]>(() =>
@@ -933,6 +939,39 @@ function FolderDetailInner() {
       {/* Audio lectures (recorded lectures + transcripts) */}
       <FolderLectures folderId={folder.id} canUpload={authenticated || Boolean(activeChild?.can_upload_lectures)} />
 
+      {Boolean(data.canAddSources) && (
+        <section className="mb-8 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B] flex items-center gap-2">
+              <FileText className="w-5 h-5 text-[#C44A20]" />
+              <span>أضف مصدر للدرس</span>
+            </h2>
+            <button
+              type="button"
+              onClick={() => setShowSourceImporter((v) => !v)}
+              className="tactile-btn tactile-btn-primary min-h-[44px] px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer"
+            >
+              {showSourceImporter ? "إخفاء نموذج الإضافة" : "PDF أو صور أو نص"}
+            </button>
+          </div>
+          {showSourceImporter && (
+            <div className="tactile-card rounded-3xl p-5 sm:p-6">
+              <SourceImporter
+                folder={folder}
+                onSaved={async () => {
+                  setRefreshNonce((n) => n + 1);
+                }}
+              />
+            </div>
+          )}
+        </section>
+      )}
+
+      <FolderSources
+        sources={data.sources || []}
+        onChanged={async () => setRefreshNonce((n) => n + 1)}
+      />
+
       {/* Audio & Video Lesson Explanations (NotebookLM + AI Podcast) */}
       {(activeMedia.length > 0 || authenticated) && (
         <LessonMediaPlayer
@@ -1113,15 +1152,27 @@ function FolderDetailInner() {
         <div className="tactile-card rounded-3xl p-8 text-center space-y-3">
           <FolderOpen className="w-10 h-10 text-[#5C6370] mx-auto" />
           <div className="font-bold text-lg text-[#1F242B]">هذا المجلد جاهز لإضافة المحتوى</div>
-          <p className="text-sm text-[#5C6370]">
-            يمكن لولي الأمر رفع كتاب PDF أو صور صفحات أو كتابة الكلمات مباشرة لتجهيز الألعاب والاختبارات.
-          </p>
-          <Link
-            href={`/parent?folder=${folder.id}`}
-            className="tactile-btn tactile-btn-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold"
-          >
-            <span>إضافة محتوى الآن</span>
-          </Link>
+          {data.canAddSources || authenticated ? (
+            <>
+              <p className="text-sm text-[#5C6370]">
+                ارفع كتاب PDF أو صور صفحات أو اكتب الكلمات مباشرة لتجهيز الألعاب والاختبارات.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSourceImporter(true);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                className="tactile-btn tactile-btn-primary inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-bold cursor-pointer"
+              >
+                <span>إضافة محتوى الآن</span>
+              </button>
+            </>
+          ) : (
+            <p className="text-sm text-[#5C6370]">
+              اطلب من ولي الأمر يضيف المصادر أو يفتح لك صلاحية الإضافة من «إدارة الأطفال».
+            </p>
+          )}
         </div>
       )}
     </AppShell>

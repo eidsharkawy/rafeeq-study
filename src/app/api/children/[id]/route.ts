@@ -21,6 +21,7 @@ export async function PATCH(
       password?: string;
       clearCredentials?: boolean;
       can_upload_lectures?: boolean;
+      can_add_sources?: boolean;
     };
     const child = updateChild(id, body);
     if (!child) {

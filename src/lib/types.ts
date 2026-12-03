@@ -35,6 +35,8 @@ export interface ChildProfile {
   has_password?: boolean;
   /** Parent-granted permission to upload audio lectures to their own folders. */
   can_upload_lectures?: boolean;
+  /** Parent-granted permission to add PDF/image/text sources to their own folders. On by default. */
+  can_add_sources?: boolean;
   folders_count?: number;
   words_count?: number;
   total_stars?: number;
@@ -123,6 +125,8 @@ export interface LessonSource {
   source_type: SourceType;
   summary_text: string;
   created_at: string;
+  uploaded_by?: string;
+  can_delete?: boolean;
 }
 
 export interface LessonMedia {
