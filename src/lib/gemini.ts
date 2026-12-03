@@ -1599,6 +1599,9 @@ Listen to the attached audio. Return JSON with:
   };
 }
 
+/** Upper bound on slides = upper bound on TTS calls per video (1 script + N narration calls). */
+export const MAX_VIDEO_SLIDES = 10;
+
 export interface VideoSlideDraft {
   title: string;
   bullets: string[];
@@ -1623,13 +1626,20 @@ export async function generateVideoScript(params: {
   const subjectName = SUBJECT_LABELS[params.subjectType] || "مادة دراسية";
   const isEnglish = params.subjectType === "english";
   const prompt = `أنت معلم مبدع تصنع فيديو شرح قصير للأطفال (مثل NotebookLM Video Overview) لدرس "${params.title}" في مادة (${subjectName}) ${params.gradeLevel ? `لـ ${params.gradeLevel}` : ""}.
-اصنع من 6 إلى 10 شرائح (slides). كل شريحة فيها:
+اصنع من 6 إلى 10 شرائح (slides) بالضبط، لا تزيد عن 10. كل شريحة فيها:
 - title: عنوان قصير جداً (حتى 6 كلمات).
 - bullets: من 0 إلى 3 نقاط قصيرة بالعربية (كل نقطة حتى 10 كلمات).
 - words: من 0 إلى 4 كلمات مهمة ${isEnglish ? "إنجليزية (en) مع معناها بالعربية (ar)" : "(en يمكن تركها فارغة، ar المصطلح بالعربية)"}.
 - example_en / example_ar: جملة مثال قصيرة وترجمتها (أو نص فارغ).
-- narration: ما يقوله المعلم بصوته على هذه الشريحة، بالعربية المبسطة الدافئة (35 إلى 60 كلمة)، ${isEnglish ? "واذكر الكلمات الإنجليزية بالإنجليزية كما هي ثم معناها." : ""}
-الشريحة الأولى مقدمة مشوقة، والأخيرة ملخص سريع وتشجيع.
+- narration: ما يقوله المعلم بصوته أثناء عرض هذه الشريحة فقط.
+
+قواعد صارمة للـ narration (الصوت يُسجَّل لكل شريحة منفصلة ويُعرض معها، فيجب أن يطابق ما على الشاشة تماماً):
+1. يتكلم فقط عن عنوان هذه الشريحة ونقاطها وكلماتها ومثالها، ولا يذكر أي معلومة أو كلمة غير موجودة على هذه الشريحة.
+2. يتبع نفس ترتيب ظهور العناصر: العنوان، ثم النقاط واحدة واحدة، ثم الكلمات واحدة واحدة${isEnglish ? " (انطق الكلمة الإنجليزية ثم معناها بالعربية)" : ""}، ثم جملة المثال إن وجدت.
+3. لا يشير لشرائح أخرى ولا يقول "في الشريحة القادمة" أو "كما رأينا"، ولا يمهد لما بعدها.
+4. من 25 إلى 55 كلمة، عربية مبسطة دافئة.
+5. الشريحة الأولى غلاف: bullets فارغة ولا يوجد مثال، وتحتوي حتى 4 كلمات رئيسية من الدرس، والـ narration ترحيب قصير يذكر عنوان الدرس وهذه الكلمات فقط.
+6. الشريحة الأخيرة ملخص: نقاطها هي نفسها ما يُقال في الـ narration، مع تشجيع قصير.
 ممنوع الرموز التعبيرية والماركداون. اعتمد فقط على محتوى الدرس التالي.
 
 محتوى الدرس:
@@ -1695,13 +1705,18 @@ ${params.contextText.slice(0, 9000)}`;
       narration: clean(s.narration, 700),
     }))
     .filter((s) => s.title && s.narration)
-    .slice(0, 12);
+    .slice(0, MAX_VIDEO_SLIDES);
+  if (slides[0]) {
+    slides[0].bullets = [];
+    slides[0].example_en = "";
+    slides[0].example_ar = "";
+  }
   if (slides.length < 3) throw new Error("نص الفيديو الناتج قصير جداً، حاول مرة أخرى");
   return { title: clean(parsed.title, 90) || params.title, slides };
 }
 
-/** Step 2: one TTS call for the whole narration (paragraph per slide). Returns a WAV buffer. */
-export async function generateNarrationAudio(paragraphs: string[]): Promise<Buffer> {
+/** Step 2: one TTS call per slide narration. Returns a WAV buffer for that slide only. */
+export async function generateSlideNarration(text: string): Promise<Buffer> {
   const result = await generateContentWithRetry(
     TTS_MODELS[0],
     {
@@ -1710,7 +1725,7 @@ export async function generateNarrationAudio(paragraphs: string[]): Promise<Buff
           role: "user",
           parts: [
             {
-              text: `اقرأ شرح الفيديو التعليمي التالي بصوت معلم عربي واضح وودود للأطفال، وانطق الكلمات الإنجليزية بنطق إنجليزي صحيح. خذ وقفة قصيرة واضحة (حوالي ثانية) بين كل فقرة والتي تليها:\n\n${paragraphs.join("\n\n")}`,
+              text: `اقرأ النص التالي بصوت معلم عربي واضح وودود للأطفال، وانطق الكلمات الإنجليزية بنطق إنجليزي صحيح. اقرأ النص فقط دون أي إضافة:\n\n${text}`,
             },
           ],
         },
@@ -1720,7 +1735,7 @@ export async function generateNarrationAudio(paragraphs: string[]): Promise<Buff
         speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } } },
       },
     },
-    120000,
+    90000,
     TTS_MODELS
   );
   if (!result.inlineAudio?.data) throw new Error("لم يُرجع نموذج الصوت بيانات صوتية صالحة");

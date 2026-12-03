@@ -10,16 +10,55 @@ import {
   getSourcesByFolder,
   getWordsByFolder,
 } from "@/lib/db";
-import { generateNarrationAudio, generateVideoScript, type VideoScriptDraft } from "@/lib/gemini";
+import {
+    MAX_VIDEO_SLIDES,
+  generateSlideNarration,
+  generateVideoScript,
+  type VideoScriptDraft,
+} from "@/lib/gemini";
 import { findActiveJobForFolder, getAudioJob, startAudioJob } from "@/lib/audio-jobs";
 import { deleteMediaFile, finalizeTempFile } from "@/lib/media-storage";
 import { getAiDailyLimit, mediaQuotaError, reserveAiCall } from "@/lib/quotas";
-import { buildLessonVideo, cleanupWorkDir, synthesizeMockNarration } from "@/lib/video-overview";
+import { buildLessonVideo, cleanupWorkDir, synthesizeMockClip } from "@/lib/video-overview";
 import type { Folder, VocabWord } from "@/lib/types";
 
 export const runtime = "nodejs";
 
-const VIDEO_JOB_TIMEOUT_MS = 12 * 60 * 1000;
+const VIDEO_JOB_TIMEOUT_MS = 14 * 60 * 1000;
+/** Narration clips generated in parallel (kept low to respect Gemini rate limits). */
+const TTS_CONCURRENCY = 2;
+
+/**
+ * Runs one TTS call per slide with limited concurrency. The first error (quota or otherwise)
+ * stops the pool: no new calls start and the error is rethrown.
+ */
+async function generateClips(
+  narrations: string[],
+  mock: boolean,
+  signal: AbortSignal,
+  onProgress: (done: number) => void
+): Promise<Buffer[]> {
+  const clips: Buffer[] = new Array(narrations.length);
+  let next = 0;
+  let done = 0;
+  let failure: unknown = null;
+  const worker = async () => {
+    while (!failure && !signal.aborted) {
+      const i = next++;
+      if (i >= narrations.length) return;
+      try {
+        clips[i] = mock ? synthesizeMockClip(narrations[i], i) : await generateSlideNarration(narrations[i]);
+        onProgress(++done);
+      } catch (err) {
+        if (!failure) failure = err;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(TTS_CONCURRENCY, narrations.length) }, worker));
+  if (failure) throw failure;
+  if (signal.aborted) throw new Error("تم إيقاف التوليد");
+  return clips;
+}
 
 /** Test-only: canned script + synthetic audio, never active when Gemini keys are configured. */
 function isMockMode() {
@@ -155,14 +194,18 @@ export async function POST(request: Request) {
       );
     }
 
-    // Two AI calls (script + narration): make sure both fit today's cap before spending the first.
-    if (parent.role !== "owner" && getAiUsageToday(parent.id) + 2 > getAiDailyLimit()) {
+    // AI calls: 1 for the script + 1 per slide narration (at most MAX_VIDEO_SLIDES). Make sure the
+    // worst case fits today's cap before spending anything. The owner is exempt.
+    const worstCase = 1 + MAX_VIDEO_SLIDES;
+    if (parent.role !== "owner" && getAiUsageToday(parent.id) + worstCase > getAiDailyLimit()) {
       return NextResponse.json(
-        { error: "فيديو الشرح يحتاج طلبين من رصيد الذكاء الاصطناعي اليومي، والمتبقي لا يكفي. حاول غداً." },
+        {
+          error: `فيديو الشرح يحتاج حتى ${worstCase} طلباً من رصيد الذكاء الاصطناعي اليومي (طلب للنص وطلب لصوت كل شريحة)، والمتبقي لا يكفي. حاول غداً.`,
+        },
         { status: 429 }
       );
     }
-    // Reserve the first now; the second right before TTS.
+    // Reserve the script call now; the narration calls are reserved once the slide count is known.
     const quotaErr = reserveAiCall(parent);
     if (quotaErr) {
       return NextResponse.json({ error: quotaErr }, { status: 429 });
@@ -188,11 +231,22 @@ export async function POST(request: Request) {
             });
         if (signal.aborted) throw new Error("تم إيقاف التوليد");
 
+        // One TTS call per slide: reserve them all up front (count now known), stop on first quota error
         setStage("audio");
-        const ttsQuotaErr = reserveAiCall(parent);
-        if (ttsQuotaErr) throw new Error(ttsQuotaErr);
-        const narrations = script.slides.map((s) => s.narration);
-        const wav = mock ? synthesizeMockNarration(narrations) : await generateNarrationAudio(narrations);
+        const slideCount = script.slides.length;
+        if (parent.role !== "owner" && getAiUsageToday(parent.id) + slideCount > getAiDailyLimit()) {
+          throw new Error("لا يكفي رصيد الذكاء الاصطناعي اليومي لتسجيل صوت كل الشرائح. حاول غداً.");
+        }
+        for (let i = 0; i < slideCount; i++) {
+          const ttsQuotaErr = reserveAiCall(parent);
+          if (ttsQuotaErr) throw new Error(ttsQuotaErr);
+        }
+        const clipWavs = await generateClips(
+          script.slides.map((s) => s.narration),
+          mock,
+          signal,
+          (n) => setStage(`audio:${n}/${slideCount}`)
+        );
         if (signal.aborted) throw new Error("تم إيقاف التوليد");
 
         const mediaId = `med-${crypto.randomUUID()}`;
@@ -200,7 +254,7 @@ export async function POST(request: Request) {
           mediaId,
           lessonTitle: folder.name,
           slides: script.slides,
-          narrationWav: wav,
+          clipWavs,
           signal,
           onStage: setStage,
         });
@@ -229,6 +283,11 @@ export async function POST(request: Request) {
             source_page: singlePositivePage,
             file_size: built.bytes,
           });
+          console.log(
+            `video timeline (clip/slide sec): ${built.clipDurations
+              .map((c, i) => `${c.toFixed(2)}/${built.slideDurations[i].toFixed(1)}`)
+              .join(" ")}`
+          );
           console.log(
             `video job saved ${saved.id}: ${(built.bytes / 1048576).toFixed(2)}MB, ${built.durationSec.toFixed(1)}s, ${script.slides.length} slides${mock ? " (mock)" : ""}`
           );
