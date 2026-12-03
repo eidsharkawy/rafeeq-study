@@ -20,6 +20,7 @@ export async function PATCH(
       username?: string;
       password?: string;
       clearCredentials?: boolean;
+      can_upload_lectures?: boolean;
     };
     const child = updateChild(id, body);
     if (!child) {

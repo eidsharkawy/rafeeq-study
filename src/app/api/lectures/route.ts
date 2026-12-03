@@ -1,9 +1,9 @@
 import crypto from "node:crypto";
 import path from "node:path";
 import { NextResponse } from "next/server";
-import { requireChildAccess, requireFolderAccess, requireParentOwnsFolder } from "@/lib/auth";
-import { addLessonMedia, getFolderOwnerChildId } from "@/lib/db";
-import { toPublicLecture, viewerIdFor } from "@/lib/lecture-access";
+import { requireChildAccess, requireFolderAccess } from "@/lib/auth";
+import { addLessonMedia, getChildOwnerParentId, getFolderOwnerChildId, getParentById } from "@/lib/db";
+import { accessMayUploadLectures, canDeleteLecture, toPublicLecture, viewerIdFor } from "@/lib/lecture-access";
 import { enqueueLecture, resumeOrphanedLectures } from "@/lib/lecture-jobs";
 import {
   countBookmarksForViewer,
@@ -21,6 +21,7 @@ import {
   type MediaContainer,
 } from "@/lib/media-storage";
 import { mediaQuotaError } from "@/lib/quotas";
+import { allowRequest } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -70,13 +71,20 @@ export async function GET(request: Request) {
   const bookmarks = countBookmarksForViewer(viewerId);
   return NextResponse.json({
     lectures: rows.map((l) =>
-      toPublicLecture(l, { position_sec: positions[l.id] || 0, bookmarks_count: bookmarks[l.id] || 0 })
+      toPublicLecture(l, {
+        position_sec: positions[l.id] || 0,
+        bookmarks_count: bookmarks[l.id] || 0,
+        can_delete: canDeleteLecture(l, access),
+      })
     ),
-    canUpload: access.isParent,
+    canUpload: accessMayUploadLectures(access),
   });
 }
 
-/** Raw-body upload: POST /api/lectures?folderId=..&filename=..&title=.. (parent only, like other sources). */
+/** Raw-body upload: POST /api/lectures?folderId=..&filename=..&title=..
+ *  Parent always; student only when their parent enabled «يقدر يرفع محاضرات صوتية».
+ *  Counts against the parent's media quota.
+ */
 export async function POST(request: Request) {
   const { searchParams } = new URL(request.url);
   const folderId = (searchParams.get("folderId") || "").trim();
@@ -84,10 +92,26 @@ export async function POST(request: Request) {
   const title = (searchParams.get("title") || "").trim().slice(0, 200);
   if (!folderId) return NextResponse.json({ error: "معرف المجلد مطلوب" }, { status: 400 });
 
-  const { parent, error } = await requireParentOwnsFolder(folderId);
-  if (error || !parent) return error!;
+  const { access, error } = await requireFolderAccess(folderId, request);
+  if (error) return error;
+  if (!accessMayUploadLectures(access)) {
+    return NextResponse.json(
+      { error: "مش مسموح ليك ترفع محاضرات. اطلب من ولي الأمر يفتح لك الصلاحية." },
+      { status: 403 }
+    );
+  }
   const childId = getFolderOwnerChildId(folderId);
   if (!childId) return NextResponse.json({ error: "المجلد غير موجود" }, { status: 404 });
+  const parentId = access.isParent ? access.parentId : getChildOwnerParentId(childId);
+  const parent = parentId ? getParentById(parentId) : null;
+  if (!parent) return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
+  const throttleKey = access.isStudent ? access.childId! : parent.id;
+  if (!allowRequest(`lecture-upload:${throttleKey}`, 15, 60 * 60 * 1000)) {
+    return NextResponse.json(
+      { error: "رفعت محاضرات كتير في وقت قصير. استنى شوية وحاول تاني." },
+      { status: 429 }
+    );
+  }
 
   const ext = path.extname(originalName).toLowerCase().replace(/^\./, "");
   if (!(ext in EXT_MIME)) {
@@ -150,6 +174,7 @@ export async function POST(request: Request) {
     title: finalTitle,
     originalName,
     origFile: upload.finalName,
+    uploadedBy: access.isParent ? "parent" : access.childId!,
   });
   enqueueLecture(lecture.id);
   return NextResponse.json({ lecture: toPublicLecture(lecture) }, { status: 201 });

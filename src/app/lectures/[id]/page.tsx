@@ -35,6 +35,7 @@ interface Detail {
   segments: LectureSegmentDto[];
   bookmarks: LectureBookmarkDto[];
   canManage: boolean;
+  canDelete: boolean;
 }
 
 function escapeRegExp(s: string) {
@@ -99,7 +100,9 @@ export default function LecturePlayerPage() {
           if (!r.ok) throw new Error();
           const j = await r.json();
           setData((prev) =>
-            light && prev ? { ...prev, lecture: j.lecture } : (j as Detail)
+            light && prev
+              ? { ...prev, lecture: j.lecture, canManage: j.canManage, canDelete: Boolean(j.canDelete ?? j.lecture?.can_delete) }
+              : (j as Detail)
           );
           return j as Detail;
         })
@@ -546,31 +549,37 @@ export default function LecturePlayerPage() {
             )}
           </section>
 
-          {data.canManage && (
+          {(data.canManage || data.canDelete) && (
             <section className="tactile-card rounded-3xl p-4 sm:p-5 space-y-2">
-              <h2 className="font-extrabold text-[#1F242B] text-sm">لولي الأمر</h2>
-              {lecture.status === "done" && (
+              {data.canManage && (
+                <>
+                  <h2 className="font-extrabold text-[#1F242B] text-sm">لولي الأمر</h2>
+                  {lecture.status === "done" && (
+                    <button
+                      type="button"
+                      onClick={generate}
+                      disabled={genBusy}
+                      className="tactile-btn tactile-btn-teal w-full min-h-[44px] rounded-xl text-sm font-extrabold inline-flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                    >
+                      {genBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                      <span>{genBusy ? "جاري التوليد..." : "ولّد بطاقات وأسئلة من المحاضرة"}</span>
+                    </button>
+                  )}
+                  <p className="text-xs text-[#5C6370]">
+                    التفريغ محفوظ كمصدر في المادة، فتقدر كمان تستخدمه في توليد الأسئلة والشرح الصوتي والفيديو.
+                  </p>
+                </>
+              )}
+              {data.canDelete && (
                 <button
                   type="button"
-                  onClick={generate}
-                  disabled={genBusy}
-                  className="tactile-btn tactile-btn-teal w-full min-h-[44px] rounded-xl text-sm font-extrabold inline-flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                  onClick={remove}
+                  className="w-full min-h-[44px] rounded-xl text-sm font-bold text-[#C93B3B] hover:bg-[#C93B3B]/10 inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  {genBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-                  <span>{genBusy ? "جاري التوليد..." : "ولّد بطاقات وأسئلة من المحاضرة"}</span>
+                  <Trash2 className="w-4 h-4" />
+                  <span>حذف المحاضرة</span>
                 </button>
               )}
-              <p className="text-xs text-[#5C6370]">
-                التفريغ محفوظ كمصدر في المادة، فتقدر كمان تستخدمه في توليد الأسئلة والشرح الصوتي والفيديو.
-              </p>
-              <button
-                type="button"
-                onClick={remove}
-                className="w-full min-h-[44px] rounded-xl text-sm font-bold text-[#C93B3B] hover:bg-[#C93B3B]/10 inline-flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <Trash2 className="w-4 h-4" />
-                <span>حذف المحاضرة</span>
-              </button>
             </section>
           )}
         </div>

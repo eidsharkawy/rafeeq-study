@@ -8,6 +8,7 @@ import {
   EyeOff,
   KeyRound,
   Plus,
+  Mic,
   ShieldCheck,
   Star,
   Trash2,
@@ -47,7 +48,9 @@ export function ChildrenManagerTab({
   const [editUsername, setEditUsername] = useState("");
   const [editPassword, setEditPassword] = useState("");
   const [showEditPassword, setShowEditPassword] = useState(false);
+  const [editCanUploadLectures, setEditCanUploadLectures] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
+  const [togglingUploadId, setTogglingUploadId] = useState<string | null>(null);
 
   const handleAddChild = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,6 +97,7 @@ export function ChildrenManagerTab({
     setEditUsername(child.username || "");
     setEditPassword("");
     setShowEditPassword(false);
+    setEditCanUploadLectures(Boolean(child.can_upload_lectures));
   };
 
   const handleSaveEdit = async (id: string) => {
@@ -109,6 +113,7 @@ export function ChildrenManagerTab({
           avatar: editAvatar,
           username: editUsername.trim(),
           ...(editPassword ? { password: editPassword } : {}),
+          can_upload_lectures: editCanUploadLectures,
         }),
       });
       const data = await res.json();
@@ -124,6 +129,27 @@ export function ChildrenManagerTab({
       setError("حدث خطأ أثناء حفظ التعديلات");
     } finally {
       setSavingEdit(false);
+    }
+  };
+
+
+  const toggleLectureUpload = async (child: ChildProfile, enabled: boolean) => {
+    setTogglingUploadId(child.id);
+    setError("");
+    try {
+      const res = await fetch(`/api/children/${child.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ can_upload_lectures: enabled }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "تعذر حفظ الصلاحية");
+      await refreshState();
+      await onChildChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "تعذر حفظ الصلاحية");
+    } finally {
+      setTogglingUploadId(null);
     }
   };
 
@@ -271,6 +297,16 @@ export function ChildrenManagerTab({
                         </div>
                       </div>
                     </div>
+                    <label className="flex items-center gap-3 min-h-[44px] rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] px-3.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={editCanUploadLectures}
+                        onChange={(e) => setEditCanUploadLectures(e.target.checked)}
+                        className="w-5 h-5 accent-[#C44A20] shrink-0"
+                      />
+                      <Mic className="w-4 h-4 text-[#C44A20] shrink-0" />
+                      <span className="text-sm font-bold text-[#1F242B]">يقدر يرفع محاضرات صوتية</span>
+                    </label>
                     <div className="flex flex-wrap items-center gap-1.5">
                       {AVATARS.map((av) => (
                         <button
@@ -359,6 +395,17 @@ export function ChildrenManagerTab({
                             {child.total_stars || 0} <Star className="w-3 h-3 fill-[#E6A817] text-[#E6A817]" />
                           </span>
                         </div>
+                        <label className="mt-2 flex items-center gap-2 min-h-[44px] cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(child.can_upload_lectures)}
+                            disabled={togglingUploadId === child.id}
+                            onChange={(e) => toggleLectureUpload(child, e.target.checked)}
+                            className="w-5 h-5 accent-[#C44A20] shrink-0"
+                          />
+                          <Mic className="w-4 h-4 text-[#C44A20] shrink-0" />
+                          <span className="text-xs font-bold text-[#1F242B]">يقدر يرفع محاضرات صوتية</span>
+                        </label>
                       </div>
                     </div>
 

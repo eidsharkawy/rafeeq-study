@@ -29,6 +29,8 @@ export interface LectureRow {
   retry_at: number;
   source_id: string;
   favorite: number;
+  /** 'parent' or the child id who uploaded the file. */
+  uploaded_by: string;
   created_at: string;
   updated_at: string;
 }
@@ -73,6 +75,7 @@ export function ensureLectureSchema() {
       retry_at INTEGER NOT NULL DEFAULT 0,
       source_id TEXT NOT NULL DEFAULT '',
       favorite INTEGER NOT NULL DEFAULT 0,
+      uploaded_by TEXT NOT NULL DEFAULT 'parent',
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
@@ -103,6 +106,10 @@ export function ensureLectureSchema() {
     CREATE INDEX IF NOT EXISTS idx_lectures_folder ON audio_lectures(folder_id);
     CREATE INDEX IF NOT EXISTS idx_lecture_bookmarks ON audio_lecture_bookmarks(lecture_id, viewer_id);
   `);
+  const lectureCols = db.prepare("PRAGMA table_info(audio_lectures)").all() as Array<{ name: string }>;
+  if (!lectureCols.some((c) => c.name === "uploaded_by")) {
+    db.exec("ALTER TABLE audio_lectures ADD COLUMN uploaded_by TEXT NOT NULL DEFAULT 'parent'");
+  }
   schemaReady = true;
 }
 
@@ -120,15 +127,17 @@ export function createLecture(input: {
   title: string;
   originalName: string;
   origFile: string;
+  uploadedBy?: string;
 }): LectureRow {
   const id = `lec-${crypto.randomUUID()}`;
   const t = now();
+  const uploadedBy = (input.uploadedBy || "parent").trim() || "parent";
   db()
     .prepare(
-      `INSERT INTO audio_lectures (id, media_id, folder_id, child_id, title, original_name, orig_file, status, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'processing', ?, ?)`
+      `INSERT INTO audio_lectures (id, media_id, folder_id, child_id, title, original_name, orig_file, status, uploaded_by, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'processing', ?, ?, ?)`
     )
-    .run(id, input.mediaId, input.folderId, input.childId, input.title, input.originalName, input.origFile, t, t);
+    .run(id, input.mediaId, input.folderId, input.childId, input.title, input.originalName, input.origFile, uploadedBy, t, t);
   return getLecture(id)!;
 }
 

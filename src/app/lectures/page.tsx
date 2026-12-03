@@ -3,10 +3,11 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Bookmark, ChevronLeft, Headphones, Search, Star, X } from "lucide-react";
+import { Bookmark, ChevronLeft, Headphones, Plus, Search, Star, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { LectureStatus } from "@/components/LectureStatus";
+import { LectureUploader } from "@/components/LectureUploader";
 import { RetryCard } from "@/components/RetryCard";
 import {
   formatClock,
@@ -29,15 +30,43 @@ function LecturesLibrary() {
   const [folderFilter, setFolderFilter] = useState("all");
   const [favOnly, setFavOnly] = useState(false);
   const [query, setQuery] = useState("");
+  const [canUpload, setCanUpload] = useState(false);
+  const [showUpload, setShowUpload] = useState(false);
+  const [uploadFolder, setUploadFolder] = useState(scopeFolder);
+  const [folderOptions, setFolderOptions] = useState<Array<{ id: string; label: string }>>([]);
 
   const load = useCallback(() => {
     setFailed(false);
     const url = scopeFolder ? `/api/lectures?folderId=${encodeURIComponent(scopeFolder)}` : "/api/lectures";
     fetch(url, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((j) => setLectures(j.lectures || []))
+      .then((j) => {
+        setLectures(j.lectures || []);
+        setCanUpload(Boolean(j.canUpload));
+      })
       .catch(() => setFailed(true));
   }, [scopeFolder]);
+
+  useEffect(() => {
+    setUploadFolder(scopeFolder);
+  }, [scopeFolder]);
+
+  useEffect(() => {
+    if (!canUpload) return;
+    fetch("/api/folders", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((j) => {
+        const folders = (j.folders || []) as Array<{ id: string; name: string; parent_id: string | null }>;
+        const byId = new Map(folders.map((f) => [f.id, f]));
+        setFolderOptions(
+          folders.map((f) => {
+            const parent = f.parent_id ? byId.get(f.parent_id) : undefined;
+            return { id: f.id, label: [parent?.name, f.name].filter(Boolean).join(" / ") };
+          })
+        );
+      })
+      .catch(() => setFolderOptions([]));
+  }, [canUpload, activeChild?.id]);
 
   useEffect(() => {
     load();
@@ -86,6 +115,52 @@ function LecturesLibrary() {
           اسمع المحاضرة بالسرعة اللي تناسبك، وارجع لأي جزء من التفريغ، واحفظ اللحظات المهمة.
         </p>
       </section>
+
+      {canUpload && (
+        <div className="mb-5 space-y-3">
+          <button
+            type="button"
+            onClick={() => setShowUpload((v) => !v)}
+            aria-expanded={showUpload}
+            className="tactile-btn tactile-btn-primary min-h-[44px] px-4 rounded-xl text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer"
+          >
+            {showUpload ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+            <span>{showUpload ? "إغلاق" : "رفع محاضرة صوتية"}</span>
+          </button>
+          {showUpload && (
+            <div className="space-y-3">
+              {!scopeFolder && (
+                <label className="block">
+                  <span className="block text-xs font-bold text-[#5C6370] mb-1">المادة / المجلد</span>
+                  <select
+                    value={uploadFolder}
+                    onChange={(e) => setUploadFolder(e.target.value)}
+                    className="w-full min-h-[44px] rounded-xl border border-[#E4D9C8] bg-[#FFFDF9] px-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#C44A20]/40"
+                  >
+                    <option value="">اختار المجلد</option>
+                    {folderOptions.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {uploadFolder ? (
+                <LectureUploader
+                  folderId={uploadFolder}
+                  onUploaded={() => {
+                    setShowUpload(false);
+                    load();
+                  }}
+                />
+              ) : (
+                <p className="text-sm text-[#5C6370]">اختار المادة الأول عشان ترفع المحاضرة فيها.</p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {scopeFolder && lectures && (
         <div className="mb-3 flex items-center gap-2 text-sm">
