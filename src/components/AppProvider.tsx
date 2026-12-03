@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
+import { isOfflineResponse, postToServiceWorker } from "@/lib/pwa-client";
 import type { ChildProfile, ParentAccount, PublicSettings } from "@/lib/types";
 import { StudentLoginGate } from "./StudentLoginGate";
 
@@ -98,6 +99,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         fetch("/api/practice", { cache: "no-store" }),
         fetch("/api/children", { cache: "no-store" }),
       ]);
+      // Tell the service worker who is signed in (only from live, non-cached answers),
+      // so it keeps offline data in that user's own cache and drops everyone else's.
+      if (!isOfflineResponse(authRes) && !isOfflineResponse(childrenRes) && authRes.ok && childrenRes.ok) {
+        const authPeek = await authRes.clone().json().catch(() => null);
+        const childPeek = await childrenRes.clone().json().catch(() => null);
+        const parentId = authPeek?.authenticated ? authPeek?.parent?.id || "parent" : "";
+        const studentId = childPeek?.studentAuthenticated ? childPeek?.activeChildId || "" : "";
+        postToServiceWorker({
+          type: "identity",
+          key: parentId ? `p:${parentId}` : studentId ? `s:${studentId}` : "",
+        });
+      }
 
       if (authRes.ok) {
         const data = await authRes.json();
@@ -171,6 +184,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const studentLogout = useCallback(async () => {
     try {
+      postToServiceWorker({ type: "logout" });
       await fetch("/api/auth/student", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -189,6 +203,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const parentLogout = useCallback(async () => {
     try {
+      postToServiceWorker({ type: "logout" });
       await fetch("/api/auth/parent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -228,7 +243,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     pathname?.startsWith("/parent") ||
       pathname?.startsWith("/login") ||
       pathname?.startsWith("/privacy") ||
-      pathname?.startsWith("/terms")
+      pathname?.startsWith("/terms") ||
+      pathname?.startsWith("/offline")
   );
   const mustShowStudentLogin =
     !isPublicAuthRoute && authLoaded && !studentAuthenticated && !authenticated;

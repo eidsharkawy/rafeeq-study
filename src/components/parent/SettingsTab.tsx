@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Check, Download, KeyRound, LogOut, Save, ShieldCheck, Trash2, Turtle, Volume2 } from "lucide-react";
 import { speakEnglish } from "@/lib/tts";
 import { useApp } from "../AppProvider";
+import { postToServiceWorker } from "@/lib/pwa-client";
 
 export function SettingsTab({ onLogout }: { onLogout: () => void }) {
   const { settings, isOwner, refreshState } = useApp();
@@ -347,6 +348,7 @@ export function SettingsTab({ onLogout }: { onLogout: () => void }) {
               type="button"
               onClick={async () => {
                 if (!confirm("سيتم تسجيل خروجك من كل الأجهزة والمتصفحات. متابعة؟")) return;
+                postToServiceWorker({ type: "logout" });
                 await fetch("/api/auth/parent", {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
