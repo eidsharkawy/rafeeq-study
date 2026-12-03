@@ -7,6 +7,13 @@ import {
   clearStudentSessionCookie,
   resolveChildAccess,
 } from "@/lib/auth";
+import {
+  clearLoginFailures,
+  getClientIp,
+  getLoginLockMs,
+  lockedMessage,
+  recordLoginFailure,
+} from "@/lib/rate-limit";
 import { getChildById, verifyChildCredentials } from "@/lib/db";
 
 export async function GET(request: Request) {
@@ -48,14 +55,23 @@ export async function POST(request: Request) {
       );
     }
 
+    const ip = getClientIp(request);
+    const account = username.toLowerCase();
+    const lockMs = getLoginLockMs("student", account, ip);
+    if (lockMs > 0) {
+      return NextResponse.json({ error: lockedMessage(lockMs) }, { status: 429 });
+    }
+
     const verified = verifyChildCredentials(username, password);
     if (!verified) {
+      recordLoginFailure("student", account, ip);
       return NextResponse.json(
         { error: "اسم المستخدم أو كلمة المرور غير صحيحة" },
         { status: 401 }
       );
     }
 
+    clearLoginFailures("student", account);
     const res = NextResponse.json({
       ok: true,
       studentAuthenticated: true,

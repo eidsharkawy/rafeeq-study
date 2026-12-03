@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { AlertTriangle, ChevronDown, ChevronUp, KeyRound, Lock, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ChevronDown, ChevronUp, Hourglass, KeyRound, Lock, ShieldCheck } from "lucide-react";
 import { useApp } from "../AppProvider";
 import { LegalFooter } from "../LegalFooter";
 
@@ -11,6 +11,7 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   google_not_configured:
     "تسجيل الدخول عبر Google غير مفعّل بعد على السيرفر (أضف GOOGLE_CLIENT_ID و GOOGLE_CLIENT_SECRET في ملف .env).",
   oauth_failed: "تعذر إتمام تسجيل الدخول عبر Google. حاول مرة أخرى.",
+  pending_approval: "حسابك في انتظار موافقة المدير.",
 };
 
 export function PinGate({ onUnlocked }: { onUnlocked: () => void }) {
@@ -75,6 +76,30 @@ export function PinGate({ onUnlocked }: { onUnlocked: () => void }) {
       setLoading(false);
     }
   };
+
+  if (authErrorCode === "pending_approval") {
+    return (
+      <div className="max-w-md mx-auto my-4 space-y-4 px-4">
+        <div className="tactile-card rounded-3xl p-6 sm:p-8 space-y-5 text-center">
+          <div className="w-16 h-16 rounded-2xl bg-[#9A6B16] text-[#FFFDF9] flex items-center justify-center mx-auto">
+            <Hourglass className="w-8 h-8" />
+          </div>
+          <h1 className="text-2xl font-extrabold text-[#1F242B]">حسابك في انتظار موافقة المدير</h1>
+          <p className="text-sm text-[#5C6370] leading-loose">
+            شكراً لتسجيلك في رفيق المذاكرة! 🌟 تم استلام طلبك بنجاح، وسيتم تفعيل حسابك بعد مراجعته من
+            مدير النظام. جرّب تسجيل الدخول مرة أخرى لاحقاً.
+          </p>
+          <a
+            href="/parent"
+            className="tactile-btn tactile-btn-soft inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-sm font-bold"
+          >
+            الرجوع لصفحة الدخول
+          </a>
+        </div>
+        <LegalFooter />
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-md mx-auto my-4 space-y-4 px-4">

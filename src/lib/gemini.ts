@@ -1,6 +1,7 @@
 import { GoogleGenAI, Type, type Part } from "@google/genai";
 import { PDFDocument } from "pdf-lib";
-import { getSetting } from "./db";
+import crypto from "node:crypto";
+import { getSetting, setSetting } from "./db";
 import { ensureWavBuffer } from "./media-storage";
 import type {
   BookAnalysisResult,
@@ -28,11 +29,91 @@ const FALLBACK_MODELS = [
   "gemini-3.5-flash",
 ];
 
+export class GeminiQuotaError extends Error {
+  retryAt: number;
+  constructor(message: string, retryAt: number) {
+    super(message);
+    this.name = "GeminiQuotaError";
+    this.retryAt = retryAt;
+  }
+}
+
+const COOLDOWN_SETTING = "gemini_key_cooldowns";
+
+/** Stable id per API key (so cooldowns survive restarts and key list re-ordering). */
+function keyId(apiKey: string): string {
+  return crypto.createHash("sha256").update(apiKey).digest("hex").slice(0, 12);
+}
+
+/**
+ * Cooldowns are keyed by `${keyId}:${model}` and persisted in app_settings, so a pm2 restart
+ * doesn't burn fresh requests against keys we already know are exhausted.
+ */
 function getCooldownMap(): Map<string, number> {
   if (!globalThis.__rafeeqKeyCooldowns) {
-    globalThis.__rafeeqKeyCooldowns = new Map<string, number>();
+    const map = new Map<string, number>();
+    try {
+      const raw = getSetting(COOLDOWN_SETTING);
+      if (raw) {
+        const now = Date.now();
+        for (const [k, v] of Object.entries(JSON.parse(raw) as Record<string, number>)) {
+          if (typeof v === "number" && v > now) map.set(k, v);
+        }
+      }
+    } catch {
+      // ignore corrupt cooldown state
+    }
+    globalThis.__rafeeqKeyCooldowns = map;
   }
   return globalThis.__rafeeqKeyCooldowns;
+}
+
+function setCooldown(apiKey: string, model: string, until: number) {
+  const map = getCooldownMap();
+  map.set(`${keyId(apiKey)}:${model}`, until);
+  const now = Date.now();
+  const obj: Record<string, number> = {};
+  for (const [k, v] of map) {
+    if (v > now) obj[k] = v;
+    else map.delete(k);
+  }
+  try {
+    setSetting(COOLDOWN_SETTING, JSON.stringify(obj));
+  } catch {
+    // non-fatal
+  }
+}
+
+function getCooldown(apiKey: string, model: string): number {
+  return getCooldownMap().get(`${keyId(apiKey)}:${model}`) ?? 0;
+}
+
+/** Free-tier daily quotas reset at midnight Pacific time (~08:00 UTC). */
+function nextDailyQuotaReset(): number {
+  const now = new Date();
+  const reset = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 8, 5, 0)
+  );
+  if (reset.getTime() <= now.getTime()) reset.setUTCDate(reset.getUTCDate() + 1);
+  return reset.getTime();
+}
+
+function quotaMessage(keysCount: number, retryAt: number): string {
+  const waitMs = retryAt - Date.now();
+  let when: string;
+  if (!retryAt || waitMs <= 2 * 60 * 1000) {
+    when = "حاول مرة أخرى بعد دقيقة";
+  } else if (waitMs <= 60 * 60 * 1000) {
+    when = `حاول مرة أخرى بعد حوالي ${Math.ceil(waitMs / 60000)} دقيقة`;
+  } else {
+    const time = new Intl.DateTimeFormat("ar-EG", {
+      timeZone: "Asia/Riyadh",
+      hour: "numeric",
+      minute: "2-digit",
+    }).format(new Date(retryAt));
+    when = `تتجدد الحصة تلقائياً حوالي الساعة ${time} بتوقيت السعودية`;
+  }
+  return `تم استنفاد حصة الذكاء الاصطناعي المجانية على جميع المفاتيح (${keysCount}). ${when}، أو أضف مفتاحاً جديداً من الإعدادات.`;
 }
 
 function getModelCooldownMap(): Map<string, number> {
@@ -153,6 +234,7 @@ async function tryModelPoolPass(
     sawQuota: boolean;
     sawInvalidKey: boolean;
     sawTransient: boolean;
+    soonestRetry: number;
     lastError: unknown;
   }
 ): Promise<{
@@ -160,7 +242,6 @@ async function tryModelPoolPass(
   inlineAudio: { data: string; mimeType: string } | null;
   modelUsed: string;
 } | null> {
-  const cooldowns = getCooldownMap();
   const modelCooldowns = getModelCooldownMap();
   const startCursor = globalThis.__rafeeqKeyCursor ?? 0;
 
@@ -171,19 +252,19 @@ async function tryModelPoolPass(
       orderedIndices.push((startCursor + offset) % keys.length);
     }
 
-    const ready = orderedIndices.filter(
-      (idx) => (cooldowns.get(`${idx}:${model}`) ?? 0) <= now
-    );
-    const tryOrder =
-      ready.length > 0
-        ? ready
-        : [
-            orderedIndices.sort(
-              (a, b) =>
-                (cooldowns.get(`${a}:${model}`) ?? 0) -
-                (cooldowns.get(`${b}:${model}`) ?? 0)
-            )[0],
-          ];
+    const ready = orderedIndices.filter((idx) => getCooldown(keys[idx], model) <= now);
+    if (ready.length === 0) {
+      // Every key is cooling down for this model: skip it instead of wasting a request
+      state.sawQuota = true;
+      for (const idx of orderedIndices) {
+        const until = getCooldown(keys[idx], model);
+        if (until > now && (state.soonestRetry === 0 || until < state.soonestRetry)) {
+          state.soonestRetry = until;
+        }
+      }
+      continue;
+    }
+    const tryOrder = ready;
 
     for (const keyIdx of tryOrder) {
       const apiKey = keys[keyIdx];
@@ -214,20 +295,17 @@ async function tryModelPoolPass(
         if (kind === "invalid_key") {
           state.sawInvalidKey = true;
           for (const m of allModels) {
-            cooldowns.set(`${keyIdx}:${m}`, Date.now() + 60 * 60 * 1000);
+            setCooldown(apiKey, m, Date.now() + 60 * 60 * 1000);
           }
           continue;
         }
 
-        if (kind === "quota_daily") {
+        if (kind === "quota_daily" || kind === "quota_minute") {
           state.sawQuota = true;
-          cooldowns.set(`${keyIdx}:${model}`, Date.now() + 60 * 60 * 1000);
-          continue;
-        }
-
-        if (kind === "quota_minute") {
-          state.sawQuota = true;
-          cooldowns.set(`${keyIdx}:${model}`, Date.now() + 65 * 1000);
+          const until =
+            kind === "quota_daily" ? nextDailyQuotaReset() : Date.now() + 65 * 1000;
+          setCooldown(apiKey, model, until);
+          if (state.soonestRetry === 0 || until < state.soonestRetry) state.soonestRetry = until;
           continue;
         }
 
@@ -279,6 +357,7 @@ async function generateContentWithRetry(
     sawQuota: false,
     sawInvalidKey: false,
     sawTransient: false,
+    soonestRetry: 0,
     lastError: undefined as unknown,
   };
 
@@ -294,9 +373,7 @@ async function generateContentWithRetry(
   }
 
   if (state.sawQuota) {
-    throw new Error(
-      `تم استنفاد الحصة المجانية على جميع المفاتيح (${keys.length}) حالياً. أضف مفتاحاً جديداً من الإعدادات أو انتظر دقيقة وحاول مجدداً.`
-    );
+    throw new GeminiQuotaError(quotaMessage(keys.length, state.soonestRetry), state.soonestRetry);
   }
   if (state.sawInvalidKey) {
     throw new Error(
@@ -1425,7 +1502,9 @@ ${params.contextText.slice(0, 8000)}`;
         45000,
         TTS_MODELS
       );
-    } catch {
+    } catch (err) {
+      // Quota exhausted: a second (single-voice) attempt would fail the same way
+      if (err instanceof GeminiQuotaError) throw err;
       audioResult = null;
     }
   }

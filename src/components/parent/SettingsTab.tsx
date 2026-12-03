@@ -343,6 +343,22 @@ export function SettingsTab({ onLogout }: { onLogout: () => void }) {
               <LogOut className="w-4 h-4" />
               <span>قفل وضع ولي الأمر</span>
             </button>
+            <button
+              type="button"
+              onClick={async () => {
+                if (!confirm("سيتم تسجيل خروجك من كل الأجهزة والمتصفحات. متابعة؟")) return;
+                await fetch("/api/auth/parent", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ action: "logout_all" }),
+                });
+                onLogout();
+              }}
+              className="tactile-btn tactile-btn-soft px-4 py-2.5 rounded-xl text-sm font-bold text-[#C93B3B] inline-flex items-center gap-2 cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>تسجيل الخروج من كل الأجهزة</span>
+            </button>
           </div>
         </div>
       </div>

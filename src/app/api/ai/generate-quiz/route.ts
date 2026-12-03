@@ -9,6 +9,7 @@ import {
   getWordsByFolder,
 } from "@/lib/db";
 import { generateMoreQuestions } from "@/lib/gemini";
+import { reserveAiCall } from "@/lib/quotas";
 import type { Folder } from "@/lib/types";
 
 export async function POST(request: Request) {
@@ -23,8 +24,10 @@ export async function POST(request: Request) {
     if (!body.folderId) {
       return NextResponse.json({ error: "معرف المجلد مطلوب" }, { status: 400 });
     }
-    const { error } = await requireParentOwnsFolder(body.folderId);
-    if (error) return error;
+    const { parent, error } = await requireParentOwnsFolder(body.folderId);
+    if (error || !parent) return error!;
+    const quotaErr = reserveAiCall(parent);
+    if (quotaErr) return NextResponse.json({ error: quotaErr }, { status: 429 });
 
     const db = getDb();
     const folder = db

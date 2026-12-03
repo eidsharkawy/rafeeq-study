@@ -7,6 +7,8 @@ import {
   getChildPasswordVersion,
   getFolderOwnerChildId,
   getFolderOwnerParentId,
+  getLegacyChildPasswordVersion,
+  getParentSessionVersion,
   getMediaOwnerParentId,
   getParentById,
   getQuestionOwnerParentId,
@@ -68,8 +70,9 @@ export function verifyPin(pin: string): boolean {
 
 export function createSessionToken(parentId = "parent-owner"): string {
   const exp = Date.now() + SESSION_TTL_MS;
+  const sv = getParentSessionVersion(parentId);
   const payload = Buffer.from(
-    JSON.stringify({ role: "parent", parentId, exp })
+    JSON.stringify({ role: "parent", parentId, exp, sv })
   ).toString("base64url");
   const sig = crypto
     .createHmac("sha256", getSessionSecret())
@@ -78,7 +81,9 @@ export function createSessionToken(parentId = "parent-owner"): string {
   return `${payload}.${sig}`;
 }
 
-export function verifySessionToken(token: string | undefined): { parentId: string } | null {
+export function verifySessionToken(
+  token: string | undefined
+): { parentId: string; sv: number } | null {
   if (!token || !token.includes(".")) return null;
   const [payload, sig] = token.split(".");
   if (!payload || !sig) return null;
@@ -97,6 +102,7 @@ export function verifySessionToken(token: string | undefined): { parentId: strin
       role?: string;
       parentId?: unknown;
       exp?: number;
+      sv?: unknown;
     };
     if (parsed.role !== "parent" || !parsed.exp || parsed.exp < Date.now()) {
       return null;
@@ -105,7 +111,8 @@ export function verifySessionToken(token: string | undefined): { parentId: strin
       typeof parsed.parentId === "string" && parsed.parentId.trim()
         ? parsed.parentId.trim()
         : "parent-owner";
-    return { parentId };
+    const sv = typeof parsed.sv === "number" && Number.isFinite(parsed.sv) ? parsed.sv : 0;
+    return { parentId, sv };
   } catch {
     return null;
   }
@@ -118,6 +125,8 @@ export async function getAuthenticatedParent(): Promise<ParentAccount | null> {
   if (!parsed) return null;
   const parent = getParentById(parsed.parentId);
   if (!parent || parent.status !== "active") return null;
+  // Revoked sessions (logout everywhere / PIN change / account disabled) bump the version
+  if (getParentSessionVersion(parent.id) !== parsed.sv) return null;
   return parent;
 }
 
@@ -338,8 +347,11 @@ export async function getAuthenticatedStudentId(): Promise<string | null> {
   if (!parsed) return null;
 
   const currentVersion = getChildPasswordVersion(parsed.childId);
-  if (!currentVersion || currentVersion !== parsed.pv) {
-    return null;
+  if (!currentVersion) return null;
+  if (currentVersion !== parsed.pv) {
+    // Accept cookies issued before the pv format change (legacy hash-prefix version)
+    const legacy = getLegacyChildPasswordVersion(parsed.childId);
+    if (!legacy || legacy !== parsed.pv) return null;
   }
   return parsed.childId;
 }

@@ -7,6 +7,7 @@ import {
   extractSubjectContent,
   type InlineFileInput,
 } from "@/lib/gemini";
+import { reserveAiCall } from "@/lib/quotas";
 import type { Folder } from "@/lib/types";
 
 export async function POST(request: Request) {
@@ -22,6 +23,8 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "غير مصرح بالوصول لمجلد حساب آخر" }, { status: 403 });
       }
     }
+    const quotaErr = reserveAiCall(parent);
+    if (quotaErr) return NextResponse.json({ error: quotaErr }, { status: 429 });
     const mode = String(formData.get("mode") || "english").trim(); // 'english' | 'subject' | 'enrich'
     const text = String(formData.get("text") || "").trim();
     const questionCount = Number(formData.get("questionCount") || 6);

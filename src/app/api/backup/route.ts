@@ -52,6 +52,17 @@ export async function GET() {
         )
         .all(...childIds)
     : [];
+  const lesson_media = childIds.length
+    ? db
+        .prepare(
+          `SELECT m.id, m.folder_id, m.title, m.media_type, m.source_origin, m.mime_type,
+                  m.external_url, m.script_text, m.source_page, m.file_size, m.created_at
+           FROM lesson_media m
+           JOIN folders f ON m.folder_id = f.id
+           WHERE f.child_id IN (${placeholders})`
+        )
+        .all(...childIds)
+    : [];
   const practice_sessions = childIds.length
     ? db
         .prepare(
@@ -70,6 +81,8 @@ export async function GET() {
     study_cards,
     questions,
     lesson_sources,
+    lesson_media,
+    lesson_media_note: "Audio/video files are stored on the server and are not embedded in this backup.",
     practice_sessions,
   };
 

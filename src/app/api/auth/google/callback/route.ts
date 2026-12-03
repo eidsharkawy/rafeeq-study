@@ -96,6 +96,12 @@ export async function GET(request: Request) {
       return redirectWithCleanup(`${baseUrl}/parent?authError=account_disabled`);
     }
 
+    if (result.parent.status === "pending") {
+      const pendingRes = redirectWithCleanup(`${baseUrl}/parent?authError=pending_approval`);
+      clearStudentSessionCookie(pendingRes);
+      return pendingRes;
+    }
+
     const res = NextResponse.redirect(`${baseUrl}/parent`, 302);
     clearOAuthStateCookie(res);
     clearStudentSessionCookie(res);

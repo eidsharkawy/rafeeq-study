@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireParentOwnsChild } from "@/lib/auth";
 import { deleteChild, updateChild } from "@/lib/db";
+import { deleteMediaFiles } from "@/lib/media-storage";
 
 export async function PATCH(
   request: Request,
@@ -45,5 +46,6 @@ export async function DELETE(
   if (!result.ok) {
     return NextResponse.json({ error: result.error }, { status: 400 });
   }
+  deleteMediaFiles(result.mediaFiles);
   return NextResponse.json({ ok: true });
 }
