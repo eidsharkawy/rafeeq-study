@@ -1,0 +1,208 @@
+"use client";
+
+import React, { Suspense, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useParams, useSearchParams } from "next/navigation";
+import { ArrowRight } from "lucide-react";
+import { AppShell } from "@/components/AppShell";
+import { ConceptCardsGame } from "@/components/games/ConceptCardsGame";
+import { FlashcardsGame } from "@/components/games/FlashcardsGame";
+import { ListenPickGame } from "@/components/games/ListenPickGame";
+import { MatchPairsGame } from "@/components/games/MatchPairsGame";
+import { SpellBuilderGame } from "@/components/games/SpellBuilderGame";
+import { SubjectQuizGame } from "@/components/games/SubjectQuizGame";
+import { VocabMcqGame } from "@/components/games/VocabMcqGame";
+import { buildSmartQuizQuestions } from "@/lib/quiz-builder";
+import type { QuizQuestion, StudyCard, VocabWord } from "@/lib/types";
+
+const MODE_TITLES: Record<string, string> = {
+  flashcards: "بطاقات النطق",
+  "vocab-mcq": "اختيار من متعدد",
+  "listen-pick": "اسمع واختار",
+  "match-pairs": "لعبة التوصيل",
+  "spell-builder": "رتّب الحروف",
+  "subject-quiz": "الاختبار التفاعلي",
+  "concept-cards": "بطاقات المفاهيم",
+};
+
+function PlayPageInner() {
+  const params = useParams<{ folderId: string; mode: string }>();
+  const searchParams = useSearchParams();
+  const { folderId, mode } = params;
+  const isWeakMode = folderId === "weak";
+  const pagesParam = (searchParams.get("pages") || "").trim();
+  const activePagesList = pagesParam
+    ? pagesParam
+        .split(",")
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0)
+        .map((s) => Number(s))
+        .filter((n) => Number.isInteger(n) && n >= 0 && n <= 5000)
+    : [];
+  const activePagesLabel =
+    activePagesList.length === 1
+      ? activePagesList[0] === 0
+        ? "كلمات بدون صفحة"
+        : `صفحة ${activePagesList[0]}`
+      : activePagesList.length > 1
+        ? `صفحات ${activePagesList.map((p) => (p === 0 ? "غير مرقمة" : p)).join("، ")}`
+        : "";
+
+  const [title, setTitle] = useState("");
+  const [words, setWords] = useState<VocabWord[]>([]);
+  const [cards, setCards] = useState<StudyCard[]>([]);
+  const [questions, setQuestions] = useState<QuizQuestion[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+
+    if (isWeakMode) {
+      fetch("/api/words?weakOnly=true", { cache: "no-store" })
+        .then((r) => r.json())
+        .then((data) => {
+          if (!active) return;
+          setTitle("الكلمات الصعبة");
+          setWords(data.words || []);
+        })
+        .catch(() => {
+          if (active) setError("تعذر تحميل الكلمات");
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    } else {
+      const apiUrl = `/api/folders/${folderId}${
+        pagesParam ? `?pages=${encodeURIComponent(pagesParam)}` : ""
+      }`;
+      fetch(apiUrl, { cache: "no-store" })
+        .then(async (r) => {
+          if (!r.ok) throw new Error("المجلد غير موجود");
+          return r.json();
+        })
+        .then((data) => {
+          if (!active) return;
+          setTitle(data.folder?.name || "");
+          const rawWords = (data.words || []) as VocabWord[];
+          const uniqueMap = new Map<string, VocabWord>();
+          for (const w of rawWords) {
+            const k = w.word.trim().toLowerCase();
+            const prev = uniqueMap.get(k);
+            if (!prev || w.mastery_level < prev.mastery_level) {
+              uniqueMap.set(k, w);
+            }
+          }
+          setWords(Array.from(uniqueMap.values()));
+          setCards(data.cards || []);
+          setQuestions(data.questions || []);
+        })
+        .catch((err) => {
+          if (active) setError(err instanceof Error ? err.message : "تعذر التحميل");
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [folderId, isWeakMode, pagesParam]);
+
+  const backHref = isWeakMode
+    ? "/weak-words"
+    : `/folder/${folderId}${pagesParam ? `?pages=${encodeURIComponent(pagesParam)}` : ""}`;
+  const dbFolderId = isWeakMode ? null : folderId;
+
+  const effectiveQuizQuestions = useMemo(
+    () =>
+      buildSmartQuizQuestions({
+        folderId,
+        questions,
+        words,
+        cards,
+      }),
+    [folderId, questions, words, cards]
+  );
+
+  return (
+    <AppShell>
+      {/* Top Bar */}
+      <div className="flex items-center justify-between gap-3 mb-6">
+        <Link
+          href={backHref}
+          className="tactile-btn tactile-btn-soft px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-1.5"
+        >
+          <ArrowRight className="w-4 h-4" />
+          <span>رجوع</span>
+        </Link>
+
+        <div className="text-center">
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            <span className="text-xs font-bold text-[#5C6370]">{title}</span>
+            {activePagesLabel && (
+              <span className="px-2 py-0.5 rounded-full bg-[#2457A7]/12 text-[#2457A7] text-[11px] font-extrabold">
+                {activePagesLabel}
+              </span>
+            )}
+          </div>
+          <h1 className="text-lg sm:text-xl font-extrabold text-[#1F242B]">
+            {MODE_TITLES[mode] || "التدريب"}
+          </h1>
+        </div>
+
+        <div className="w-16" />
+      </div>
+
+      {loading ? (
+        <div className="max-w-2xl mx-auto h-72 rounded-3xl bg-[#F2EADB] animate-pulse" />
+      ) : error ? (
+        <div className="max-w-xl mx-auto tactile-card rounded-3xl p-8 text-center space-y-4">
+          <div className="font-bold text-lg text-[#C93B3B]">{error}</div>
+          <Link href={backHref} className="tactile-btn tactile-btn-primary px-5 py-2.5 rounded-xl text-sm font-bold inline-block">
+            العودة
+          </Link>
+        </div>
+      ) : mode === "flashcards" && words.length > 0 ? (
+        <FlashcardsGame words={words} folderId={dbFolderId} backHref={backHref} />
+      ) : mode === "vocab-mcq" && words.length >= 2 ? (
+        <VocabMcqGame words={words} folderId={dbFolderId} backHref={backHref} />
+      ) : mode === "listen-pick" && words.length >= 2 ? (
+        <ListenPickGame words={words} folderId={dbFolderId} backHref={backHref} />
+      ) : mode === "match-pairs" && words.length >= 2 ? (
+        <MatchPairsGame words={words} folderId={dbFolderId} backHref={backHref} />
+      ) : mode === "spell-builder" && words.length > 0 ? (
+        <SpellBuilderGame words={words} folderId={dbFolderId} backHref={backHref} />
+      ) : mode === "subject-quiz" && effectiveQuizQuestions.length > 0 ? (
+        <SubjectQuizGame questions={effectiveQuizQuestions} folderId={dbFolderId} backHref={backHref} />
+      ) : mode === "concept-cards" && cards.length > 0 ? (
+        <ConceptCardsGame cards={cards} folderId={dbFolderId} backHref={backHref} />
+      ) : (
+        <div className="max-w-xl mx-auto tactile-card rounded-3xl p-8 text-center space-y-4">
+          <div className="font-bold text-lg text-[#1F242B]">
+            لا يوجد محتوى كافٍ لتشغيل هذا النشاط حالياً
+          </div>
+          <Link href={backHref} className="tactile-btn tactile-btn-primary px-5 py-2.5 rounded-xl text-sm font-bold inline-block">
+            العودة للدرس
+          </Link>
+        </div>
+      )}
+    </AppShell>
+  );
+}
+
+export default function PlayPage() {
+  return (
+    <Suspense
+      fallback={
+        <AppShell>
+          <div className="max-w-2xl mx-auto h-72 rounded-3xl bg-[#F2EADB] animate-pulse" />
+        </AppShell>
+      }
+    >
+      <PlayPageInner />
+    </Suspense>
+  );
+}

@@ -1,0 +1,47 @@
+import { NextResponse } from "next/server";
+import { requireChildAccess, requireFolderAccess, requireParentOwnsFolder } from "@/lib/auth";
+import { addQuestions, getQuestionsByFolder } from "@/lib/db";
+import type { QuestionType } from "@/lib/types";
+
+export async function GET(request: Request) {
+  const { error } = await requireChildAccess(request);
+  if (error) return error;
+
+  const { searchParams } = new URL(request.url);
+  const folderId = searchParams.get("folderId");
+  if (!folderId) {
+    return NextResponse.json({ questions: [] });
+  }
+  const folderCheck = await requireFolderAccess(folderId, request);
+  if (folderCheck.error) return folderCheck.error;
+
+  return NextResponse.json({ questions: getQuestionsByFolder(folderId, true) });
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = (await request.json()) as {
+      folder_id?: string;
+      questions?: Array<{
+        question_type: QuestionType;
+        prompt: string;
+        options?: string[];
+        correct_answer: string;
+        explanation_ar?: string;
+        difficulty?: number;
+        source_page?: number | null;
+      }>;
+    };
+
+    if (!body.folder_id || !Array.isArray(body.questions) || body.questions.length === 0) {
+      return NextResponse.json({ error: "بيانات الأسئلة غير مكتملة" }, { status: 400 });
+    }
+    const { error } = await requireParentOwnsFolder(body.folder_id);
+    if (error) return error;
+
+    const questions = addQuestions(body.folder_id, body.questions);
+    return NextResponse.json({ questions, count: questions.length }, { status: 201 });
+  } catch {
+    return NextResponse.json({ error: "تعذر إضافة الأسئلة" }, { status: 400 });
+  }
+}

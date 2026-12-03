@@ -1,0 +1,263 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { Check, RotateCw, Turtle, Volume2 } from "lucide-react";
+import { playFeedbackSound, speakEnglish } from "@/lib/tts";
+import type { VocabWord } from "@/lib/types";
+import { useApp } from "../AppProvider";
+import { GameCompleteScreen } from "./GameCompleteScreen";
+
+export function FlashcardsGame({
+  words,
+  folderId,
+  backHref,
+}: {
+  words: VocabWord[];
+  folderId: string | null;
+  backHref: string;
+}) {
+  const { settings, soundMuted, refreshState } = useApp();
+  const [deck, setDeck] = useState<VocabWord[]>(words);
+  const [index, setIndex] = useState(0);
+  const [flipped, setFlipped] = useState(false);
+  const [autoSpeak, setAutoSpeak] = useState(true);
+  const [knownCount, setKnownCount] = useState(0);
+  const [reviewLater, setReviewLater] = useState<VocabWord[]>([]);
+  const [finished, setFinished] = useState(false);
+  const [starsEarned, setStarsEarned] = useState(0);
+  const [startedAt] = useState(() => Date.now());
+
+  const current = deck[index];
+
+  useEffect(() => {
+    if (!finished && current && autoSpeak) {
+      const timer = setTimeout(() => {
+        speakEnglish(current.word, { accent: settings.ttsAccent });
+      }, 180);
+      return () => clearTimeout(timer);
+    }
+  }, [index, current, autoSpeak, finished, settings.ttsAccent]);
+
+  const finishRound = async (finalKnown: number, totalCards: number) => {
+    setFinished(true);
+    playFeedbackSound("complete", !soundMuted);
+    const duration = Math.round((Date.now() - startedAt) / 1000);
+    const res = await fetch("/api/practice", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        folder_id: folderId,
+        mode: "flashcards",
+        score: finalKnown,
+        total: totalCards,
+        duration_sec: duration,
+      }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setStarsEarned(Number(data.stars_earned || 5));
+      refreshState();
+    }
+  };
+
+  const handleGrade = async (known: boolean) => {
+    if (!current) return;
+    playFeedbackSound(known ? "correct" : "tap", !soundMuted);
+
+    fetch(`/api/words/${current.id}/progress`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ correct: known }),
+    }).catch(() => {});
+
+    const nextKnown = known ? knownCount + 1 : knownCount;
+    setKnownCount(nextKnown);
+    if (!known) {
+      setReviewLater((prev) => [...prev, current]);
+    }
+
+    if (index + 1 >= deck.length) {
+      await finishRound(nextKnown, deck.length);
+    } else {
+      setFlipped(false);
+      setIndex((i) => i + 1);
+    }
+  };
+
+  const resetDeck = (customDeck: VocabWord[]) => {
+    setDeck(customDeck);
+    setIndex(0);
+    setFlipped(false);
+    setKnownCount(0);
+    setReviewLater([]);
+    setFinished(false);
+    setStarsEarned(0);
+  };
+
+  if (finished) {
+    return (
+      <GameCompleteScreen
+        score={knownCount}
+        total={deck.length}
+        starsEarned={starsEarned}
+        backHref={backHref}
+        wrongCount={reviewLater.length}
+        onRetryWrong={() => resetDeck(reviewLater)}
+        onRetryAll={() => resetDeck(words)}
+      />
+    );
+  }
+
+  if (!current) return null;
+
+  const progress = Math.round(((index + 1) / deck.length) * 100);
+
+  return (
+    <div className="max-w-2xl mx-auto space-y-5">
+      {/* Progress & Auto-speak toggle */}
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex-1 space-y-1.5">
+          <div className="flex justify-between text-xs font-bold text-[#5C6370]">
+            <span>البطاقة {index + 1} من {deck.length}</span>
+            <span>حفظت {knownCount}</span>
+          </div>
+          <div className="h-2.5 rounded-full bg-[#F2EADB] border border-[#E4D9C8] overflow-hidden">
+            <div
+              className="h-full bg-[#2457A7] rounded-full transition-all duration-300"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setAutoSpeak((v) => !v)}
+          className={`px-3 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer shrink-0 ${
+            autoSpeak
+              ? "bg-[#2457A7]/10 border-[#2457A7]/30 text-[#2457A7]"
+              : "bg-[#FFFDF9] border-[#E4D9C8] text-[#5C6370]"
+          }`}
+        >
+          {autoSpeak ? "نطق تلقائي: يعمل" : "نطق تلقائي: متوقف"}
+        </button>
+      </div>
+
+      {/* 3D Flip Card */}
+      <div className="flip-perspective h-[340px] sm:h-[370px]">
+        <div
+          onClick={() => setFlipped((f) => !f)}
+          className={`flip-inner cursor-pointer ${flipped ? "flipped" : ""}`}
+        >
+          {/* Front: English Word */}
+          <div className="flip-face absolute inset-0 tactile-card rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-between text-center">
+            <div className="w-full flex items-center justify-between">
+              <span className="px-3 py-1 rounded-full bg-[#F2EADB] text-xs font-bold text-[#5C6370]">
+                {current.part_of_speech || "word"}
+              </span>
+              <span className="text-xs font-semibold text-[#5C6370]">اضغط لقلب البطاقة</span>
+            </div>
+
+            <div className="space-y-3" dir="ltr">
+              <div className="text-5xl select-none">{current.emoji || "📝"}</div>
+              <div className="font-english font-extrabold text-4xl sm:text-5xl text-[#1F242B]">
+                {current.word}
+              </div>
+              {current.syllables && (
+                <div className="font-english text-sm sm:text-base font-semibold text-[#2457A7] bg-[#2457A7]/10 px-3 py-1 rounded-full inline-block">
+                  {current.syllables}
+                </div>
+              )}
+              {current.phonetic_ar && (
+                <div dir="rtl" className="text-sm font-bold text-[#146B5E]">
+                  النطق: {current.phonetic_ar}
+                </div>
+              )}
+            </div>
+
+            {/* Audio Buttons (stop propagation so card doesn't flip on speaker tap) */}
+            <div
+              className="flex items-center gap-3"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                onClick={() => speakEnglish(current.word, { accent: settings.ttsAccent })}
+                className="tactile-btn tactile-btn-soft px-4 py-2.5 rounded-2xl text-sm font-bold inline-flex items-center gap-2 text-[#2457A7] cursor-pointer"
+              >
+                <Volume2 className="w-5 h-5" />
+                <span>اسمع الكلمة</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => speakEnglish(current.word, { slow: true, accent: settings.ttsAccent })}
+                className="tactile-btn tactile-btn-soft px-3.5 py-2.5 rounded-2xl text-sm font-bold inline-flex items-center gap-1.5 text-[#5C6370] cursor-pointer"
+              >
+                <Turtle className="w-4 h-4" />
+                <span>ببطء</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Back: Arabic Meaning + Example */}
+          <div className="flip-face flip-face-back absolute inset-0 tactile-card rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-between text-center bg-[#FFFDF9]">
+            <div className="w-full flex items-center justify-between">
+              <span className="font-english font-bold text-sm text-[#2457A7]" dir="ltr">
+                {current.word}
+              </span>
+              <span className="text-xs font-semibold text-[#5C6370]">المعنى والمثال</span>
+            </div>
+
+            <div className="space-y-4 max-w-md">
+              <div className="text-3xl sm:text-4xl font-extrabold text-[#1F242B]">
+                {current.meaning_ar}
+              </div>
+
+              {current.example_en && (
+                <div
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    speakEnglish(current.example_en, { accent: settings.ttsAccent });
+                  }}
+                  className="p-4 rounded-2xl bg-[#F2EADB] border border-[#E4D9C8] space-y-1.5 hover:border-[#2457A7] transition-colors"
+                >
+                  <div className="flex items-center justify-center gap-2" dir="ltr">
+                    <Volume2 className="w-4 h-4 text-[#2457A7] shrink-0" />
+                    <p className="font-english text-sm sm:text-base font-bold text-[#1F242B]">
+                      {current.example_en}
+                    </p>
+                  </div>
+                  {current.example_ar && (
+                    <p className="text-xs sm:text-sm text-[#5C6370]">{current.example_ar}</p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="text-xs text-[#5C6370]">اضغط للرجوع للكلمة الإنجليزية</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Grading Action Buttons */}
+      <div className="grid grid-cols-2 gap-3.5">
+        <button
+          type="button"
+          onClick={() => handleGrade(false)}
+          className="tactile-btn tactile-btn-soft py-4 rounded-2xl font-extrabold text-base text-[#E05A2B] flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <RotateCw className="w-5 h-5" />
+          <span>لسه شوية (أعدها)</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => handleGrade(true)}
+          className="tactile-btn tactile-btn-teal py-4 rounded-2xl font-extrabold text-base flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <Check className="w-5 h-5" />
+          <span>حفظتها تمام!</span>
+        </button>
+      </div>
+    </div>
+  );
+}

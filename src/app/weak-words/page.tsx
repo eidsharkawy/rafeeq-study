@@ -1,0 +1,109 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { CheckCircle2, Ear, Keyboard, Layers, Puzzle, Sparkles } from "lucide-react";
+import { AppShell } from "@/components/AppShell";
+import { useApp } from "@/components/AppProvider";
+import { WordCard } from "@/components/WordCard";
+import type { VocabWord } from "@/lib/types";
+
+export default function WeakWordsPage() {
+  const { activeChild } = useApp();
+  const [words, setWords] = useState<VocabWord[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setLoading(true);
+    const query = activeChild?.id ? `&childId=${encodeURIComponent(activeChild.id)}` : "";
+    fetch(`/api/words?weakOnly=true${query}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((data) => setWords(data.words || []))
+      .finally(() => setLoading(false));
+  }, [activeChild?.id]);
+
+  const games = [
+    { mode: "flashcards", title: "بطاقات النطق", icon: Layers, color: "bg-[#2457A7]" },
+    { mode: "vocab-mcq", title: "اختيار من متعدد", icon: CheckCircle2, color: "bg-[#146B5E]" },
+    { mode: "listen-pick", title: "اسمع واختار", icon: Ear, color: "bg-[#E05A2B]" },
+    { mode: "match-pairs", title: "لعبة التوصيل", icon: Puzzle, color: "bg-[#9A6B16]" },
+    { mode: "spell-builder", title: "رتّب الحروف", icon: Keyboard, color: "bg-[#B85C38]" },
+  ];
+
+  return (
+    <AppShell>
+      <section className="tactile-card rounded-3xl p-6 sm:p-8 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1.5">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E05A2B]/10 text-[#E05A2B] text-xs font-bold">
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>خطة تقوية الكلمات</span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B]">
+            الكلمات التي تحتاج مراجعة
+          </h1>
+          <p className="text-sm text-[#5C6370]">
+            يجمع هذا القسم تلقائياً كل الكلمات التي أخطأت فيها أو لم تصل بعد لمستوى الحفظ الكامل.
+          </p>
+        </div>
+
+        <div className="px-4 py-3 rounded-2xl bg-[#F2EADB] border border-[#E4D9C8] text-center shrink-0">
+          <div className="text-2xl font-extrabold text-[#E05A2B]">{words.length}</div>
+          <div className="text-xs font-bold text-[#5C6370]">كلمة للمراجعة</div>
+        </div>
+      </section>
+
+      {loading ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[1, 2, 3].map((n) => (
+            <div key={n} className="h-32 rounded-2xl bg-[#F2EADB] animate-pulse" />
+          ))}
+        </div>
+      ) : words.length === 0 ? (
+        <div className="tactile-card rounded-3xl p-8 text-center space-y-3">
+          <CheckCircle2 className="w-12 h-12 text-[#146B5E] mx-auto" />
+          <div className="font-extrabold text-xl text-[#1F242B]">ممتاز! لا توجد كلمات ضعيفة الآن</div>
+          <p className="text-sm text-[#5C6370]">
+            أنت تتقن كل الكلمات الموجودة حالياً. استمر في المذاكرة أو أضف كلمات جديدة.
+          </p>
+          <Link
+            href="/"
+            className="tactile-btn tactile-btn-teal inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold"
+          >
+            <span>العودة للمواد</span>
+          </Link>
+        </div>
+      ) : (
+        <>
+          <section className="mb-7">
+            <h2 className="text-base font-extrabold text-[#1F242B] mb-3">ابدأ المراجعة بلعبة:</h2>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+              {games.map((g) => {
+                const Icon = g.icon;
+                const disabled = words.length < 2 && g.mode !== "flashcards" && g.mode !== "spell-builder";
+                if (disabled) return null;
+                return (
+                  <Link
+                    key={g.mode}
+                    href={`/play/weak/${g.mode}`}
+                    className="tactile-card tactile-card-interactive rounded-2xl p-3.5 flex items-center gap-3"
+                  >
+                    <div className={`w-10 h-10 rounded-xl ${g.color} text-[#FFFDF9] flex items-center justify-center shrink-0`}>
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <span className="font-bold text-sm text-[#1F242B]">{g.title}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {words.map((w) => (
+              <WordCard key={w.id} word={w} />
+            ))}
+          </section>
+        </>
+      )}
+    </AppShell>
+  );
+}

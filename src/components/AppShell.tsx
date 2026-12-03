@@ -1,0 +1,267 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  BookOpen,
+  Check,
+  ChevronDown,
+  Flame,
+  Home,
+  Lock,
+  LogOut,
+  ShieldCheck,
+  Sparkles,
+  Star,
+  UserPlus,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
+import { useApp } from "./AppProvider";
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const {
+    stats,
+    authenticated,
+    studentAuthenticated,
+    studentLogout,
+    parentLogout,
+    soundMuted,
+    toggleMute,
+    childrenList,
+    activeChild,
+    selectChild,
+  } = useApp();
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+
+  const navItems = [
+    { href: "/", label: "مذاكرتي", icon: Home, active: pathname === "/" || pathname.startsWith("/folder") },
+    {
+      href: "/weak-words",
+      label: "الكلمات الصعبة",
+      icon: Sparkles,
+      badge: stats.weakWordsCount > 0 ? stats.weakWordsCount : undefined,
+      active: pathname.startsWith("/weak-words"),
+    },
+    {
+      href: "/parent",
+      label: "ولي الأمر",
+      icon: authenticated ? ShieldCheck : Lock,
+      active: pathname.startsWith("/parent"),
+    },
+  ];
+
+  const handlePickChild = async (childId: string) => {
+    setSwitcherOpen(false);
+    await selectChild(childId);
+    if (pathname.startsWith("/folder") || pathname.startsWith("/play")) {
+      router.push("/");
+    }
+  };
+
+  return (
+    <div className="min-h-dvh flex flex-col pb-20 md:pb-8">
+      {/* Top Desktop/Tablet Navigation */}
+      <header className="sticky top-0 z-40 bg-[#FAF6EE]/92 backdrop-blur-md border-b border-[#E4D9C8]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
+          {/* Brand */}
+          <Link href="/" className="flex items-center gap-2.5 group shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-[#E05A2B] text-[#FFFDF9] flex items-center justify-center shadow-[0_3px_0_0_#B54119] group-hover:scale-105 transition-transform">
+              <BookOpen className="w-5 h-5" />
+            </div>
+            <div className="leading-tight hidden sm:block">
+              <div className="font-bold text-lg text-[#1F242B] tracking-tight">رفيق</div>
+              <div className="text-[11px] text-[#5C6370]">رفيقك في المذاكرة</div>
+            </div>
+          </Link>
+
+          {/* Desktop Links */}
+          <nav className="hidden md:flex items-center gap-1.5 bg-[#F2EADB] p-1 rounded-2xl border border-[#E4D9C8]">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
+                    item.active
+                      ? "bg-[#FFFDF9] text-[#1F242B] shadow-sm border border-[#E4D9C8]"
+                      : "text-[#5C6370] hover:text-[#1F242B]"
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  <span>{item.label}</span>
+                  {item.badge !== undefined && (
+                    <span className="px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-[#E05A2B] text-[#FFFDF9]">
+                      {item.badge}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Active Child Badge / Switcher + Counters + Sound Toggle */}
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            {!authenticated && studentAuthenticated && activeChild && (
+              <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] text-xs sm:text-sm font-bold text-[#1F242B]">
+                  <span className="text-base leading-none">{activeChild.avatar || "🦁"}</span>
+                  <span className="max-w-[85px] sm:max-w-[120px] truncate">{activeChild.name}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={studentLogout}
+                  title="تسجيل الخروج"
+                  className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] hover:border-[#C93B3B] text-xs font-bold text-[#C93B3B] transition-colors cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>تسجيل الخروج</span>
+                </button>
+              </div>
+            )}
+
+            {authenticated && (
+              <div className="flex items-center gap-1.5">
+                {activeChild && (
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setSwitcherOpen((v) => !v)}
+                      className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] hover:border-[#2457A7] text-xs sm:text-sm font-bold text-[#1F242B] cursor-pointer"
+                      title="تبديل ملف الطفل (ولي الأمر)"
+                    >
+                      <span className="text-base leading-none">{activeChild.avatar || "🦁"}</span>
+                      <span className="max-w-[85px] sm:max-w-[120px] truncate">{activeChild.name}</span>
+                      <ChevronDown className="w-3.5 h-3.5 text-[#5C6370]" />
+                    </button>
+
+                    {switcherOpen && (
+                      <>
+                        <div
+                          className="fixed inset-0 z-40"
+                          onClick={() => setSwitcherOpen(false)}
+                        />
+                        <div className="absolute left-0 mt-2 w-60 rounded-2xl bg-[#FFFDF9] border border-[#E4D9C8] shadow-xl p-2 z-50 space-y-1">
+                          <div className="px-2.5 py-1 text-[11px] font-bold text-[#5C6370]">
+                            اختر ملف الطفل:
+                          </div>
+                          {childrenList.map((ch) => {
+                            const isCurrent = ch.id === activeChild.id;
+                            return (
+                              <button
+                                key={ch.id}
+                                type="button"
+                                onClick={() => handlePickChild(ch.id)}
+                                className={`w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-right transition-colors cursor-pointer ${
+                                  isCurrent
+                                    ? "bg-[#F2EADB] text-[#1F242B] font-extrabold"
+                                    : "hover:bg-[#FAF6EE] text-[#1F242B] font-semibold"
+                                }`}
+                              >
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span className="text-xl">{ch.avatar}</span>
+                                  <div className="min-w-0">
+                                    <div className="text-xs font-bold truncate">{ch.name}</div>
+                                    {ch.grade_level && (
+                                      <div className="text-[10px] text-[#5C6370] truncate">
+                                        {ch.grade_level}
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                                {isCurrent && <Check className="w-4 h-4 text-[#146B5E] shrink-0" />}
+                              </button>
+                            );
+                          })}
+                          <div className="pt-1 border-t border-[#E4D9C8]">
+                            <Link
+                              href="/parent?tab=children"
+                              onClick={() => setSwitcherOpen(false)}
+                              className="w-full px-2.5 py-2 rounded-xl text-xs font-bold text-[#2457A7] hover:bg-[#2457A7]/8 flex items-center gap-1.5"
+                            >
+                              <UserPlus className="w-3.5 h-3.5" />
+                              <span>إضافة أو إدارة الأطفال</span>
+                            </Link>
+                          </div>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={parentLogout}
+                  title="خروج ولي الأمر للتحويل لشاشة دخول الطالب"
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] hover:border-[#C93B3B] text-xs font-bold text-[#C93B3B] transition-colors cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">خروج ولي الأمر</span>
+                </button>
+              </div>
+            )}
+
+            <div
+              title="أيام الاستمرار المتتالية"
+              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] text-sm font-bold text-[#1F242B]"
+            >
+              <Flame className="w-4 h-4 text-[#E05A2B]" />
+              <span>{stats.streakDays}</span>
+            </div>
+
+            <div
+              title="مجموع النجوم"
+              className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] text-xs sm:text-sm font-bold text-[#1F242B]"
+            >
+              <Star className="w-4 h-4 text-[#E6A817] fill-[#E6A817]" />
+              <span>{stats.totalStars}</span>
+            </div>
+
+            <button
+              type="button"
+              onClick={toggleMute}
+              title={soundMuted ? "تشغيل المؤثرات الصوتية" : "كتم المؤثرات الصوتية"}
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] flex items-center justify-center text-[#5C6370] hover:text-[#1F242B] transition-colors cursor-pointer"
+              aria-label={soundMuted ? "تشغيل الصوت" : "كتم الصوت"}
+            >
+              {soundMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-5 sm:pt-7">
+        {children}
+      </main>
+
+      {/* Mobile Bottom Navigation */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#FFFDF9]/95 backdrop-blur-md border-t border-[#E4D9C8] px-3 py-2 flex items-center justify-around">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`relative flex flex-col items-center justify-center gap-0.5 px-4 py-1.5 rounded-xl min-w-[84px] min-h-[48px] transition-colors ${
+                item.active ? "text-[#E05A2B] bg-[#E05A2B]/10" : "text-[#5C6370]"
+              }`}
+            >
+              <Icon className="w-5 h-5" />
+              <span className="text-[11px] font-bold">{item.label}</span>
+              {item.badge !== undefined && (
+                <span className="absolute top-1 left-3 px-1.5 text-[10px] font-bold rounded-full bg-[#E05A2B] text-[#FFFDF9]">
+                  {item.badge}
+                </span>
+              )}
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}

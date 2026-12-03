@@ -1,0 +1,145 @@
+import { NextResponse } from "next/server";
+import { requireParentSession } from "@/lib/auth";
+import { getDb, getFolderOwnerParentId } from "@/lib/db";
+import {
+  enrichManualWords,
+  extractEnglishContent,
+  extractSubjectContent,
+  type InlineFileInput,
+} from "@/lib/gemini";
+import type { Folder } from "@/lib/types";
+
+export async function POST(request: Request) {
+  const { parent, error } = await requireParentSession();
+  if (error || !parent) return error!;
+
+  try {
+    const formData = await request.formData();
+    const folderId = String(formData.get("folderId") || "").trim();
+    if (folderId) {
+      const ownerParentId = getFolderOwnerParentId(folderId);
+      if (ownerParentId && ownerParentId !== parent.id) {
+        return NextResponse.json({ error: "غير مصرح بالوصول لمجلد حساب آخر" }, { status: 403 });
+      }
+    }
+    const mode = String(formData.get("mode") || "english").trim(); // 'english' | 'subject' | 'enrich'
+    const text = String(formData.get("text") || "").trim();
+    const questionCount = Number(formData.get("questionCount") || 6);
+
+    const parseOptInt = (v: FormDataEntryValue | null): number | null => {
+      if (v === null) return null;
+      const s = String(v).trim();
+      if (!s) return null;
+      const n = Math.round(Number(s));
+      return Number.isFinite(n) ? n : null;
+    };
+    const pageStart = parseOptInt(formData.get("pageStart"));
+    const pageEnd = parseOptInt(formData.get("pageEnd"));
+    const pageOffset = parseOptInt(formData.get("pageOffset"));
+
+    const db = getDb();
+    const folder = folderId
+      ? (db.prepare("SELECT * FROM folders WHERE id = ?").get(folderId) as unknown as
+          | Folder
+          | undefined)
+      : undefined;
+
+    const gradeLevel =
+      String(formData.get("gradeLevel") || "").trim() || folder?.grade_level || "";
+
+    const rawFiles = formData.getAll("files");
+    const files: InlineFileInput[] = [];
+
+    for (const item of rawFiles) {
+      if (item instanceof File && item.size > 0) {
+        if (item.size > 20 * 1024 * 1024) {
+          return NextResponse.json(
+            {
+              error: `حجم الملف (${item.name}) أكبر من 20 ميجابايت. برجاء تحديد نطاق صفحات أصغر من كتاب PDF.`,
+            },
+            { status: 400 }
+          );
+        }
+        const arrayBuf = await item.arrayBuffer();
+        files.push({
+          mimeType: item.type || "application/octet-stream",
+          dataBase64: Buffer.from(arrayBuf).toString("base64"),
+          name: item.name,
+        });
+      }
+    }
+
+    if (files.length === 0 && !text) {
+      return NextResponse.json(
+        { error: "برجاء رفع ملف PDF أو صور أو كتابة نص/كلمات للتحليل" },
+        { status: 400 }
+      );
+    }
+
+    if (mode === "enrich") {
+      const result = await enrichManualWords({
+        wordsInput: text,
+        gradeLevel,
+        generateQuizCount: questionCount,
+        defaultPage: pageStart,
+      });
+      return NextResponse.json({
+        mode: "english",
+        vocab_words: result.vocab_words || [],
+        study_cards: [],
+        questions: result.questions || [],
+        summary_text: result.summary_text || "",
+      });
+    }
+
+    const effectiveSubject = folder?.subject_type || "english";
+
+    if (mode === "english" || (mode === "auto" && effectiveSubject === "english")) {
+      const result = await extractEnglishContent({
+        files,
+        text,
+        gradeLevel,
+        generateQuizCount: questionCount,
+        pageStart,
+        pageEnd,
+        pageOffset,
+      });
+      return NextResponse.json({
+        mode: "english",
+        vocab_words: result.vocab_words || [],
+        study_cards: result.study_cards || [],
+        questions: result.questions || [],
+        summary_text: result.summary_text || "",
+      });
+    }
+
+    const result = await extractSubjectContent({
+      files,
+      text,
+      subjectType: effectiveSubject === "english" ? "other" : effectiveSubject,
+      gradeLevel,
+      generateQuizCount: questionCount,
+      pageStart,
+      pageEnd,
+      pageOffset,
+    });
+    return NextResponse.json({
+      mode: "subject",
+      vocab_words: [],
+      study_cards: result.study_cards || [],
+      questions: result.questions || [],
+      summary_text: result.summary_text || "",
+    });
+  } catch (err) {
+    console.error("AI extract error:", err);
+    return NextResponse.json(
+      {
+        error:
+          err instanceof Error
+            ? err.message
+            : "حدث خطأ أثناء التحليل بالذكاء الاصطناعي",
+      },
+      { status: 500 }
+    );
+  }
+}

@@ -1,0 +1,9 @@
+node_modules
+.next
+.git
+data
+*.pdf
+.env
+.env.*
+!.env.example
+npm-debug.log*

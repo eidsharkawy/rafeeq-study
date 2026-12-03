@@ -1,0 +1,182 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #faf6ee;
+  --bg-surface: #fffdf9;
+  --bg-recessed: #f2eadb;
+  --border-warm: #e4d9c8;
+  --ink-primary: #1f242b;
+  --ink-muted: #5c6370;
+  --accent-terracotta: #e05a2b;
+  --accent-terracotta-dark: #b54119;
+  --accent-teal: #146b5e;
+  --accent-teal-dark: #0e4e44;
+  --accent-marigold: #e6a817;
+  --accent-cobalt: #2457a7;
+  --danger-soft: #c93b3b;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-readex), system-ui, sans-serif;
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    background-image:
+      radial-gradient(at 15% 10%, rgba(224, 90, 43, 0.05) 0px, transparent 45%),
+      radial-gradient(at 88% 18%, rgba(20, 107, 94, 0.06) 0px, transparent 45%);
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-cairo), system-ui, sans-serif;
+  }
+}
+
+.font-english {
+  font-family: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.01em;
+}
+
+/* Tactile physical cards & buttons */
+.tactile-card {
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--border-warm);
+  box-shadow: 0 3px 0 0 #e6dccb, 0 8px 20px -10px rgba(31, 36, 43, 0.1);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.2s ease;
+}
+
+.tactile-card-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 0 0 #dfd2bd, 0 12px 24px -10px rgba(31, 36, 43, 0.14);
+}
+
+.tactile-card-interactive:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 0 #dfd2bd;
+}
+
+.tactile-btn {
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.14s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.15s ease;
+}
+
+.tactile-btn-primary {
+  background-color: var(--accent-terracotta);
+  color: #fffdf9;
+  box-shadow: 0 4px 0 0 var(--accent-terracotta-dark);
+}
+
+.tactile-btn-primary:hover {
+  background-color: #d25023;
+}
+
+.tactile-btn-primary:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 0 var(--accent-terracotta-dark);
+}
+
+.tactile-btn-teal {
+  background-color: var(--accent-teal);
+  color: #fffdf9;
+  box-shadow: 0 4px 0 0 var(--accent-teal-dark);
+}
+
+.tactile-btn-teal:hover {
+  background-color: #115c51;
+}
+
+.tactile-btn-teal:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 0 var(--accent-teal-dark);
+}
+
+.tactile-btn-soft {
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+  border: 1.5px solid var(--border-warm);
+  box-shadow: 0 3px 0 0 #e2d7c4;
+}
+
+.tactile-btn-soft:hover {
+  background-color: #f7f1e6;
+}
+
+.tactile-btn-soft:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 #e2d7c4;
+}
+
+/* 3D Flip card */
+.flip-perspective {
+  perspective: 1200px;
+}
+
+.flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.52s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.flip-inner.flipped {
+  transform: rotateY(180deg);
+}
+
+.flip-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flip-face-back {
+  transform: rotateY(180deg);
+}
+
+@keyframes speakPulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(36, 87, 167, 0.35);
+  }
+  50% {
+    transform: scale(1.04);
+    box-shadow: 0 0 0 10px rgba(36, 87, 167, 0);
+  }
+}
+
+.speaking-pulse {
+  animation: speakPulse 0.9s ease-out infinite;
+}
+
+@keyframes gentleShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.animate-shake {
+  animation: gentleShake 0.36s ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flip-inner,
+  .tactile-card,
+  .tactile-btn {
+    transition: none;
+  }
+  .speaking-pulse,
+  .animate-shake {
+    animation: none;
+  }
+}

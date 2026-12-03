@@ -1,0 +1,90 @@
+import { NextResponse } from "next/server";
+import { requireParentSession, resolveChildAccess } from "@/lib/auth";
+import {
+  createFolder,
+  getChildOwnerParentId,
+  getFolderOwnerParentId,
+  getFoldersWithStats,
+  resolveChildId,
+} from "@/lib/db";
+import type { FolderKind, SubjectType } from "@/lib/types";
+
+export async function GET(request: Request) {
+  const access = await resolveChildAccess(request);
+  if (!access.isParent && !access.childId) {
+    return NextResponse.json(
+      { error: "يجب تسجيل دخول الطالب أولاً", loginRequired: true },
+      { status: 401 }
+    );
+  }
+  if (!access.childId) {
+    return NextResponse.json({ folders: [], childId: null });
+  }
+
+  const childId = access.childId;
+  const folders = getFoldersWithStats(childId);
+  return NextResponse.json({ folders, childId });
+}
+
+export async function POST(request: Request) {
+  const { parent, error } = await requireParentSession();
+  if (error || !parent) return error!;
+
+  try {
+    const body = (await request.json()) as {
+      parent_id?: string | null;
+      child_id?: string;
+      name?: string;
+      kind?: FolderKind;
+      subject_type?: SubjectType;
+      grade_level?: string;
+      color?: string;
+      icon?: string;
+      description?: string;
+    };
+
+    if (!body.name?.trim()) {
+      return NextResponse.json({ error: "اسم المجلد مطلوب" }, { status: 400 });
+    }
+
+    if (body.parent_id) {
+      const parentFolderOwner = getFolderOwnerParentId(body.parent_id);
+      if (parentFolderOwner !== parent.id) {
+        return NextResponse.json({ error: "غير مصرح بالكتابة في مجلد حساب آخر" }, { status: 403 });
+      }
+    }
+
+    const access = await resolveChildAccess(request);
+    const targetChildId = body.child_id?.trim() || access.childId || resolveChildId(null, parent.id);
+    if (!targetChildId || getChildOwnerParentId(targetChildId) !== parent.id) {
+      return NextResponse.json({ error: "ملف الطفل غير موجود أو لا يتبع حسابك" }, { status: 403 });
+    }
+
+    const kind: FolderKind =
+      body.kind && ["grade", "subject", "unit"].includes(body.kind) ? body.kind : "unit";
+    const subjectType: SubjectType =
+      body.subject_type &&
+      ["english", "arabic", "science", "social", "math", "other"].includes(body.subject_type)
+        ? body.subject_type
+        : "english";
+
+    const folder = createFolder({
+      parent_id: body.parent_id || null,
+      child_id: targetChildId,
+      name: body.name,
+      kind,
+      subject_type: subjectType,
+      grade_level: body.grade_level || "",
+      color: body.color || "#2457A7",
+      icon: body.icon || "book",
+      description: body.description || "",
+    });
+
+    return NextResponse.json({ folder }, { status: 201 });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "تعذر إنشاء المجلد" },
+      { status: 400 }
+    );
+  }
+}

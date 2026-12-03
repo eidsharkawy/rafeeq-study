@@ -1,0 +1,89 @@
+import { NextResponse } from "next/server";
+import { requireChildAccess, requireFolderAccess, requireParentOwnsFolder } from "@/lib/auth";
+import { addVocabWords, getDb, getWeakWords, getWordsByFolder, searchStudyContent } from "@/lib/db";
+
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const folderId = searchParams.get("folderId");
+  const weakOnly = searchParams.get("weakOnly") === "true";
+  const q = (searchParams.get("q") || "").trim();
+
+  const { access, error } = await requireChildAccess(request);
+  if (error) return error;
+  const childId = access.childId!;
+
+  if (q.length > 0) {
+    const result = searchStudyContent(q, childId, 30);
+    return NextResponse.json(result);
+  }
+
+  if (weakOnly) {
+    return NextResponse.json({ words: getWeakWords(100, childId) });
+  }
+
+  if (folderId) {
+    const folderCheck = await requireFolderAccess(folderId, request);
+    if (folderCheck.error) return folderCheck.error;
+    return NextResponse.json({ words: getWordsByFolder(folderId, true) });
+  }
+
+  const db = getDb();
+  const words = db
+    .prepare(
+      `SELECT w.* FROM vocab_words w
+       JOIN folders f ON w.folder_id = f.id
+       WHERE f.child_id = ?
+       ORDER BY w.created_at DESC`
+    )
+    .all(childId);
+  return NextResponse.json({ words });
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = (await request.json()) as {
+      folder_id?: string;
+      replaceSamePages?: boolean;
+      words?: Array<{
+        word: string;
+        meaning_ar: string;
+        phonetic_ar?: string;
+        syllables?: string;
+        part_of_speech?: string;
+        example_en?: string;
+        example_ar?: string;
+        emoji?: string;
+        difficulty?: number;
+        source_page?: number | null;
+      }>;
+    };
+
+    if (!body.folder_id) {
+      return NextResponse.json({ error: "معرف المجلد مطلوب" }, { status: 400 });
+    }
+    const { error } = await requireParentOwnsFolder(body.folder_id);
+    if (error) return error;
+
+    if (!Array.isArray(body.words) || body.words.length === 0) {
+      return NextResponse.json({ error: "أدخل كلمة واحدة على الأقل" }, { status: 400 });
+    }
+
+    const created = addVocabWords(body.folder_id, body.words, {
+      replaceSamePages: Boolean(body.replaceSamePages),
+    });
+    return NextResponse.json(
+      {
+        words: created,
+        count: created.length,
+        submitted: body.words.length,
+        skipped: Math.max(0, body.words.length - created.length),
+      },
+      { status: 201 }
+    );
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "تعذر إضافة الكلمات" },
+      { status: 400 }
+    );
+  }
+}

@@ -1,0 +1,26 @@
+import Link from "next/link";
+
+export function LegalFooter() {
+  return (
+    <nav
+      className="flex items-center justify-center gap-3 text-[11px] font-semibold text-[#5C6370]"
+      aria-label="الصفحات القانونية"
+    >
+      <Link
+        href="/privacy"
+        className="hover:text-[#1F242B] hover:underline underline-offset-4 transition-colors"
+      >
+        سياسة الخصوصية
+      </Link>
+      <span className="text-[#E4D9C8]" aria-hidden="true">
+        ·
+      </span>
+      <Link
+        href="/terms"
+        className="hover:text-[#1F242B] hover:underline underline-offset-4 transition-colors"
+      >
+        شروط الاستخدام
+      </Link>
+    </nav>
+  );
+}
