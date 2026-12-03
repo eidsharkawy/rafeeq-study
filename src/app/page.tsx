@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { ReviewTodayCard } from "@/components/ReviewTodayCard";
+import { GamificationPanel } from "@/components/GamificationPanel";
 import { useApp } from "@/components/AppProvider";
 import { FolderIcon, SUBJECT_META } from "@/components/SubjectBadge";
 import { speakEnglish } from "@/lib/tts";
@@ -240,6 +241,9 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* XP, daily goal, streak & badges */}
+      <GamificationPanel />
 
       {/* Smart review (spaced repetition) */}
       <ReviewTodayCard />

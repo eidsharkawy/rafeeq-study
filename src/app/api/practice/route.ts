@@ -8,6 +8,7 @@ import {
   getWeakWords,
   recordPracticeSession,
 } from "@/lib/db";
+import { awardSessionXp } from "@/lib/gamification";
 
 export async function GET(request: Request) {
   const { access, error } = await requireChildAccess(request);
@@ -54,8 +55,8 @@ export async function POST(request: Request) {
     }
 
     const activeChildId = access.childId!;
-    const score = Math.max(0, Number(body.score || 0));
-    const total = Math.max(0, Number(body.total || 0));
+    const total = Math.min(500, Math.max(0, Math.round(Number(body.total || 0))));
+    const score = Math.min(total, Math.max(0, Math.round(Number(body.score || 0))));
     const ratio = total > 0 ? score / total : 1;
     const stars_earned =
       total === 0
@@ -68,17 +69,19 @@ export async function POST(request: Request) {
               ? 6
               : 3;
 
+    const sessionChildId = access.isParent ? body.child_id || activeChildId : activeChildId;
     const session = recordPracticeSession({
       folder_id: body.folder_id || null,
-      child_id: access.isParent ? body.child_id || activeChildId : activeChildId,
-      mode: body.mode || "practice",
+      child_id: sessionChildId,
       score,
       total,
       stars_earned,
-      duration_sec: Math.max(0, Math.round(Number(body.duration_sec || 0))),
+      duration_sec: Math.min(4 * 3600, Math.max(0, Math.round(Number(body.duration_sec || 0)))),
+      mode: String(body.mode || "practice").replace(/[^a-z-]/g, "").slice(0, 30) || "practice",
     });
+    const xp_earned = awardSessionXp(sessionChildId, String(session.id), score, total);
 
-    return NextResponse.json({ session, stars_earned }, { status: 201 });
+    return NextResponse.json({ session, stars_earned, xp_earned }, { status: 201 });
   } catch {
     return NextResponse.json({ error: "تعذر تسجيل نتيجة التدريب" }, { status: 400 });
   }

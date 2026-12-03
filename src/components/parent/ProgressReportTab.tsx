@@ -6,6 +6,8 @@ import { speakEnglish } from "@/lib/tts";
 import type { PracticeSession, SubjectType, VocabWord } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { SUBJECT_META } from "../SubjectBadge";
+import { GamificationPanel } from "../GamificationPanel";
+import { DailyGoalEditor } from "./DailyGoalEditor";
 
 interface ReportPayload {
   stats: {
@@ -34,6 +36,8 @@ const MODE_NAMES: Record<string, string> = {
   "spell-builder": "رتّب الحروف",
   "subject-quiz": "اختبار درس",
   "concept-cards": "بطاقات المفاهيم",
+  dictation: "الإملاء",
+  pronounce: "انطق الكلمة",
 };
 
 export function ProgressReportTab() {
@@ -94,6 +98,14 @@ export function ProgressReportTab() {
           <div className="text-2xl font-extrabold text-[#2457A7] mt-1">{stats.totalSessions}</div>
         </div>
       </div>
+
+      {/* XP, streak, badges (read-only for the parent) + daily goal */}
+      {activeChild?.id && (
+        <div className="space-y-3">
+          <GamificationPanel childId={activeChild.id} compact celebrate={false} />
+          <DailyGoalEditor childId={activeChild.id} />
+        </div>
+      )}
 
       {/* Subject Accuracy */}
       {stats.subjectAccuracy.length > 0 && (
