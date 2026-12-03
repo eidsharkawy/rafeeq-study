@@ -6,6 +6,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { ConceptCardsGame } from "@/components/games/ConceptCardsGame";
+import { DictationGame } from "@/components/games/DictationGame";
 import { FlashcardsGame } from "@/components/games/FlashcardsGame";
 import { ListenPickGame } from "@/components/games/ListenPickGame";
 import { MatchPairsGame } from "@/components/games/MatchPairsGame";
@@ -23,6 +24,8 @@ const MODE_TITLES: Record<string, string> = {
   "spell-builder": "رتّب الحروف",
   "subject-quiz": "الاختبار التفاعلي",
   "concept-cards": "بطاقات المفاهيم",
+  dictation: "الإملاء",
+  pronounce: "انطق الكلمة",
 };
 
 function PlayPageInner() {
@@ -179,6 +182,8 @@ function PlayPageInner() {
         <MatchPairsGame words={words} folderId={dbFolderId} backHref={backHref} />
       ) : mode === "spell-builder" && words.length > 0 ? (
         <SpellBuilderGame words={words} folderId={dbFolderId} backHref={backHref} />
+      ) : mode === "dictation" && words.length > 0 ? (
+        <DictationGame words={words} folderId={dbFolderId} backHref={backHref} />
       ) : mode === "subject-quiz" && effectiveQuizQuestions.length > 0 ? (
         <SubjectQuizGame questions={effectiveQuizQuestions} folderId={dbFolderId} backHref={backHref} />
       ) : mode === "concept-cards" && cards.length > 0 ? (

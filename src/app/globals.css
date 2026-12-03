@@ -218,3 +218,14 @@
 .print-only {
   display: none;
 }
+@media print {
+  .worksheet {
+    border: none !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+  }
+  .worksheet .answer-key {
+    break-before: page;
+    border-top: none !important;
+  }
+}
