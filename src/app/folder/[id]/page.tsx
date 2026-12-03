@@ -19,6 +19,8 @@ import {
   Home,
   Keyboard,
   Layers,
+  PenLine,
+  Printer,
   Puzzle,
   Search,
   Sparkles,
@@ -373,6 +375,14 @@ function FolderDetailInner() {
       accent: "bg-[#B85C38] text-[#FFFDF9]",
       enabled: activeWords.length >= 1,
     },
+    {
+      mode: "dictation",
+      title: "الإملاء",
+      desc: "اسمع الكلمة واكتبها",
+      icon: PenLine,
+      accent: "bg-[#7A5A12] text-[#FFFDF9]",
+      enabled: activeWords.length >= 1,
+    },
   ];
 
   return (
@@ -426,6 +436,15 @@ function FolderDetailInner() {
 
         {/* Summary Counters */}
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {authenticated && activeWords.length > 0 && (
+            <Link
+              href={`/worksheet/${folder.id}${pagesQuery}`}
+              className="tactile-btn tactile-btn-soft px-3.5 py-2.5 rounded-2xl text-xs font-bold text-[#2457A7] inline-flex items-center gap-1.5"
+            >
+              <Printer className="w-4 h-4" />
+              <span>ورقة عمل للطباعة</span>
+            </Link>
+          )}
           {activeWords.length > 0 && (
             <div className="px-3.5 py-2 rounded-2xl bg-[#F2EADB] border border-[#E4D9C8] text-center">
               <div className="text-lg font-extrabold text-[#2457A7]">{activeWords.length}</div>

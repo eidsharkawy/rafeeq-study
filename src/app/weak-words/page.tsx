@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Ear, Keyboard, Layers, Puzzle, Sparkles } from "lucide-react";
+import { CheckCircle2, Ear, Keyboard, Layers, PenLine, Puzzle, Sparkles } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { WordCard } from "@/components/WordCard";
@@ -28,6 +28,7 @@ export default function WeakWordsPage() {
     { mode: "listen-pick", title: "اسمع واختار", icon: Ear, color: "bg-[#E05A2B]" },
     { mode: "match-pairs", title: "لعبة التوصيل", icon: Puzzle, color: "bg-[#9A6B16]" },
     { mode: "spell-builder", title: "رتّب الحروف", icon: Keyboard, color: "bg-[#B85C38]" },
+    { mode: "dictation", title: "الإملاء", icon: PenLine, color: "bg-[#7A5A12]" },
   ];
 
   return (
@@ -76,7 +77,7 @@ export default function WeakWordsPage() {
         <>
           <section className="mb-7">
             <h2 className="text-base font-extrabold text-[#1F242B] mb-3">ابدأ المراجعة بلعبة:</h2>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
               {games.map((g) => {
                 const Icon = g.icon;
                 const disabled = words.length < 2 && g.mode !== "flashcards" && g.mode !== "spell-builder";
