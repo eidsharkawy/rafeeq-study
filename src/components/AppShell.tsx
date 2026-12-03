@@ -19,6 +19,7 @@ import {
   Volume2,
   VolumeX,
   CalendarCheck,
+  Headphones,
 } from "lucide-react";
 import { useApp } from "./AppProvider";
 
@@ -55,6 +56,16 @@ export function AppShell({
       icon: NotebookPen,
       active: pathname.startsWith("/homework"),
     },
+    ...((stats.lecturesCount || 0) > 0 || pathname.startsWith("/lectures")
+      ? [
+          {
+            href: "/lectures",
+            label: "المحاضرات",
+            icon: Headphones,
+            active: pathname.startsWith("/lectures"),
+          },
+        ]
+      : []),
     {
       href: "/review",
       label: "راجع النهارده",
@@ -308,12 +319,14 @@ export function AppShell({
             <Link
               key={item.href}
               href={item.href}
-              className={`relative flex flex-col items-center justify-center gap-0.5 px-1.5 py-1.5 rounded-xl min-w-[64px] min-h-[48px] transition-colors ${
+              className={`relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl min-h-[48px] transition-colors ${
+                navItems.length > 5 ? "px-0.5 min-w-[52px] flex-1" : "px-1.5 min-w-[64px]"
+              } ${
                 item.active ? "text-[#C44A20] bg-[#C44A20]/10" : "text-[#5C6370]"
               }`}
             >
               <Icon className="w-5 h-5" />
-              <span className="text-[11px] font-bold">{item.label}</span>
+              <span className="text-[11px] font-bold text-center leading-tight">{item.label}</span>
               {item.badge !== undefined && (
                 <span className="absolute top-1 left-3 px-1.5 text-[10px] font-bold rounded-full bg-[#C44A20] text-[#FFFDF9]">
                   {item.badge}

@@ -3,7 +3,7 @@ export type SubjectType = "english" | "arabic" | "science" | "social" | "math" |
 export type QuestionType = "mcq" | "true_false" | "fill_blank";
 export type SourceType = "pdf" | "image" | "text";
 export type MediaType = "audio" | "video";
-export type MediaSourceOrigin = "upload" | "notebooklm" | "ai_podcast" | "ai_video" | "link";
+export type MediaSourceOrigin = "upload" | "notebooklm" | "ai_podcast" | "ai_video" | "link" | "lecture";
 export type ParentRole = "owner" | "parent";
 export type ParentStatus = "active" | "disabled" | "pending";
 

@@ -2404,6 +2404,18 @@ export function recordPracticeSession(input: {
     .get(id) as unknown as PracticeSession;
 }
 
+function countChildLectures(childId: string | null): number {
+  if (!childId) return 0;
+  try {
+    const row = getDb()
+      .prepare("SELECT COUNT(*) AS n FROM audio_lectures WHERE child_id = ?")
+      .get(childId) as { n: number } | undefined;
+    return Number(row?.n || 0);
+  } catch {
+    return 0; // table not created yet
+  }
+}
+
 export function getDashboardStats(childId?: string) {
   const db = getDb();
   const resolvedChildId = childId ? resolveChildId(childId) : null;
@@ -2514,6 +2526,7 @@ export function getDashboardStats(childId?: string) {
     totalWords: Number(wordsAgg.total_words || 0),
     masteredWords: Number(wordsAgg.mastered_words || 0),
     weakWordsCount: Number(wordsAgg.weak_words || 0),
+    lecturesCount: countChildLectures(resolvedChildId),
     totalSessions: Number(sessionsCountRow.total_sessions || 0),
     streakDays,
     recentSessions,
@@ -2631,7 +2644,7 @@ export function getMediaByFolder(
   return db
     .prepare(
       `SELECT * FROM lesson_media
-       WHERE folder_id IN (${placeholders})${pf.clause}
+       WHERE folder_id IN (${placeholders}) AND source_origin != 'lecture'${pf.clause}
        ORDER BY COALESCE(source_page, 999999) ASC, created_at DESC`
     )
     .all(...ids, ...pf.params) as unknown as LessonMedia[];

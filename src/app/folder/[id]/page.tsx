@@ -32,6 +32,7 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { LessonMediaPlayer } from "@/components/LessonMediaPlayer";
+import { FolderLectures } from "@/components/FolderLectures";
 import { FolderIcon, SUBJECT_META } from "@/components/SubjectBadge";
 import { WordCard } from "@/components/WordCard";
 import { estimateSmartQuizCount } from "@/lib/quiz-builder";
@@ -928,6 +929,9 @@ function FolderDetailInner() {
           </div>
         </section>
       )}
+
+      {/* Audio lectures (recorded lectures + transcripts) */}
+      <FolderLectures folderId={folder.id} canManage={authenticated} />
 
       {/* Audio & Video Lesson Explanations (NotebookLM + AI Podcast) */}
       {(activeMedia.length > 0 || authenticated) && (
