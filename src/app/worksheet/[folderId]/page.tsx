@@ -230,17 +230,20 @@ function WorksheetInner() {
           )}
 
           {type === "fill" && (
-            <ol className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4 list-none">
+            <ol className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 list-none">
               {picked.map((w, i) => (
-                <li key={w.id} className="flex items-baseline gap-3 break-inside-avoid">
-                  <span className="font-bold text-[#5C6370] w-6">{i + 1}.</span>
-                  <span className="flex-1">
-                    <span className="block text-sm text-[#5C6370]">
+                <li
+                  key={w.id}
+                  className="flex items-center justify-between gap-3 border-b border-dotted border-[#D1C3AE] pb-2 break-inside-avoid"
+                >
+                  <span className="flex items-center gap-2 text-sm text-[#1F242B]">
+                    <span className="font-bold text-[#5C6370] w-6">{i + 1}.</span>
+                    <span>
                       {w.emoji} {w.meaning_ar}
                     </span>
-                    <span className="block font-english font-extrabold text-2xl tracking-wider" dir="ltr">
-                      {blanks[i]}
-                    </span>
+                  </span>
+                  <span className="font-english font-extrabold text-2xl tracking-wider" dir="ltr">
+                    {blanks[i]}
                   </span>
                 </li>
               ))}

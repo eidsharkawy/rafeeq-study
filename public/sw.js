@@ -7,7 +7,7 @@
  * - Never touched: media streaming (/api/media), auth/OAuth, backups, Range requests, non-GET
  *   (except offline queueing of progress/practice POSTs, replayed only for the same user).
  */
-const VERSION = "v1";
+const VERSION = "v2";
 const SHELL_CACHE = `rafeeq-shell-${VERSION}`;
 const STATIC_CACHE = "rafeeq-static";
 const PAGES_CACHE = "rafeeq-pages";
@@ -228,7 +228,7 @@ async function navigationHandler(req, url) {
   } catch {
     if (offlineAllowed) {
       const cache = await caches.open(PAGES_CACHE);
-      const hit = (await cache.match(url.pathname)) || (await cache.match("/"));
+      const hit = await cache.match(url.pathname);
       if (hit) return hit;
     }
     const shell = await caches.open(SHELL_CACHE);

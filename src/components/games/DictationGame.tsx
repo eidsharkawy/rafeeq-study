@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Lightbulb, Turtle, Volume2 } from "lucide-react";
 import { playFeedbackSound, speakEnglish } from "@/lib/tts";
-import { letterDiff, normalizeAnswer } from "@/lib/text-match";
+import { letterDiff, normalizeAnswer, similarity } from "@/lib/text-match";
 import type { VocabWord } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
@@ -188,7 +188,9 @@ export function DictationGame({
         )}
         {checked === "wrong" && (
           <div className="text-center space-y-1.5">
-            <div className="text-sm font-bold text-[#C93B3B]">قريب! الكتابة الصحيحة:</div>
+            <div className="text-sm font-bold text-[#C93B3B]">
+              {similarity(typed, current.word) >= 0.6 ? "قريب جداً!" : "ولا يهمك!"} الكتابة الصحيحة:
+            </div>
             <div className="flex justify-center gap-1 flex-wrap" dir="ltr">
               {letterDiff(typed, current.word).map((l, i) => (
                 <span
