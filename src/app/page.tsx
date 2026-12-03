@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   BookOpen,
   ChevronLeft,
+  FilePlus,
   FolderOpen,
   Lock,
   Search,
@@ -17,6 +18,7 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { ReviewTodayCard } from "@/components/ReviewTodayCard";
 import { GamificationPanel } from "@/components/GamificationPanel";
+import { SourceImporter } from "@/components/SourceImporter";
 import { useApp } from "@/components/AppProvider";
 import { FolderIcon, SUBJECT_META } from "@/components/SubjectBadge";
 import { speakEnglish } from "@/lib/tts";
@@ -43,6 +45,9 @@ export default function HomePage() {
   const [searching, setSearching] = useState(false);
   const [wordHits, setWordHits] = useState<GlobalWordHit[]>([]);
   const [cardHits, setCardHits] = useState<GlobalCardHit[]>([]);
+  const [foldersNonce, setFoldersNonce] = useState(0);
+  const [showAddSources, setShowAddSources] = useState(false);
+  const [addFolderId, setAddFolderId] = useState("");
 
   useEffect(() => {
     const q = globalQuery.trim();
@@ -92,7 +97,10 @@ export default function HomePage() {
         const list = (data.folders || []) as FolderWithStats[];
         setFolders(list);
         const firstGrade = list.find((f) => f.kind === "grade" && !f.parent_id);
-        setSelectedGradeId(firstGrade ? firstGrade.id : null);
+        setSelectedGradeId((prev) => {
+          if (prev && list.some((f) => f.id === prev)) return prev;
+          return firstGrade ? firstGrade.id : null;
+        });
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -100,7 +108,7 @@ export default function HomePage() {
     return () => {
       active = false;
     };
-  }, [activeChild?.id]);
+  }, [activeChild?.id, foldersNonce]);
 
   const topLevelFolders = useMemo(
     () => folders.filter((f) => f.parent_id === null),
@@ -125,6 +133,53 @@ export default function HomePage() {
       null,
     [folders]
   );
+
+  const folderNameMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const f of folders) map.set(f.id, f.name);
+    return map;
+  }, [folders]);
+
+  const addableFolders = useMemo(() => {
+    const units = folders.filter((f) => f.kind === "unit");
+    if (units.length > 0) return units;
+    const subjects = folders.filter((f) => f.kind === "subject");
+    if (subjects.length > 0) return subjects;
+    return folders;
+  }, [folders]);
+
+  const addFolderLabel = (f: FolderWithStats) => {
+    const parentName = f.parent_id ? folderNameMap.get(f.parent_id) : undefined;
+    const grandName =
+      f.parent_id && parentName
+        ? folders.find((x) => x.id === f.parent_id)?.parent_id
+        : undefined;
+    const grandLabel = grandName ? folderNameMap.get(grandName) : undefined;
+    const prefix = f.kind === "grade" ? "📁 " : f.kind === "subject" ? "📚 " : "📖 ";
+    if (grandLabel && parentName) return `${prefix}${grandLabel} / ${parentName} / ${f.name}`;
+    if (parentName) return `${prefix}${parentName} / ${f.name}`;
+    return `${prefix}${f.name}`;
+  };
+
+  const selectedAddFolder = useMemo(
+    () => addableFolders.find((f) => f.id === addFolderId) || addableFolders[0] || null,
+    [addableFolders, addFolderId]
+  );
+
+  const canAddSources = Boolean(authenticated || activeChild?.can_add_sources);
+
+  const openAddSources = () => {
+    const preferred =
+      addableFolders.find((f) => f.id === addFolderId)?.id ||
+      addableFolders.find((f) => f.kind === "unit")?.id ||
+      addableFolders[0]?.id ||
+      "";
+    setAddFolderId(preferred);
+    setShowAddSources(true);
+    requestAnimationFrame(() => {
+      document.getElementById("add-sources-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
 
   const masteryPercent =
     stats.totalWords > 0 ? Math.round((stats.masteredWords / stats.totalWords) * 100) : 0;
@@ -202,13 +257,26 @@ export default function HomePage() {
               </Link>
             )}
 
-            <Link
-              href="/parent"
-              className="tactile-btn tactile-btn-soft px-4 py-3 rounded-2xl text-sm font-bold inline-flex items-center gap-2 text-[#5C6370]"
-            >
-              <Lock className="w-4 h-4" />
-              <span>إضافة دروس / PDF (ولي الأمر)</span>
-            </Link>
+            {canAddSources ? (
+              <button
+                type="button"
+                onClick={openAddSources}
+                className="tactile-btn tactile-btn-primary min-h-[44px] px-4 py-3 rounded-2xl text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
+              >
+                <FilePlus className="w-4 h-4" />
+                <span>إضافة دروس / PDF</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled
+                title="اطلب من ولي الأمر يفتح لك صلاحية الإضافة"
+                className="tactile-btn tactile-btn-soft min-h-[44px] px-4 py-3 rounded-2xl text-sm font-bold inline-flex items-center gap-2 text-[#5C6370] opacity-70 cursor-not-allowed"
+              >
+                <Lock className="w-4 h-4" />
+                <span>إضافة دروس / PDF</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -241,6 +309,64 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {showAddSources && canAddSources && (
+        <section id="add-sources-panel" className="mb-8 scroll-mt-28">
+          <div className="tactile-card rounded-3xl p-5 sm:p-6 space-y-5 border-2 border-[#C44A20]/30">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B] flex items-center gap-2">
+                  <FilePlus className="w-5 h-5 text-[#C44A20]" />
+                  <span>إضافة دروس / PDF</span>
+                </h2>
+                <p className="text-xs sm:text-sm text-[#5C6370] mt-1">
+                  اختار المادة أو الدرس، وبعدين ارفع PDF أو صور أو اكتب النص.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddSources(false)}
+                className="tactile-btn tactile-btn-soft min-h-[44px] min-w-[44px] px-3 rounded-xl inline-flex items-center justify-center cursor-pointer"
+                aria-label="إغلاق"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {addableFolders.length === 0 ? (
+              <p className="text-sm font-bold text-[#5C6370]">
+                مفيش مجلدات لسه. اطلب من ولي الأمر ينشئ المواد أولاً، وبعدها تقدر ترفع الدروس من هنا.
+              </p>
+            ) : (
+              <>
+                <div>
+                  <label htmlFor="home-add-folder" className="block text-xs font-bold text-[#1F242B] mb-1.5">
+                    اختار المادة أو الدرس:
+                  </label>
+                  <select
+                    id="home-add-folder"
+                    value={selectedAddFolder?.id || ""}
+                    onChange={(e) => setAddFolderId(e.target.value)}
+                    className="w-full min-h-[44px] px-3.5 py-3 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] text-sm font-bold outline-none"
+                  >
+                    {addableFolders.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {addFolderLabel(f)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {selectedAddFolder && (
+                  <SourceImporter
+                    folder={selectedAddFolder}
+                    onSaved={async () => setFoldersNonce((n) => n + 1)}
+                  />
+                )}
+              </>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* XP, daily goal, streak & badges */}
       <GamificationPanel />
@@ -425,14 +551,18 @@ export default function HomePage() {
             <FolderOpen className="w-10 h-10 text-[#5C6370] mx-auto" />
             <div className="font-bold text-lg text-[#1F242B]">لا توجد مجلدات بعد</div>
             <p className="text-sm text-[#5C6370]">
-              افتح لوحة ولي الأمر لإضافة صف دراسي أو مادة ورفع الدروس.
+              {authenticated
+                ? "افتح لوحة ولي الأمر لإضافة صف دراسي أو مادة ورفع الدروس."
+                : "مفيش مجلدات لسه. اطلب من ولي الأمر ينشئ المواد أولاً، وبعدها تقدر ترفع الدروس من هنا."}
             </p>
-            <Link
-              href="/parent"
-              className="tactile-btn tactile-btn-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold"
-            >
-              <span>الذهاب للوحة ولي الأمر</span>
-            </Link>
+            {authenticated && (
+              <Link
+                href="/parent"
+                className="tactile-btn tactile-btn-primary inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-bold"
+              >
+                <span>الذهاب للوحة ولي الأمر</span>
+              </Link>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
@@ -497,7 +627,9 @@ export default function HomePage() {
                       </span>
                     )}
                     {totalItems === 0 && subUnits.length === 0 && (
-                      <span className="text-xs text-[#5C6370]">جاهز لإضافة الدروس من لوحة ولي الأمر</span>
+                      <span className="text-xs text-[#5C6370]">
+                        {canAddSources ? "جاهز لإضافة الدروس" : "جاهز لإضافة الدروس بعد ما ولي الأمر يفتح الصلاحية"}
+                      </span>
                     )}
                   </div>
                 </Link>

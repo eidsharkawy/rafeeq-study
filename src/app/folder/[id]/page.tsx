@@ -112,6 +112,10 @@ function FolderDetailInner() {
   }, [folderId, searchParams]);
 
   useEffect(() => {
+    if (searchParams.get("add") === "1") setShowSourceImporter(true);
+  }, [folderId, searchParams]);
+
+  useEffect(() => {
     let active = true;
     setLoading(true);
     fetch(`/api/folders/${folderId}`, { cache: "no-store" })
