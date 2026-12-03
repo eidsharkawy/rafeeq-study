@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireParentSession } from "@/lib/auth";
-import { getDb, getFolderOwnerParentId } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import {
   enrichManualWords,
   extractEnglishContent,
@@ -8,20 +8,33 @@ import {
   type InlineFileInput,
 } from "@/lib/gemini";
 import { reserveAiCall } from "@/lib/quotas";
-import type { Folder } from "@/lib/types";
+import { allowRequest } from "@/lib/rate-limit";
+import { requireMayAddSources } from "@/lib/source-access";
+import type { Folder, ParentAccount } from "@/lib/types";
 
 export async function POST(request: Request) {
-  const { parent, error } = await requireParentSession();
-  if (error || !parent) return error!;
-
   try {
     const formData = await request.formData();
     const folderId = String(formData.get("folderId") || "").trim();
+
+    let parent: ParentAccount;
     if (folderId) {
-      const ownerParentId = getFolderOwnerParentId(folderId);
-      if (ownerParentId && ownerParentId !== parent.id) {
-        return NextResponse.json({ error: "غير مصرح بالوصول لمجلد حساب آخر" }, { status: 403 });
-      }
+      const gate = await requireMayAddSources(folderId, request);
+      if (gate.error || !gate.parent) return gate.error!;
+      parent = gate.parent;
+    } else {
+      // Extract without a folder is parent-only (legacy / ad-hoc preview).
+      const session = await requireParentSession();
+      if (session.error || !session.parent) return session.error!;
+      parent = session.parent;
+    }
+
+    const throttleKey = folderId ? `extract:${parent.id}:${folderId}` : `extract:${parent.id}`;
+    if (!allowRequest(throttleKey, 40, 60 * 60 * 1000)) {
+      return NextResponse.json(
+        { error: "حاولت تستخرج دروس كتير في وقت قصير. استنى شوية وحاول تاني." },
+        { status: 429 }
+      );
     }
     const quotaErr = reserveAiCall(parent);
     if (quotaErr) return NextResponse.json({ error: quotaErr }, { status: 429 });

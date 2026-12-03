@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { deleteMediaFiles } from "@/lib/media-storage";
 import { requireFolderAccess, requireParentOwnsFolder } from "@/lib/auth";
+import { accessMayAddSources, toPublicSource } from "@/lib/source-access";
 import {
   getCardsByFolder,
   getDb,
@@ -20,7 +21,7 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const { error } = await requireFolderAccess(id, request);
+  const { access, error } = await requireFolderAccess(id, request);
   if (error) return error;
 
   const ownerRow = getDb()
@@ -65,7 +66,8 @@ export async function GET(
     words,
     cards,
     questions,
-    sources,
+    sources: sources.map((s) => toPublicSource(s, access)),
+    canAddSources: accessMayAddSources(access),
     media,
     availablePages,
     folderNames,

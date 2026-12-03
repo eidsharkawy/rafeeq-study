@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { requireParentOwnsFolder } from "@/lib/auth";
 import { addLessonSource } from "@/lib/db";
+import { requireMayAddSources, toPublicSource } from "@/lib/source-access";
 import type { SourceType } from "@/lib/types";
 
 export async function POST(request: Request) {
@@ -15,16 +15,18 @@ export async function POST(request: Request) {
     if (!body.folder_id || !body.summary_text?.trim()) {
       return NextResponse.json({ error: "بيانات الملخص غير مكتملة" }, { status: 400 });
     }
-    const { error } = await requireParentOwnsFolder(body.folder_id);
+    const { access, error } = await requireMayAddSources(body.folder_id, request);
     if (error) return error;
 
+    const uploadedBy = access.isParent ? "parent" : access.childId || "parent";
     const src = addLessonSource(
       body.folder_id,
       body.source_name || "محتوى مستورد",
       body.source_type || "text",
-      body.summary_text
+      body.summary_text,
+      uploadedBy
     );
-    return NextResponse.json({ source: src }, { status: 201 });
+    return NextResponse.json({ source: toPublicSource(src, access) }, { status: 201 });
   } catch {
     return NextResponse.json({ error: "تعذر حفظ مصدر الدرس" }, { status: 400 });
   }

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { requireChildAccess, requireFolderAccess, requireParentOwnsFolder } from "@/lib/auth";
+import { requireChildAccess, requireFolderAccess } from "@/lib/auth";
+import { requireMayAddSources } from "@/lib/source-access";
 import { addVocabWords, getDb, getWeakWords, getWordsByFolder, searchStudyContent } from "@/lib/db";
 
 export async function GET(request: Request) {
@@ -61,7 +62,7 @@ export async function POST(request: Request) {
     if (!body.folder_id) {
       return NextResponse.json({ error: "معرف المجلد مطلوب" }, { status: 400 });
     }
-    const { error } = await requireParentOwnsFolder(body.folder_id);
+    const { error } = await requireMayAddSources(body.folder_id, request);
     if (error) return error;
 
     if (!Array.isArray(body.words) || body.words.length === 0) {

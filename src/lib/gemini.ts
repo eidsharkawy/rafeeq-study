@@ -694,6 +694,93 @@ async function splitPdfIntoSinglePages(
   }
 }
 
+
+function mockMode(): "" | "ok" | "quota" {
+  const v = (process.env.RAFEEQ_AI_MOCK || "").trim().toLowerCase();
+  if (v === "quota") return "quota";
+  if (v === "1" || v === "true") return "ok";
+  return "";
+}
+
+function mockQuota(): never {
+  throw new GeminiQuotaError("mock quota", Date.now() + 5 * 60 * 60 * 1000);
+}
+
+function mockExtractEnglish(pageStart?: number | null): {
+  vocab_words: ExtractedVocabDraft[];
+  study_cards: ExtractedCardDraft[];
+  questions: ExtractedQuestionDraft[];
+  summary_text: string;
+} {
+  const page = typeof pageStart === "number" && pageStart >= 1 ? pageStart : 1;
+  return {
+    vocab_words: [
+      {
+        word: "apple",
+        meaning_ar: "تفاحة",
+        phonetic_ar: "آ-بِل",
+        syllables: "ap·ple",
+        part_of_speech: "noun",
+        example_en: "I eat an apple.",
+        example_ar: "أنا آكل تفاحة.",
+        emoji: "🍎",
+        difficulty: 1,
+        source_page: page,
+      },
+    ],
+    study_cards: [
+      {
+        front: "ما هي الفاكهة؟",
+        back: "التفاحة فاكهة. Apple is a fruit.",
+        hint: "تبدأ بحرف A",
+        source_page: page,
+      },
+    ],
+    questions: [
+      {
+        question_type: "mcq",
+        prompt: "What is the meaning of apple?",
+        options: ["تفاحة", "موزة", "برتقالة", "كرة"],
+        correct_answer: "تفاحة",
+        explanation_ar: "apple تعني تفاحة.",
+        difficulty: 1,
+        source_page: page,
+      },
+    ],
+    summary_text: "ملخص تجريبي: التفاحة فاكهة، وكلمة apple معناها تفاحة.",
+  };
+}
+
+function mockExtractSubject(pageStart?: number | null): {
+  study_cards: ExtractedCardDraft[];
+  questions: ExtractedQuestionDraft[];
+  summary_text: string;
+} {
+  const page = typeof pageStart === "number" && pageStart >= 1 ? pageStart : 1;
+  return {
+    study_cards: [
+      {
+        front: "ما عاصمة مصر؟",
+        back: "القاهرة هي عاصمة جمهورية مصر العربية.",
+        hint: "أكبر مدن مصر وعلى النيل",
+        source_page: page,
+      },
+    ],
+    questions: [
+      {
+        question_type: "mcq",
+        prompt: "عاصمة مصر هي:",
+        options: ["القاهرة", "الإسكندرية", "أسوان", "الأقصر"],
+        correct_answer: "القاهرة",
+        explanation_ar: "القاهرة هي العاصمة.",
+        difficulty: 1,
+        source_page: page,
+      },
+    ],
+    summary_text: "ملخص تجريبي: القاهرة عاصمة مصر.",
+  };
+}
+
 export async function extractEnglishContent(params: {
   files: InlineFileInput[];
   text?: string;
@@ -708,6 +795,9 @@ export async function extractEnglishContent(params: {
   questions: ExtractedQuestionDraft[];
   summary_text: string;
 }> {
+  const mock = mockMode();
+  if (mock === "quota") mockQuota();
+  if (mock === "ok") return mockExtractEnglish(params.pageStart);
   const extractModel = getExtractModel();
   const smartModel = getSmartModel();
   const qCount = Math.min(20, Math.max(0, params.generateQuizCount ?? 6));
@@ -1107,6 +1197,12 @@ export async function enrichManualWords(params: {
   questions: ExtractedQuestionDraft[];
   summary_text: string;
 }> {
+  const mock = mockMode();
+  if (mock === "quota") mockQuota();
+  if (mock === "ok") {
+    const full = mockExtractEnglish(params.defaultPage);
+    return { vocab_words: full.vocab_words, questions: full.questions, summary_text: full.summary_text };
+  }
   const model = getSmartModel();
   const defaultPage = normalizeSourcePage(params.defaultPage);
   const qCount = Math.min(15, Math.max(0, params.generateQuizCount ?? 5));
@@ -1241,6 +1337,9 @@ export async function extractSubjectContent(params: {
   questions: ExtractedQuestionDraft[];
   summary_text: string;
 }> {
+  const mock = mockMode();
+  if (mock === "quota") mockQuota();
+  if (mock === "ok") return mockExtractSubject(params.pageStart);
   const extractModel = getExtractModel();
   const subjectName = SUBJECT_LABELS[params.subjectType] || "مادة دراسية";
   const subjectGuide = SUBJECT_EXTRACT_GUIDES[params.subjectType] || SUBJECT_EXTRACT_GUIDES.other;

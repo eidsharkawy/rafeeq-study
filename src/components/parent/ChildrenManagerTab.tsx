@@ -6,6 +6,7 @@ import {
   Edit3,
   Eye,
   EyeOff,
+  FilePlus,
   KeyRound,
   Plus,
   Mic,
@@ -49,8 +50,10 @@ export function ChildrenManagerTab({
   const [editPassword, setEditPassword] = useState("");
   const [showEditPassword, setShowEditPassword] = useState(false);
   const [editCanUploadLectures, setEditCanUploadLectures] = useState(false);
+  const [editCanAddSources, setEditCanAddSources] = useState(true);
   const [savingEdit, setSavingEdit] = useState(false);
   const [togglingUploadId, setTogglingUploadId] = useState<string | null>(null);
+  const [togglingSourcesId, setTogglingSourcesId] = useState<string | null>(null);
 
   const handleAddChild = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -98,6 +101,7 @@ export function ChildrenManagerTab({
     setEditPassword("");
     setShowEditPassword(false);
     setEditCanUploadLectures(Boolean(child.can_upload_lectures));
+    setEditCanAddSources(child.can_add_sources !== false);
   };
 
   const handleSaveEdit = async (id: string) => {
@@ -114,6 +118,7 @@ export function ChildrenManagerTab({
           username: editUsername.trim(),
           ...(editPassword ? { password: editPassword } : {}),
           can_upload_lectures: editCanUploadLectures,
+          can_add_sources: editCanAddSources,
         }),
       });
       const data = await res.json();
@@ -150,6 +155,26 @@ export function ChildrenManagerTab({
       setError(err instanceof Error ? err.message : "تعذر حفظ الصلاحية");
     } finally {
       setTogglingUploadId(null);
+    }
+  };
+
+  const toggleAddSources = async (child: ChildProfile, enabled: boolean) => {
+    setTogglingSourcesId(child.id);
+    setError("");
+    try {
+      const res = await fetch(`/api/children/${child.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ can_add_sources: enabled }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "تعذر حفظ الصلاحية");
+      await refreshState();
+      await onChildChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "تعذر حفظ الصلاحية");
+    } finally {
+      setTogglingSourcesId(null);
     }
   };
 
@@ -307,6 +332,16 @@ export function ChildrenManagerTab({
                       <Mic className="w-4 h-4 text-[#C44A20] shrink-0" />
                       <span className="text-sm font-bold text-[#1F242B]">يقدر يرفع محاضرات صوتية</span>
                     </label>
+                    <label className="flex items-center gap-3 min-h-[44px] rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] px-3.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={editCanAddSources}
+                        onChange={(e) => setEditCanAddSources(e.target.checked)}
+                        className="w-5 h-5 accent-[#C44A20] shrink-0"
+                      />
+                      <FilePlus className="w-4 h-4 text-[#C44A20] shrink-0" />
+                      <span className="text-sm font-bold text-[#1F242B]">يقدر يضيف مصادر (PDF وصور)</span>
+                    </label>
                     <div className="flex flex-wrap items-center gap-1.5">
                       {AVATARS.map((av) => (
                         <button
@@ -405,6 +440,17 @@ export function ChildrenManagerTab({
                           />
                           <Mic className="w-4 h-4 text-[#C44A20] shrink-0" />
                           <span className="text-xs font-bold text-[#1F242B]">يقدر يرفع محاضرات صوتية</span>
+                        </label>
+                        <label className="flex items-center gap-2 min-h-[44px] cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={child.can_add_sources !== false}
+                            disabled={togglingSourcesId === child.id}
+                            onChange={(e) => toggleAddSources(child, e.target.checked)}
+                            className="w-5 h-5 accent-[#C44A20] shrink-0"
+                          />
+                          <FilePlus className="w-4 h-4 text-[#C44A20] shrink-0" />
+                          <span className="text-xs font-bold text-[#1F242B]">يقدر يضيف مصادر (PDF وصور)</span>
                         </label>
                       </div>
                     </div>

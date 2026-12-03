@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { requireChildAccess, requireFolderAccess, requireParentOwnsFolder } from "@/lib/auth";
+import { requireChildAccess, requireFolderAccess } from "@/lib/auth";
+import { requireMayAddSources } from "@/lib/source-access";
 import { addStudyCards, getCardsByFolder } from "@/lib/db";
 
 export async function GET(request: Request) {
@@ -28,7 +29,7 @@ export async function POST(request: Request) {
     if (!body.folder_id || !Array.isArray(body.cards) || body.cards.length === 0) {
       return NextResponse.json({ error: "بيانات البطاقات غير مكتملة" }, { status: 400 });
     }
-    const { error } = await requireParentOwnsFolder(body.folder_id);
+    const { error } = await requireMayAddSources(body.folder_id, request);
     if (error) return error;
 
     const cards = addStudyCards(body.folder_id, body.cards, {
