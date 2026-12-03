@@ -1598,3 +1598,131 @@ Listen to the attached audio. Return JSON with:
     tip_ar: String(parsed.tip_ar || "").slice(0, 160),
   };
 }
+
+export interface VideoSlideDraft {
+  title: string;
+  bullets: string[];
+  words: Array<{ en: string; ar: string }>;
+  example_en: string;
+  example_ar: string;
+  narration: string;
+}
+
+export interface VideoScriptDraft {
+  title: string;
+  slides: VideoSlideDraft[];
+}
+
+/** Step 1 of the "فيديو شرح" pipeline: a structured, slide-by-slide teaching script. */
+export async function generateVideoScript(params: {
+  title: string;
+  subjectType: SubjectType;
+  gradeLevel?: string;
+  contextText: string;
+}): Promise<VideoScriptDraft> {
+  const subjectName = SUBJECT_LABELS[params.subjectType] || "مادة دراسية";
+  const isEnglish = params.subjectType === "english";
+  const prompt = `أنت معلم مبدع تصنع فيديو شرح قصير للأطفال (مثل NotebookLM Video Overview) لدرس "${params.title}" في مادة (${subjectName}) ${params.gradeLevel ? `لـ ${params.gradeLevel}` : ""}.
+اصنع من 6 إلى 10 شرائح (slides). كل شريحة فيها:
+- title: عنوان قصير جداً (حتى 6 كلمات).
+- bullets: من 0 إلى 3 نقاط قصيرة بالعربية (كل نقطة حتى 10 كلمات).
+- words: من 0 إلى 4 كلمات مهمة ${isEnglish ? "إنجليزية (en) مع معناها بالعربية (ar)" : "(en يمكن تركها فارغة، ar المصطلح بالعربية)"}.
+- example_en / example_ar: جملة مثال قصيرة وترجمتها (أو نص فارغ).
+- narration: ما يقوله المعلم بصوته على هذه الشريحة، بالعربية المبسطة الدافئة (35 إلى 60 كلمة)، ${isEnglish ? "واذكر الكلمات الإنجليزية بالإنجليزية كما هي ثم معناها." : ""}
+الشريحة الأولى مقدمة مشوقة، والأخيرة ملخص سريع وتشجيع.
+ممنوع الرموز التعبيرية والماركداون. اعتمد فقط على محتوى الدرس التالي.
+
+محتوى الدرس:
+${params.contextText.slice(0, 9000)}`;
+
+  const { text } = await generateContentWithRetry(
+    getSmartModel(),
+    {
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            title: { type: Type.STRING },
+            slides: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  title: { type: Type.STRING },
+                  bullets: { type: Type.ARRAY, items: { type: Type.STRING } },
+                  words: {
+                    type: Type.ARRAY,
+                    items: {
+                      type: Type.OBJECT,
+                      properties: { en: { type: Type.STRING }, ar: { type: Type.STRING } },
+                      required: ["en", "ar"],
+                    },
+                  },
+                  example_en: { type: Type.STRING },
+                  example_ar: { type: Type.STRING },
+                  narration: { type: Type.STRING },
+                },
+                required: ["title", "bullets", "words", "example_en", "example_ar", "narration"],
+              },
+            },
+          },
+          required: ["title", "slides"],
+        },
+      },
+    },
+    60000
+  );
+  if (!text) throw new Error("لم يرجع الذكاء الاصطناعي نص الفيديو");
+  const parsed = JSON.parse(text) as Partial<VideoScriptDraft>;
+  const clean = (s: unknown, max: number) =>
+    String(s || "")
+      .replace(/[*#_`]/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, max);
+  const slides = (parsed.slides || [])
+    .map((s) => ({
+      title: clean(s.title, 80),
+      bullets: (s.bullets || []).map((b) => clean(b, 120)).filter(Boolean).slice(0, 3),
+      words: (s.words || [])
+        .map((w) => ({ en: clean(w.en, 40), ar: clean(w.ar, 50) }))
+        .filter((w) => w.en || w.ar)
+        .slice(0, 4),
+      example_en: clean(s.example_en, 140),
+      example_ar: clean(s.example_ar, 160),
+      narration: clean(s.narration, 700),
+    }))
+    .filter((s) => s.title && s.narration)
+    .slice(0, 12);
+  if (slides.length < 3) throw new Error("نص الفيديو الناتج قصير جداً، حاول مرة أخرى");
+  return { title: clean(parsed.title, 90) || params.title, slides };
+}
+
+/** Step 2: one TTS call for the whole narration (paragraph per slide). Returns a WAV buffer. */
+export async function generateNarrationAudio(paragraphs: string[]): Promise<Buffer> {
+  const result = await generateContentWithRetry(
+    TTS_MODELS[0],
+    {
+      contents: [
+        {
+          role: "user",
+          parts: [
+            {
+              text: `اقرأ شرح الفيديو التعليمي التالي بصوت معلم عربي واضح وودود للأطفال، وانطق الكلمات الإنجليزية بنطق إنجليزي صحيح. خذ وقفة قصيرة واضحة (حوالي ثانية) بين كل فقرة والتي تليها:\n\n${paragraphs.join("\n\n")}`,
+            },
+          ],
+        },
+      ],
+      config: {
+        responseModalities: ["AUDIO"],
+        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } } },
+      },
+    },
+    120000,
+    TTS_MODELS
+  );
+  if (!result.inlineAudio?.data) throw new Error("لم يُرجع نموذج الصوت بيانات صوتية صالحة");
+  return ensureWavBuffer(Buffer.from(result.inlineAudio.data, "base64"), result.inlineAudio.mimeType);
+}
