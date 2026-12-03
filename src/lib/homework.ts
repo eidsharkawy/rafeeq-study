@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { getDb } from "./db";
+import type { HomeworkAnnotations } from "./annotations";
 
 export type HomeworkMode = "guided" | "solo";
 export type HomeworkStatus = "new" | "ready" | "done";
@@ -62,6 +63,7 @@ export interface HomeworkSession {
   chat: HomeworkChatState;
   answers: Record<string, string>;
   result: HomeworkResult | null;
+  annotations: HomeworkAnnotations;
   hints_used: number;
   solutions_shown: number;
   score: number | null;
@@ -71,6 +73,7 @@ export interface HomeworkSession {
 }
 
 interface Row {
+  annotations_json?: string;
   id: string;
   child_id: string;
   parent_id: string;
@@ -120,6 +123,7 @@ function fromRow(r: Row): HomeworkSession {
     chat: { ...emptyChat(), ...parseJson<Partial<HomeworkChatState>>(r.chat_json, {}) },
     answers: parseJson<Record<string, string>>(r.answers_json, {}),
     result: parseJson<HomeworkResult | null>(r.result_json, null),
+    annotations: { v: 1, pages: {}, ...parseJson<Partial<HomeworkAnnotations>>(r.annotations_json || "", {}) } as HomeworkAnnotations,
     hints_used: Number(r.hints_used || 0),
     solutions_shown: Number(r.solutions_shown || 0),
     score: r.score === null || r.score === undefined ? null : Number(r.score),
@@ -190,6 +194,13 @@ export function saveHomeworkSession(s: HomeworkSession) {
   );
 }
 
+/** Annotations are saved on their own (autosave), never through saveHomeworkSession. */
+export function saveHomeworkAnnotations(id: string, ann: HomeworkAnnotations) {
+  getDb()
+    .prepare("UPDATE homework_sessions SET annotations_json = ?, updated_at = ? WHERE id = ?")
+    .run(JSON.stringify(ann), new Date().toISOString(), id);
+}
+
 export function deleteHomeworkSession(id: string): string[] {
   const s = getHomeworkSession(id);
   if (!s) return [];
@@ -225,6 +236,7 @@ export function toPublicSession(s: HomeworkSession, opts: { full?: boolean } = {
       };
     }),
     answers: s.answers,
+    annotations: s.annotations,
     result: s.result,
     hints_used: s.hints_used,
     solutions_shown: s.solutions_shown,
@@ -251,6 +263,7 @@ export function toListItem(s: HomeworkSession) {
     score: s.score,
     total: s.total,
     correct: s.result?.correct ?? null,
+    annotated: Object.values(s.annotations.pages).some((l) => l.length > 0),
     created_at: s.created_at,
   };
 }

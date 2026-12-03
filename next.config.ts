@@ -2,10 +2,16 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  serverExternalPackages: ["node:sqlite", "@napi-rs/canvas"],
+  serverExternalPackages: ["node:sqlite", "@napi-rs/canvas", "pdfjs-dist"],
   // Bundled Arabic/Latin fonts used to render "فيديو شرح" slides on the server
   outputFileTracingIncludes: {
     "/api/ai/generate-video": ["./assets/fonts/**/*"],
+    // Homework: Arabic font for typed answers in exports; pdf.js (pure JS) renders book pages
+    "/api/homework/[id]/export": ["./assets/fonts/**/*"],
+    "/api/homework/[id]/check": ["./assets/fonts/**/*"],
+    "/api/homework": ["./node_modules/pdfjs-dist/legacy/build/pdf.mjs", "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"],
+    "/api/books": ["./node_modules/pdfjs-dist/legacy/build/pdf.mjs", "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"],
+    "/api/books/[id]/page/[n]": ["./node_modules/pdfjs-dist/legacy/build/pdf.mjs", "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"],
   },
   images: {
     unoptimized: true,

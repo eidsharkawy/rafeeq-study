@@ -1,5 +1,7 @@
 "use client";
 
+import type { HomeworkAnnotations } from "./annotations";
+
 /** Shrink a camera photo before upload (max side 1600px JPEG), keeping text readable for the AI. */
 export async function compressImage(file: File, maxSide = 1600, quality = 0.82): Promise<Blob> {
   try {
@@ -81,6 +83,7 @@ export interface HwSession {
   images: Array<{ index: number; kind: "page" | "answer" }>;
   questions: HwQuestion[];
   answers: Record<string, string>;
+  annotations: HomeworkAnnotations;
   result: { items: HwResultItem[]; summary: string; correct: number } | null;
   hints_used: number;
   solutions_shown: number;
@@ -102,6 +105,16 @@ export interface HwListItem {
   score: number | null;
   total: number | null;
   correct: number | null;
+  annotated: boolean;
+  created_at: string;
+}
+
+export interface HwBook {
+  id: string;
+  title: string;
+  page_count: number;
+  page_offset: number;
+  size_mb: number;
   created_at: string;
 }
 

@@ -6,6 +6,7 @@ import { getChildById, getChildOwnerParentId, getParentById } from "./db";
 import { getConfiguredApiKeys, type InlineFileInput } from "./gemini";
 import { getHomeworkSession, saveHomeworkSession, type HomeworkImage, type HomeworkSession } from "./homework";
 import { extractHomework, homeworkAiError } from "./homework-ai";
+import { getBook, type HomeworkBook } from "./homework-books";
 import { resolveMediaFilePath, saveMediaBuffer } from "./media-storage";
 import { mediaQuotaError, reserveAiCall } from "./quotas";
 import type { ParentAccount } from "./types";
@@ -116,7 +117,7 @@ export async function runExtraction(session: HomeworkSession, parent: ParentAcco
     if (out.questions.length === 0) {
       return { aiError: out.problem || "معرفتش ألاقي أسئلة في الصورة 🤔 صوّر الصفحة تاني في نور كويس." };
     }
-    session.title = out.title;
+    if (!session.title.includes("•")) session.title = out.title; // book pages keep "كتاب • صفحة N"
     session.subject = out.subject;
     session.questions = out.questions;
     session.status = "ready";
@@ -126,4 +127,19 @@ export async function runExtraction(session: HomeworkSession, parent: ParentAcco
     const e = homeworkAiError(err);
     return { aiError: e.message, quota: e.quota };
   }
+}
+
+/** A book the caller may use: the kid it belongs to, or that kid's parent. */
+export async function loadBook(
+  request: Request,
+  id: string
+): Promise<{ book: HomeworkBook; access: ChildAccessContext; error: null } | { error: NextResponse }> {
+  const { access, error } = await requireChildAccess(request);
+  if (error) return { error };
+  const book = id ? getBook(id) : null;
+  const allowed =
+    book &&
+    ((access.isStudent && book.child_id === access.childId) || (access.isParent && book.parent_id === access.parentId));
+  if (!book || !allowed) return { error: json({ error: "الكتاب ده مش موجود" }, 404) };
+  return { book, access, error: null };
 }

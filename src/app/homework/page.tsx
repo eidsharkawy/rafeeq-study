@@ -3,9 +3,10 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Camera, ChevronLeft, ImagePlus, Loader2, NotebookPen, Sparkles, X } from "lucide-react";
+import { BookOpen, Camera, ChevronLeft, ImagePlus, Loader2, NotebookPen, Sparkles, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
+import { HomeworkBookPicker } from "@/components/HomeworkBookPicker";
 import { RetryCard } from "@/components/RetryCard";
 import {
   compressImage,
@@ -22,6 +23,7 @@ export default function HomeworkPage() {
   const { activeChild } = useApp();
   const [picked, setPicked] = useState<Array<{ file: File; url: string }>>([]);
   const [uploading, setUploading] = useState(false);
+  const [fromBook, setFromBook] = useState(false);
   const [error, setError] = useState("");
   const [list, setList] = useState<HwListItem[] | null>(null);
   const [listFailed, setListFailed] = useState(false);
@@ -62,6 +64,40 @@ export default function HomeworkPage() {
       return prev.filter((_, idx) => idx !== i);
     });
 
+  const goToSession = (json: { session: { id: string }; aiError?: string; quota?: boolean }) => {
+    if (json.aiError) {
+      try {
+        sessionStorage.setItem(`hw-err-${json.session.id}`, JSON.stringify({ message: json.aiError, quota: Boolean(json.quota) }));
+      } catch {
+        // ignore storage errors
+      }
+    }
+    router.push(`/homework/${json.session.id}`);
+  };
+
+  const startFromBook = async (bookId: string, pages: number[]) => {
+    if (uploading) return;
+    setUploading(true);
+    setError("");
+    try {
+      const res = await fetch("/api/homework", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bookId, pages }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.session) {
+        setError(json.error || "معرفناش نجهّز الصفحات، جرّب تاني");
+        return;
+      }
+      goToSession(json);
+    } catch {
+      setError("في مشكلة في النت، جرّب تاني");
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const start = async () => {
     if (picked.length === 0 || uploading) return;
     setUploading(true);
@@ -78,14 +114,7 @@ export default function HomeworkPage() {
         setError(json.error || "معرفناش نرفع الصور، جرّب تاني");
         return;
       }
-      if (json.aiError) {
-        try {
-          sessionStorage.setItem(`hw-err-${json.session.id}`, JSON.stringify({ message: json.aiError, quota: Boolean(json.quota) }));
-        } catch {
-          // ignore storage errors
-        }
-      }
-      router.push(`/homework/${json.session.id}`);
+      goToSession(json);
     } catch {
       setError("في مشكلة في النت، جرّب تاني");
     } finally {
@@ -128,10 +157,13 @@ export default function HomeworkPage() {
           }}
         />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-5">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5">
           <button
             type="button"
-            onClick={() => cameraRef.current?.click()}
+            onClick={() => {
+              setFromBook(false);
+              cameraRef.current?.click();
+            }}
             disabled={picked.length >= MAX_PAGES || uploading}
             className="tactile-btn tactile-btn-primary min-h-[56px] rounded-2xl px-5 text-base font-extrabold inline-flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
           >
@@ -140,16 +172,33 @@ export default function HomeworkPage() {
           </button>
           <button
             type="button"
-            onClick={() => galleryRef.current?.click()}
+            onClick={() => {
+              setFromBook(false);
+              galleryRef.current?.click();
+            }}
             disabled={picked.length >= MAX_PAGES || uploading}
             className="tactile-btn tactile-btn-soft min-h-[56px] rounded-2xl px-5 text-base font-bold inline-flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
           >
             <ImagePlus className="w-5 h-5" />
             <span>اختار من الصور</span>
           </button>
+          <button
+            type="button"
+            onClick={() => setFromBook((v) => !v)}
+            aria-pressed={fromBook}
+            disabled={uploading}
+            className={`tactile-btn min-h-[56px] rounded-2xl px-5 text-base font-bold inline-flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer ${
+              fromBook ? "bg-[#1F242B] text-[#FFFDF9]" : "tactile-btn-soft"
+            }`}
+          >
+            <BookOpen className="w-5 h-5" />
+            <span>من الكتاب</span>
+          </button>
         </div>
 
-        {picked.length > 0 && (
+        {fromBook && <HomeworkBookPicker busy={uploading} onStart={startFromBook} />}
+
+        {!fromBook && picked.length > 0 && (
           <div className="mt-5 space-y-4">
             <div className="flex flex-wrap gap-3">
               {picked.map((p, i) => (

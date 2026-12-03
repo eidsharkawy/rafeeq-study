@@ -27,13 +27,13 @@ const C = {
 };
 const ACCENTS = [C.blue, C.teal, C.orange, C.gold];
 
-const AR = "RafeeqArabic";
+export const AR = "RafeeqArabic";
 const AR_BOLD = "RafeeqArabicBold";
 const AR_BLACK = "RafeeqArabicBlack";
-const LATIN = "RafeeqLatin";
+export const LATIN = "RafeeqLatin";
 
 let fontsReady = false;
-function ensureFonts() {
+export function ensureFonts() {
   if (fontsReady) return;
   const candidates = [
     process.env.RAFEEQ_FONTS_DIR,

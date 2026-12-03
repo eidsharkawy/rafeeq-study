@@ -1,6 +1,8 @@
+import { MAX_ANNOTATION_BYTES, sanitizeAnnotations } from "@/lib/annotations";
 import { deleteMediaFiles } from "@/lib/media-storage";
 import {
   deleteHomeworkSession,
+  saveHomeworkAnnotations,
   saveHomeworkSession,
   scoreFromItems,
   toPublicSession,
@@ -48,6 +50,19 @@ export async function POST(request: Request, ctx: Ctx) {
   const validIndex = Number.isInteger(index) && index >= 0 && index < session.questions.length;
   const respond = (extra: Record<string, unknown> = {}) =>
     json({ session: toPublicSession(session), ...extra });
+
+  if (action === "annotations") {
+    // Autosave of the writing on the page (allowed even after grading).
+    const ann = sanitizeAnnotations(body.annotations, session.images.length);
+    for (const key of Object.keys(ann.pages)) {
+      if (session.images[Number(key)]?.kind !== "page") delete ann.pages[key];
+    }
+    if (JSON.stringify(ann).length > MAX_ANNOTATION_BYTES) {
+      return json({ error: "الكتابة على الصفحة كبيرة قوي، امسح شوية" }, 413);
+    }
+    saveHomeworkAnnotations(session.id, ann);
+    return json({ ok: true });
+  }
 
   if (session.status === "done" && action !== "extract") {
     return json({ error: "الواجب ده خلص واتصحح ✅" }, 409);

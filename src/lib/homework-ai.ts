@@ -212,11 +212,12 @@ export async function checkAnswers(params: {
   questions: HomeworkQuestion[];
   answers: Record<string, string>;
   answerImages: InlineFileInput[];
+  annotatedPages?: InlineFileInput[];
   gradeLevel: string;
 }): Promise<CheckResult> {
   const mock = mockMode();
   if (mock === "quota") mockQuota();
-  if (mock === "ok") return mockCheck(params);
+  if (mock === "ok") return mockCheck(params, Boolean(params.annotatedPages?.length));
 
   const list = params.questions
     .map(
@@ -229,6 +230,7 @@ export async function checkAnswers(params: {
   const prompt = `أنت "رفيق"، مدرس لطيف بيصحح واجب طالب.
 ${AUDIENCE(params.gradeLevel)}
 ${params.answerImages.length ? "مرفق صورة/صور لإجابات الطالب بخط إيده، اقرأها واربط كل إجابة بسؤالها." : ""}
+${params.annotatedPages?.length ? "ومرفق كمان صفحة الواجب نفسها والطالب كاتب عليها إجاباته بالقلم أو بالكيبورد (الكتابة الملوّنة فوق الصفحة). اعتبر الكتابة دي إجاباته، ولو فيه إجابة مكتوبة في الخانة وإجابة على الصفحة خد الأوضح." : ""}
 
 ${list}
 
@@ -245,7 +247,9 @@ ${list}
           role: "user",
           parts: [
             { text: prompt },
-            ...params.answerImages.map((f) => ({ inlineData: { mimeType: f.mimeType, data: f.dataBase64 } })),
+            ...[...(params.annotatedPages || []), ...params.answerImages].map((f) => ({
+              inlineData: { mimeType: f.mimeType, data: f.dataBase64 },
+            })),
           ],
         },
       ],
@@ -365,7 +369,7 @@ function mockGuide(params: { question: HomeworkQuestion; thread: ChatTurn[]; kid
   return { reply: `قربت! فكّر تاني: ${params.question.hints[1] || step}. جرّب تكتب إجابتك.`, solved: false };
 }
 
-function mockCheck(params: { questions: HomeworkQuestion[]; answers: Record<string, string> }): CheckResult {
+function mockCheck(params: { questions: HomeworkQuestion[]; answers: Record<string, string> }, onPage = false): CheckResult {
   const norm = (s: string) => s.replace(/\s+/g, "").toLowerCase();
   return normalizeCheck(
     {
@@ -378,7 +382,9 @@ function mockCheck(params: { questions: HomeworkQuestion[]; answers: Record<stri
           feedback: ok ? "إجابة ممتازة! 👏" : `قربت، الإجابة الصح: ${q.final_answer}`,
         };
       }),
-      summary: "شغل حلو جداً! راجع الأسئلة اللي فيها ملاحظات وهتبقى تمام.",
+      summary: onPage
+        ? "قريت كتابتك على الصفحة 👀 شغل حلو جداً! راجع الأسئلة اللي فيها ملاحظات."
+        : "شغل حلو جداً! راجع الأسئلة اللي فيها ملاحظات وهتبقى تمام.",
     },
     params.questions.length
   );
