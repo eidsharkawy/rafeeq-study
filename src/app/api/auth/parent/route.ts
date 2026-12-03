@@ -117,9 +117,9 @@ export async function POST(request: Request) {
       }
 
       const newPin = String(body.newPin || body.pin || "").trim();
-      if (!/^\d{4,8}$/.test(newPin)) {
+      if (!/^\d{4,10}$/.test(newPin)) {
         return NextResponse.json(
-          { error: "يجب أن يتكون الرقم السري من 4 إلى 8 أرقام" },
+          { error: "يجب أن يتكون الرقم السري من 4 إلى 10 أرقام" },
           { status: 400 }
         );
       }
@@ -146,9 +146,9 @@ export async function POST(request: Request) {
       if (error || !owner) return error!;
 
       const newPin = String(body.newPin || "").trim();
-      if (!/^\d{4,8}$/.test(newPin)) {
+      if (!/^\d{4,10}$/.test(newPin)) {
         return NextResponse.json(
-          { error: "يجب أن يتكون الرقم السري من 4 إلى 8 أرقام" },
+          { error: "يجب أن يتكون الرقم السري من 4 إلى 10 أرقام" },
           { status: 400 }
         );
       }

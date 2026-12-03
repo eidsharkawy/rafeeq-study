@@ -225,15 +225,15 @@ export function PinGate({ onUnlocked }: { onUnlocked: () => void }) {
 
                 <div>
                   <label className="block text-xs font-bold text-[#1F242B] mb-1.5">
-                    الرقم السري للمالك (4 إلى 8 أرقام)
+                    الرقم السري للمالك (4 إلى 10 أرقام)
                   </label>
                   <input
                     type="password"
                     inputMode="numeric"
-                    pattern="\d{4,8}"
+                    pattern="\d{4,10}"
                     required
                     value={pin}
-                    onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
+                    onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 10))}
                     className="w-full px-4 py-3 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] focus:border-[#2457A7] outline-none text-center text-xl tracking-[0.4em] font-bold"
                     placeholder="••••"
                     dir="ltr"
@@ -276,7 +276,7 @@ export function PinGate({ onUnlocked }: { onUnlocked: () => void }) {
                       inputMode="numeric"
                       required
                       value={pin}
-                      onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
+                      onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 10))}
                       className="w-full px-4 py-3 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] focus:border-[#2457A7] outline-none text-center text-xl tracking-[0.4em] font-bold"
                       placeholder="••••"
                       dir="ltr"
