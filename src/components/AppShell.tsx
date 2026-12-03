@@ -11,6 +11,7 @@ import {
   Home,
   Lock,
   LogOut,
+  NotebookPen,
   ShieldCheck,
   Sparkles,
   Star,
@@ -48,6 +49,12 @@ export function AppShell({
 
   const allNavItems = [
     { href: "/", label: "مذاكرتي", icon: Home, active: pathname === "/" || pathname.startsWith("/folder") },
+    {
+      href: "/homework",
+      label: "حل الواجب",
+      icon: NotebookPen,
+      active: pathname.startsWith("/homework"),
+    },
     {
       href: "/review",
       label: "راجع النهارده",
@@ -94,7 +101,7 @@ export function AppShell({
             <div className="w-10 h-10 rounded-2xl bg-[#C44A20] text-[#FFFDF9] flex items-center justify-center shadow-[0_3px_0_0_#8E3414] group-hover:scale-105 transition-transform">
               <BookOpen className="w-5 h-5" />
             </div>
-            <div className="leading-tight hidden sm:block">
+            <div className={`leading-tight hidden sm:block ${isParentShell ? "" : "xl:hidden 2xl:block"}`}>
               <div className={`font-bold text-lg tracking-tight ${isParentShell ? "text-[#FFFDF9]" : "text-[#1F242B]"}`}>
                 {isParentShell ? "رفيق | ولي الأمر" : "رفيق"}
               </div>
@@ -112,7 +119,7 @@ export function AppShell({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center gap-2 px-3.5 py-2 min-h-[44px] rounded-xl text-sm font-semibold whitespace-nowrap transition-all ${
+                  className={`flex items-center gap-2 px-3 py-2 min-h-[44px] rounded-xl text-sm font-semibold whitespace-nowrap transition-all ${
                     item.active
                       ? "bg-[#FFFDF9] text-[#1F242B] shadow-sm border border-[#E4D9C8]"
                       : "text-[#5C6370] hover:text-[#1F242B]"
@@ -146,7 +153,7 @@ export function AppShell({
                   className="flex items-center justify-center gap-1 min-w-[44px] px-2.5 sm:px-3 py-1.5 min-h-[44px] rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] hover:border-[#C93B3B] text-xs font-bold text-[#C93B3B] transition-colors cursor-pointer"
                 >
                   <LogOut className="w-4 h-4" />
-                  <span className="hidden sm:inline">تسجيل الخروج</span>
+                  <span className="hidden sm:inline xl:hidden 2xl:inline whitespace-nowrap">تسجيل الخروج</span>
                 </button>
               </div>
             )}
@@ -228,7 +235,7 @@ export function AppShell({
                   className="flex items-center justify-center gap-1 min-w-[44px] px-2.5 py-1.5 min-h-[44px] rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] hover:border-[#C93B3B] text-xs font-bold text-[#C93B3B] transition-colors cursor-pointer"
                 >
                   <LogOut className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">خروج ولي الأمر</span>
+                  <span className={`${isParentShell ? "hidden sm:inline" : "hidden sm:inline xl:hidden 2xl:inline"} whitespace-nowrap`}>خروج ولي الأمر</span>
                 </button>
               </div>
             )}
@@ -294,14 +301,14 @@ export function AppShell({
 
       {/* Mobile Bottom Navigation (kid shell only) */}
       {!isParentShell && (
-      <nav className="xl:hidden fixed bottom-0 inset-x-0 z-40 bg-[#FFFDF9]/95 backdrop-blur-md border-t border-[#E4D9C8] px-3 py-2 flex items-center justify-around">
+      <nav className="xl:hidden fixed bottom-0 inset-x-0 z-40 bg-[#FFFDF9]/95 backdrop-blur-md border-t border-[#E4D9C8] px-1.5 py-2 flex items-center justify-around">
         {navItems.map((item) => {
           const Icon = item.icon;
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`relative flex flex-col items-center justify-center gap-0.5 px-2 py-1.5 rounded-xl min-w-[72px] min-h-[48px] transition-colors ${
+              className={`relative flex flex-col items-center justify-center gap-0.5 px-1.5 py-1.5 rounded-xl min-w-[64px] min-h-[48px] transition-colors ${
                 item.active ? "text-[#C44A20] bg-[#C44A20]/10" : "text-[#5C6370]"
               }`}
             >
