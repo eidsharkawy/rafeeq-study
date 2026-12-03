@@ -214,6 +214,30 @@ function createSchema(db: DatabaseSync) {
       created_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS homework_sessions (
+      id TEXT PRIMARY KEY,
+      child_id TEXT NOT NULL,
+      parent_id TEXT NOT NULL,
+      title TEXT NOT NULL DEFAULT '',
+      subject TEXT NOT NULL DEFAULT 'other',
+      mode TEXT CHECK(mode IS NULL OR mode IN ('guided','solo')),
+      status TEXT NOT NULL DEFAULT 'new' CHECK(status IN ('new','ready','done')),
+      images_json TEXT NOT NULL DEFAULT '[]',
+      image_bytes INTEGER NOT NULL DEFAULT 0,
+      questions_json TEXT NOT NULL DEFAULT '[]',
+      chat_json TEXT NOT NULL DEFAULT '{}',
+      answers_json TEXT NOT NULL DEFAULT '{}',
+      result_json TEXT NOT NULL DEFAULT '',
+      hints_used INTEGER NOT NULL DEFAULT 0,
+      solutions_shown INTEGER NOT NULL DEFAULT 0,
+      score INTEGER,
+      total INTEGER,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_homework_child ON homework_sessions(child_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_homework_parent ON homework_sessions(parent_id);
     CREATE INDEX IF NOT EXISTS idx_folders_parent ON folders(parent_id);
     CREATE INDEX IF NOT EXISTS idx_words_folder ON vocab_words(folder_id);
     CREATE INDEX IF NOT EXISTS idx_cards_folder ON study_cards(folder_id);
@@ -1517,6 +1541,19 @@ export function deleteChild(
   ).run(id);
   db.prepare("DELETE FROM folders WHERE child_id = ?").run(id);
   db.prepare("DELETE FROM practice_sessions WHERE child_id = ?").run(id);
+  const hwRows = db
+    .prepare("SELECT images_json FROM homework_sessions WHERE child_id = ?")
+    .all(id) as Array<{ images_json: string }>;
+  for (const r of hwRows) {
+    try {
+      for (const img of JSON.parse(r.images_json || "[]") as Array<{ file?: string }>) {
+        if (img.file) mediaFiles.push(img.file);
+      }
+    } catch {
+      // ignore corrupt rows
+    }
+  }
+  db.prepare("DELETE FROM homework_sessions WHERE child_id = ?").run(id);
   db.prepare("DELETE FROM children WHERE id = ?").run(id);
   return { ok: true, mediaFiles };
 }
@@ -2701,7 +2738,10 @@ export function getParentMediaBytes(parentId: string): number {
        WHERE c.parent_id = ?`
     )
     .get(parentId) as { total: number } | undefined;
-  return Number(row?.total || 0);
+  const hw = db
+    .prepare("SELECT COALESCE(SUM(image_bytes), 0) AS total FROM homework_sessions WHERE parent_id = ?")
+    .get(parentId) as { total: number } | undefined;
+  return Number(row?.total || 0) + Number(hw?.total || 0);
 }
 
 export function getParentSessionVersion(parentId: string): number {

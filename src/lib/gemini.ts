@@ -329,7 +329,7 @@ async function tryModelPoolPass(
   return null;
 }
 
-async function generateContentWithRetry(
+export async function generateContentWithRetry(
   preferredModel: string,
   request: { contents: unknown; config: Record<string, unknown> },
   timeoutMs = 25000,
