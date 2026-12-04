@@ -23,11 +23,26 @@
 *.pem
 *.pdf
 
-# database & env
-/data
+# env and secrets (keep only the empty example)
 .env
 .env.*
 !.env.example
+
+# database, backups, uploads, and generated / student media
+# (these live next to the DB under data/ on the server; also ignore copies at the repo root)
+/data/
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.bak
+backups/
+uploads/
+lesson-media/
+report-audio/
+summary-audio/
+audio-cache/
+src-bak-*.zip
 
 # debug
 npm-debug.log*
