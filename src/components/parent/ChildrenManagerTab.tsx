@@ -10,6 +10,7 @@ import {
   KeyRound,
   Plus,
   Mic,
+  Sparkles,
   ShieldCheck,
   Star,
   Trash2,
@@ -51,9 +52,11 @@ export function ChildrenManagerTab({
   const [showEditPassword, setShowEditPassword] = useState(false);
   const [editCanUploadLectures, setEditCanUploadLectures] = useState(false);
   const [editCanAddSources, setEditCanAddSources] = useState(true);
+  const [editCanGenerateAi, setEditCanGenerateAi] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
   const [togglingUploadId, setTogglingUploadId] = useState<string | null>(null);
   const [togglingSourcesId, setTogglingSourcesId] = useState<string | null>(null);
+  const [togglingGenerateId, setTogglingGenerateId] = useState<string | null>(null);
 
   const handleAddChild = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -102,6 +105,7 @@ export function ChildrenManagerTab({
     setShowEditPassword(false);
     setEditCanUploadLectures(Boolean(child.can_upload_lectures));
     setEditCanAddSources(child.can_add_sources !== false);
+    setEditCanGenerateAi(Boolean(child.can_generate_ai));
   };
 
   const handleSaveEdit = async (id: string) => {
@@ -119,6 +123,7 @@ export function ChildrenManagerTab({
           ...(editPassword ? { password: editPassword } : {}),
           can_upload_lectures: editCanUploadLectures,
           can_add_sources: editCanAddSources,
+          can_generate_ai: editCanGenerateAi,
         }),
       });
       const data = await res.json();
@@ -175,6 +180,26 @@ export function ChildrenManagerTab({
       setError(err instanceof Error ? err.message : "تعذر حفظ الصلاحية");
     } finally {
       setTogglingSourcesId(null);
+    }
+  };
+
+  const toggleGenerateAi = async (child: ChildProfile, enabled: boolean) => {
+    setTogglingGenerateId(child.id);
+    setError("");
+    try {
+      const res = await fetch(`/api/children/${child.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ can_generate_ai: enabled }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "تعذر حفظ الصلاحية");
+      await refreshState();
+      await onChildChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "تعذر حفظ الصلاحية");
+    } finally {
+      setTogglingGenerateId(null);
     }
   };
 
@@ -342,6 +367,16 @@ export function ChildrenManagerTab({
                       <FilePlus className="w-4 h-4 text-[#C44A20] shrink-0" />
                       <span className="text-sm font-bold text-[#1F242B]">يقدر يضيف مصادر (PDF وصور)</span>
                     </label>
+                    <label className="flex items-center gap-3 min-h-[44px] rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] px-3.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={editCanGenerateAi}
+                        onChange={(e) => setEditCanGenerateAi(e.target.checked)}
+                        className="w-5 h-5 accent-[#C44A20] shrink-0"
+                      />
+                      <Sparkles className="w-4 h-4 text-[#C44A20] shrink-0" />
+                      <span className="text-sm font-bold text-[#1F242B]">يقدر يعمل توليد بالذكاء الاصطناعي</span>
+                    </label>
                     <div className="flex flex-wrap items-center gap-1.5">
                       {AVATARS.map((av) => (
                         <button
@@ -451,6 +486,17 @@ export function ChildrenManagerTab({
                           />
                           <FilePlus className="w-4 h-4 text-[#C44A20] shrink-0" />
                           <span className="text-xs font-bold text-[#1F242B]">يقدر يضيف مصادر (PDF وصور)</span>
+                        </label>
+                        <label className="flex items-center gap-2 min-h-[44px] cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(child.can_generate_ai)}
+                            disabled={togglingGenerateId === child.id}
+                            onChange={(e) => toggleGenerateAi(child, e.target.checked)}
+                            className="w-5 h-5 accent-[#C44A20] shrink-0"
+                          />
+                          <Sparkles className="w-4 h-4 text-[#C44A20] shrink-0" />
+                          <span className="text-xs font-bold text-[#1F242B]">يقدر يعمل توليد بالذكاء الاصطناعي</span>
                         </label>
                       </div>
                     </div>

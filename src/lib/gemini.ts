@@ -1443,6 +1443,33 @@ export async function generateMoreQuestions(params: {
   count: number;
   defaultPage?: number | null;
 }): Promise<{ questions: ExtractedQuestionDraft[] }> {
+  const mock = mockMode();
+  if (mock === "quota") mockQuota();
+  if (mock === "ok") {
+    const page = params.defaultPage ?? 1;
+    return {
+      questions: [
+        {
+          question_type: "mcq" as const,
+          prompt: "سؤال توليدي تجريبي: عاصمة مصر هي؟",
+          options: ["القاهرة", "الإسكندرية", "أسوان", "الأقصر"],
+          correct_answer: "القاهرة",
+          explanation_ar: "القاهرة هي العاصمة.",
+          difficulty: 1,
+          source_page: page,
+        },
+        {
+          question_type: "true_false" as const,
+          prompt: "التفاح فاكهة.",
+          options: ["صح", "خطأ"],
+          correct_answer: "صح",
+          explanation_ar: "التفاح من الفواكه.",
+          difficulty: 1,
+          source_page: page,
+        },
+      ].slice(0, params.count || 8),
+    };
+  }
   const model = getSmartModel();
   const subjectName = SUBJECT_LABELS[params.subjectType] || "مادة دراسية";
   const quizGuide = SUBJECT_QUIZ_GUIDES[params.subjectType] || SUBJECT_QUIZ_GUIDES.other;

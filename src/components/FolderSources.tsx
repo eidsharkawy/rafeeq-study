@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { FileText, Image as ImageIcon, Pencil, Trash2, Type as TypeIcon, X, Check } from "lucide-react";
+import { FileText, Image as ImageIcon, Loader2, Pencil, Sparkles, Trash2, Type as TypeIcon, X, Check } from "lucide-react";
 import type { LessonSource, SourceType } from "@/lib/types";
 
 const TYPE_META: Record<SourceType, { label: string; Icon: typeof FileText }> = {
@@ -12,9 +12,11 @@ const TYPE_META: Record<SourceType, { label: string; Icon: typeof FileText }> = 
 
 export function FolderSources({
   sources,
+  canGenerate = false,
   onChanged,
 }: {
   sources: LessonSource[];
+  canGenerate?: boolean;
   onChanged: () => Promise<void> | void;
 }) {
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -22,6 +24,7 @@ export function FolderSources({
   const [editSummary, setEditSummary] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
 
   if (sources.length === 0) return null;
@@ -53,6 +56,27 @@ export function FolderSources({
     }
   };
 
+  const generate = async (s: LessonSource) => {
+    setBusyId(s.id);
+    setError("");
+    setNotice("");
+    try {
+      const res = await fetch(`/api/sources/${s.id}/generate`, { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "تعذر التوليد من المصدر");
+      const parts: string[] = [];
+      if (data.words) parts.push(`${data.words} كلمة`);
+      if (data.cards) parts.push(`${data.cards} بطاقة`);
+      if (data.questions) parts.push(`${data.questions} سؤال`);
+      setNotice(`اتضاف ${parts.join(" و")} من «${s.source_name}» ✨`);
+      await onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "تعذر التوليد من المصدر");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const remove = async (s: LessonSource) => {
     if (!confirm(`تمسح المصدر «${s.source_name}»؟ الملخص بس اللي هيتشال، والكلمات والأسئلة هتفضل.`)) {
       return;
@@ -79,6 +103,11 @@ export function FolderSources({
           {error}
         </div>
       )}
+      {notice && (
+        <div className="p-3 rounded-2xl bg-[#146B5E]/10 border border-[#146B5E]/30 text-xs font-bold text-[#146B5E]">
+          {notice}
+        </div>
+      )}
       <div className="space-y-2.5">
         {sources.map((s) => {
           const meta = TYPE_META[s.source_type] || TYPE_META.text;
@@ -101,28 +130,41 @@ export function FolderSources({
                     <span className="block text-[11px] font-bold text-[#5C6370]">{meta.label}</span>
                   </span>
                 </button>
-                {s.can_delete && (
-                  <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1">
+                  {canGenerate && Boolean(s.summary_text?.trim()) && (
                     <button
                       type="button"
-                      onClick={() => startEdit(s)}
+                      onClick={() => generate(s)}
                       disabled={busyId === s.id}
-                      className="min-h-[44px] min-w-[44px] rounded-xl text-[#2457A7] hover:bg-[#2457A7]/10 inline-flex items-center justify-center cursor-pointer disabled:opacity-50"
-                      aria-label="تعديل المصدر"
+                      className="tactile-btn tactile-btn-teal min-h-[44px] px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                     >
-                      <Pencil className="w-4 h-4" />
+                      {busyId === s.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                      <span>{busyId === s.id ? "جاري التوليد..." : "ولّد بالذكاء الاصطناعي"}</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => remove(s)}
-                      disabled={busyId === s.id}
-                      className="min-h-[44px] min-w-[44px] rounded-xl text-[#C93B3B] hover:bg-[#C93B3B]/10 inline-flex items-center justify-center cursor-pointer disabled:opacity-50"
-                      aria-label="حذف المصدر"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                )}
+                  )}
+                  {s.can_delete && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => startEdit(s)}
+                        disabled={busyId === s.id}
+                        className="min-h-[44px] min-w-[44px] rounded-xl text-[#2457A7] hover:bg-[#2457A7]/10 inline-flex items-center justify-center cursor-pointer disabled:opacity-50"
+                        aria-label="تعديل المصدر"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => remove(s)}
+                        disabled={busyId === s.id}
+                        className="min-h-[44px] min-w-[44px] rounded-xl text-[#C93B3B] hover:bg-[#C93B3B]/10 inline-flex items-center justify-center cursor-pointer disabled:opacity-50"
+                        aria-label="حذف المصدر"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
 
               {isEditing ? (

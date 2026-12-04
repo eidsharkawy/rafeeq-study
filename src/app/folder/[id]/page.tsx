@@ -60,6 +60,7 @@ interface FolderPayload {
   media?: LessonMedia[];
   sources?: LessonSource[];
   canAddSources?: boolean;
+  canGenerateAi?: boolean;
   availablePages?: FolderPageSummary[];
   folderNames?: Record<string, string>;
 }
@@ -117,7 +118,8 @@ function FolderDetailInner() {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
+    const fullLoad = !data || data.folder?.id !== folderId;
+    if (fullLoad) setLoading(true);
     fetch(`/api/folders/${folderId}`, { cache: "no-store" })
       .then(async (res) => {
         if (!res.ok) throw new Error("لم يتم العثور على المجلد");
@@ -973,6 +975,7 @@ function FolderDetailInner() {
 
       <FolderSources
         sources={data.sources || []}
+        canGenerate={Boolean(data.canGenerateAi)}
         onChanged={async () => setRefreshNonce((n) => n + 1)}
       />
 
@@ -999,7 +1002,7 @@ function FolderDetailInner() {
               </span>
             </h2>
 
-            {authenticated && (
+            {(authenticated || data.canGenerateAi) && (
               <div className="flex items-center gap-2">
                 {aiQuizStatus && (
                   <span className="text-xs font-bold text-[#146B5E] bg-[#146B5E]/10 px-2.5 py-1 rounded-lg">
@@ -1010,7 +1013,7 @@ function FolderDetailInner() {
                   type="button"
                   disabled={generatingAiQuiz}
                   onClick={handleGenerateAiQuiz}
-                  className="tactile-btn tactile-btn-teal px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="tactile-btn tactile-btn-teal min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <Wand2 className="w-3.5 h-3.5" />
                   <span>{generatingAiQuiz ? "جاري التوليد..." : "+8 أسئلة AI"}</span>

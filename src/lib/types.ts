@@ -37,6 +37,8 @@ export interface ChildProfile {
   can_upload_lectures?: boolean;
   /** Parent-granted permission to add PDF/image/text sources to their own folders. On by default. */
   can_add_sources?: boolean;
+  /** Parent-granted permission to run AI generate (cards, questions, words) from sources. */
+  can_generate_ai?: boolean;
   folders_count?: number;
   words_count?: number;
   total_stars?: number;
