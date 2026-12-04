@@ -33,6 +33,7 @@ function isFirstRunSetupOpen(): boolean {
 }
 import { getMaskedApiKeys } from "@/lib/gemini";
 import { parentQuizzesEnabledFor } from "@/lib/parent-quizzes";
+import { studyPlanEnabledFor } from "@/lib/study-plan";
 
 export async function GET() {
   const parent = await getAuthenticatedParent();
@@ -71,6 +72,7 @@ export async function GET() {
     geminiKeysCount: isOwner ? count : 0,
     maskedKeys: isOwner ? maskedKeys : [],
     parentQuizzesEnabled: parentQuizzesEnabledFor(parent),
+    studyPlanEnabled: studyPlanEnabledFor(parent),
   });
 }
 

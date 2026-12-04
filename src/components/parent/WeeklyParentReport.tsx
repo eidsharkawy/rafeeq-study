@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Award, CalendarDays, ClipboardCheck, ChevronLeft, ChevronRight, Clock, ListChecks, Printer, Target, TrendingDown } from "lucide-react";
+import { Award, CalendarCheck, CalendarDays, ClipboardCheck, ChevronLeft, ChevronRight, Clock, ListChecks, Printer, Target, TrendingDown } from "lucide-react";
 import type { ChildWeeklyReport } from "@/lib/weekly-parent-report";
 import { useApp } from "../AppProvider";
 
@@ -159,6 +159,21 @@ export function WeeklyParentReport() {
           </ul>
         )}
       </section>
+
+      {r.studyPlan && (r.studyPlan.planned > 0 || r.studyPlan.overdueNow > 0) && (
+        <section className="tactile-card rounded-2xl p-4 space-y-3" data-testid="weekly-study-plan">
+          <h3 className="font-extrabold text-[#1F242B] flex items-center gap-2">
+            <CalendarCheck className="w-5 h-5 text-[#146B5E]" />
+            <span>جدول المذاكرة هذا الأسبوع</span>
+          </h3>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+            <div className="rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] p-2"><p dir="ltr" className="text-lg font-extrabold" style={{ color: accColor(r.studyPlan.pct ?? 0) }}>{r.studyPlan.done} / {r.studyPlan.planned}</p><p className="text-[11px] font-bold text-[#5C6370]">دروس أُنجزت</p></div>
+            <div className="rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] p-2"><p dir="ltr" className="text-lg font-extrabold text-[#1F242B]">{r.studyPlan.daysCompleted} / {r.studyPlan.daysPlanned}</p><p className="text-[11px] font-bold text-[#5C6370]">أيام اكتملت</p></div>
+            <div className="rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] p-2"><p className="text-lg font-extrabold text-[#C2410C]">{r.studyPlan.streak}</p><p className="text-[11px] font-bold text-[#5C6370]">سلسلة أيام كاملة</p></div>
+            <div className="rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] p-2"><p className="text-lg font-extrabold" style={{ color: r.studyPlan.overdueNow ? "#C2410C" : "#146B5E" }}>{r.studyPlan.overdueNow}</p><p className="text-[11px] font-bold text-[#5C6370]">متأخرة الآن</p></div>
+          </div>
+        </section>
+      )}
 
       {r.parentQuizzes && r.parentQuizzes.length > 0 && (
         <section className="tactile-card rounded-2xl p-4 space-y-3" data-testid="weekly-parent-quizzes">

@@ -1,5 +1,6 @@
 "use client";
 
+import { PlanBanner, PlanLockGate } from "./StudyPlanCard";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -340,8 +341,9 @@ export function AppShell({
       </header>
 
       {/* Main Content */}
+      {!isParentShell && <PlanBanner />}
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-5 sm:pt-7">
-        {children}
+        {isParentShell ? children : <PlanLockGate>{children}</PlanLockGate>}
       </main>
 
       {/* Mobile Bottom Navigation (kid shell only) */}

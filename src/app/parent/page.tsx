@@ -2,7 +2,7 @@
 
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { BarChart3, CalendarDays, ClipboardList, Flag, FolderTree, NotebookPen, Plus, Settings, ShieldCheck, Sparkles, Users } from "lucide-react";
+import { BarChart3, CalendarCheck, CalendarDays, ClipboardList, Flag, FolderTree, NotebookPen, Plus, Settings, ShieldCheck, Sparkles, Users } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { AdminParentsTab } from "@/components/parent/AdminParentsTab";
@@ -11,6 +11,7 @@ import { ChildrenManagerTab } from "@/components/parent/ChildrenManagerTab";
 import { FoldersManagerTab } from "@/components/parent/FoldersManagerTab";
 import { HomeworkTab } from "@/components/parent/HomeworkTab";
 import { ParentQuizzesTab } from "@/components/parent/ParentQuizzesTab";
+import { StudyPlanTab } from "@/components/parent/StudyPlanTab";
 import { PinGate } from "@/components/parent/PinGate";
 import { ReportsTab } from "@/components/parent/ReportsTab";
 import { ProgressReportTab } from "@/components/parent/ProgressReportTab";
@@ -19,10 +20,10 @@ import { WeeklyParentReport } from "@/components/parent/WeeklyParentReport";
 import type { FolderWithStats } from "@/lib/types";
 import { postToServiceWorker } from "@/lib/pwa-client";
 
-type ParentTab = "folders" | "ai" | "report" | "homework" | "children" | "settings" | "admin" | "reports" | "weekly" | "quizzes";
+type ParentTab = "folders" | "ai" | "report" | "homework" | "children" | "settings" | "admin" | "reports" | "weekly" | "quizzes" | "plan";
 
 function ParentContent() {
-  const { authenticated, authLoaded, parentAccount, isOwner, parentQuizzesEnabled, refreshState, childrenList, activeChild, selectChild } =
+  const { authenticated, authLoaded, parentAccount, isOwner, parentQuizzesEnabled, studyPlanEnabled, refreshState, childrenList, activeChild, selectChild } =
     useApp();
   const searchParams = useSearchParams();
   const initialFolderParam = searchParams.get("folder") || "";
@@ -31,7 +32,7 @@ function ParentContent() {
   const [unlocked, setUnlocked] = useState(authenticated);
   const [tab, setTab] = useState<ParentTab>(
     initialTabParam &&
-      ["folders", "ai", "report", "weekly", "homework", "children", "settings", "admin", "reports", "quizzes"].includes(initialTabParam)
+      ["folders", "ai", "report", "weekly", "homework", "children", "settings", "admin", "reports", "quizzes", "plan"].includes(initialTabParam)
       ? initialTabParam
       : initialFolderParam
         ? "ai"
@@ -96,6 +97,7 @@ function ParentContent() {
     { key: "report", label: "تقرير تقدم الطفل", icon: BarChart3 },
     { key: "weekly", label: "تقرير الأسبوع", icon: CalendarDays },
     { key: "homework", label: "الواجبات", icon: NotebookPen },
+    ...(studyPlanEnabled ? [{ key: "plan" as ParentTab, label: "جدول المذاكرة", icon: CalendarCheck }] : []),
     ...(parentQuizzesEnabled ? [{ key: "quizzes" as ParentTab, label: "اختبارات الأولاد", icon: ClipboardList }] : []),
     { key: "children", label: "إدارة الأطفال", icon: Users },
     { key: "settings", label: "الإعدادات والنسخ", icon: Settings },
@@ -218,6 +220,7 @@ function ParentContent() {
       {tab === "homework" && <HomeworkTab />}
 
       {tab === "quizzes" && parentQuizzesEnabled && <ParentQuizzesTab />}
+      {tab === "plan" && studyPlanEnabled && <StudyPlanTab />}
 
       {tab === "children" && <ChildrenManagerTab onChildChanged={loadFolders} />}
 

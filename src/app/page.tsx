@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { ParentQuizzesCard } from "@/components/ParentQuizzesCard";
+import { TodayPlanCard } from "@/components/StudyPlanCard";
 import { ReviewTodayCard } from "@/components/ReviewTodayCard";
 import { GamificationPanel } from "@/components/GamificationPanel";
 import { TimesHub } from "@/components/times/TimesHub";
@@ -220,6 +221,9 @@ export default function HomePage() {
           })}
         </div>
       )}
+
+      {/* خطة النهارده: on top of the child's home */}
+      <TodayPlanCard />
 
       {/* Asymmetric Hero Banner */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 mb-8">
