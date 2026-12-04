@@ -22,3 +22,16 @@ export function isUniversityGrade(grade: string | null | undefined): boolean {
   }
   return false;
 }
+
+/** Primary (ابتدائي) or preparatory (إعدادي) school grades. KG, secondary and university are excluded. */
+export function isTimesTablesGrade(grade: string | null | undefined): boolean {
+  const g = String(grade || "")
+    .trim()
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه");
+  if (!g) return false;
+  if (isUniversityGrade(grade)) return false;
+  if (/(ثانوي|ثانويه|رياض|\bkg\d*\b|kindergarten|حضانه)/i.test(g)) return false;
+  return /(ابتدائ|ابتداءي|اعداد)/.test(g);
+}

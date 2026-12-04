@@ -9,6 +9,7 @@ import { useApp } from "../AppProvider";
 import { SUBJECT_META } from "../SubjectBadge";
 import { GamificationPanel } from "../GamificationPanel";
 import { DailyGoalEditor } from "./DailyGoalEditor";
+import { TimesTablesReport } from "./TimesTablesReport";
 
 interface ReportPayload {
   stats: {
@@ -125,6 +126,8 @@ export function ProgressReportTab() {
           <DailyGoalEditor childId={activeChild.id} />
         </div>
       )}
+
+      <TimesTablesReport />
 
       {/* Subject Accuracy */}
       {stats.subjectAccuracy.length > 0 && (

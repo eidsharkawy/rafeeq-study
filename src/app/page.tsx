@@ -18,6 +18,7 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { ReviewTodayCard } from "@/components/ReviewTodayCard";
 import { GamificationPanel } from "@/components/GamificationPanel";
+import { TimesHub } from "@/components/times/TimesHub";
 import { SourceImporter } from "@/components/SourceImporter";
 import { useApp } from "@/components/AppProvider";
 import { FolderIcon, SUBJECT_META } from "@/components/SubjectBadge";
@@ -309,6 +310,8 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      <TimesHub compact />
 
       {showAddSources && canAddSources && (
         <section id="add-sources-panel" className="mb-8 scroll-mt-28">

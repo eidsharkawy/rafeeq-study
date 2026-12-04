@@ -1,4 +1,5 @@
-import { computeStreak, getDb } from "./db";
+import { computeStreak, getChildById, getDb } from "./db";
+import { isTimesTablesGrade } from "./grades";
 import { dayKey, dayKeyDaysAgo } from "./dates";
 
 export const DEFAULT_DAILY_GOAL_XP = 40;
@@ -22,6 +23,7 @@ export const BADGES: BadgeDef[] = [
   { code: "speaker", title: "المتحدث", desc: "نطقت ١٠ كلمات صح", emoji: "🎤" },
   { code: "dictation_star", title: "نجم الإملاء", desc: "كتبت ٢٠ كلمة صح في الإملاء", emoji: "✍️" },
   { code: "xp_500", title: "٥٠٠ نقطة", desc: "جمعت ٥٠٠ نقطة خبرة", emoji: "⭐" },
+  { code: "times_master", title: "حافظ جدول الضرب", desc: "أتقنت كل جداول الضرب من ٢ لـ ١٢ ونجحت في الاختبار الشامل", emoji: "✖️" },
 ];
 
 export interface RewardRow {
@@ -90,6 +92,10 @@ function grant(childId: string, kind: "badge" | "goal", code: string, day: strin
       "INSERT OR IGNORE INTO child_rewards (child_id, kind, code, day, earned_at) VALUES (?, ?, ?, ?, ?)"
     )
     .run(childId, kind, code, day, new Date().toISOString());
+}
+
+export function grantBadge(childId: string, code: string) {
+  grant(childId, "badge", code, "");
 }
 
 function countCorrectAttempts(childId: string, mode: string): number {
@@ -168,7 +174,9 @@ export function getGamificationSummary(childId: string) {
     bestStreak: streak.best,
     activeToday: streak.activeToday,
     last7: last7.map((r) => ({ day: r.day, xp: Number(r.xp || 0) })),
-    badges: BADGES.map((b) => ({ ...b, earned: earnedMap.has(b.code), earned_at: earnedMap.get(b.code) || null })),
+    badges: BADGES.filter(
+      (b) => b.code !== "times_master" || earnedMap.has(b.code) || isTimesTablesGrade(getChildById(childId)?.grade_level)
+    ).map((b) => ({ ...b, earned: earnedMap.has(b.code), earned_at: earnedMap.get(b.code) || null })),
   };
 }
 
