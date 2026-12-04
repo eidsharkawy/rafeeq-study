@@ -8,8 +8,8 @@ export const TABLE_MAX = 12;
 export const MULTIPLIER_MAX = 12;
 export const TABLES: number[] = Array.from({ length: TABLE_MAX - TABLE_MIN + 1 }, (_, i) => TABLE_MIN + i);
 
-/** A table counts as mastered at this accuracy with an average answer time under MASTERY_AVG_MS. */
-export const MASTERY_ACCURACY = 0.9;
+/** A table (and the final test) counts as mastered only at 100% correct, with an average answer time under MASTERY_AVG_MS. */
+export const MASTERY_ACCURACY = 1;
 export const MASTERY_AVG_MS = 3000;
 export const TABLE_TEST_SIZE = 12;
 export const FINAL_TEST_SIZE = 36;
