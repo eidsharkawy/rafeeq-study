@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { FileText, Image as ImageIcon, Loader2, Pencil, Sparkles, Trash2, Type as TypeIcon, X, Check } from "lucide-react";
+import { FileText, Image as ImageIcon, Loader2, Pencil, Sparkles, Trash2, Type as TypeIcon, X, Check, Youtube } from "lucide-react";
 import type { LessonSource, SourceType } from "@/lib/types";
 
 const TYPE_META: Record<SourceType, { label: string; Icon: typeof FileText }> = {
@@ -110,7 +110,8 @@ export function FolderSources({
       )}
       <div className="space-y-2.5">
         {sources.map((s) => {
-          const meta = TYPE_META[s.source_type] || TYPE_META.text;
+          const isVideo = Boolean(s.source_url);
+          const meta = isVideo ? { label: "فيديو يوتيوب", Icon: Youtube } : TYPE_META[s.source_type] || TYPE_META.text;
           const Icon = meta.Icon;
           const isOpen = openId === s.id;
           const isEditing = editingId === s.id;
@@ -166,6 +167,19 @@ export function FolderSources({
                   )}
                 </div>
               </div>
+
+              {isVideo && s.source_url?.startsWith("https://www.youtube.com/watch?v=") && (
+                <a
+                  href={s.source_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  dir="ltr"
+                  className="tactile-btn tactile-btn-soft min-h-[44px] px-3.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5"
+                >
+                  <Youtube className="w-4 h-4 text-[#C44A20]" />
+                  <span>افتح الفيديو على يوتيوب</span>
+                </a>
+              )}
 
               {isEditing ? (
                 <div className="space-y-2">

@@ -401,6 +401,9 @@ function createSchema(db: DatabaseSync) {
   if (!sourceCols.some((c) => c.name === "uploaded_by")) {
     db.exec("ALTER TABLE lesson_sources ADD COLUMN uploaded_by TEXT NOT NULL DEFAULT 'parent'");
   }
+  if (!sourceCols.some((c) => c.name === "source_url")) {
+    db.exec("ALTER TABLE lesson_sources ADD COLUMN source_url TEXT NOT NULL DEFAULT ''");
+  }
 
   db.exec(`
     CREATE INDEX IF NOT EXISTS idx_children_parent ON children(parent_id);
@@ -2327,16 +2330,17 @@ export function addLessonSource(
   sourceName: string,
   sourceType: SourceType,
   summaryText: string,
-  uploadedBy = "parent"
+  uploadedBy = "parent",
+  sourceUrl = ""
 ): LessonSource {
   const db = getDb();
   const id = `src-${crypto.randomUUID().slice(0, 10)}`;
   const now = new Date().toISOString();
   const uploader = (uploadedBy || "parent").trim() || "parent";
   db.prepare(
-    `INSERT INTO lesson_sources (id, folder_id, source_name, source_type, summary_text, uploaded_by, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`
-  ).run(id, folderId, sourceName.trim(), sourceType, summaryText.trim(), uploader, now);
+    `INSERT INTO lesson_sources (id, folder_id, source_name, source_type, summary_text, uploaded_by, source_url, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(id, folderId, sourceName.trim(), sourceType, summaryText.trim(), uploader, sourceUrl, now);
   return db.prepare("SELECT * FROM lesson_sources WHERE id = ?").get(id) as unknown as LessonSource;
 }
 

@@ -278,12 +278,20 @@ const SEGMENTS_SCHEMA = {
   required: ["segments"],
 };
 
-async function transcribeChunk(
-  audio: Buffer,
+export interface TranscribeOptions {
+  /** Prompt flavour. "video" is for general web videos (YouTube), "lecture" for recorded lectures. */
+  kind?: "lecture" | "video";
+  /** Send a public YouTube URL to Gemini instead of inline audio (used when the server cannot download it). */
+  youtubeUrl?: string;
+}
+
+export async function transcribeChunk(
+  audio: Buffer | null,
   offsetSec: number,
   lengthSec: number,
   title: string,
-  context: string
+  context: string,
+  options: TranscribeOptions = {}
 ): Promise<LectureSegment[]> {
   const mock = mockMode();
   // Test hook: RAFEEQ_AI_MOCK=quota:N lets N chunk calls succeed, then simulates exhausted keys.
@@ -298,16 +306,28 @@ async function transcribeChunk(
   if (mock === "quota") throw new GeminiQuotaError("mock quota", Date.now() + 5 * 3600 * 1000);
   if (mock === "ok") return mockSegments(offsetSec, lengthSec);
 
-  const prompt = `You are a professional transcriber for university lectures (clinical pharmacy / medicine).
+  const intro =
+    options.kind === "video"
+      ? `You are a professional transcriber for educational videos.
+The attached ${options.youtubeUrl ? "video (a public YouTube video; transcribe only the requested time range)" : "audio"} is part of a video${context ? ` used for studying "${context}"` : ""}${title ? ` titled "${title}"` : ""}.
+It starts at ${formatClock(offsetSec)} of the full video and lasts about ${Math.max(1, Math.round(lengthSec / 60))} minutes.
+The speaker may use Arabic (possibly Egyptian colloquial), English, or a mix with technical terms.
+`
+      : `You are a professional transcriber for university lectures (clinical pharmacy / medicine).
 The attached audio is part of a recorded lecture${context ? ` for the course "${context}"` : ""}${title ? ` titled "${title}"` : ""}.
 It starts at ${formatClock(offsetSec)} of the full recording and lasts about ${Math.round(lengthSec / 60)} minutes.
 The lecturer speaks Egyptian Arabic mixed with English medical/scientific terms.
-
+`;
+  const prompt = `${intro}
 Transcribe ALL speech verbatim and accurately:
 - Write Arabic speech in Arabic script as spoken (Egyptian colloquial is fine).
-- Keep every English word, drug name, disease, abbreviation and medical term in English (Latin letters), spelled correctly (e.g. "Pharmacokinetics", "ACE inhibitors", "bioavailability"). Never translate or transliterate them into Arabic letters.
+${
+    options.kind === "video"
+      ? "- Keep English words and technical terms in English (Latin letters), spelled correctly. Never translate or transliterate them into Arabic letters."
+      : '- Keep every English word, drug name, disease, abbreviation and medical term in English (Latin letters), spelled correctly (e.g. "Pharmacokinetics", "ACE inhibitors", "bioavailability"). Never translate or transliterate them into Arabic letters.'
+  }
 - Split into paragraphs of roughly 20–60 seconds at natural pauses or topic changes.
-- start_sec = when that paragraph starts, in seconds from the beginning of THIS clip (0 to ${Math.round(lengthSec)}).
+- start_sec = when that paragraph starts, in seconds from the beginning of THIS ${options.youtubeUrl ? "requested range" : "clip"} (0 to ${Math.round(lengthSec)}).
 - Do not summarize, skip, or add commentary. Omit long silences and filler noise. If there is no speech, return an empty list.`;
 
   const { text } = await generateContentWithRetry(
@@ -316,10 +336,22 @@ Transcribe ALL speech verbatim and accurately:
       contents: [
         {
           role: "user",
-          parts: [{ text: prompt }, { inlineData: { mimeType: "audio/mp3", data: audio.toString("base64") } }],
+          parts: [
+            { text: prompt },
+            options.youtubeUrl
+              ? {
+                  fileData: { fileUri: options.youtubeUrl, mimeType: "video/*" },
+                  videoMetadata: {
+                    startOffset: `${Math.floor(offsetSec)}s`,
+                    endOffset: `${Math.ceil(offsetSec + lengthSec)}s`,
+                  },
+                }
+              : { inlineData: { mimeType: "audio/mp3", data: (audio || Buffer.alloc(0)).toString("base64") } },
+          ],
         },
       ],
       config: {
+        ...(options.youtubeUrl ? { mediaResolution: "MEDIA_RESOLUTION_LOW" } : {}),
         responseMimeType: "application/json",
         responseSchema: SEGMENTS_SCHEMA,
         maxOutputTokens: 32768,
@@ -336,10 +368,18 @@ Transcribe ALL speech verbatim and accurately:
     throw new Error("رد التفريغ غير مكتمل، اضغط استكمال للمحاولة مرة أخرى");
   }
   const out: LectureSegment[] = [];
-  for (const seg of parsed.segments || []) {
+  const rawSegs = parsed.segments || [];
+  // Gemini sometimes reports absolute video times for a sub-range: shift them back to range-relative.
+  const absolute =
+    Boolean(options.youtubeUrl) &&
+    offsetSec > 0 &&
+    rawSegs.length > 0 &&
+    rawSegs.every((sg) => (Number(sg.start_sec) || 0) >= offsetSec - 5);
+  for (const seg of rawSegs) {
     const t = String(seg.text || "").trim();
     if (!t) continue;
-    const rel = Math.min(Math.max(0, Number(seg.start_sec) || 0), Math.max(0, lengthSec));
+    const startRaw = (Number(seg.start_sec) || 0) - (absolute ? offsetSec : 0);
+    const rel = Math.min(Math.max(0, startRaw), Math.max(0, lengthSec));
     out.push({ start: Math.round((offsetSec + rel) * 10) / 10, text: t.slice(0, 8000) });
   }
   out.sort((a, b) => a.start - b.start);

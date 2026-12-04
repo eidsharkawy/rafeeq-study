@@ -128,6 +128,8 @@ export interface LessonSource {
   summary_text: string;
   created_at: string;
   uploaded_by?: string;
+  /** Link back to the original (e.g. a YouTube video). Empty for uploaded files. */
+  source_url?: string;
   can_delete?: boolean;
 }
 
