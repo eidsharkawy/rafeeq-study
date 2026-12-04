@@ -229,3 +229,22 @@
     border-top: none !important;
   }
 }
+
+/* Lesson summary: equations inside Arabic text read left-to-right */
+.math-expr {
+  display: inline-block;
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: "Cambria Math", "STIX Two Math", "Noto Serif", ui-serif, Georgia, serif;
+  font-weight: 700;
+  font-size: 1.05em;
+  line-height: 1.5;
+  color: #1f242b;
+  background: #f3ecdd;
+  border: 1px solid #e4d9c8;
+  border-radius: 8px;
+  padding: 0 0.4em;
+  margin: 0 0.15em;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,108 @@
+import { NextResponse } from "next/server";
+import { requireFolderAccess, requireParentOwnsFolder } from "@/lib/auth";
+import { deleteLessonSummary, getDb, getLessonSummary, saveLessonSummary } from "@/lib/db";
+import { accessMayGenerateAi, generateThrottleError, requireMayGenerateInFolder } from "@/lib/generate-access";
+import { GeminiQuotaError, generateLessonSummary } from "@/lib/gemini";
+import { buildFolderSummaryContext, folderSupportsSummary } from "@/lib/lesson-summary";
+import { reserveAiCall } from "@/lib/quotas";
+import type { Folder } from "@/lib/types";
+
+export const runtime = "nodejs";
+export const maxDuration = 150;
+
+function loadFolder(id: string): Folder | null {
+  return (getDb().prepare("SELECT * FROM folders WHERE id = ?").get(id) as unknown as Folder | undefined) || null;
+}
+
+function inFlight(): Set<string> {
+  const g = globalThis as unknown as { __rafeeqSummaryJobs?: Set<string> };
+  if (!g.__rafeeqSummaryJobs) g.__rafeeqSummaryJobs = new Set();
+  return g.__rafeeqSummaryJobs;
+}
+
+export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
+  const { id } = await context.params;
+  const { access, error } = await requireFolderAccess(id, request);
+  if (error) return error;
+  const folder = loadFolder(id);
+  if (!folder) return NextResponse.json({ error: "المجلد غير موجود" }, { status: 404 });
+  const supported = folderSupportsSummary(folder);
+  const record = supported ? getLessonSummary(id) : null;
+  const mayGenerate = supported && accessMayGenerateAi(access);
+  return NextResponse.json({
+    supported,
+    summary: record ? { content: record.content, updatedAt: record.updated_at } : null,
+    canGenerate: mayGenerate && (access.isParent || !record),
+    canRegenerate: mayGenerate && access.isParent,
+  });
+}
+
+export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
+  const { id } = await context.params;
+  const gate = await requireMayGenerateInFolder(id, request);
+  if (gate.error || !gate.parent) return gate.error!;
+  const folder = loadFolder(id);
+  if (!folder) return NextResponse.json({ error: "المجلد غير موجود" }, { status: 404 });
+  if (!folderSupportsSummary(folder)) {
+    return NextResponse.json({ error: "ملخص الشرح متاح لدروس الرياضيات فقط حالياً" }, { status: 400 });
+  }
+  const existing = getLessonSummary(id);
+  if (existing && !gate.access.isParent) {
+    return NextResponse.json(
+      { error: "الملخص موجود بالفعل. ولي الأمر هو اللي يقدر يعيد توليده." },
+      { status: 403 }
+    );
+  }
+  if (inFlight().has(id)) {
+    return NextResponse.json({ error: "الملخص بيتولّد دلوقتي. استنى شوية." }, { status: 409 });
+  }
+
+  const { contextText, chars } = buildFolderSummaryContext(id);
+  if (contextText.length < 200) {
+    return NextResponse.json(
+      { error: "محتوى الدرس قليل ومش كفاية لعمل ملخص. ضيف مصدر أو بطاقات الأول." },
+      { status: 400 }
+    );
+  }
+
+  const throttled = generateThrottleError(gate.access);
+  if (throttled) return throttled;
+  const quotaErr = reserveAiCall(gate.parent);
+  if (quotaErr) return NextResponse.json({ error: quotaErr }, { status: 429 });
+
+  inFlight().add(id);
+  try {
+    const { content, model } = await generateLessonSummary({
+      title: folder.name,
+      gradeLevel: folder.grade_level,
+      contextText,
+    });
+    saveLessonSummary({
+      folderId: id,
+      content,
+      model,
+      sourceChars: chars,
+      generatedBy: gate.access.isParent ? `parent:${gate.access.parentId}` : `student:${gate.access.childId}`,
+    });
+    const record = getLessonSummary(id);
+    return NextResponse.json({
+      summary: record ? { content: record.content, updatedAt: record.updated_at } : null,
+    });
+  } catch (err) {
+    const status = err instanceof GeminiQuotaError ? 429 : 500;
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "تعذر توليد الملخص" },
+      { status }
+    );
+  } finally {
+    inFlight().delete(id);
+  }
+}
+
+export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
+  const { id } = await context.params;
+  const { error } = await requireParentOwnsFolder(id);
+  if (error) return error;
+  deleteLessonSummary(id);
+  return NextResponse.json({ ok: true });
+}

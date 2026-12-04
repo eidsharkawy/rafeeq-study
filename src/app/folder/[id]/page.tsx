@@ -32,6 +32,7 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { LessonMediaPlayer } from "@/components/LessonMediaPlayer";
+import { LessonSummaryPanel } from "@/components/LessonSummaryPanel";
 import { FolderLectures } from "@/components/FolderLectures";
 import { FolderSources } from "@/components/FolderSources";
 import { FolderYoutube } from "@/components/FolderYoutube";
@@ -490,6 +491,9 @@ function FolderDetailInner() {
           )}
         </div>
       </section>
+
+      {/* AI explanatory summary of the lesson (math), above cards and questions */}
+      {folder.kind === "unit" && folder.subject_type === "math" && children.length === 0 && <LessonSummaryPanel folderId={folder.id} />}
 
       {/* Quick Word/Concept Search inside Folder (shows unit & page number) */}
       {(words.length > 0 || cards.length > 0) && (
