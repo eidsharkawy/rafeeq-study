@@ -248,3 +248,17 @@
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
+
+/* Inline English words/sentences inside Arabic summary text (non-math subjects). */
+.en-expr {
+  display: inline-block;
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-weight: 800;
+  color: #1c4a8f;
+  background: #eaf1fb;
+  border: 1px solid #c9daf2;
+  border-radius: 0.5rem;
+  padding: 0 0.4rem;
+  margin: 0 0.1rem;
+}

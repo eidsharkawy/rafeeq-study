@@ -492,8 +492,8 @@ function FolderDetailInner() {
         </div>
       </section>
 
-      {/* AI explanatory summary of the lesson (math), above cards and questions */}
-      {folder.kind === "unit" && folder.subject_type === "math" && children.length === 0 && <LessonSummaryPanel folderId={folder.id} />}
+      {/* AI explanatory summary of the lesson (every subject), above cards and questions */}
+      {folder.kind === "unit" && children.length === 0 && <LessonSummaryPanel folderId={folder.id} />}
 
       {/* Quick Word/Concept Search inside Folder (shows unit & page number) */}
       {(words.length > 0 || cards.length > 0) && (

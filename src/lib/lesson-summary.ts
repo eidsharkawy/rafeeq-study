@@ -1,9 +1,11 @@
-import { getCardsByFolder, getDb, getQuestionsByFolder, getSourcesByFolder } from "./db";
+import { getCardsByFolder, getDb, getQuestionsByFolder, getSourcesByFolder, getWordsByFolder } from "./db";
 import {
   buildLessonContext,
   parseSourceChunks,
   pickSourceChunks,
+  resolveSummaryKind,
   SUMMARY_SUBJECTS,
+  type SummaryKind,
   type SummarySourceChunk,
 } from "./lesson-summary-core";
 import type { Folder } from "./types";
@@ -11,6 +13,27 @@ import type { Folder } from "./types";
 /** Folders that get a summary panel: lesson-level folders of a supported subject. */
 export function folderSupportsSummary(folder: Pick<Folder, "kind" | "subject_type">): boolean {
   return folder.kind === "unit" && (SUMMARY_SUBJECTS as readonly string[]).includes(folder.subject_type);
+}
+
+/** Summary kind of a folder: its subject type, with religion told apart by the subject folder's name. */
+export function summaryKindForFolder(folder: Pick<Folder, "id" | "name" | "subject_type" | "parent_id">): SummaryKind {
+  const db = getDb();
+  let subjectName = folder.name;
+  let cur: { id: string; name: string; kind: string; parent_id: string | null } | undefined = folder.parent_id
+    ? (db.prepare("SELECT id, name, kind, parent_id FROM folders WHERE id = ?").get(folder.parent_id) as typeof cur)
+    : undefined;
+  const seen = new Set<string>();
+  while (cur && !seen.has(cur.id)) {
+    seen.add(cur.id);
+    if (cur.kind === "subject") {
+      subjectName = cur.name;
+      break;
+    }
+    cur = cur.parent_id
+      ? (db.prepare("SELECT id, name, kind, parent_id FROM folders WHERE id = ?").get(cur.parent_id) as typeof cur)
+      : undefined;
+  }
+  return resolveSummaryKind(folder.subject_type, subjectName);
 }
 
 function ancestorSources(folderId: string): string[] {
@@ -42,6 +65,11 @@ export function buildFolderSummaryContext(folderId: string): { contextText: stri
   const texts = [...getSourcesByFolder(folderId).map((s) => s.summary_text || ""), ...ancestorSources(folderId)];
   const chunks: SummarySourceChunk[] = texts.flatMap((t) => parseSourceChunks(t));
   const picked = pickSourceChunks(chunks, minPage, maxPage);
-  const contextText = buildLessonContext({ cards, questions, chunks: picked });
+  const vocab = getWordsByFolder(folderId, true).map((w) => ({
+    word: w.word,
+    meaning_ar: w.meaning_ar,
+    example_en: w.example_en,
+  }));
+  const contextText = buildLessonContext({ cards, questions, chunks: picked, vocab });
   return { contextText, chars: contextText.length };
 }

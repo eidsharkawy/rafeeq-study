@@ -3,7 +3,8 @@ import { requireFolderAccess, requireParentOwnsFolder } from "@/lib/auth";
 import { deleteLessonSummary, getDb, getLessonSummary, saveLessonSummary } from "@/lib/db";
 import { accessMayGenerateAi, generateThrottleError, requireMayGenerateInFolder } from "@/lib/generate-access";
 import { GeminiQuotaError, generateLessonSummary } from "@/lib/gemini";
-import { buildFolderSummaryContext, folderSupportsSummary } from "@/lib/lesson-summary";
+import { buildFolderSummaryContext, folderSupportsSummary, summaryKindForFolder } from "@/lib/lesson-summary";
+import { minContextChars } from "@/lib/lesson-summary-core";
 import { reserveAiCall } from "@/lib/quotas";
 import type { Folder } from "@/lib/types";
 
@@ -44,7 +45,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const folder = loadFolder(id);
   if (!folder) return NextResponse.json({ error: "المجلد غير موجود" }, { status: 404 });
   if (!folderSupportsSummary(folder)) {
-    return NextResponse.json({ error: "ملخص الشرح متاح لدروس الرياضيات فقط حالياً" }, { status: 400 });
+    return NextResponse.json({ error: "ملخص الشرح متاح للدروس فقط (مش للمادة أو الصف)" }, { status: 400 });
   }
   const existing = getLessonSummary(id);
   if (existing && !gate.access.isParent) {
@@ -57,8 +58,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return NextResponse.json({ error: "الملخص بيتولّد دلوقتي. استنى شوية." }, { status: 409 });
   }
 
+  const kind = summaryKindForFolder(folder);
   const { contextText, chars } = buildFolderSummaryContext(id);
-  if (contextText.length < 200) {
+  if (contextText.length < minContextChars(kind)) {
     return NextResponse.json(
       { error: "محتوى الدرس قليل ومش كفاية لعمل ملخص. ضيف مصدر أو بطاقات الأول." },
       { status: 400 }
@@ -76,6 +78,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       title: folder.name,
       gradeLevel: folder.grade_level,
       contextText,
+      kind,
     });
     saveLessonSummary({
       folderId: id,

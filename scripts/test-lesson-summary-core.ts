@@ -2,8 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   buildLessonContext,
+  buildSummaryPrompt,
   findArithmeticErrors,
+  findUngroundedQuotes,
+  minContextChars,
   normalizeSummary,
+  resolveSummaryKind,
   parseSourceChunks,
   pickSourceChunks,
 } from "../src/lib/lesson-summary-core.ts";
@@ -48,4 +52,54 @@ test("arithmetic checker flags wrong plain-number statements only", () => {
   assert.deepEqual(findArithmeticErrors("`3 × 4 = 13`"), ["3 × 4 = 13"]);
   assert.deepEqual(findArithmeticErrors("`√12 = 2√3` و `x + 2 = 5` و `]2, 5[`"), []);
   assert.deepEqual(findArithmeticErrors("`(2 + 3) × 4 = 21`"), ["(2 + 3) × 4 = 21"]);
+});
+
+test("summary kind comes from subject type, with religion told apart by the subject name", () => {
+  assert.equal(resolveSummaryKind("arabic", "التربية الدينية الإسلامية"), "religion");
+  assert.equal(resolveSummaryKind("arabic", "سلاح التلميذ في اللغة العربية للصف الرابع"), "arabic");
+  assert.equal(resolveSummaryKind("english", "English Primary 4"), "english");
+  assert.equal(resolveSummaryKind("math", "الرياضيات"), "math");
+  assert.equal(resolveSummaryKind("social", "x"), "social");
+  assert.equal(resolveSummaryKind("other", "x"), "other");
+  assert.ok(minContextChars("science") > minContextChars("math"));
+});
+
+test("non-math summaries need fewer examples, keep vocab, and are tagged with their kind", () => {
+  const raw = {
+    idea: "ف",
+    vocab: [{ word: "apple", meaning: "تفاحة", example: "I eat an apple." }, { word: "", meaning: "x" }],
+    rules: [{ name: "ق", statement: "ن" }],
+    examples: [{ problem: "I see a cat.", steps: [], answer: "ملحوظة" }],
+    mistakes: [],
+    check: [1, 2, 3].map(() => ({ question: "س", answer: "ج" })),
+  };
+  const out = normalizeSummary(raw, "english");
+  assert.ok(out);
+  assert.equal(out.kind, "english");
+  assert.deepEqual(out.vocab?.map((v) => v.word), ["apple"]);
+  assert.equal(normalizeSummary(raw, "math"), null, "math still demands two fully worked examples");
+});
+
+test("prompts differ per subject and religion forbids invented quotes", () => {
+  const base = { title: "درس", gradeLevel: "الصف الرابع الابتدائي", contextText: "نص" };
+  const rel = buildSummaryPrompt({ ...base, kind: "religion" });
+  assert.match(rel, /لا تؤلف آية/);
+  assert.match(buildSummaryPrompt({ ...base, kind: "english" }), /vocab/);
+  assert.match(buildSummaryPrompt({ ...base, kind: "science" }), /من حياة الطفل/);
+  assert.match(buildSummaryPrompt({ ...base, kind: "math" }), /معلم رياضيات/);
+  assert.match(rel, /جمل قصيرة/);
+});
+
+test("quote check accepts verses present in the material (ignoring vowel marks) and flags invented ones", () => {
+  const ctx = "قال تعالى: ﴿إِذَا السَّمَاءُ انفَطَرَتْ﴾ وهي أول آية في سورة الانفطار";
+  const mk = (t: string) => ({
+    idea: t,
+    rules: [{ name: "ق", statement: "ن" }],
+    examples: [],
+    mistakes: [],
+    check: [],
+  });
+  assert.deepEqual(findUngroundedQuotes(mk("﴿إذا السماء انفطرت﴾"), ctx), []);
+  assert.deepEqual(findUngroundedQuotes(mk("قالت الآية ﴿وَقُلْ رَبِّ زِدْنِي عِلْمًا﴾"), ctx), ["وَقُلْ رَبِّ زِدْنِي عِلْمًا"]);
+  assert.deepEqual(findUngroundedQuotes(mk("«قصير»"), ctx), [], "very short quotes are ignored");
 });
