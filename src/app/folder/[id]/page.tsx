@@ -34,6 +34,7 @@ import { useApp } from "@/components/AppProvider";
 import { LessonMediaPlayer } from "@/components/LessonMediaPlayer";
 import { FolderLectures } from "@/components/FolderLectures";
 import { FolderSources } from "@/components/FolderSources";
+import { FolderYoutube } from "@/components/FolderYoutube";
 import { SourceImporter } from "@/components/SourceImporter";
 import { FolderIcon, SUBJECT_META } from "@/components/SubjectBadge";
 import { WordCard } from "@/components/WordCard";
@@ -971,6 +972,10 @@ function FolderDetailInner() {
             </div>
           )}
         </section>
+      )}
+
+      {Boolean(data.canAddSources) && (
+        <FolderYoutube folderId={folder.id} onSourceAdded={async () => setRefreshNonce((n) => n + 1)} />
       )}
 
       <FolderSources
