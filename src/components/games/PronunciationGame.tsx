@@ -7,6 +7,7 @@ import { similarity } from "@/lib/text-match";
 import type { VocabWord } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
+import { ReportButton } from "@/components/ReportButton";
 
 // Minimal typings for the (prefixed) Web Speech API.
 interface SpeechAlt {
@@ -365,7 +366,7 @@ export function PronunciationGame({
     <div className="max-w-2xl mx-auto space-y-5">
       <div className="flex items-center justify-between text-xs font-bold text-[#5C6370]">
         <span>الكلمة {index + 1} من {usableDeck.length}</span>
-        <span>نطق صحيح: {score}</span>
+        <span className="inline-flex items-center gap-2"><span>نطق صحيح: {score}</span><ReportButton itemType="word" itemId={current.id} /></span>
       </div>
 
       <div className="tactile-card rounded-3xl p-6 text-center space-y-3">

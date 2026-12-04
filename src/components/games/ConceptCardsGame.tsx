@@ -6,6 +6,7 @@ import { playFeedbackSound } from "@/lib/tts";
 import type { StudyCard } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
+import { ReportButton } from "@/components/ReportButton";
 
 export function ConceptCardsGame({
   cards,
@@ -96,7 +97,7 @@ export function ConceptCardsGame({
     <div className="max-w-2xl mx-auto space-y-5">
       <div className="flex items-center justify-between text-xs font-bold text-[#5C6370]">
         <span>البطاقة {index + 1} من {deck.length}</span>
-        <span>فهمتها: {knownCount}</span>
+        <span className="inline-flex items-center gap-2"><span>فهمتها: {knownCount}</span><ReportButton itemType="card" itemId={current.id} /></span>
       </div>
 
       <div className="flip-perspective h-[320px] sm:h-[350px]">

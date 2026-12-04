@@ -6,6 +6,7 @@ import { playFeedbackSound } from "@/lib/tts";
 import type { QuizQuestion } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
+import { ReportButton } from "@/components/ReportButton";
 
 function normalizeAnswer(text: string): string {
   return text
@@ -137,7 +138,7 @@ export function SubjectQuizGame({
     <div className="max-w-2xl mx-auto space-y-5">
       <div className="flex items-center justify-between text-xs font-bold text-[#5C6370]">
         <span>السؤال {index + 1} من {activeQs.length}</span>
-        <span>الدرجة: {score}</span>
+        <span className="inline-flex items-center gap-2"><span>الدرجة: {score}</span><ReportButton itemType="question" itemId={current.id} /></span>
       </div>
       <div className="h-2.5 rounded-full bg-[#F2EADB] border border-[#E4D9C8] overflow-hidden">
         <div

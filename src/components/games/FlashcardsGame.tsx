@@ -6,6 +6,7 @@ import { playFeedbackSound, speakEnglish } from "@/lib/tts";
 import type { VocabWord } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
+import { ReportButton } from "@/components/ReportButton";
 
 export function FlashcardsGame({
   words,
@@ -119,7 +120,7 @@ export function FlashcardsGame({
         <div className="flex-1 space-y-1.5">
           <div className="flex justify-between text-xs font-bold text-[#5C6370]">
             <span>البطاقة {index + 1} من {deck.length}</span>
-            <span>حفظت {knownCount}</span>
+            <span className="inline-flex items-center gap-2"><span>حفظت {knownCount}</span><ReportButton itemType="word" itemId={current.id} /></span>
           </div>
           <div className="h-2.5 rounded-full bg-[#F2EADB] border border-[#E4D9C8] overflow-hidden">
             <div

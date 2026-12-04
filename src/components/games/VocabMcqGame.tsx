@@ -6,6 +6,7 @@ import { playFeedbackSound, speakEnglish } from "@/lib/tts";
 import type { VocabWord } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
+import { ReportButton } from "@/components/ReportButton";
 
 interface McqRoundItem {
   word: VocabWord;
@@ -137,7 +138,7 @@ export function VocabMcqGame({
     <div className="max-w-2xl mx-auto space-y-5">
       <div className="flex items-center justify-between text-xs font-bold text-[#5C6370]">
         <span>السؤال {index + 1} من {rounds.length}</span>
-        <span>الإجابات الصحيحة: {score}</span>
+        <span className="inline-flex items-center gap-2"><span>الإجابات الصحيحة: {score}</span><ReportButton itemType="word" itemId={current.word.id} /></span>
       </div>
       <div className="h-2.5 rounded-full bg-[#F2EADB] border border-[#E4D9C8] overflow-hidden">
         <div

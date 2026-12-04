@@ -2,7 +2,7 @@
 
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { BarChart3, FolderTree, NotebookPen, Plus, Settings, ShieldCheck, Sparkles, Users } from "lucide-react";
+import { BarChart3, Flag, FolderTree, NotebookPen, Plus, Settings, ShieldCheck, Sparkles, Users } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { AdminParentsTab } from "@/components/parent/AdminParentsTab";
@@ -11,12 +11,13 @@ import { ChildrenManagerTab } from "@/components/parent/ChildrenManagerTab";
 import { FoldersManagerTab } from "@/components/parent/FoldersManagerTab";
 import { HomeworkTab } from "@/components/parent/HomeworkTab";
 import { PinGate } from "@/components/parent/PinGate";
+import { ReportsTab } from "@/components/parent/ReportsTab";
 import { ProgressReportTab } from "@/components/parent/ProgressReportTab";
 import { SettingsTab } from "@/components/parent/SettingsTab";
 import type { FolderWithStats } from "@/lib/types";
 import { postToServiceWorker } from "@/lib/pwa-client";
 
-type ParentTab = "folders" | "ai" | "report" | "homework" | "children" | "settings" | "admin";
+type ParentTab = "folders" | "ai" | "report" | "homework" | "children" | "settings" | "admin" | "reports";
 
 function ParentContent() {
   const { authenticated, authLoaded, parentAccount, isOwner, refreshState, childrenList, activeChild, selectChild } =
@@ -28,7 +29,7 @@ function ParentContent() {
   const [unlocked, setUnlocked] = useState(authenticated);
   const [tab, setTab] = useState<ParentTab>(
     initialTabParam &&
-      ["folders", "ai", "report", "homework", "children", "settings", "admin"].includes(initialTabParam)
+      ["folders", "ai", "report", "homework", "children", "settings", "admin", "reports"].includes(initialTabParam)
       ? initialTabParam
       : initialFolderParam
         ? "ai"
@@ -94,6 +95,7 @@ function ParentContent() {
     { key: "homework", label: "الواجبات", icon: NotebookPen },
     { key: "children", label: "إدارة الأطفال", icon: Users },
     { key: "settings", label: "الإعدادات والنسخ", icon: Settings },
+    ...(isOwner ? [{ key: "reports" as ParentTab, label: "بلاغات الأخطاء", icon: Flag }] : []),
     ...(isOwner ? [{ key: "admin" as ParentTab, label: "إدارة المستخدمين", icon: ShieldCheck }] : []),
   ];
 
@@ -212,6 +214,8 @@ function ParentContent() {
       {tab === "children" && <ChildrenManagerTab onChildChanged={loadFolders} />}
 
       {tab === "settings" && <SettingsTab onLogout={handleLogout} />}
+
+      {tab === "reports" && isOwner && <ReportsTab />}
 
       {tab === "admin" && isOwner && <AdminParentsTab />}
     </div>

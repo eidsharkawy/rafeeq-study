@@ -19,6 +19,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import { ReportButton } from "@/components/ReportButton";
 import { SUMMARY_KIND_LABELS, type LessonSummaryContent, type SummaryKind } from "@/lib/lesson-summary-core";
 
 interface SummaryPayload {
@@ -387,6 +388,7 @@ export function SummaryBody({ content }: { content: LessonSummaryContent }) {
 }
 
 export function SummaryHeader({
+  folderId,
   has,
   open,
   busy,
@@ -395,6 +397,7 @@ export function SummaryHeader({
   onGenerate,
   onToggle,
 }: {
+  folderId: string;
   has: boolean;
   open: boolean;
   busy: boolean;
@@ -429,6 +432,7 @@ export function SummaryHeader({
             <span>{busy ? "بيتولّد... ممكن ياخد دقيقة" : has ? "إعادة توليد الملخص" : "ولّد ملخص الدرس"}</span>
           </button>
         )}
+        {has && <ReportButton itemType="summary" itemId={folderId} className="min-h-[44px] px-3 text-sm" />}
         {has && (
           <button
             type="button"
@@ -493,6 +497,7 @@ export function LessonSummaryPanel({ folderId }: { folderId: string }) {
   return (
     <section className="sum-panel mb-8" data-testid="lesson-summary" data-kind={kind}>
       <SummaryHeader
+        folderId={folderId}
         has={has}
         open={open}
         busy={busy}
