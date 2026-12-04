@@ -3,13 +3,14 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   AlertTriangle,
+  ArrowLeft,
   BookOpen,
   Check,
+  CheckCircle2,
   ChevronDown,
   ChevronUp,
   Eye,
   EyeOff,
-  Lightbulb,
   ListChecks,
   Loader2,
   PencilLine,
@@ -27,36 +28,147 @@ interface SummaryPayload {
   canRegenerate: boolean;
 }
 
+/**
+ * Block types. The stored JSON already separates them (idea / rules / examples / mistakes / check),
+ * so no markup convention is needed: the type comes from the field. Colors live in globals.css
+ * (`.sum-block[data-type=...]`), each type also has its own icon and Arabic label (never color alone).
+ */
+type BlockType = "definition" | "rule" | "example" | "mistake" | "check";
+const BLOCKS: Record<BlockType, { label: string; plural: string; Icon: React.ComponentType<{ className?: string }> }> = {
+  definition: { label: "تعريف", plural: "تعريف", Icon: BookOpen },
+  rule: { label: "قاعدة", plural: "القواعد", Icon: Ruler },
+  example: { label: "مثال", plural: "أمثلة", Icon: PencilLine },
+  mistake: { label: "خطأ شائع", plural: "أخطاء شائعة", Icon: AlertTriangle },
+  check: { label: "اختبر نفسك", plural: "اختبر نفسك", Icon: ListChecks },
+};
+
+function BlockLabel({ type, suffix, label: custom }: { type: BlockType; suffix?: string; label?: string }) {
+  const { label: base, Icon } = BLOCKS[type];
+  const label = custom || base;
+  return (
+    <span className="sum-label">
+      <Icon className="w-4 h-4" />
+      <span>{label}</span>
+      {suffix ? <span className="sum-label-n">{suffix}</span> : null}
+    </span>
+  );
+}
+
+const ARROWS = /\s*(?:⟶|⟵|⟹|→|←|⇒|->)\s*/;
+const HAS_ARABIC = /[\u0600-\u06FF]/;
+
+/** `طن ← كيلوغرام ← جرام` (an Arabic word chain with arrows) becomes a centered chip row. */
+function flowParts(seg: string): string[] | null {
+  if (!HAS_ARABIC.test(seg) || !ARROWS.test(seg)) return null;
+  const parts = seg.split(ARROWS).map((s) => s.trim());
+  return parts.length >= 2 && parts.every(Boolean) ? parts : null;
+}
+
+function Flow({ parts }: { parts: string[] }) {
+  return (
+    <div className="sum-flow" role="group" aria-label={parts.join("، ثم ")}>
+      {parts.map((p, i) => (
+        <span key={i} className="sum-flow-item">
+          {i > 0 && <ArrowLeft className="sum-flow-arrow" aria-hidden="true" />}
+          <span className="sum-chip">{p}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** Plain text with **key terms** highlighted (optional marker; old summaries simply have none). */
+function Inline({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(\*\*[^*\n]+\*\*)/g).map((s, i) =>
+        s.length > 4 && s.startsWith("**") && s.endsWith("**") ? (
+          <mark key={i} className="sum-key">
+            {s.slice(2, -2)}
+          </mark>
+        ) : (
+          <React.Fragment key={i}>{s.replace(/\*\*/g, "").replace(/`/g, "")}</React.Fragment>
+        )
+      )}
+    </>
+  );
+}
+
+/** Inside a chip, each Arabic run (units like كجم) is isolated so `3 كجم = 3 × 1000` keeps its left-to-right order. */
+function ChipText({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/([\u0600-\u06FF]+(?:\s+[\u0600-\u06FF]+)*)/g).map((seg, i) =>
+        HAS_ARABIC.test(seg) ? (
+          <bdi key={i} dir="rtl">
+            {seg}
+          </bdi>
+        ) : (
+          <React.Fragment key={i}>{seg}</React.Fragment>
+        )
+      )}
+    </>
+  );
+}
+
 /** Text with `math` segments rendered as left-to-right chips so equations read correctly inside Arabic. */
 function Rich({ text, className = "", plain = false }: { text: string; className?: string; plain?: boolean }) {
   const paragraphs = text.split(/\n{2,}|\n/).filter((p) => p.trim().length > 0);
   return (
     <>
-      {paragraphs.map((p, i) => (
-        <p key={i} className={className}>
-          {p.split(/(`[^`]+`)/g).map((seg, j) =>
-            seg.startsWith("`") && seg.endsWith("`") && seg.length > 2 ? (
-              <bdi key={j} dir="ltr" className={plain ? "en-expr" : "math-expr"}>
-                {seg.slice(1, -1)}
-              </bdi>
-            ) : (
-              <React.Fragment key={j}>{seg.replace(/`/g, "")}</React.Fragment>
-            )
-          )}
-        </p>
-      ))}
+      {paragraphs.map((p, i) => {
+        const solo = p.trim().match(/^`([^`]+)`$/);
+        const parts = solo && !plain ? flowParts(solo[1]) : null;
+        if (parts) return <Flow key={i} parts={parts} />;
+        return (
+          <p key={i} className={className}>
+            {p.split(/(`[^`]+`)/g).map((seg, j) =>
+              seg.startsWith("`") && seg.endsWith("`") && seg.length > 2 ? (
+                <bdi key={j} dir="ltr" className={plain ? "en-expr" : "math-expr"}>
+                  {plain ? seg.slice(1, -1) : <ChipText text={seg.slice(1, -1)} />}
+                </bdi>
+              ) : (
+                <Inline key={j} text={seg} />
+              )
+            )}
+          </p>
+        );
+      })}
     </>
   );
 }
 
-function SectionTitle({ icon, title, count }: { icon: React.ReactNode; title: string; count?: number }) {
+/** A rule named «الاختصارات» whose lines look like `كجم = كيلوغرام` is shown as a small 2-column table. */
+function abbreviationPairs(name: string, statement: string): Array<[string, string]> | null {
+  if (!/اختصار/.test(name)) return null;
+  const lines = statement.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+  const pairs = lines.map((l) => l.replace(/`/g, "").match(/^(.{1,14}?)\s*(?:=|:|：)\s*(.{1,40})$/));
+  if (lines.length === 0 || pairs.some((m) => !m)) return null;
+  return pairs.map((m) => [m![1].trim(), m![2].trim()] as [string, string]);
+}
+
+function AbbrTable({ pairs }: { pairs: Array<[string, string]> }) {
   return (
-    <h3 className="flex items-center gap-2 text-base sm:text-lg font-extrabold text-[#1F242B]">
-      <span className="w-8 h-8 rounded-xl bg-[#C44A20]/10 text-[#C44A20] inline-flex items-center justify-center shrink-0">
-        {icon}
+    <dl className="sum-abbr">
+      {pairs.map(([abbr, meaning], i) => (
+        <div key={i} className="sum-abbr-cell">
+          <dt>{abbr}</dt>
+          <dd>{meaning}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function SectionHeading({ id, n, title, count }: { id: string; n: number; title: string; count?: number }) {
+  return (
+    <h3 id={id} className="sum-h2">
+      <span className="sum-num" aria-hidden="true">
+        {n}
       </span>
       <span>{title}</span>
-      {count ? <span className="text-xs font-bold text-[#5C6370]">({count})</span> : null}
+      {count ? <span className="sum-count">{count}</span> : null}
+      <span className="sum-h2-line" aria-hidden="true" />
     </h3>
   );
 }
@@ -66,63 +178,95 @@ function SelfCheck({ items, plain }: { items: LessonSummaryContent["check"]; pla
   return (
     <ol className="space-y-3" data-testid="summary-check">
       {items.map((q, i) => (
-        <li key={i} className="rounded-2xl border-2 border-[#E4D9C8] bg-[#FFFDF9] p-4 space-y-2">
-          <div className="flex gap-3">
-            <span className="w-7 h-7 rounded-full bg-[#2457A7] text-white text-sm font-extrabold inline-flex items-center justify-center shrink-0">
-              {i + 1}
-            </span>
-            <div className="text-sm sm:text-base font-bold text-[#1F242B] leading-loose">
-              <Rich text={q.question} plain={plain} />
-            </div>
+        <li key={i} className="sum-block" data-type="check">
+          <BlockLabel type="check" suffix={`سؤال ${i + 1}`} />
+          <div className="sum-text font-bold mt-2">
+            <Rich text={q.question} plain={plain} />
           </div>
           <button
             type="button"
             onClick={() => setOpen((o) => ({ ...o, [i]: !o[i] }))}
-            className="tactile-btn tactile-btn-soft min-h-[44px] px-4 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+            aria-expanded={Boolean(open[i])}
+            aria-controls={`sum-answer-${i}`}
+            className="sum-reveal"
             data-testid="summary-check-toggle"
           >
-            {open[i] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            {open[i] ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
             <span>{open[i] ? "إخفاء الإجابة" : "اعرف إجابتك"}</span>
           </button>
-          {open[i] && (
-            <div className="rounded-xl bg-[#146B5E]/10 border border-[#146B5E]/30 p-3 text-sm font-bold text-[#0F5147] leading-loose">
+          <div id={`sum-answer-${i}`} hidden={!open[i]} className="sum-answer">
+            <span className="sum-answer-label">
+              <CheckCircle2 className="w-4 h-4" />
+              <span>الإجابة</span>
+            </span>
+            <div className="sum-text font-bold">
               <Rich text={q.answer} plain={plain} />
             </div>
-          )}
+          </div>
         </li>
       ))}
     </ol>
   );
 }
 
-function SummaryBody({ content }: { content: LessonSummaryContent }) {
+export function SummaryBody({ content }: { content: LessonSummaryContent }) {
   const kind: SummaryKind = content.kind || "math";
   const L = SUMMARY_KIND_LABELS[kind];
   const math = kind === "math";
   const plain = !math;
+  const ruleLabel = math || kind === "english" ? "قاعدة" : "معلومة مهمة";
+  let n = 0;
+  const next = () => ++n;
+  const hasVocab = Boolean(content.vocab && content.vocab.length > 0);
+  const hasMistakes = content.mistakes.length > 0;
+  const toc: Array<{ id: string; type: BlockType; text: string }> = [
+    { id: "sum-idea", type: "definition", text: "الفكرة" },
+    ...(hasVocab ? [{ id: "sum-vocab", type: "definition" as BlockType, text: "كلمات" }] : []),
+    { id: "sum-rules", type: "rule", text: math ? "القواعد" : "أهم ما نتعلمه" },
+    { id: "sum-examples", type: "example", text: "أمثلة" },
+    ...(hasMistakes ? [{ id: "sum-mistakes", type: "mistake" as BlockType, text: "أخطاء شائعة" }] : []),
+    { id: "sum-check", type: "check", text: "اختبر نفسك" },
+  ];
+
   return (
-    <div className="space-y-7" data-testid="summary-body" data-summary-kind={kind}>
+    <div className="space-y-8" data-testid="summary-body" data-summary-kind={kind}>
+      <nav className="sum-toc" aria-label="أقسام الملخص">
+        {toc.map(({ id, type, text }) => {
+          const { Icon } = BLOCKS[type];
+          return (
+            <a key={id} href={`#${id}`} className="sum-toc-chip" data-type={type}>
+              <Icon className="w-4 h-4" />
+              <span>{text}</span>
+            </a>
+          );
+        })}
+      </nav>
+
       <section className="space-y-3">
-        <SectionTitle icon={<Lightbulb className="w-4 h-4" />} title="الفكرة ببساطة" />
-        <div className="rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] p-4 sm:p-5 space-y-3 text-sm sm:text-base font-semibold text-[#2B313A] leading-[2]">
-          <Rich text={content.idea} plain={plain} />
+        <SectionHeading id="sum-idea" n={next()} title="الفكرة ببساطة" />
+        <div className="sum-block" data-type="definition">
+          <BlockLabel type="definition" />
+          <div className="sum-text mt-2 space-y-2">
+            <Rich text={content.idea} plain={plain} />
+          </div>
         </div>
       </section>
 
-      {content.vocab && content.vocab.length > 0 && (
+      {hasVocab && content.vocab && (
         <section className="space-y-3" data-testid="summary-vocab">
-          <SectionTitle icon={<BookOpen className="w-4 h-4" />} title={L.vocab} count={content.vocab.length} />
+          <SectionHeading id="sum-vocab" n={next()} title={L.vocab} count={content.vocab.length} />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {content.vocab.map((v, i) => (
-              <div key={i} className="rounded-2xl border-2 border-[#C44A20]/20 bg-[#FFF8F2] p-3.5 space-y-1">
-                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <bdi dir="auto" className="text-base sm:text-lg font-extrabold text-[#8F3512]">
+              <div key={i} className="sum-block" data-type="definition">
+                <BlockLabel type="definition" />
+                <div className="sum-vocab-row">
+                  <bdi dir="auto" className="sum-vocab-word">
                     {v.word.replace(/`/g, "")}
                   </bdi>
-                  <span className="text-sm font-bold text-[#1F242B]">{v.meaning}</span>
+                  <span className="sum-vocab-meaning">{v.meaning}</span>
                 </div>
                 {v.example && (
-                  <bdi dir="auto" className="block text-sm font-semibold text-[#5C6370] leading-relaxed">
+                  <bdi dir="auto" className="sum-vocab-example">
                     {v.example.replace(/`/g, "")}
                   </bdi>
                 )}
@@ -133,43 +277,50 @@ function SummaryBody({ content }: { content: LessonSummaryContent }) {
       )}
 
       <section className="space-y-3">
-        <SectionTitle icon={<Ruler className="w-4 h-4" />} title={L.rules} count={content.rules.length} />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {content.rules.map((r, i) => (
-            <div key={i} className="rounded-2xl border-2 border-[#2457A7]/25 bg-[#2457A7]/5 p-4 space-y-1.5">
-              <div className="flex items-center gap-2 text-sm font-extrabold text-[#2457A7]">
-                <span className="w-6 h-6 rounded-full bg-[#2457A7] text-white text-xs inline-flex items-center justify-center shrink-0">
-                  {i + 1}
-                </span>
-                <span>{r.name}</span>
+        <SectionHeading id="sum-rules" n={next()} title={L.rules} count={content.rules.length} />
+        <div className="grid grid-cols-1 md:grid-cols-2 md:grid-flow-row-dense gap-3">
+          {content.rules.map((r, i) => {
+            const pairs = abbreviationPairs(r.name, r.statement);
+            const wide =
+              !plain &&
+              r.statement.split(/\n/).some((l) => {
+                const m = l.trim().match(/^`([^`]+)`$/);
+                return Boolean(m && flowParts(m[1]));
+              });
+            return (
+              <div key={i} className={`sum-block ${wide ? "md:col-span-2" : ""}`} data-type="rule">
+                <BlockLabel type="rule" label={ruleLabel} suffix={`${i + 1}/${content.rules.length}`} />
+                <h4 className="sum-title">{r.name}</h4>
+                {pairs ? (
+                  <AbbrTable pairs={pairs} />
+                ) : (
+                  <div className="sum-text space-y-1">
+                    <Rich text={r.statement} plain={plain} />
+                  </div>
+                )}
               </div>
-              <div className="text-sm font-bold text-[#1F242B] leading-loose">
-                <Rich text={r.statement} plain={plain} />
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 
       <section className="space-y-3">
-        <SectionTitle icon={<PencilLine className="w-4 h-4" />} title={L.examples} count={content.examples.length} />
+        <SectionHeading id="sum-examples" n={next()} title={L.examples} count={content.examples.length} />
         <div className="space-y-4">
           {content.examples.map((ex, i) => (
-            <div key={i} className="rounded-2xl border-2 border-[#E4D9C8] bg-[#FFFDF9] overflow-hidden" data-testid="summary-example">
-              <div className="bg-[#C44A20]/10 px-4 py-3 text-sm sm:text-base font-extrabold text-[#8F3512] leading-loose">
-                <span className="me-2">
-                  {L.exampleWord} {i + 1}:
-                </span>
-                <Rich text={ex.problem} className="inline" plain={plain} />
+            <div key={i} className="sum-block" data-type="example" data-testid="summary-example">
+              <BlockLabel type="example" label={L.exampleWord} suffix={String(i + 1)} />
+              <div className="sum-text sum-problem">
+                <Rich text={ex.problem} plain={plain} />
               </div>
               {ex.steps.length > 0 && (
-                <ol className="p-4 space-y-2.5">
+                <ol className="sum-steps">
                   {ex.steps.map((s, k) => (
-                    <li key={k} className="flex gap-3 items-start">
-                      <span className="w-6 h-6 mt-1 rounded-full bg-[#E4D9C8] text-[#1F242B] text-xs font-extrabold inline-flex items-center justify-center shrink-0">
+                    <li key={k}>
+                      <span className="sum-step-n" aria-hidden="true">
                         {math ? k + 1 : "•"}
                       </span>
-                      <div className="text-sm font-semibold text-[#2B313A] leading-loose">
+                      <div className="sum-text">
                         <Rich text={s} plain={plain} />
                       </div>
                     </li>
@@ -177,10 +328,15 @@ function SummaryBody({ content }: { content: LessonSummaryContent }) {
                 </ol>
               )}
               {ex.answer && (
-                <div className="m-4 mt-0 rounded-xl bg-[#146B5E]/10 border border-[#146B5E]/30 px-3 py-2.5 text-sm font-extrabold text-[#0F5147] flex items-start gap-2 leading-loose">
-                  <Check className="w-4 h-4 mt-1.5 shrink-0" />
-                  <span className="me-1">{L.answer}{math ? ":" : ""}</span>
-                  <Rich text={ex.answer} className="inline" plain={plain} />
+                <div className="sum-result">
+                  <Check className="w-5 h-5 shrink-0" />
+                  <span className="font-extrabold">
+                    {L.answer}
+                    {math ? ":" : ""}
+                  </span>
+                  <div className="sum-text font-extrabold">
+                    <Rich text={ex.answer} className="inline" plain={plain} />
+                  </div>
                 </div>
               )}
             </div>
@@ -188,21 +344,28 @@ function SummaryBody({ content }: { content: LessonSummaryContent }) {
         </div>
       </section>
 
-      {content.mistakes.length > 0 && (
+      {hasMistakes && (
         <section className="space-y-3">
-          <SectionTitle icon={<AlertTriangle className="w-4 h-4" />} title="أخطاء شائعة خلّي بالك منها" count={content.mistakes.length} />
+          <SectionHeading id="sum-mistakes" n={next()} title="أخطاء شائعة خلّي بالك منها" count={content.mistakes.length} />
           <div className="space-y-3">
             {content.mistakes.map((m, i) => (
-              <div key={i} className="rounded-2xl border border-[#E4D9C8] bg-[#FFFDF9] p-4 space-y-2">
-                <div className="flex gap-2 items-start text-sm font-bold text-[#A02C2C] leading-loose">
-                  <X className="w-4 h-4 mt-1.5 shrink-0" />
-                  <div>
+              <div key={i} className="sum-block" data-type="mistake">
+                <BlockLabel type="mistake" />
+                <div className="sum-pair">
+                  <span className="sum-tag sum-tag-bad">
+                    <X className="w-4 h-4" />
+                    <span>الغلط</span>
+                  </span>
+                  <div className="sum-text">
                     <Rich text={m.mistake} plain={plain} />
                   </div>
                 </div>
-                <div className="flex gap-2 items-start text-sm font-bold text-[#0F5147] leading-loose">
-                  <Check className="w-4 h-4 mt-1.5 shrink-0" />
-                  <div>
+                <div className="sum-pair">
+                  <span className="sum-tag sum-tag-good">
+                    <Check className="w-4 h-4" />
+                    <span>الصح</span>
+                  </span>
+                  <div className="sum-text">
                     <Rich text={m.correction} plain={plain} />
                   </div>
                 </div>
@@ -213,12 +376,71 @@ function SummaryBody({ content }: { content: LessonSummaryContent }) {
       )}
 
       <section className="space-y-3">
-        <SectionTitle icon={<ListChecks className="w-4 h-4" />} title="اختبر نفسك" count={content.check.length} />
-        <p className="text-xs font-bold text-[#5C6370]">
+        <SectionHeading id="sum-check" n={next()} title="اختبر نفسك" count={content.check.length} />
+        <p className="sum-hint">
           {math ? "حاول تحل الأول على ورقة، وبعدين دوس «اعرف إجابتك»." : "فكّر في الإجابة الأول، وبعدين دوس «اعرف إجابتك»."}
         </p>
         <SelfCheck items={content.check} plain={plain} />
       </section>
+    </div>
+  );
+}
+
+export function SummaryHeader({
+  has,
+  open,
+  busy,
+  canGenerate,
+  canRegen,
+  onGenerate,
+  onToggle,
+}: {
+  has: boolean;
+  open: boolean;
+  busy: boolean;
+  canGenerate: boolean;
+  canRegen: boolean;
+  onGenerate: () => void;
+  onToggle: () => void;
+}) {
+  return (
+    <div className="sum-head">
+      <div className="flex items-center gap-3 min-w-0">
+        <span className="sum-head-icon" aria-hidden="true">
+          <Sparkles className="w-6 h-6" />
+        </span>
+        <div className="min-w-0">
+          <h2 className="sum-head-title">اشرح لي الدرس</h2>
+          <p className="sum-head-sub">
+            {has ? "اقرأ الشرح الأول وبعدين ابدأ البطاقات والأسئلة." : "ملخص شرح كامل للدرس: الفكرة والمعاني والأمثلة واختبار سريع."}
+          </p>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {(canRegen || (!has && canGenerate)) && (
+          <button
+            type="button"
+            onClick={onGenerate}
+            disabled={busy}
+            data-testid="summary-generate"
+            className="tactile-btn tactile-btn-primary min-h-[44px] px-4 rounded-xl text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+          >
+            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : has ? <RefreshCw className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
+            <span>{busy ? "بيتولّد... ممكن ياخد دقيقة" : has ? "إعادة توليد الملخص" : "ولّد ملخص الدرس"}</span>
+          </button>
+        )}
+        {has && (
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-expanded={open}
+            className="tactile-btn tactile-btn-soft min-h-[44px] px-4 rounded-xl text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            {open ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            <span>{open ? "إخفاء" : "عرض"}</span>
+          </button>
+        )}
+      </div>
     </div>
   );
 }
@@ -266,45 +488,24 @@ export function LessonSummaryPanel({ folderId }: { folderId: string }) {
   const has = Boolean(data.summary);
   if (!has && !data.canGenerate) return null;
   const canRegen = has && data.canRegenerate;
+  const kind: SummaryKind = data.summary?.content.kind || "math";
 
   return (
-    <section className="mb-8 tactile-card rounded-3xl p-4 sm:p-6 space-y-5" data-testid="lesson-summary">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B] flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-[#C44A20]" />
-            <span>اشرح لي الدرس</span>
-          </h2>
-          <p className="text-xs sm:text-sm font-bold text-[#5C6370] mt-0.5">
-            {has ? "اقرأ الشرح الأول وبعدين ابدأ البطاقات والأسئلة." : "ملخص شرح كامل للدرس: الفكرة والمعاني والأمثلة واختبار سريع."}
-          </p>
+    <section className="sum-panel mb-8" data-testid="lesson-summary" data-kind={kind}>
+      <SummaryHeader
+        has={has}
+        open={open}
+        busy={busy}
+        canGenerate={data.canGenerate}
+        canRegen={canRegen}
+        onGenerate={generate}
+        onToggle={() => setOpen((v) => !v)}
+      />
+      {error && (
+        <div role="alert" className="rounded-xl bg-[#F8E9E8] border border-[#B42318]/30 p-3 text-[15px] font-bold text-[#B42318]">
+          {error}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {(canRegen || (!has && data.canGenerate)) && (
-            <button
-              type="button"
-              onClick={generate}
-              disabled={busy}
-              data-testid="summary-generate"
-              className="tactile-btn tactile-btn-primary min-h-[44px] px-4 rounded-xl text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
-            >
-              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : has ? <RefreshCw className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
-              <span>{busy ? "بيتولّد... ممكن ياخد دقيقة" : has ? "إعادة توليد الملخص" : "ولّد ملخص الدرس"}</span>
-            </button>
-          )}
-          {has && (
-            <button
-              type="button"
-              onClick={() => setOpen((v) => !v)}
-              className="tactile-btn tactile-btn-soft min-h-[44px] px-3 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              {open ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-              <span>{open ? "إخفاء" : "عرض"}</span>
-            </button>
-          )}
-        </div>
-      </div>
-      {error && <div className="rounded-xl bg-[#C93B3B]/10 border border-[#C93B3B]/30 p-3 text-sm font-bold text-[#A02C2C]">{error}</div>}
+      )}
       {has && open && data.summary && <SummaryBody content={data.summary.content} />}
     </section>
   );

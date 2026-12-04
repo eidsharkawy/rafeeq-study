@@ -230,24 +230,210 @@
   }
 }
 
-/* Lesson summary: equations inside Arabic text read left-to-right */
+/* ---------- Lesson summary ("اشرح لي الدرس") ----------
+   Block palette (WCAG AA, no purple). --fg is the text/icon color, --t the light tint, --bar the accent bar.
+   definition cobalt | rule teal | example amber | mistake red | check ink. Every block also has an icon + Arabic label. */
+.sum-panel {
+  --sum-accent: #b5461f;
+  position: relative;
+  background: #ffffff;
+  border: 1px solid #e7dccb;
+  border-radius: 28px;
+  padding: 20px 16px 24px;
+  box-shadow: 0 1px 2px rgba(28, 33, 40, 0.05), 0 12px 28px -12px rgba(28, 33, 40, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  overflow: hidden;
+}
+.sum-panel::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 6px;
+  background: var(--sum-accent);
+}
+.sum-panel[data-kind="english"] { --sum-accent: #2457a7; }
+.sum-panel[data-kind="arabic"],
+.sum-panel[data-kind="religion"] { --sum-accent: #0f6b5c; }
+.sum-panel[data-kind="science"] { --sum-accent: #2f7a3d; }
+.sum-panel[data-kind="social"] { --sum-accent: #7a5410; }
+@media (min-width: 640px) {
+  .sum-panel { padding: 28px 28px 32px; }
+}
+
+.sum-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
+}
+.sum-head-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: var(--sum-accent);
+  color: #ffffff;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 6px 14px -6px var(--sum-accent);
+}
+.sum-head-title { font-size: 24px; line-height: 34px; font-weight: 800; color: #1c2128; }
+.sum-head-sub { font-size: 15px; line-height: 24px; font-weight: 600; color: #555d6b; }
+
+/* contents chips */
+.sum-toc { display: flex; flex-wrap: wrap; gap: 8px; }
+.sum-toc-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 44px; padding: 0 14px; border-radius: 999px;
+  background: var(--t); color: var(--fg); font-weight: 800; font-size: 15px;
+  border: 1px solid color-mix(in srgb, var(--bar) 30%, #ffffff);
+  transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sum-toc-chip:active { transform: scale(0.97); }
+
+/* block types */
+[data-type="definition"] { --fg: #2457a7; --t: #e9eef6; --bar: #2457a7; }
+[data-type="rule"]       { --fg: #0f6b5c; --t: #e7f0ef; --bar: #0f6b5c; }
+[data-type="example"]    { --fg: #7a5410; --t: #fbefd5; --bar: #a66f00; }
+[data-type="mistake"]    { --fg: #b42318; --t: #f8e9e8; --bar: #b42318; }
+[data-type="check"]      { --fg: #1c2128; --t: #f3f1ec; --bar: #1c2128; }
+
+.sum-block {
+  background: var(--t);
+  border: 1px solid color-mix(in srgb, var(--bar) 22%, #ffffff);
+  border-inline-start: 5px solid var(--bar);
+  border-radius: 18px;
+  padding: 14px 16px 16px;
+  box-shadow: 0 1px 2px rgba(28, 33, 40, 0.05), 0 6px 16px -8px rgba(28, 33, 40, 0.12);
+  min-width: 0;
+}
+.sum-label {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 30px; padding: 0 12px 0 10px; border-radius: 999px;
+  background: #ffffff; color: var(--fg);
+  border: 1px solid color-mix(in srgb, var(--bar) 35%, #ffffff);
+  font-size: 14px; font-weight: 800; line-height: 20px;
+}
+.sum-label-n { color: #1c2128; font-weight: 700; padding-inline-start: 6px; border-inline-start: 1px solid #e7dccb; }
+.sum-title { margin-top: 8px; font-size: 19px; line-height: 30px; font-weight: 800; color: #1c2128; }
+.sum-text { font-size: 17px; line-height: 1.95; color: #1c2128; font-weight: 500; overflow-wrap: anywhere; }
+.sum-text.font-bold { font-weight: 700; }
+.sum-text.font-extrabold { font-weight: 800; }
+
+/* section heading with numbered marker */
+.sum-h2 {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 21px; line-height: 32px; font-weight: 800; color: #1c2128;
+  scroll-margin-top: 96px;
+}
+.sum-num {
+  width: 30px; height: 30px; border-radius: 999px; flex-shrink: 0;
+  background: var(--sum-accent); color: #ffffff; font-size: 15px; font-weight: 800;
+  display: inline-grid; place-items: center;
+}
+.sum-count { font-size: 14px; font-weight: 800; color: #555d6b; background: #f4ede1; border-radius: 999px; padding: 0 10px; line-height: 24px; }
+.sum-h2-line { flex: 1; height: 2px; border-radius: 2px; background: #e7dccb; min-width: 12px; }
+@media (max-width: 639px) { .sum-h2-line { display: none; } .sum-count { margin-inline-start: auto; } }
+
+/* key terms (**term**) */
+.sum-key {
+  background: #fce8a6; color: #1c2128; font-weight: 800;
+  padding: 0 0.3em; border-radius: 6px;
+  box-decoration-break: clone; -webkit-box-decoration-break: clone;
+}
+
+/* equations and flow chips (inline math stays left-to-right inside Arabic) */
 .math-expr {
   display: inline-block;
+  max-width: 100%;
   direction: ltr;
   unicode-bidi: isolate;
   font-family: "Cambria Math", "STIX Two Math", "Noto Serif", ui-serif, Georgia, serif;
   font-weight: 700;
   font-size: 1.05em;
   line-height: 1.5;
-  color: #1f242b;
-  background: #f3ecdd;
-  border: 1px solid #e4d9c8;
+  color: #1c2128;
+  background: #ffffff;
+  border: 1px solid #e7dccb;
   border-radius: 8px;
-  padding: 0 0.4em;
+  padding: 0 0.45em;
   margin: 0 0.15em;
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
+.sum-flow { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 6px; margin: 10px 0; }
+.sum-flow-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.sum-chip {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px;
+  background: #ffffff; color: #1c2128; font-weight: 800; font-size: 17px;
+  border: 2px solid var(--bar, #0f6b5c);
+}
+.sum-flow-arrow { width: 18px; height: 18px; color: var(--bar, #0f6b5c); flex-shrink: 0; }
+
+/* abbreviations: small 2-column table */
+.sum-abbr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.sum-abbr-cell { background: #ffffff; border: 1px solid #e7dccb; border-radius: 14px; padding: 8px 12px; text-align: center; }
+.sum-abbr-cell dt { font-size: 19px; line-height: 28px; font-weight: 800; color: #1c2128; }
+.sum-abbr-cell dd { font-size: 15px; line-height: 24px; font-weight: 600; color: #555d6b; }
+
+/* worked example */
+.sum-problem { margin-top: 8px; font-weight: 800; }
+.sum-steps { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.sum-steps > li { display: flex; align-items: flex-start; gap: 10px; }
+.sum-step-n {
+  width: 26px; height: 26px; margin-top: 7px; border-radius: 999px; flex-shrink: 0;
+  background: #7a5410; color: #ffffff; font-size: 14px; font-weight: 800; display: inline-grid; place-items: center;
+}
+.sum-result {
+  margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  background: #ffffff; border: 1.5px solid #0f6b5c; color: #0f6b5c; border-radius: 14px; padding: 8px 14px;
+}
+.sum-result .sum-text { color: #1c2128; }
+
+/* common mistake: wrong / right pair */
+.sum-pair { margin-top: 10px; display: flex; align-items: flex-start; gap: 10px; }
+.sum-tag {
+  display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; min-width: 64px; justify-content: center;
+  min-height: 28px; padding: 0 10px; border-radius: 999px; background: #ffffff; font-size: 14px; font-weight: 800; flex-shrink: 0;
+}
+.sum-tag-bad { color: #b42318; border: 1px solid #b42318; }
+.sum-tag-good { color: #0f6b5c; border: 1px solid #0f6b5c; }
+
+/* self-check: tap to reveal */
+.sum-reveal {
+  margin-top: 10px; width: 100%; min-height: 48px; border-radius: 14px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: #1c2128; color: #ffffff; font-size: 16px; font-weight: 800;
+  box-shadow: 0 3px 0 0 #000000;
+  transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.14s;
+}
+.sum-reveal:active { transform: translateY(2px); box-shadow: 0 1px 0 0 #000000; }
+@media (min-width: 640px) { .sum-reveal { width: auto; padding: 0 22px; } }
+.sum-answer { margin-top: 10px; background: #e7f0ef; border: 1.5px solid #0f6b5c; border-radius: 14px; padding: 10px 14px; animation: sum-rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.sum-answer[hidden] { display: none; }
+.sum-answer-label { display: inline-flex; align-items: center; gap: 6px; color: #0f6b5c; font-size: 14px; font-weight: 800; }
+@keyframes sum-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.sum-panel :focus-visible { outline: 3px solid #2457a7; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .sum-toc-chip, .sum-reveal { transition: none; }
+  .sum-answer { animation: none; }
+}
+@media print {
+  .sum-reveal, .sum-toc { display: none !important; }
+  .sum-answer[hidden] { display: block !important; }
+}
+
+.sum-hint { font-size: 15px; line-height: 24px; font-weight: 600; color: #555d6b; }
+.sum-vocab-row { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.sum-vocab-word { font-size: 20px; line-height: 30px; font-weight: 800; color: #2457a7; }
+.sum-vocab-meaning { font-size: 17px; line-height: 28px; font-weight: 700; color: #1c2128; }
+.sum-vocab-example { display: block; margin-top: 4px; font-size: 15px; line-height: 26px; font-weight: 600; color: #555d6b; }
 
 /* Inline English words/sentences inside Arabic summary text (non-math subjects). */
 .en-expr {
