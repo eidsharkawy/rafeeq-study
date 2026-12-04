@@ -268,7 +268,7 @@ async function processImport(id: string, signal: AbortSignal) {
     } catch (err) {
       if (err instanceof YtError) {
         if (err.kind === "unavailable") throw err;
-        ytBlocked = err.kind === "blocked" || err.kind === "other";
+        ytBlocked = err.kind === "blocked" || err.kind === "throttled" || err.kind === "other";
         ytMissing = err.kind === "missing-tool";
       } else throw err;
     }
@@ -293,6 +293,7 @@ async function processImport(id: string, signal: AbortSignal) {
         if (!(err instanceof YtError)) throw err;
         if (err.kind === "unavailable") throw err;
         if (err.kind === "blocked") ytBlocked = true;
+        // "throttled" or "nocaptions": fall through to the audio route
       }
     }
 
@@ -315,7 +316,7 @@ async function processImport(id: string, signal: AbortSignal) {
         });
         method = "audio";
       } catch (err) {
-        if (err instanceof YtError && err.kind === "blocked") ytBlocked = true;
+        if (err instanceof YtError && (err.kind === "blocked" || err.kind === "throttled")) ytBlocked = true;
         else throw err;
       }
     }

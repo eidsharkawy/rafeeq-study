@@ -45,7 +45,7 @@ export function parseYouTubeUrl(raw: string): ParsedYouTubeUrl | null {
 
 export class YtError extends Error {
   /** "blocked": YouTube refuses this server; "unavailable": private/removed/age-gated; "toolong"; "nocaptions"; "other" */
-  kind: "blocked" | "unavailable" | "toolong" | "nocaptions" | "missing-tool" | "other";
+  kind: "blocked" | "throttled" | "unavailable" | "toolong" | "nocaptions" | "missing-tool" | "other";
   constructor(kind: YtError["kind"], message: string) {
     super(message);
     this.kind = kind;
@@ -63,8 +63,11 @@ function ytDlpPath(): string {
 
 function classifyYtError(stderr: string): YtError {
   const e = stderr.toLowerCase();
-  if (e.includes("sign in to confirm") || e.includes("not a bot") || e.includes("http error 429") || e.includes("http error 403")) {
+  if (e.includes("sign in to confirm") || e.includes("not a bot")) {
     return new YtError("blocked", "يوتيوب رفض الاتصال من السيرفر");
+  }
+  if (e.includes("http error 429") || e.includes("http error 403") || e.includes("too many requests")) {
+    return new YtError("throttled", "يوتيوب بطّأ الطلبات من السيرفر");
   }
   if (/private video|unavailable|has been removed|removed by|terminated|members-only|confirm your age|not available|no longer available|live event|premieres in|copyright/.test(e)) {
     return new YtError("unavailable", "الفيديو ده خاص أو محذوف أو مش متاح");
@@ -236,12 +239,11 @@ export function captionCandidates(info: Pick<VideoInfo, "language" | "manualLang
   const manual = (l: string) => info.manualLangs.filter((k) => baseLang(k) === l).sort((a, b) => a.length - b.length);
   const autos = (l: string) =>
     info.autoLangs.filter((k) => baseLang(k) === l).sort((a, b) => Number(/-orig$/i.test(b)) - Number(/-orig$/i.test(a)) || a.length - b.length);
-  // Original language first (manual, then auto), then the other wanted languages.
-  for (const l of langs) {
-    for (const k of manual(l)) push({ lang: k, auto: false });
-    if (l === orig) for (const k of autos(l)) push({ lang: k, auto: true });
-  }
-  for (const l of langs) for (const k of autos(l)) push({ lang: k, auto: true });
+  // Uploaded subtitles first (original language, then the other of ar/en), then auto-generated captions.
+  // Auto captions in any other language are machine translations of the speech, so only the original is used.
+  for (const l of langs) for (const k of manual(l)) push({ lang: k, auto: false });
+  const autoLangsToUse = orig ? (wanted.has(orig) ? [orig] : []) : ["ar", "en"];
+  for (const l of autoLangsToUse) for (const k of autos(l)) push({ lang: k, auto: true });
   return out.slice(0, 4);
 }
 
@@ -255,6 +257,7 @@ export async function fetchCaptions(
   info: Pick<VideoInfo, "language" | "manualLangs" | "autoLangs">,
   signal?: AbortSignal
 ): Promise<{ segments: LectureSegment[]; lang: string; auto: boolean }> {
+  let lastThrottle: YtError | null = null;
   for (const [n, cand] of captionCandidates(info).entries()) {
     const sub = path.join(dir, `cap${n}`);
     fs.mkdirSync(sub, { recursive: true });
@@ -277,12 +280,14 @@ export async function fetchCaptions(
       if (res.code !== 0) {
         const err = classifyYtError(res.stderr);
         if (err.kind === "blocked" || err.kind === "unavailable") throw err;
+        if (err.kind === "throttled" && n === 0) lastThrottle = err;
       }
       continue;
     }
     const segments = parseJson3Captions(fs.readFileSync(path.join(sub, file), "utf8"));
     if (segments.length > 0) return { segments, lang: cand.lang, auto: cand.auto };
   }
+  if (lastThrottle) throw lastThrottle;
   throw new YtError("nocaptions", "الفيديو ده مفيهوش ترجمة (captions) بالعربي أو الإنجليزي");
 }
 
