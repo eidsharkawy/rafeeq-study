@@ -8,7 +8,9 @@ import crypto from "node:crypto";
 import { getDb } from "./db";
 import { GeminiQuotaError, generateContentWithRetry } from "./gemini";
 import {
+  batchByPageSpan,
   buildFactPrompt,
+  buildUnitTexts,
   FACT_BATCH,
   FACT_ITEM_TYPES,
   FACT_MIN_PAGE_CHARS,
@@ -100,13 +102,25 @@ function treeIds(folderId: string): string[] {
   return out;
 }
 
-/** Saved page text for a unit: every source in the unit's tree plus sources on the subject itself. */
+/** Book text for a unit: stored full per-page text where it exists, otherwise the saved page summaries. */
 export function unitSourceTexts(unitId: string, subjectId: string): string[] {
+  const db = getDb();
   const ids = unitId === subjectId ? [subjectId] : [...treeIds(unitId), subjectId];
-  const rows = getDb()
-    .prepare(`SELECT summary_text FROM lesson_sources WHERE folder_id IN (${ids.map(() => "?").join(",")}) ORDER BY created_at`)
-    .all(...ids) as Array<{ summary_text: string }>;
-  return rows.map((r) => String(r.summary_text || "")).filter((t) => t.trim());
+  const rows = db
+    .prepare(`SELECT source_name, summary_text FROM lesson_sources WHERE folder_id IN (${ids.map(() => "?").join(",")}) ORDER BY created_at`)
+    .all(...ids) as Array<{ source_name: string; summary_text: string }>;
+  ensureBookPagesSchema();
+  const pageStmt = db.prepare("SELECT page, text FROM book_pages WHERE book_key = ? AND page BETWEEN ? AND ? ORDER BY page");
+  return buildUnitTexts(rows, (key, a, b) => pageStmt.all(key, a, b) as Array<{ page: number; text: string }>).texts;
+}
+
+export function ensureBookPagesSchema() {
+  getDb().exec(`
+    CREATE TABLE IF NOT EXISTS book_pages (
+      book_key TEXT NOT NULL, page INTEGER NOT NULL, text TEXT NOT NULL, method TEXT NOT NULL DEFAULT 'ocr',
+      book_id TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, PRIMARY KEY (book_key, page)
+    );
+  `);
 }
 
 function summaryPages(folderId: string): number[] {
@@ -216,7 +230,7 @@ async function callModel(subject: FolderLite, pageText: string, lines: string[])
     60000,
     FACT_MODELS
   );
-  return parseFactVerdicts(text, lines.length);
+  return parseFactVerdicts(text, lines.length, pageText);
 }
 
 let running = false;
@@ -255,21 +269,7 @@ export async function runFactCheck(maxItems = 400, origin = "auto"): Promise<Fac
 
     outer: for (const g of groups.values()) {
       const texts = unitSourceTexts(g.unit.id, g.subject.id);
-      // batches by line count (summaries count as several lines), sorted by page so page text stays tight
-      const sorted = [...g.items].sort((a, b) => (a.pages[0] ?? 1e9) - (b.pages[0] ?? 1e9));
-      const batches: QueuedFact[][] = [];
-      let cur: QueuedFact[] = [];
-      let curLines = 0;
-      for (const it of sorted) {
-        if (cur.length && curLines + it.lines.length > FACT_BATCH) {
-          batches.push(cur);
-          cur = [];
-          curLines = 0;
-        }
-        cur.push(it);
-        curLines += it.lines.length;
-      }
-      if (cur.length) batches.push(cur);
+      const batches = batchByPageSpan(g.items);
 
       for (const batch of batches) {
         const pageText = selectPageText(texts, batch.flatMap((b) => b.pages));

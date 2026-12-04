@@ -33,7 +33,7 @@ const keys = [...new Set([...parseKeys(setting("gemini_api_keys")), ...parseKeys
 if (!keys.length) { console.error("no Gemini keys"); process.exit(2); }
 
 const SCHEMA = { type: "OBJECT", properties: { pages: { type: "ARRAY", items: { type: "OBJECT", properties: { n: { type: "INTEGER" }, text: { type: "STRING" } }, required: ["n", "text"] } } }, required: ["pages"] };
-let cursor = 0;
+let cursor = Math.floor(Math.random() * keys.length);
 let stopped = false;
 async function call(parts) {
   let saw429 = false, last = "";
