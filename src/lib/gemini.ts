@@ -5,9 +5,11 @@ import { getSetting, setSetting } from "./db";
 import { ensureWavBuffer } from "./media-storage";
 import {
   buildSummaryPrompt,
+  findUngroundedQuotes,
   normalizeSummary,
   SUMMARY_RESPONSE_SCHEMA,
   type LessonSummaryContent,
+  type SummaryKind,
 } from "./lesson-summary-core";
 import type {
   BookAnalysisResult,
@@ -1544,60 +1546,96 @@ ${params.contextText}`;
   };
 }
 
-/** One Gemini call: an explanatory summary (idea, rules, worked examples, mistakes, self-check) for one lesson. */
+/** One Gemini call: an explanatory summary (idea, key words, rules, examples, mistakes, self-check) for one lesson. */
 export async function generateLessonSummary(params: {
   title: string;
   gradeLevel: string;
   contextText: string;
+  kind?: SummaryKind;
 }): Promise<{ content: LessonSummaryContent; model: string }> {
+  const kind: SummaryKind = params.kind || "math";
   const mock = mockMode();
   if (mock === "quota") mockQuota();
   if (mock === "ok") {
-    return {
-      model: "mock",
-      content: {
-        idea: `هذا شرح تجريبي لدرس ${params.title}.\n\nالفكرة ببساطة: \`2 + 3 = 5\`.`,
-        rules: [
-          { name: "قاعدة تجريبية", statement: "ناتج \`a × b\` يساوي ناتج \`b × a\`." },
-          { name: "قاعدة ثانية", statement: "\`x² = x × x\`" },
-          { name: "قاعدة ثالثة", statement: "\`√9 = 3\`" },
-        ],
-        examples: [
-          { problem: "احسب \`2 + 3\`", steps: ["نجمع العددين: \`2 + 3 = 5\`"], answer: "\`5\`" },
-          { problem: "احسب \`4 × 5\`", steps: ["نضرب: \`4 × 5 = 20\`"], answer: "\`20\`" },
-        ],
-        mistakes: [{ mistake: "جمع الجذور المختلفة", correction: "لا يجوز: \`√2 + √3 ≠ √5\`" }],
-        check: [
-          { question: "احسب \`3 × 3\`", answer: "\`9\`" },
-          { question: "احسب \`√16\`", answer: "\`4\`" },
-          { question: "احسب \`5 + 5\`", answer: "\`10\`" },
-        ],
-      },
-    };
+    const content: LessonSummaryContent =
+      kind === "math"
+        ? {
+            idea: `هذا شرح تجريبي لدرس ${params.title}.\n\nالفكرة ببساطة: \`2 + 3 = 5\`.`,
+            rules: [
+              { name: "قاعدة تجريبية", statement: "ناتج \`a × b\` يساوي ناتج \`b × a\`." },
+              { name: "قاعدة ثانية", statement: "\`x² = x × x\`" },
+              { name: "قاعدة ثالثة", statement: "\`√9 = 3\`" },
+            ],
+            examples: [
+              { problem: "احسب \`2 + 3\`", steps: ["نجمع العددين: \`2 + 3 = 5\`"], answer: "\`5\`" },
+              { problem: "احسب \`4 × 5\`", steps: ["نضرب: \`4 × 5 = 20\`"], answer: "\`20\`" },
+            ],
+            mistakes: [{ mistake: "جمع الجذور المختلفة", correction: "لا يجوز: \`√2 + √3 ≠ √5\`" }],
+            check: [
+              { question: "احسب \`3 × 3\`", answer: "\`9\`" },
+              { question: "احسب \`√16\`", answer: "\`4\`" },
+              { question: "احسب \`5 + 5\`", answer: "\`10\`" },
+            ],
+          }
+        : {
+            kind,
+            idea: `هذا شرح تجريبي لدرس ${params.title}.\n\nتخيل إنك بتتعلم حاجة جديدة النهاردة.`,
+            vocab: [
+              { word: "\`apple\`", meaning: "تفاحة", example: "I eat an apple." },
+              { word: "كلمة", meaning: "معنى تجريبي", example: "" },
+            ],
+            rules: [
+              { name: "فكرة أولى", statement: "جملة قصيرة تشرح الفكرة الأولى." },
+              { name: "فكرة ثانية", statement: "جملة قصيرة تشرح الفكرة الثانية." },
+            ],
+            examples: [{ problem: "مثال من حياتك", steps: ["نشرح المثال في سطر."], answer: "نتعلم أن الأمثلة بتسهل الفهم." }],
+            mistakes: [{ mistake: "خطأ شائع تجريبي", correction: "الصواب التجريبي." }],
+            check: [
+              { question: "سؤال تجريبي أول؟", answer: "إجابة أولى." },
+              { question: "سؤال تجريبي ثاني؟", answer: "إجابة ثانية." },
+              { question: "سؤال تجريبي ثالث؟", answer: "إجابة ثالثة." },
+            ],
+          };
+    return { model: "mock", content };
   }
   const model = getSmartModel();
-  const { text: raw, modelUsed } = await generateContentWithRetry(
-    model,
-    {
-      contents: [{ role: "user", parts: [{ text: buildSummaryPrompt(params) }] }],
-      config: {
-        temperature: 0.3,
-        responseMimeType: "application/json",
-        responseSchema: SUMMARY_RESPONSE_SCHEMA,
+  const runOnce = async (extraNote: string) => {
+    const { text: raw, modelUsed } = await generateContentWithRetry(
+      model,
+      {
+        contents: [{ role: "user", parts: [{ text: buildSummaryPrompt(params) + extraNote }] }],
+        config: {
+          temperature: 0.3,
+          responseMimeType: "application/json",
+          responseSchema: SUMMARY_RESPONSE_SCHEMA,
+        },
       },
-    },
-    120000
-  );
-  if (!raw) throw new Error("لم يرجع الذكاء الاصطناعي استجابة صالحة");
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    throw new Error("رد الذكاء الاصطناعي لم يكن بصيغة صحيحة. حاول مرة أخرى.");
+      120000
+    );
+    if (!raw) throw new Error("لم يرجع الذكاء الاصطناعي استجابة صالحة");
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      throw new Error("رد الذكاء الاصطناعي لم يكن بصيغة صحيحة. حاول مرة أخرى.");
+    }
+    const content = normalizeSummary(parsed, kind);
+    if (!content) throw new Error("الملخص اللي رجع ناقص. حاول مرة أخرى.");
+    return { content, model: modelUsed };
+  };
+  let result = await runOnce("");
+  if (kind === "religion") {
+    const bad = findUngroundedQuotes(result.content, params.contextText);
+    if (bad.length > 0) {
+      result = await runOnce(
+        `\n\nتنبيه مهم: الاقتباسات التالية في إجابتك السابقة غير موجودة في محتوى الدرس، فلا تذكرها ولا تذكر أي آية أو حديث غير مكتوب في المحتوى حرفياً:\n${bad.map((q) => `- ${q}`).join("\n")}`
+      );
+      if (findUngroundedQuotes(result.content, params.contextText).length > 0) {
+        throw new Error("الملخص فيه اقتباس ديني غير موجود في الدرس، فلم يُحفظ. حاول مرة أخرى.");
+      }
+    }
   }
-  const content = normalizeSummary(parsed);
-  if (!content) throw new Error("الملخص اللي رجع ناقص. حاول مرة أخرى.");
-  return { content, model: modelUsed };
+  return result;
 }
 
 const TTS_MODELS = [

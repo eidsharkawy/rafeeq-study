@@ -35,9 +35,22 @@ F("t-unit", "t-sub", hz.id, "الوحدة 1", "unit", "math");
 F("t-lesson", "t-unit", hz.id, "الدرس الرابع: قوانين الجذور", "unit", "math");
 F("t-empty", "t-unit", hz.id, "درس فاضي", "unit", "math");
 F("t-sci", null, hz.id, "علوم", "unit", "science");
+F("t-rsub", null, hz.id, "التربية الدينية الإسلامية", "subject", "arabic");
+F("t-runit", "t-rsub", hz.id, "الوحدة الأولى", "unit", "arabic");
+F("t-rlesson", "t-runit", hz.id, "الدرس الثاني: سورة الانفطار", "unit", "arabic");
+F("t-asub", null, hz.id, "اللغة العربية", "subject", "arabic");
+F("t-alesson", "t-asub", hz.id, "الدرس الأول: كل منا له حلم", "unit", "arabic");
+F("t-esub", null, hz.id, "English Primary 4", "subject", "english");
+F("t-eunit", "t-esub", hz.id, "Unit 1: The Five Senses", "unit", "english");
+F("t-sthin", "t-esub", hz.id, "Unit 9: thin", "unit", "science");
 const long = "الجذر التربيعي لعدد هو عدد إذا ضربناه في نفسه أعطانا العدد الأصلي ".repeat(4);
 for (let i = 0; i < 4; i++) db.prepare("INSERT INTO study_cards (id,folder_id,front,back,source_page,created_at) VALUES (?,?,?,?,?,?)").run("c" + i, "t-lesson", `سؤال ${i}`, long, 30 + i, now);
 db.prepare("INSERT INTO lesson_sources (id,folder_id,source_name,source_type,summary_text,created_at) VALUES (?,?,?,?,?,?)").run("s1", "t-unit", "book", "pdf", "(ص 28-32): " + long + "\n(ص 33-40): " + long + "\n(ص 90-99): بعيد عن الدرس", now);
+
+const longAr = "الإيمان بالرسل هو الركن الرابع من أركان الإيمان وهو أن نصدق بأن الله أرسل رسلا لهدايتنا ".repeat(7);
+for (const lid of ["t-rlesson", "t-alesson", "t-eunit"]) for (let i = 0; i < 4; i++) db.prepare("INSERT INTO study_cards (id,folder_id,front,back,source_page,created_at) VALUES (?,?,?,?,?,?)").run(`x${lid}${i}`, lid, `سؤال ${i}`, longAr, 10 + i, now);
+for (const w of ["eye", "ear", "nose"]) db.prepare("INSERT INTO vocab_words (id,folder_id,word,meaning_ar,example_en,created_at) VALUES (?,?,?,?,?,?)").run(`w-${w}`, "t-eunit", w, "عضو", `I use my ${w}.`, now);
+db.prepare("INSERT INTO study_cards (id,folder_id,front,back,source_page,created_at) VALUES (?,?,?,?,?,?)").run("xthin", "t-sthin", "س", "ج قصير", 3, now);
 
 const g = (c, id) => req(`/api/folders/${id}/summary`, { cookie: c });
 const p = (c, id) => req(`/api/folders/${id}/summary`, { method: "POST", cookie: c });
@@ -49,11 +62,24 @@ r = await g(hz.cookie, "t-lesson");
 ok("student without permission: cannot generate", r.data.canGenerate === false && r.data.canRegenerate === false);
 ok("student without permission POST 403", (await p(hz.cookie, "t-lesson")).status === 403);
 ok("other student cannot read someone else's folder", (await g(ot.cookie, "t-lesson")).status === 403);
+r = await g(pc, "t-sub");
+ok("subject-level folder not supported", r.data.supported === false);
+ok("subject-level POST 400", (await p(pc, "t-sub")).status === 400);
 r = await g(pc, "t-sci");
-ok("non-math folder not supported", r.data.supported === false);
-ok("non-math POST 400", (await p(pc, "t-sci")).status === 400);
+ok("a science lesson folder is supported now", r.data.supported === true && r.data.summary === null, JSON.stringify(r.data));
+ok("science lesson without content: 400 (not enough material)", (await p(pc, "t-sci")).status === 400);
+ok("thin non-math lesson rejected (needs more material than math)", (await p(pc, "t-sthin")).status === 400);
 ok("thin lesson rejected (400)", (await p(pc, "t-empty")).status === 400);
 ok("DELETE needs parent session", (await req("/api/folders/t-lesson/summary", { method: "DELETE", cookie: hz.cookie })).status === 401);
+
+// other subjects: kind is resolved from subject type / subject folder name and saved with the content
+for (const [fid, kind] of [["t-rlesson", "religion"], ["t-alesson", "arabic"], ["t-eunit", "english"]]) {
+  r = await p(pc, fid);
+  const c = r.data.summary?.content;
+  ok(`${kind} lesson generates with kind=${kind} and key words`, r.status === 200 && c?.kind === kind && c.vocab?.length >= 1 && c.examples.length >= 1 && c.check.length >= 3, `${r.status} ${JSON.stringify(c?.kind)}`);
+}
+r = await g(hz.cookie, "t-rlesson");
+ok("student can read a non-math summary", r.status === 200 && r.data.summary?.content?.kind === "religion");
 
 r = await p(pc, "t-lesson");
 ok("parent generates", r.status === 200 && r.data.summary?.content?.examples?.length >= 2 && r.data.summary.content.check.length >= 3, String(r.status));
