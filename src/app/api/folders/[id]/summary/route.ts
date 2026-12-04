@@ -10,6 +10,7 @@ import { getSummaryAudioInfo, queueSummaryAudio, removeSummaryAudio } from "@/li
 import type { Folder } from "@/lib/types";
 import { scheduleVerification } from "@/lib/content-verify";
 import { enqueueFactCheck } from "@/lib/fact-check";
+import { recordLessonView } from "@/lib/study-plan";
 
 export const runtime = "nodejs";
 export const maxDuration = 150;
@@ -42,6 +43,8 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   const supported = folderSupportsSummary(folder);
   const record = supported ? getLessonSummary(id) : null;
   const mayGenerate = supported && accessMayGenerateAi(access);
+  // study plan: a signed-in child who loads a lesson's summary has "opened" it (parents browsing as the child don't count)
+  if (record && access.isStudent && access.childId) recordLessonView(access.childId, id);
   return NextResponse.json({
     supported,
     summary: record ? { content: record.content, updatedAt: record.updated_at } : null,

@@ -1,6 +1,7 @@
 import { dayKey } from "./dates";
 import { getAllChildren, getChildById, getDb } from "./db";
 import { getQuizResultsBetween, type WeeklyQuizResult } from "./parent-quizzes";
+import { getWeeklyPlanStats, type WeeklyPlanStats } from "./study-plan";
 import { ensureTimesSchema } from "./times-tables";
 
 /**
@@ -147,6 +148,8 @@ export interface ChildWeeklyReport {
   recommendedReview: ReviewItem[];
   /** Quizzes made by a parent that the child finished this week. */
   parentQuizzes: WeeklyQuizResult[];
+  /** completion of the daily study plan (جدول المذاكرة); null when the child has no plan */
+  studyPlan: WeeklyPlanStats | null;
   digest: string;
 }
 
@@ -437,6 +440,7 @@ export function getChildWeeklyReport(childId: string, week: WeekRange): ChildWee
     },
     recommendedReview: review.slice(0, 8),
     parentQuizzes: getQuizResultsBetween(childId, startIso, endIso),
+    studyPlan: getWeeklyPlanStats(childId, week.from, week.to),
     digest: "",
   };
   report.digest = buildDigest(report);
@@ -468,6 +472,14 @@ export function buildDigest(r: ChildWeeklyReport): string {
     if (r.mastered.cards) mastered.push(`${r.mastered.cards} بطاقة`);
     if (r.mastered.timesTables.length) mastered.push(`جدول ${r.mastered.timesTables.join(" و")}`);
     if (mastered.length) lines.push("أتقن هذا الأسبوع: " + mastered.join("، "));
+    if (r.studyPlan && r.studyPlan.planned > 0) {
+      const sp = r.studyPlan;
+      lines.push(
+        `جدول المذاكرة: أنهى ${sp.done} من ${sp.planned} درس (${sp.pct}٪)، وأكمل ${sp.daysCompleted} من ${sp.daysPlanned} أيام` +
+          (sp.streak > 0 ? `، سلسلة ${sp.streak} أيام كاملة` : "") +
+          (sp.overdueNow > 0 ? `، متأخر ${sp.overdueNow}` : "")
+      );
+    }
     if (r.parentQuizzes && r.parentQuizzes.length) {
       lines.push(
         "اختبارات ولي الأمر: " +
