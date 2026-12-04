@@ -194,7 +194,7 @@ function TableMode({ n, state, reload }: { n: number; state: State; reload: () =
           (result ? (
             <ResultCard result={result} title={result.passed ? `أتقنت جدول ${n}! 🏆` : "قربت! حاول تاني"}>
               <p className="text-xs text-[#5C6370] font-bold">
-                الإتقان = {Math.round(MASTERY_ACCURACY * 100)}% صح أو أكتر ومتوسط الإجابة أقل من {MASTERY_AVG_MS / 1000} ثواني.
+                الإتقان = {Math.round(MASTERY_ACCURACY * 100)}% صح ومتوسط الإجابة أقل من {MASTERY_AVG_MS / 1000} ثواني.
               </p>
               <div className="flex flex-wrap gap-2 justify-center">
                 {result.passed && result.nextUnlocked ? (
@@ -219,7 +219,7 @@ function TableMode({ n, state, reload }: { n: number; state: State; reload: () =
               <div className="text-5xl">📝</div>
               <h2 className="text-lg font-extrabold text-[#1F242B]">اختبار جدول {n}</h2>
               <p className="text-sm text-[#5C6370] font-bold leading-relaxed">
-                12 سؤال. لازم تجاوب {Math.round(MASTERY_ACCURACY * 100)}% صح أو أكتر، ومتوسط وقتك أقل من {MASTERY_AVG_MS / 1000} ثواني للسؤال.
+                12 سؤال. لازم تجاوب {Math.round(MASTERY_ACCURACY * 100)}% صح، ومتوسط وقتك أقل من {MASTERY_AVG_MS / 1000} ثواني للسؤال.
                 {table.bestAvgMs > 0 && <> أحسن متوسط ليك: {(table.bestAvgMs / 1000).toFixed(1)} ث.</>}
               </p>
               <button type="button" onClick={() => setTesting(true)} data-testid="times-start-test" className="tactile-btn tactile-btn-primary min-h-[48px] px-6 rounded-2xl text-sm font-extrabold cursor-pointer">
