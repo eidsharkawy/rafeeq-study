@@ -41,7 +41,12 @@ function labelOf(f: Folder, byId: Map<string, Folder>): string {
  */
 export async function POST(request: Request) {
   try {
-    const form = await request.formData();
+    let form: FormData;
+    try {
+      form = await request.formData();
+    } catch {
+      return NextResponse.json({ error: "ارفع صور الصفحات" }, { status: 400 });
+    }
     let candidateIds: string[] = [];
     try {
       candidateIds = (JSON.parse(String(form.get("candidates") || "[]")) as unknown[]).map(String).slice(0, 400);
