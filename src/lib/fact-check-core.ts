@@ -18,7 +18,9 @@ export interface PageChunk {
 }
 
 export const FACT_BATCH = 40;
-export const FACT_MAX_PAGE_CHARS = 12000;
+export const FACT_MAX_PAGE_CHARS = 36000;
+/** Items of one request must sit within this many pages of each other (so their page text fits). */
+export const FACT_PAGE_SPAN = 8;
 export const FACT_MIN_PAGE_CHARS = 150;
 
 /** Split "(ص 3-10): text" blocks. Text without page markers becomes one chunk with no page range. */
@@ -132,11 +134,12 @@ export function buildFactPrompt(input: {
 ${input.pageText}
 >>>
 
-قارن كل عنصر بنص الكتاب فقط. رجّع فقط العناصر التي فيها مشكلة:
+النص مقروء آلياً من صور الصفحات فقد يحتوي أخطاء إملائية صغيرة أو كلمات ناقصة؛ تجاهلها ولا تعتبرها تناقضاً. قارن كل عنصر بنص الكتاب فقط. رجّع فقط العناصر التي فيها مشكلة:
 - "contradicted": العنصر أو إجابته المعتمدة تقول معلومة يناقضها نص الكتاب بوضوح (شخص أو تاريخ أو مكان أو رقم أو تعريف أو سبب مختلف). مثال: الكتاب يقول إن فيليب الثاني وحّد المدن اليونانية والسؤال يقول الإسكندر.
 - "unsupported": معلومة محددة غير موجودة في النص ولا يمكن استنتاجها منه.
 لا ترجع العناصر الصحيحة أو العامة أو اللغوية/الحسابية التي لا تحتاج نصاً. لو غير متأكد اختر "unsupported" وليس "contradicted".
-لكل عنصر: i = رقمه، verdict، note = سبب قصير بالعربي (أقل من 15 كلمة)، correct = المعلومة الصحيحة من الكتاب لو contradicted.
+لا تعتبر اختلاف رقم الصفحة أو الصياغة أو عدم ذكر المعلومة تناقضاً؛ التناقض فقط لو النص يقول عكس المعلومة صراحةً.
+لكل عنصر: i = رقمه، verdict، note = سبب قصير بالعربي (أقل من 15 كلمة)، correct = المعلومة الصحيحة من الكتاب لو contradicted، quote = جملة منسوخة حرفياً من نص الكتاب أعلاه تثبت التناقض (إلزامية لـ contradicted، وإلا اكتب unsupported).
 
 العناصر:
 ${lines}`;
@@ -155,6 +158,7 @@ export const FACT_RESPONSE_SCHEMA = {
           verdict: { type: "STRING" },
           note: { type: "STRING" },
           correct: { type: "STRING" },
+          quote: { type: "STRING" },
         },
         required: ["i", "verdict"],
       },
@@ -170,7 +174,25 @@ export interface FactVerdict {
   correct: string;
 }
 
-export function parseFactVerdicts(text: string | undefined, n: number): FactVerdict[] {
+/** Letters/digits only, Arabic variants folded: used to find a model quote inside the page text. */
+export function foldForQuote(s: string): string {
+  return String(s || "")
+    .replace(/\[ص\s*\d+\]/g, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .replace(/[\u064B-\u0652\u0640]/g, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, "");
+}
+
+/** A quote counts when at least 12 folded characters of it appear verbatim in the page text. */
+export function quoteInText(quote: string, pageText: string): boolean {
+  const q = foldForQuote(quote);
+  return q.length >= 12 && foldForQuote(pageText).includes(q);
+}
+
+export function parseFactVerdicts(text: string | undefined, n: number, pageText?: string): FactVerdict[] {
   if (!text) throw new Error("empty fact-check response");
   const raw = (JSON.parse(text) as { r?: Array<Record<string, unknown>> }).r || [];
   const seen = new Set<number>();
@@ -181,7 +203,14 @@ export function parseFactVerdicts(text: string | undefined, n: number): FactVerd
     if (!Number.isInteger(i) || i < 0 || i >= n || seen.has(i)) continue;
     if (verdict !== "contradicted" && verdict !== "unsupported") continue;
     seen.add(i);
-    out.push({ i, verdict, note: String(v.note || "").slice(0, 200), correct: String(v.correct || "").slice(0, 200) });
+    // A contradiction must come with a verbatim quote from the book text; otherwise it is only "unsupported".
+    const quoted = pageText === undefined || quoteInText(String(v.quote || ""), pageText);
+    out.push({
+      i,
+      verdict: verdict === "contradicted" && !quoted ? "unsupported" : verdict,
+      note: String(v.note || "").slice(0, 200),
+      correct: String(v.correct || "").slice(0, 200),
+    });
   }
   return out;
 }
@@ -202,3 +231,74 @@ export function factDetail(v: FactVerdict): string {
 }
 
 export const FACT_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash"];
+
+// ---------------------------------------------------------------- full book text (per-page OCR / text layer)
+
+/** Same key for a source name ("book.pdf (ص 3-10)") and a stored book: file name without extension, separators collapsed. */
+export function bookTextKey(name: string): string {
+  return String(name || "")
+    .replace(/\(ص\s*\d+\s*-\s*\d+\)[\s\S]*$/, "")
+    .trim()
+    .replace(/\.pdf$/i, "")
+    .replace(/[_\-–—\s]+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+export function sourceRange(name: string): { book: string; a: number; b: number } | null {
+  const m = /^(.*?)\s*\(ص\s*(\d+)\s*-\s*(\d+)\)/.exec(name || "");
+  return m ? { book: bookTextKey(m[1]), a: Number(m[2]), b: Number(m[3]) } : null;
+}
+
+/**
+ * Texts the fact check reads for a unit. A source whose book has stored per-page text for its range contributes
+ * those pages ("(ص n): text") instead of its short summary; every other source keeps contributing its summary.
+ */
+export function buildUnitTexts(
+  sources: Array<{ source_name: string; summary_text: string }>,
+  getPages: (bookKey: string, from: number, to: number) => Array<{ page: number; text: string }>
+): { texts: string[]; fullPages: number; pageSet: Set<number> } {
+  const texts: string[] = [];
+  let fullPages = 0;
+  const pageSet = new Set<number>();
+  const seen = new Set<string>();
+  for (const s of sources) {
+    const r = sourceRange(s.source_name);
+    const pages = r && !/مراجع/.test(s.source_name) ? getPages(r.book, r.a, r.b) : [];
+    if (pages.length > 0) {
+      for (const p of pages) {
+        const k = `${r!.book}|${p.page}`;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        texts.push(`(ص ${p.page}): ${p.text}`);
+        fullPages++;
+        pageSet.add(p.page);
+      }
+    } else if (String(s.summary_text || "").trim()) texts.push(String(s.summary_text));
+  }
+  return { texts, fullPages, pageSet };
+}
+
+/** Split sorted items into batches: at most maxLines model lines and a page span of at most FACT_PAGE_SPAN. */
+export function batchByPageSpan<T extends { pages: number[]; lines: string[] }>(items: T[], maxLines = FACT_BATCH, span = FACT_PAGE_SPAN): T[][] {
+  const sorted = [...items].sort((a, b) => (a.pages[0] ?? 1e9) - (b.pages[0] ?? 1e9));
+  const out: T[][] = [];
+  let cur: T[] = [];
+  let n = 0;
+  let first: number | null = null;
+  for (const it of sorted) {
+    const p = it.pages[0] ?? null;
+    const tooWide = first != null && p != null && p - first > span;
+    if (cur.length && (n + it.lines.length > maxLines || tooWide)) {
+      out.push(cur);
+      cur = [];
+      n = 0;
+      first = null;
+    }
+    if (first == null && p != null) first = p;
+    cur.push(it);
+    n += it.lines.length;
+  }
+  if (cur.length) out.push(cur);
+  return out;
+}
