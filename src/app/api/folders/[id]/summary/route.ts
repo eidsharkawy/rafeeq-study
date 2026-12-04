@@ -7,6 +7,8 @@ import { buildFolderSummaryContext, folderSupportsSummary, summaryKindForFolder 
 import { minContextChars } from "@/lib/lesson-summary-core";
 import { reserveAiCall } from "@/lib/quotas";
 import type { Folder } from "@/lib/types";
+import { scheduleVerification } from "@/lib/content-verify";
+import { enqueueFactCheck } from "@/lib/fact-check";
 
 export const runtime = "nodejs";
 export const maxDuration = 150;
@@ -87,6 +89,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       sourceChars: chars,
       generatedBy: gate.access.isParent ? `parent:${gate.access.parentId}` : `student:${gate.access.childId}`,
     });
+    enqueueFactCheck("lesson_summaries", [id]);
+    scheduleVerification();
     const record = getLessonSummary(id);
     return NextResponse.json({
       summary: record ? { content: record.content, updatedAt: record.updated_at } : null,

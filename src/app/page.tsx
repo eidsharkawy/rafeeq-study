@@ -20,6 +20,7 @@ import { ReviewTodayCard } from "@/components/ReviewTodayCard";
 import { GamificationPanel } from "@/components/GamificationPanel";
 import { TimesHub } from "@/components/times/TimesHub";
 import { SourceImporter } from "@/components/SourceImporter";
+import { CameraPagesUpload } from "@/components/CameraPagesUpload";
 import { HideBookButton, ShowHiddenToggle } from "@/components/HideBookButton";
 import { useApp } from "@/components/AppProvider";
 import { FolderIcon, SUBJECT_META } from "@/components/SubjectBadge";
@@ -366,6 +367,12 @@ export default function HomePage() {
                     ))}
                   </select>
                 </div>
+                <CameraPagesUpload
+                  folders={addableFolders.map((f) => ({ id: f.id, label: addFolderLabel(f).replace(/^\S+\s/, "") }))}
+                  defaultFolderId={selectedAddFolder?.id}
+                  canGenerate={Boolean(authenticated || activeChild?.can_generate_ai)}
+                  onSaved={async () => setFoldersNonce((n) => n + 1)}
+                />
                 {selectedAddFolder && (
                   <SourceImporter
                     folder={selectedAddFolder}
