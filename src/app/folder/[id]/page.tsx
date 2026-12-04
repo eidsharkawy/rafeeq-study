@@ -38,6 +38,7 @@ import { FolderLectures } from "@/components/FolderLectures";
 import { FolderSources } from "@/components/FolderSources";
 import { FolderYoutube } from "@/components/FolderYoutube";
 import { SourceImporter } from "@/components/SourceImporter";
+import { CameraPagesUpload } from "@/components/CameraPagesUpload";
 import { FolderIcon, SUBJECT_META } from "@/components/SubjectBadge";
 import { WordCard } from "@/components/WordCard";
 import { estimateSmartQuizCount } from "@/lib/quiz-builder";
@@ -987,6 +988,15 @@ function FolderDetailInner() {
               {showSourceImporter ? "إخفاء نموذج الإضافة" : "PDF أو صور أو نص"}
             </button>
           </div>
+          <CameraPagesUpload
+            folders={[folder, ...(data.children || [])].map((f) => ({
+              id: f.id,
+              label: f.id === folder.id ? folder.name : `${folder.name} › ${f.name}`,
+            }))}
+            defaultFolderId={folder.id}
+            canGenerate={Boolean(data.canGenerateAi)}
+            onSaved={async () => setRefreshNonce((n) => n + 1)}
+          />
           {showSourceImporter && (
             <div className="tactile-card rounded-3xl p-5 sm:p-6">
               <SourceImporter

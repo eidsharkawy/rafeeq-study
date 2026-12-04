@@ -13,6 +13,7 @@ import crypto from "node:crypto";
 import { Type } from "@google/genai";
 import { getDb } from "./db";
 import { generateContentWithRetry } from "./gemini";
+import { enqueueFactCheck, factCheckDisabled, nextFactCheckDelay, pendingFactChecks, runFactCheck } from "./fact-check";
 
 export type VerifyItemType = "questions" | "study_cards" | "vocab_words";
 const ITEM_TYPES: VerifyItemType[] = ["questions", "study_cards", "vocab_words"];
@@ -460,12 +461,13 @@ export function restoreQuarantined(qid: string): { ok: boolean; error?: string }
   const q = db.prepare("SELECT * FROM content_quarantine WHERE id = ? AND restored_at IS NULL").get(qid) as
     | { item_type: VerifyItemType; item_id: string; row_json: string; folder_id: string; child_id: string }
     | undefined;
-  if (!q || !ITEM_TYPES.includes(q.item_type)) return { ok: false, error: "العنصر مش موجود" };
+  if (!q || !(ITEM_TYPES.includes(q.item_type) || (q.item_type as string) === "lesson_summaries")) return { ok: false, error: "العنصر مش موجود" };
+  const pk = (q.item_type as string) === "lesson_summaries" ? "folder_id" : "id";
   if (!folderById(q.folder_id)) return { ok: false, error: "المجلد بتاعه اتمسح" };
   const row = JSON.parse(q.row_json) as Record<string, unknown>;
   const cols = (db.prepare(`PRAGMA table_info(${q.item_type})`).all() as Array<{ name: string }>).map((c) => c.name);
   const use = cols.filter((c) => c in row);
-  const exists = db.prepare(`SELECT 1 FROM ${q.item_type} WHERE id = ?`).get(q.item_id);
+  const exists = db.prepare(`SELECT 1 FROM ${q.item_type} WHERE ${pk} = ?`).get(q.item_id);
   if (!exists) {
     db.prepare(`INSERT INTO ${q.item_type} (${use.join(",")}) VALUES (${use.map(() => "?").join(",")})`).run(
       ...use.map((c) => row[c] as string | number | null)
@@ -473,7 +475,7 @@ export function restoreQuarantined(qid: string): { ok: boolean; error?: string }
   }
   db.prepare("UPDATE content_quarantine SET restored_at = ? WHERE id = ?").run(nowIso(), qid);
   db.prepare("DELETE FROM verify_queue WHERE item_type = ? AND item_id = ?").run(q.item_type, q.item_id);
-  log(q.child_id, q.item_type, q.item_id, "restored", "", q.folder_id, "ولي الأمر رجّعه", String(row[TEXT_COL[q.item_type]] || ""), "parent");
+  log(q.child_id, q.item_type, q.item_id, "restored", "", q.folder_id, "ولي الأمر رجّعه", quarantineSnippet(q.item_type, row), "parent");
   return { ok: true };
 }
 
@@ -491,6 +493,7 @@ export function enqueueForVerification(itemType: VerifyItemType, ids: string[]) 
     );
     const now = nowIso();
     for (const id of ids) stmt.run(itemType, id, now);
+    if (itemType !== "vocab_words") enqueueFactCheck(itemType, ids);
     scheduleVerification();
   } catch (err) {
     console.error("enqueueForVerification", err);
@@ -615,7 +618,7 @@ interface Verdict {
 }
 
 async function aiCheck(subject: FolderRow, tocText: string, items: Array<{ t: VerifyItemType; r: ItemRow; code: string; pageNote: string }>): Promise<Verdict[]> {
-  if (process.env.RAFEEQ_AI_MOCK === "ok") {
+  if (["ok", "1", "true"].includes((process.env.RAFEEQ_AI_MOCK || "").trim().toLowerCase())) {
     // Deterministic mock for tests: text containing "[[move:F2]]" moves, "[[wrong]]" is wrong, "[[unsure]]" is unsure.
     return items.map((it, i) => {
       const txt = itemSnippet(it.t, it.r);
@@ -682,6 +685,9 @@ export interface VerifySummary {
   duplicates: number;
   pending: number;
   aiCalls: number;
+  factChecked?: number;
+  factWrong?: number;
+  factUnsupported?: number;
 }
 
 /** Process the queue: group by subject, free checks first, then one cheap AI call per batch. */
@@ -801,6 +807,20 @@ export async function runVerification(maxItems = 600): Promise<VerifySummary> {
     }
     summary.pending += (db.prepare("SELECT COUNT(*) AS n FROM verify_queue").get() as { n: number }).n;
     if (summary.pending > 0) scheduleVerification(10 * 60 * 1000);
+    // Book-page fact check on whatever survived the checks above.
+    if (!factCheckDisabled()) {
+      try {
+        const fc = await runFactCheck();
+        summary.factChecked = fc.checked;
+        summary.factWrong = fc.contradicted;
+        summary.factUnsupported = fc.unsupported;
+        summary.aiCalls += fc.aiCalls;
+        const delay = nextFactCheckDelay();
+        if (summary.pending === 0 && delay != null) scheduleVerification(delay);
+      } catch (err) {
+        console.error("fact check run", err);
+      }
+    }
   } finally {
     running = false;
   }
@@ -809,9 +829,20 @@ export async function runVerification(maxItems = 600): Promise<VerifySummary> {
 
 // ---------------------------------------------------------------- report
 
+function quarantineSnippet(itemType: string, row: Record<string, unknown>): string {
+  if (itemType === "lesson_summaries") {
+    try {
+      return `ملخص الدرس: ${String((JSON.parse(String(row.content_json || "{}")) as { idea?: string }).idea || "")}`;
+    } catch {
+      return "ملخص الدرس";
+    }
+  }
+  return String(row[TEXT_COL[itemType as VerifyItemType]] || "");
+}
+
 export interface VerifyReport {
   days: number;
-  counts: { moved: number; quarantined: number; duplicates: number; ranges: number; restored: number };
+  counts: { moved: number; quarantined: number; duplicates: number; ranges: number; restored: number; fact_wrong: number; fact_unsupported: number };
   recent: Array<{ id: number; action: string; item_type: string; snippet: string; reason: string; from: string; to: string; created_at: string; origin: string }>;
   quarantine: Array<{ id: string; item_type: string; snippet: string; reason: string; detail: string; folder: string; created_at: string }>;
   pending: number;
@@ -833,6 +864,9 @@ export function getVerifyReport(childIds: string[], days = 14): VerifyReport {
     .prepare(`SELECT action, COUNT(*) AS n FROM verify_log WHERE child_id IN (${ph}) AND created_at >= ? GROUP BY action`)
     .all(...childIds, since) as Array<{ action: string; n: number }>;
   const c = Object.fromEntries(countRows.map((r) => [r.action, r.n])) as Record<string, number>;
+  const factWrong = (db
+    .prepare(`SELECT COUNT(*) AS n FROM content_quarantine WHERE child_id IN (${ph}) AND reason = 'fact_wrong' AND created_at >= ?`)
+    .get(...childIds, since) as { n: number }).n;
   const recent = (db
     .prepare(
       `SELECT * FROM verify_log WHERE child_id IN (${ph}) AND created_at >= ? AND action IN ('moved','quarantined','range_fixed','restored')
@@ -858,7 +892,7 @@ export function getVerifyReport(childIds: string[], days = 14): VerifyReport {
     let snippet = "";
     try {
       const row = JSON.parse(r.row_json) as Record<string, unknown>;
-      snippet = String(row[TEXT_COL[r.item_type as VerifyItemType]] || "");
+      snippet = quarantineSnippet(r.item_type, row);
     } catch {
       /* ignore */
     }
@@ -872,7 +906,8 @@ export function getVerifyReport(childIds: string[], days = 14): VerifyReport {
       created_at: r.created_at,
     };
   });
-  const pending = (db.prepare("SELECT COUNT(*) AS n FROM verify_queue").get() as { n: number }).n;
+  const pending =
+    (db.prepare("SELECT COUNT(*) AS n FROM verify_queue").get() as { n: number }).n + (factCheckDisabled() ? 0 : pendingFactChecks());
   return {
     days,
     counts: {
@@ -881,6 +916,8 @@ export function getVerifyReport(childIds: string[], days = 14): VerifyReport {
       duplicates: c.duplicate || 0,
       ranges: c.range_fixed || 0,
       restored: c.restored || 0,
+      fact_wrong: factWrong,
+      fact_unsupported: c.fact_unsupported || 0,
     },
     recent,
     quarantine,
