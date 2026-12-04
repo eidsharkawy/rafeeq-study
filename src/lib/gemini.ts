@@ -3,6 +3,12 @@ import { PDFDocument } from "pdf-lib";
 import crypto from "node:crypto";
 import { getSetting, setSetting } from "./db";
 import { ensureWavBuffer } from "./media-storage";
+import {
+  buildSummaryPrompt,
+  normalizeSummary,
+  SUMMARY_RESPONSE_SCHEMA,
+  type LessonSummaryContent,
+} from "./lesson-summary-core";
 import type {
   BookAnalysisResult,
   ExtractedCardDraft,
@@ -1517,6 +1523,62 @@ ${params.contextText}`;
       source_page: normalizeSourcePage(q.source_page, defaultPage),
     })),
   };
+}
+
+/** One Gemini call: an explanatory summary (idea, rules, worked examples, mistakes, self-check) for one lesson. */
+export async function generateLessonSummary(params: {
+  title: string;
+  gradeLevel: string;
+  contextText: string;
+}): Promise<{ content: LessonSummaryContent; model: string }> {
+  const mock = mockMode();
+  if (mock === "quota") mockQuota();
+  if (mock === "ok") {
+    return {
+      model: "mock",
+      content: {
+        idea: `هذا شرح تجريبي لدرس ${params.title}.\n\nالفكرة ببساطة: \`2 + 3 = 5\`.`,
+        rules: [
+          { name: "قاعدة تجريبية", statement: "ناتج \`a × b\` يساوي ناتج \`b × a\`." },
+          { name: "قاعدة ثانية", statement: "\`x² = x × x\`" },
+          { name: "قاعدة ثالثة", statement: "\`√9 = 3\`" },
+        ],
+        examples: [
+          { problem: "احسب \`2 + 3\`", steps: ["نجمع العددين: \`2 + 3 = 5\`"], answer: "\`5\`" },
+          { problem: "احسب \`4 × 5\`", steps: ["نضرب: \`4 × 5 = 20\`"], answer: "\`20\`" },
+        ],
+        mistakes: [{ mistake: "جمع الجذور المختلفة", correction: "لا يجوز: \`√2 + √3 ≠ √5\`" }],
+        check: [
+          { question: "احسب \`3 × 3\`", answer: "\`9\`" },
+          { question: "احسب \`√16\`", answer: "\`4\`" },
+          { question: "احسب \`5 + 5\`", answer: "\`10\`" },
+        ],
+      },
+    };
+  }
+  const model = getSmartModel();
+  const { text: raw, modelUsed } = await generateContentWithRetry(
+    model,
+    {
+      contents: [{ role: "user", parts: [{ text: buildSummaryPrompt(params) }] }],
+      config: {
+        temperature: 0.3,
+        responseMimeType: "application/json",
+        responseSchema: SUMMARY_RESPONSE_SCHEMA,
+      },
+    },
+    120000
+  );
+  if (!raw) throw new Error("لم يرجع الذكاء الاصطناعي استجابة صالحة");
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new Error("رد الذكاء الاصطناعي لم يكن بصيغة صحيحة. حاول مرة أخرى.");
+  }
+  const content = normalizeSummary(parsed);
+  if (!content) throw new Error("الملخص اللي رجع ناقص. حاول مرة أخرى.");
+  return { content, model: modelUsed };
 }
 
 const TTS_MODELS = [

@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { dayKey, endOfTodayIso } from "./dates";
 import { isUniversityGrade } from "./grades";
+import { LESSON_SUMMARIES_DDL, type LessonSummaryContent } from "./lesson-summary-core";
 import type {
   ChildProfile,
   Folder,
@@ -260,6 +261,8 @@ function createSchema(db: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS idx_media_folder ON lesson_media(folder_id);
     CREATE INDEX IF NOT EXISTS idx_sessions_created ON practice_sessions(created_at DESC);
   `);
+
+  db.exec(LESSON_SUMMARIES_DDL);
 
   const hwCols = db.prepare("PRAGMA table_info(homework_sessions)").all() as Array<{ name: string }>;
   if (!hwCols.some((c) => c.name === "annotations_json")) {
@@ -3050,4 +3053,63 @@ export function getWordText(wordId: string): string | null {
     | { word: string }
     | undefined;
   return row?.word ?? null;
+}
+
+
+// ---------- Lesson explanatory summaries (ملخص الدرس) ----------
+
+export interface LessonSummaryRecord {
+  folder_id: string;
+  content: LessonSummaryContent;
+  model: string;
+  generated_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export function getLessonSummary(folderId: string): LessonSummaryRecord | null {
+  const row = getDb()
+    .prepare("SELECT * FROM lesson_summaries WHERE folder_id = ?")
+    .get(folderId) as
+    | { folder_id: string; content_json: string; model: string; generated_by: string; created_at: string; updated_at: string }
+    | undefined;
+  if (!row) return null;
+  try {
+    return {
+      folder_id: row.folder_id,
+      content: JSON.parse(row.content_json) as LessonSummaryContent,
+      model: row.model,
+      generated_by: row.generated_by,
+      created_at: row.created_at,
+      updated_at: row.updated_at,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveLessonSummary(input: {
+  folderId: string;
+  content: LessonSummaryContent;
+  model: string;
+  sourceChars: number;
+  generatedBy: string;
+}) {
+  const now = new Date().toISOString();
+  getDb()
+    .prepare(
+      `INSERT INTO lesson_summaries (folder_id, content_json, model, source_chars, generated_by, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(folder_id) DO UPDATE SET
+         content_json = excluded.content_json,
+         model = excluded.model,
+         source_chars = excluded.source_chars,
+         generated_by = excluded.generated_by,
+         updated_at = excluded.updated_at`
+    )
+    .run(input.folderId, JSON.stringify(input.content), input.model, input.sourceChars, input.generatedBy, now, now);
+}
+
+export function deleteLessonSummary(folderId: string) {
+  getDb().prepare("DELETE FROM lesson_summaries WHERE folder_id = ?").run(folderId);
 }
