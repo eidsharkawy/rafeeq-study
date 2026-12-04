@@ -9,6 +9,7 @@ import {
   getWordsByFolder,
 } from "@/lib/db";
 import { generateMoreQuestions } from "@/lib/gemini";
+import { enqueueForVerification } from "@/lib/content-verify";
 import { reserveAiCall } from "@/lib/quotas";
 import type { Folder } from "@/lib/types";
 
@@ -99,6 +100,7 @@ export async function POST(request: Request) {
 
     if (body.saveImmediately) {
       const saved = addQuestions(folder.id, generated.questions);
+      enqueueForVerification("questions", saved.map((q) => q.id));
       return NextResponse.json({ questions: saved, saved: true });
     }
 
