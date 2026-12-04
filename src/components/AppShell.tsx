@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -21,6 +21,7 @@ import {
   VolumeX,
   CalendarCheck,
   Headphones,
+  ClipboardCheck,
 } from "lucide-react";
 import { useApp } from "./AppProvider";
 
@@ -48,6 +49,21 @@ export function AppShell({
     selectChild,
   } = useApp();
   const [switcherOpen, setSwitcherOpen] = useState(false);
+  // Quizzes from a parent: a nav item (with a badge) shows up only for a signed-in child who has some.
+  const [quizCounts, setQuizCounts] = useState<{ pending: number; any: boolean }>({ pending: 0, any: false });
+  useEffect(() => {
+    if (isParentShell || authenticated || !studentAuthenticated) return;
+    let active = true;
+    fetch("/api/quizzes/mine", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (active && j) setQuizCounts({ pending: Number(j.pendingCount || 0), any: (j.pending?.length || 0) + (j.done?.length || 0) > 0 });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isParentShell, authenticated, studentAuthenticated, activeChild?.id, pathname]);
 
   const allNavItems = [
     { href: "/", label: "مذاكرتي", icon: Home, active: pathname === "/" || pathname.startsWith("/folder") },
@@ -79,6 +95,17 @@ export function AppShell({
       icon: CalendarCheck,
       active: pathname.startsWith("/review") || pathname.startsWith("/daily-review"),
     },
+    ...(quizCounts.any
+      ? [
+          {
+            href: "/quizzes",
+            label: "اختبارات",
+            icon: ClipboardCheck,
+            badge: quizCounts.pending > 0 ? quizCounts.pending : undefined,
+            active: pathname.startsWith("/quizzes"),
+          },
+        ]
+      : []),
     {
       href: "/weak-words",
       label: "الكلمات الصعبة",

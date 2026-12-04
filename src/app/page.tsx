@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { ParentQuizzesCard } from "@/components/ParentQuizzesCard";
 import { ReviewTodayCard } from "@/components/ReviewTodayCard";
 import { GamificationPanel } from "@/components/GamificationPanel";
 import { TimesHub } from "@/components/times/TimesHub";
@@ -387,6 +388,9 @@ export default function HomePage() {
 
       {/* XP, daily goal, streak & badges */}
       <GamificationPanel />
+
+      {/* Quizzes the parent sent (feature flag: only shows when the child has some) */}
+      <ParentQuizzesCard />
 
       {/* Smart review (spaced repetition) */}
       <ReviewTodayCard />
