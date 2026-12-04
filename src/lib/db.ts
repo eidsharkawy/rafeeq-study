@@ -3312,6 +3312,10 @@ export function saveLessonSummary(input: {
          updated_at = excluded.updated_at`
     )
     .run(input.folderId, JSON.stringify(input.content), input.model, input.sourceChars, input.generatedBy, now, now);
+  // A new or changed summary gets its spoken (free Edge TTS) version in the background.
+  void import("./summary-audio")
+    .then((m) => m.queueSummaryAudio(input.folderId))
+    .catch(() => {});
 }
 
 export function deleteLessonSummary(folderId: string) {

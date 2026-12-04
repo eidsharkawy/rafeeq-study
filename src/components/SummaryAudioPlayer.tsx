@@ -1,0 +1,146 @@
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
+import { Headphones, Loader2, Pause, Play } from "lucide-react";
+
+export interface SummaryAudioPayload {
+  state: "ready" | "pending" | "failed" | "none";
+  durationSec: number | null;
+  updatedAt: string | null;
+}
+
+function fmt(sec: number): string {
+  if (!Number.isFinite(sec) || sec < 0) return "0:00";
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+const SPEEDS = [1, 1.25, 0.8];
+
+/** "اسمع الملخص": plays the spoken (Arabic) version of the lesson summary. */
+export function SummaryAudioPlayer({
+  folderId,
+  audio,
+  onPoll,
+}: {
+  folderId: string;
+  audio: SummaryAudioPayload | null | undefined;
+  onPoll: () => void;
+}) {
+  const ref = useRef<HTMLAudioElement | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [time, setTime] = useState(0);
+  const [duration, setDuration] = useState(audio?.durationSec || 0);
+  const [speed, setSpeed] = useState(1);
+  const [failed, setFailed] = useState(false);
+  const state = audio?.state || "none";
+
+  // While the spoken version is being made in the background, check again every few seconds.
+  useEffect(() => {
+    if (state !== "pending") return;
+    const t = setInterval(onPoll, 6000);
+    return () => clearInterval(t);
+  }, [state, onPoll]);
+
+  useEffect(() => {
+    setPlaying(false);
+    setTime(0);
+    setFailed(false);
+    setDuration(audio?.durationSec || 0);
+  }, [folderId, audio?.updatedAt, audio?.durationSec]);
+
+  if (state === "none" || state === "failed") return null;
+
+  if (state === "pending") {
+    return (
+      <div className="sum-audio" data-testid="summary-audio-pending" role="status">
+        <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+        <span className="font-bold text-sm">الصوت بيتجهّز، وزرار «اسمع الملخص» هيظهر هنا أول ما يخلص</span>
+      </div>
+    );
+  }
+
+  const src = `/api/folders/${encodeURIComponent(folderId)}/summary/audio?v=${encodeURIComponent(audio?.updatedAt || "")}`;
+  const toggle = () => {
+    const el = ref.current;
+    if (!el) return;
+    if (el.paused) {
+      el.playbackRate = speed;
+      void el.play().catch(() => setFailed(true));
+    } else {
+      el.pause();
+    }
+  };
+  const cycleSpeed = () => {
+    const next = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
+    setSpeed(next);
+    if (ref.current) ref.current.playbackRate = next;
+  };
+
+  return (
+    <div className="sum-audio" data-testid="summary-audio" dir="rtl">
+      <audio
+        ref={ref}
+        src={src}
+        preload="none"
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => {
+          setPlaying(false);
+          setTime(0);
+        }}
+        onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
+        onLoadedMetadata={(e) => {
+          if (Number.isFinite(e.currentTarget.duration)) setDuration(e.currentTarget.duration);
+        }}
+        onError={() => setFailed(true)}
+      />
+      <button
+        type="button"
+        onClick={toggle}
+        data-testid="summary-audio-play"
+        aria-label={playing ? "إيقاف مؤقت للملخص الصوتي" : "اسمع الملخص"}
+        className="tactile-btn tactile-btn-primary min-h-[48px] px-4 rounded-xl text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer"
+      >
+        {playing ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
+        <span>{playing ? "إيقاف مؤقت" : "اسمع الملخص"}</span>
+      </button>
+      <div className="flex-1 min-w-[140px] flex items-center gap-3">
+        <Headphones className="w-5 h-5 shrink-0 text-[#5C6370]" aria-hidden="true" />
+        <input
+          type="range"
+          min={0}
+          max={duration > 0 ? duration : 1}
+          step={1}
+          value={Math.min(time, duration || 0)}
+          onChange={(e) => {
+            const v = Number(e.target.value);
+            if (ref.current) ref.current.currentTime = v;
+            setTime(v);
+          }}
+          aria-label="موضع التشغيل"
+          className="flex-1 accent-[#2457A7] cursor-pointer"
+          dir="ltr"
+        />
+        <span className="text-xs font-bold text-[#5C6370] tabular-nums" dir="ltr">
+          {fmt(time)} / {fmt(duration)}
+        </span>
+      </div>
+      <button
+        type="button"
+        onClick={cycleSpeed}
+        aria-label={`سرعة التشغيل ${speed}`}
+        className="tactile-btn tactile-btn-soft min-h-[44px] min-w-[56px] px-3 rounded-xl text-sm font-extrabold cursor-pointer"
+        dir="ltr"
+      >
+        {speed}x
+      </button>
+      {failed && (
+        <span role="alert" className="w-full text-sm font-bold text-[#B42318]">
+          الصوت مش شغال دلوقتي، جرّب تاني بعد شوية.
+        </span>
+      )}
+    </div>
+  );
+}
