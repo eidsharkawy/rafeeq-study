@@ -358,7 +358,7 @@ ${
         temperature: 0.1,
       },
     },
-    240_000
+    options.youtubeUrl ? 420_000 : 240_000
   );
   if (!text) throw new Error("لم يرجع الذكاء الاصطناعي نصاً للتفريغ");
   let parsed: { segments?: Array<{ start_sec?: number; text?: string }> };
