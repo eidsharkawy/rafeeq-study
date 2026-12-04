@@ -403,6 +403,8 @@ async function transcribeChunks(params: {
     } else {
       emptyInARow = 0;
       all.push(...segs);
+      // Unknown length and speech stopped early in this chunk: the video ended here, skip the extra probe call.
+      if (!known && segs[segs.length - 1].start - start < 120) break;
     }
   }
   if (!known && all.length > 0) {
