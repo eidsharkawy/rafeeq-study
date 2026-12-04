@@ -121,6 +121,7 @@ async function callGemini(prompt) {
           signal: AbortSignal.timeout(150000),
         });
       } catch (e) { lastErr = `${model}: ${e?.name || "network"}`; continue; }
+      if (process.env.SUMM_DEBUG && !res.ok) console.error(`  ${model} -> HTTP ${res.status}`);
       if (res.status === 429) { sawQuota = true; lastErr = `${model}: 429`; continue; }
       if (res.status === 400 || res.status === 403) { lastErr = `${model}: ${res.status}`; continue; }
       if (res.status === 404) { lastErr = `${model}: 404`; break; }
