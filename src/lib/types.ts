@@ -235,4 +235,9 @@ export interface BookAnalysisResult {
     lessons?: BookLessonPlan[];
   }>;
   model_used?: string;
+  /** Pages that are revisions / exams (kept out of units). */
+  review_ranges?: Array<{ start_page: number; end_page: number; kind: string }>;
+  /** What the automatic plan check fixed (overlaps, review pages cut). */
+  issues?: string[];
+  cached?: boolean;
 }

@@ -10,6 +10,7 @@ import { SUBJECT_META } from "../SubjectBadge";
 import { GamificationPanel } from "../GamificationPanel";
 import { DailyGoalEditor } from "./DailyGoalEditor";
 import { TimesTablesReport } from "./TimesTablesReport";
+import { VerifyReport } from "./VerifyReport";
 
 interface ReportPayload {
   stats: {
@@ -128,6 +129,8 @@ export function ProgressReportTab() {
       )}
 
       <TimesTablesReport />
+
+      {activeChild?.id && <VerifyReport childId={activeChild.id} />}
 
       {/* Subject Accuracy */}
       {stats.subjectAccuracy.length > 0 && (

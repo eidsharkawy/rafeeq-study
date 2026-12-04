@@ -9,6 +9,7 @@ import {
 import { reserveAiCall } from "@/lib/quotas";
 import { requireSourceAccess } from "@/lib/source-access";
 import type { Folder } from "@/lib/types";
+import { enqueueForVerification } from "@/lib/content-verify";
 
 export const runtime = "nodejs";
 
@@ -48,13 +49,19 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
         generateQuizCount: 8,
       });
       if (result.vocab_words?.length) {
-        wordsAdded = addVocabWords(folder.id, result.vocab_words).length;
+        const w = addVocabWords(folder.id, result.vocab_words);
+        wordsAdded = w.length;
+        enqueueForVerification("vocab_words", w.map((x) => x.id));
       }
       if (result.study_cards?.length) {
-        cardsAdded = addStudyCards(folder.id, result.study_cards).length;
+        const c = addStudyCards(folder.id, result.study_cards);
+        cardsAdded = c.length;
+        enqueueForVerification("study_cards", c.map((x) => x.id));
       }
       if (result.questions?.length) {
-        questionsAdded = addQuestions(folder.id, result.questions).length;
+        const q = addQuestions(folder.id, result.questions);
+        questionsAdded = q.length;
+        enqueueForVerification("questions", q.map((x) => x.id));
       }
     } else {
       const result = await extractSubjectContent({
@@ -65,10 +72,14 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
         generateQuizCount: 10,
       });
       if (result.study_cards?.length) {
-        cardsAdded = addStudyCards(folder.id, result.study_cards).length;
+        const c = addStudyCards(folder.id, result.study_cards);
+        cardsAdded = c.length;
+        enqueueForVerification("study_cards", c.map((x) => x.id));
       }
       if (result.questions?.length) {
-        questionsAdded = addQuestions(folder.id, result.questions).length;
+        const q = addQuestions(folder.id, result.questions);
+        questionsAdded = q.length;
+        enqueueForVerification("questions", q.map((x) => x.id));
       }
     }
 

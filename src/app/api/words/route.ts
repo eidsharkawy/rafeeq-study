@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireChildAccess, requireFolderAccess } from "@/lib/auth";
 import { requireMayAddSources } from "@/lib/source-access";
 import { addVocabWords, getDb, getWeakWords, getWordsByFolder, searchStudyContent } from "@/lib/db";
+import { enqueueForVerification } from "@/lib/content-verify";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -72,6 +73,7 @@ export async function POST(request: Request) {
     const created = addVocabWords(body.folder_id, body.words, {
       replaceSamePages: Boolean(body.replaceSamePages),
     });
+    enqueueForVerification("vocab_words", created.map((w) => w.id));
     return NextResponse.json(
       {
         words: created,

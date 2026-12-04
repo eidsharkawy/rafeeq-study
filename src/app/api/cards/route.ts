@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireChildAccess, requireFolderAccess } from "@/lib/auth";
 import { requireMayAddSources } from "@/lib/source-access";
 import { addStudyCards, getCardsByFolder } from "@/lib/db";
+import { enqueueForVerification } from "@/lib/content-verify";
 
 export async function GET(request: Request) {
   const { error } = await requireChildAccess(request);
@@ -35,6 +36,7 @@ export async function POST(request: Request) {
     const cards = addStudyCards(body.folder_id, body.cards, {
       replaceSamePages: Boolean(body.replaceSamePages),
     });
+    enqueueForVerification("study_cards", cards.map((c) => c.id));
     return NextResponse.json(
       {
         cards,

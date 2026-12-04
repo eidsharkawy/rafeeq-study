@@ -185,6 +185,7 @@ export function BookSplitterPanel({
     form.append("file", sliced);
     form.append("totalPages", String(totalPages));
     form.append("pickedPages", pageNums.join(","));
+    form.append("bookName", file.name);
 
     const res = await fetch("/api/ai/analyze-book", {
       method: "POST",
@@ -265,8 +266,15 @@ export function BookSplitterPanel({
             lessons: u.lessons || [],
           }))
         );
+        const fixes = (result.issues || []).length;
+        const reviewPages = (result.review_ranges || [])
+          .map((r) => `${r.start_page}-${r.end_page}`)
+          .join("، ");
         setTocNotice(
-          `تم اكتشاف ${result.units.length} وحدة/فصل من الفهرس بنجاح. راجع أرقام الصفحات أو عدّلها قبل البدء.`
+          `${result.cached ? "استخدمنا فهرس الكتاب المحفوظ" : `تم اكتشاف ${result.units.length} وحدة/فصل من الفهرس بنجاح`}.` +
+            (fixes > 0 ? ` الفحص التلقائي ظبط ${fixes} حدود (تداخل وحدات أو صفحات مراجعة).` : "") +
+            (reviewPages ? ` صفحات المراجعة/الامتحانات (${reviewPages}) مش داخلة في أي وحدة.` : "") +
+            " راجع أرقام الصفحات أو عدّلها قبل البدء."
         );
       } else {
         setUnits(buildFallbackSections(total));

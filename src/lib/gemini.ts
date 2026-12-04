@@ -492,7 +492,8 @@ Task:
    - CRITICAL PAGE NUMBERING RULE: Printed page numbers in books often differ from 1-based PDF page numbers because of covers/intro pages. If you see both the PDF page index and printed page number, estimate page_offset = (PDF page number - printed page number), and output start_page and end_page as 1-based PDF page numbers within [1, ${totalPages}]!
    - If the unit end page is not explicitly printed, infer end_page = (next unit's start_page - 1), and for the last unit use up to ${totalPages} (or before final revision if separate).
    - If the Table of Contents explicitly lists lessons inside a unit, also include them in lessons[] (with start_page and end_page in [1, ${totalPages}]); otherwise return lessons: [].
-   - Keep unit titles clean and clear (e.g. "Unit 1: The Five Senses" or "الوحدة الأولى: التكيف والبقاء").`;
+   - Keep unit titles clean and clear (e.g. "Unit 1: The Five Senses" or "الوحدة الأولى: التكيف والبقاء").
+4. List review_ranges: page ranges (1-based PDF pages) that are NOT lessons of a single unit: general/term revisions, cumulative tests, model exams, final exams, answer keys (kind = "review" | "exam" | "answers"). Units must NOT include these pages: end each unit before them.`;
 
   const { text, modelUsed } = await generateContentWithRetry(model, {
     contents: [{ role: "user", parts: buildContentParts(prompt, [params.file]) }],
@@ -506,6 +507,18 @@ Task:
           detected_grade: { type: Type.STRING },
           toc_found: { type: Type.BOOLEAN },
           page_offset: { type: Type.INTEGER },
+          review_ranges: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                start_page: { type: Type.INTEGER },
+                end_page: { type: Type.INTEGER },
+                kind: { type: Type.STRING },
+              },
+              required: ["start_page", "end_page", "kind"],
+            },
+          },
           units: {
             type: Type.ARRAY,
             items: {
@@ -543,6 +556,7 @@ Task:
     detected_grade?: string;
     toc_found?: boolean;
     page_offset?: number;
+    review_ranges?: Array<{ start_page?: number; end_page?: number; kind?: string }>;
     units?: Array<{
       title?: string;
       start_page?: number;
@@ -584,6 +598,11 @@ Task:
     toc_found: Boolean(parsed.toc_found),
     page_offset: Number.isFinite(Number(parsed.page_offset)) ? Math.round(Number(parsed.page_offset)) : 0,
     units,
+    review_ranges: (Array.isArray(parsed.review_ranges) ? parsed.review_ranges : [])
+      .map((r) => {
+        const s = clampPage(r.start_page, 1);
+        return { start_page: s, end_page: Math.max(s, clampPage(r.end_page, s)), kind: String(r.kind || "review") };
+      }),
     model_used: modelUsed,
   };
 }

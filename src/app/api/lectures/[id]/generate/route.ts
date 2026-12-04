@@ -6,6 +6,7 @@ import { generateLectureStudyMaterial, lectureFolderContext } from "@/lib/lectur
 import { getLectureSegments, transcriptToText } from "@/lib/lectures";
 import { accessMayGenerateAi, generateThrottleError } from "@/lib/generate-access";
 import { reserveAiCall } from "@/lib/quotas";
+import { enqueueForVerification } from "@/lib/content-verify";
 
 export const runtime = "nodejs";
 
@@ -45,6 +46,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     });
     const cards = addStudyCards(r.lecture.folder_id, material.cards);
     const questions = addQuestions(r.lecture.folder_id, material.questions);
+    enqueueForVerification("study_cards", cards.map((c) => c.id));
+    enqueueForVerification("questions", questions.map((q) => q.id));
     return NextResponse.json({ cards: cards.length, questions: questions.length });
   } catch (err) {
     const status = err instanceof GeminiQuotaError ? 429 : 500;

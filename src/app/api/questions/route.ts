@@ -3,6 +3,7 @@ import { requireChildAccess, requireFolderAccess } from "@/lib/auth";
 import { requireMayAddSources } from "@/lib/source-access";
 import { addQuestions, getQuestionsByFolder } from "@/lib/db";
 import type { QuestionType } from "@/lib/types";
+import { enqueueForVerification } from "@/lib/content-verify";
 
 export async function GET(request: Request) {
   const { error } = await requireChildAccess(request);
@@ -41,6 +42,7 @@ export async function POST(request: Request) {
     if (error) return error;
 
     const questions = addQuestions(body.folder_id, body.questions);
+    enqueueForVerification("questions", questions.map((q) => q.id));
     return NextResponse.json({ questions, count: questions.length }, { status: 201 });
   } catch {
     return NextResponse.json({ error: "تعذر إضافة الأسئلة" }, { status: 400 });
