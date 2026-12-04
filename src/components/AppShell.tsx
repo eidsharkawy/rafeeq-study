@@ -9,6 +9,7 @@ import {
   ChevronDown,
   Flame,
   Home,
+  Library,
   Lock,
   LogOut,
   NotebookPen,
@@ -55,6 +56,12 @@ export function AppShell({
       label: "حل الواجب",
       icon: NotebookPen,
       active: pathname.startsWith("/homework"),
+    },
+    {
+      href: "/library",
+      label: "المكتبة",
+      icon: Library,
+      active: pathname.startsWith("/library"),
     },
     ...((stats.lecturesCount || 0) > 0 || pathname.startsWith("/lectures")
       ? [

@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { BookOpen, Check, ChevronLeft, ChevronRight, FileUp, Loader2, Sparkles } from "lucide-react";
 import { MAX_BOOK_MB, uploadBookPdf } from "@/lib/book-upload-client";
-import type { HwBook } from "@/lib/homework-client";
+import { SUBJECT_LABELS, type HwBook } from "@/lib/homework-client";
 
 const WINDOW = 8;
 const MAX_PAGES = 4;
@@ -12,15 +13,18 @@ const MAX_PAGES = 4;
 export function HomeworkBookPicker({
   busy,
   onStart,
+  initialBookId = "",
 }: {
   busy: boolean;
   onStart: (bookId: string, pdfPages: number[]) => void;
+  initialBookId?: string;
 }) {
   const [books, setBooks] = useState<HwBook[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [bookId, setBookId] = useState("");
   const [start, setStart] = useState(1);
   const [jump, setJump] = useState("");
+  const [jumpTo, setJumpTo] = useState("");
   const [picked, setPicked] = useState<number[]>([]);
   const [uploadPct, setUploadPct] = useState<number | null>(null);
   const [msg, setMsg] = useState("");
@@ -33,11 +37,13 @@ export function HomeworkBookPicker({
       if (!r.ok) throw new Error();
       const list = ((await r.json()).books || []) as HwBook[];
       setBooks(list);
-      setBookId((cur) => (cur && list.some((b) => b.id === cur) ? cur : list[0]?.id || ""));
+      setBookId((cur) =>
+        cur && list.some((b) => b.id === cur) ? cur : list.some((b) => b.id === initialBookId) ? initialBookId : list[0]?.id || ""
+      );
     } catch {
       setFailed(true);
     }
-  }, []);
+  }, [initialBookId]);
 
   useEffect(() => {
     load();
@@ -55,9 +61,18 @@ export function HomeworkBookPicker({
     if (!book) return;
     const n = Math.round(Number(jump));
     if (!Number.isFinite(n)) return;
-    const pdfPage = Math.min(book.page_count, Math.max(1, n + book.page_offset));
-    setStart(pdfPage);
-    setPicked((p) => (p.includes(pdfPage) || p.length >= MAX_PAGES ? p : [...p, pdfPage]));
+    const first = Math.min(book.page_count, Math.max(1, n + book.page_offset));
+    setStart(first);
+    const toN = Math.round(Number(jumpTo));
+    if (jumpTo.trim() && Number.isFinite(toN) && toN >= n) {
+      const last = Math.min(book.page_count, Math.max(first, toN + book.page_offset));
+      const range = Array.from({ length: last - first + 1 }, (_, i) => first + i);
+      setPicked(range.slice(0, MAX_PAGES));
+      setMsg(range.length > MAX_PAGES ? `اخترت أول ${MAX_PAGES} صفحات بس (أقصى حاجة للواجب الواحد)` : "");
+      return;
+    }
+    setMsg("");
+    setPicked((p) => (p.includes(first) || p.length >= MAX_PAGES ? p : [...p, first]));
   };
 
   const toggle = (n: number) => {
@@ -82,6 +97,12 @@ export function HomeworkBookPicker({
     if (!res.ok) return setMsg(res.error || "معرفناش نرفع الكتاب");
     await load();
   };
+
+  const subjectGroups = useMemo(() => {
+    const m = new Map<string, HwBook[]>();
+    for (const b of books || []) m.set(b.subject_type || "other", [...(m.get(b.subject_type || "other") || []), b]);
+    return [...m.entries()];
+  }, [books]);
 
   const pagesInWindow = book
     ? Array.from({ length: Math.min(WINDOW, book.page_count - start + 1) }, (_, i) => start + i)
@@ -108,24 +129,32 @@ export function HomeworkBookPicker({
       ) : books === null ? (
         <div className="h-16 rounded-2xl bg-[#F2EADB] animate-pulse" />
       ) : (
-        <div className="flex flex-wrap gap-2">
-          {books.map((b) => (
-            <button
-              key={b.id}
-              type="button"
-              onClick={() => setBookId(b.id)}
-              aria-pressed={b.id === bookId}
-              className={`shrink-0 min-h-[52px] max-w-[220px] px-3 rounded-2xl border-2 text-right cursor-pointer ${
-                b.id === bookId ? "bg-[#1F242B] text-[#FFFDF9] border-[#1F242B]" : "bg-[#FFFDF9] text-[#1F242B] border-[#E4D9C8]"
-              }`}
-            >
-              <div className="flex items-center gap-1.5 text-sm font-extrabold">
-                <BookOpen className="w-4 h-4 shrink-0" />
-                <span className="truncate">{b.title}</span>
+        <div className="space-y-3">
+          {subjectGroups.map(([subj, list]) => (
+            <div key={subj}>
+              <div className="text-xs font-extrabold text-[#5C6370] mb-1.5">{SUBJECT_LABELS[subj] || "كتب تانية"}</div>
+              <div className="flex flex-wrap gap-2">
+                {list.map((b) => (
+                <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => setBookId(b.id)}
+                    aria-pressed={b.id === bookId}
+                    className={`shrink-0 min-h-[52px] max-w-[220px] px-3 rounded-2xl border-2 text-right cursor-pointer ${
+                      b.id === bookId ? "bg-[#1F242B] text-[#FFFDF9] border-[#1F242B]" : "bg-[#FFFDF9] text-[#1F242B] border-[#E4D9C8]"
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 text-sm font-extrabold">
+                      <BookOpen className="w-4 h-4 shrink-0" />
+                      <span className="truncate">{b.title}</span>
+                    </div>
+                    <div className={`text-[11px] ${b.id === bookId ? "text-[#E4D9C8]" : "text-[#5C6370]"}`}>{b.page_count} صفحة</div>
+                  </button>
+                ))}
               </div>
-              <div className={`text-[11px] ${b.id === bookId ? "text-[#E4D9C8]" : "text-[#5C6370]"}`}>{b.page_count} صفحة</div>
-            </button>
+            </div>
           ))}
+          <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
@@ -135,18 +164,23 @@ export function HomeworkBookPicker({
             {uploadPct !== null ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileUp className="w-4 h-4" />}
             <span>{uploadPct !== null ? `بيرفع ${uploadPct}%` : "ضيف كتاب PDF"}</span>
           </button>
+          <Link href="/library" className="shrink-0 min-h-[52px] px-3 rounded-2xl border-2 border-[#E4D9C8] bg-[#FFFDF9] text-[#1F242B] text-sm font-bold inline-flex items-center gap-1.5">
+            <BookOpen className="w-4 h-4" />
+            <span>فتح المكتبة</span>
+          </Link>
+          </div>
         </div>
       )}
 
       {books && books.length === 0 && uploadPct === null && (
-        <p className="text-sm text-[#5C6370]">لسه مفيش كتب. ضيف كتاب المدرسة PDF مرة واحدة، وبعد كده اختار صفحة الواجب منه على طول.</p>
+        <p className="text-sm text-[#5C6370]">لسه مفيش كتب في مكتبة الصف. ضيف كتاب المدرسة PDF مرة واحدة، وبعد كده اختار صفحة الواجب منه على طول.</p>
       )}
 
       {book && (
         <>
           <div className="flex flex-wrap items-end gap-2">
             <label className="flex flex-col gap-1 text-xs font-bold text-[#5C6370]">
-              <span>رقم الصفحة في الكتاب</span>
+              <span>من صفحة</span>
               <input
                 type="number"
                 inputMode="numeric"
@@ -158,8 +192,21 @@ export function HomeworkBookPicker({
                 className="w-28 min-h-[48px] rounded-xl border-2 border-[#E4D9C8] bg-[#FFFDF9] px-3 text-base font-bold text-[#1F242B] focus:outline-none focus:border-[#C44A20]"
               />
             </label>
+            <label className="flex flex-col gap-1 text-xs font-bold text-[#5C6370]">
+              <span>إلى صفحة (اختياري)</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1 - book.page_offset}
+                max={book.page_count - book.page_offset}
+                value={jumpTo}
+                onChange={(e) => setJumpTo(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && goTo()}
+                className="w-28 min-h-[48px] rounded-xl border-2 border-[#E4D9C8] bg-[#FFFDF9] px-3 text-base font-bold text-[#1F242B] focus:outline-none focus:border-[#C44A20]"
+              />
+            </label>
             <button type="button" onClick={goTo} className="tactile-btn tactile-btn-soft min-h-[48px] px-4 rounded-xl text-sm font-bold cursor-pointer">
-              روح للصفحة
+              اختار الصفحات
             </button>
             <div className="flex gap-1 mr-auto">
               <button

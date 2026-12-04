@@ -116,6 +116,9 @@ export interface HwBook {
   page_offset: number;
   size_mb: number;
   created_at: string;
+  subject_type: string;
+  origin: string;
+  can_manage: boolean;
 }
 
 /** True when the text is mostly Latin letters (English question) so it renders LTR. */

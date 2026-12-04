@@ -30,6 +30,7 @@ import type {
   FolderWithStats,
   SubjectType,
 } from "@/lib/types";
+import { keepOriginalPdf } from "@/lib/book-upload-client";
 import { SUBJECT_META } from "../SubjectBadge";
 import { useApp } from "../AppProvider";
 
@@ -707,6 +708,7 @@ export function BookSplitterPanel({
             summary_text: summaries.map((s) => s.text).join("\n"),
           }),
         });
+        void keepOriginalPdf(pdfFile, unitFolderId);
       }
 
       const sortedFailed = [...failedRanges].sort((a, b) => a.start - b.start);

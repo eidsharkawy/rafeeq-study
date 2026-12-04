@@ -15,6 +15,7 @@ import {
   Type as TypeIcon,
   Volume2,
 } from "lucide-react";
+import { keepOriginalPdf } from "@/lib/book-upload-client";
 import { buildPageChunks, compressImageFile, inspectPdf, slicePdfPages } from "@/lib/pdf-client";
 import { speakEnglish } from "@/lib/tts";
 import type {
@@ -396,6 +397,7 @@ export function AiStudioTab({
             summary_text: draftSummary,
           }),
         });
+        if (inputType === "pdf" && pdfFile) void keepOriginalPdf(pdfFile, targetFolderId);
       }
 
       const savedPages = Array.from(

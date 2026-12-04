@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { BookOpen, Camera, ChevronLeft, ImagePlus, Loader2, NotebookPen, Sparkles, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
@@ -18,12 +18,13 @@ import {
 
 const MAX_PAGES = 4;
 
-export default function HomeworkPage() {
+function HomeworkPageInner() {
   const router = useRouter();
+  const initialBookId = useSearchParams().get("book") || "";
   const { activeChild } = useApp();
   const [picked, setPicked] = useState<Array<{ file: File; url: string }>>([]);
   const [uploading, setUploading] = useState(false);
-  const [fromBook, setFromBook] = useState(false);
+  const [fromBook, setFromBook] = useState(Boolean(initialBookId));
   const [error, setError] = useState("");
   const [list, setList] = useState<HwListItem[] | null>(null);
   const [listFailed, setListFailed] = useState(false);
@@ -196,7 +197,7 @@ export default function HomeworkPage() {
           </button>
         </div>
 
-        {fromBook && <HomeworkBookPicker busy={uploading} onStart={startFromBook} />}
+        {fromBook && <HomeworkBookPicker busy={uploading} onStart={startFromBook} initialBookId={initialBookId} />}
 
         {!fromBook && picked.length > 0 && (
           <div className="mt-5 space-y-4">
@@ -285,5 +286,13 @@ export default function HomeworkPage() {
         )}
       </section>
     </AppShell>
+  );
+}
+
+export default function HomeworkPage() {
+  return (
+    <Suspense fallback={null}>
+      <HomeworkPageInner />
+    </Suspense>
   );
 }
