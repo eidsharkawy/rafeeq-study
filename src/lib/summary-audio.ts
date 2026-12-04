@@ -260,7 +260,10 @@ async function generateSummaryAudio(folderId: string): Promise<void> {
   ensureSchema();
   const speech = speechForFolder(folderId);
   if (!speech) return;
-  const { pieces, hash } = speech;
+  const { hash } = speech;
+  // Punctuation-only pieces (a lone "؟") make Edge TTS return no audio and fail the whole summary: skip them.
+  const speakable = (t: string) => /[A-Za-z0-9\u0621-\u063A\u0641-\u064A\u0671-\u06D3]/.test(t);
+  const pieces = speech.pieces.filter((p) => p.kind !== "speech" || speakable(p.text));
 
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "rafeeq-sumaudio-"));
   try {
