@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { speakEnglish } from "./tts";
-import { factSpeech, factSpeechEnglish, type Fact } from "./times-content";
+import { playStaticAudio } from "./tts";
+import { factAudioSrc, factSpeech, type Fact } from "./times-content";
 import type { TimesState } from "./times-tables";
 
 export async function timesPost<T = Record<string, unknown>>(
@@ -44,7 +44,34 @@ export function useTimesState(enabled: boolean) {
   return { state, setState, error, loading, reload };
 }
 
-/** Say a fact in Arabic when the device has an Arabic voice, otherwise fall back to the English TTS. */
+/** Arabic browser TTS only. If the device has no Arabic voice, stay silent — never speak English. */
+function speakArabicFallback(text: string, onEnd: () => void) {
+  try {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      const voices = window.speechSynthesis.getVoices();
+      const ar = voices.find((v) => {
+        const lang = (v.lang || "").toLowerCase().replace("_", "-");
+        return lang === "ar" || lang.startsWith("ar-");
+      });
+      if (ar) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.voice = ar;
+        u.lang = ar.lang || "ar-EG";
+        u.rate = 0.9;
+        u.onend = onEnd;
+        u.onerror = onEnd;
+        window.speechSynthesis.speak(u);
+        return;
+      }
+    }
+  } catch {
+    // stay silent rather than speaking English
+  }
+  onEnd();
+}
+
+/** Play the pre-generated Arabic clip for a fact. Arabic browser TTS is a last resort; never English. */
 export function speakFact(fact: Fact, onEnd?: () => void) {
   let done = false;
   const finish = () => {
@@ -52,28 +79,17 @@ export function speakFact(fact: Fact, onEnd?: () => void) {
     done = true;
     onEnd?.();
   };
-  const timer = setTimeout(finish, 4500);
+  const timer = setTimeout(finish, 8000);
   const end = () => {
     clearTimeout(timer);
     finish();
   };
-  try {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      const ar = window.speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith("ar"));
-      if (ar) {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(factSpeech(fact));
-        u.voice = ar;
-        u.lang = ar.lang;
-        u.rate = 0.9;
-        u.onend = end;
-        u.onerror = end;
-        window.speechSynthesis.speak(u);
-        return;
-      }
-    }
-  } catch {
-    // fall through to English
+  if (typeof window === "undefined") {
+    end();
+    return;
   }
-  speakEnglish(factSpeechEnglish(fact), { onEnd: end });
+  playStaticAudio(factAudioSrc(fact), {
+    onEnd: end,
+    onError: () => speakArabicFallback(factSpeech(fact), end),
+  });
 }

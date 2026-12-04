@@ -311,3 +311,61 @@ export function playFeedbackSound(
     playTone(1046.5, 0.32, 0.35, 0.11, "triangle");
   }
 }
+
+/**
+ * Play a static audio file (for example a pre-generated times-table clip).
+ * Stops any current speech first. Calls onError instead of onEnd if the file
+ * cannot be played, so the caller can fall back.
+ */
+export function playStaticAudio(
+  url: string,
+  options?: { onEnd?: () => void; onError?: () => void }
+) {
+  const reqId = ++speakRequestId;
+  stopSpeaking();
+
+  if (typeof window === "undefined") {
+    options?.onError?.();
+    return;
+  }
+
+  const audio = new Audio(url);
+  audio.preload = "auto";
+  activeAudio = audio;
+
+  let settled = false;
+  const settle = (errored: boolean) => {
+    if (settled || reqId !== speakRequestId) return;
+    settled = true;
+    if (activeTimer) {
+      clearTimeout(activeTimer);
+      activeTimer = null;
+    }
+    if (activeAudio === audio) activeAudio = null;
+    if (errored) options?.onError?.();
+    else options?.onEnd?.();
+  };
+
+  audio.onended = () => settle(false);
+  audio.onerror = () => settle(true);
+  void audio
+    .play()
+    .then(() => {
+      if (reqId !== speakRequestId) return;
+      const attachSafety = () => {
+        if (reqId !== speakRequestId || settled) return;
+        const ms =
+          Number.isFinite(audio.duration) && audio.duration > 0
+            ? Math.min(8000, Math.round(audio.duration * 1000) + 400)
+            : 8000;
+        if (activeTimer) clearTimeout(activeTimer);
+        activeTimer = setTimeout(() => {
+          activeTimer = null;
+          settle(false);
+        }, ms);
+      };
+      if (Number.isFinite(audio.duration) && audio.duration > 0) attachSafety();
+      else audio.onloadedmetadata = attachSafety;
+    })
+    .catch(() => settle(true));
+}
