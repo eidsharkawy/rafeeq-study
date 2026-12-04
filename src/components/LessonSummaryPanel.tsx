@@ -20,11 +20,13 @@ import {
   X,
 } from "lucide-react";
 import { ReportButton } from "@/components/ReportButton";
+import { SummaryAudioPlayer, type SummaryAudioPayload } from "@/components/SummaryAudioPlayer";
 import { SUMMARY_KIND_LABELS, type LessonSummaryContent, type SummaryKind } from "@/lib/lesson-summary-core";
 
 interface SummaryPayload {
   supported: boolean;
   summary: { content: LessonSummaryContent; updatedAt: string } | null;
+  audio?: SummaryAudioPayload | null;
   canGenerate: boolean;
   canRegenerate: boolean;
 }
@@ -510,6 +512,9 @@ export function LessonSummaryPanel({ folderId }: { folderId: string }) {
         <div role="alert" className="rounded-xl bg-[#F8E9E8] border border-[#B42318]/30 p-3 text-[15px] font-bold text-[#B42318]">
           {error}
         </div>
+      )}
+      {has && (
+        <SummaryAudioPlayer folderId={folderId} audio={data.audio} onPoll={() => void load()} />
       )}
       {has && open && data.summary && <SummaryBody content={data.summary.content} />}
     </section>

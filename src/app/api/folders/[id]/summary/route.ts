@@ -6,6 +6,7 @@ import { GeminiQuotaError, generateLessonSummary } from "@/lib/gemini";
 import { buildFolderSummaryContext, folderSupportsSummary, summaryKindForFolder } from "@/lib/lesson-summary";
 import { minContextChars } from "@/lib/lesson-summary-core";
 import { reserveAiCall } from "@/lib/quotas";
+import { getSummaryAudioInfo, queueSummaryAudio, removeSummaryAudio } from "@/lib/summary-audio";
 import type { Folder } from "@/lib/types";
 import { scheduleVerification } from "@/lib/content-verify";
 import { enqueueFactCheck } from "@/lib/fact-check";
@@ -23,6 +24,15 @@ function inFlight(): Set<string> {
   return g.__rafeeqSummaryJobs;
 }
 
+function audioPayload(folderId: string) {
+  try {
+    const info = getSummaryAudioInfo(folderId, { schedule: true });
+    return { state: info.state, durationSec: info.durationSec, updatedAt: info.updatedAt };
+  } catch {
+    return { state: "none" as const, durationSec: null, updatedAt: null };
+  }
+}
+
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
   const { access, error } = await requireFolderAccess(id, request);
@@ -35,6 +45,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   return NextResponse.json({
     supported,
     summary: record ? { content: record.content, updatedAt: record.updated_at } : null,
+    audio: record ? audioPayload(id) : null,
     canGenerate: mayGenerate && (access.isParent || !record),
     canRegenerate: mayGenerate && access.isParent,
   });
@@ -92,8 +103,15 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     enqueueFactCheck("lesson_summaries", [id]);
     scheduleVerification();
     const record = getLessonSummary(id);
+    // the spoken version is made in the background (free Edge TTS), the panel polls for it
+    try {
+      queueSummaryAudio(id);
+    } catch {
+      /* audio is optional */
+    }
     return NextResponse.json({
       summary: record ? { content: record.content, updatedAt: record.updated_at } : null,
+      audio: record ? audioPayload(id) : null,
     });
   } catch (err) {
     const status = err instanceof GeminiQuotaError ? 429 : 500;
@@ -111,5 +129,10 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
   const { error } = await requireParentOwnsFolder(id);
   if (error) return error;
   deleteLessonSummary(id);
+  try {
+    removeSummaryAudio(id);
+  } catch {
+    /* audio is optional */
+  }
   return NextResponse.json({ ok: true });
 }

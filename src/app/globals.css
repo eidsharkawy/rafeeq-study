@@ -271,6 +271,17 @@
   gap: 12px;
   padding-top: 4px;
 }
+.sum-audio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: #fffdf9;
+  border: 2px solid var(--sum-accent, #2457a7);
+  color: #1f242b;
+}
 .sum-head-icon {
   width: 48px;
   height: 48px;
