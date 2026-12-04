@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { dayKey, endOfTodayIso } from "./dates";
 import { canonicalGradeValue, gradeLibraryId, isLibraryOwnerId, isUniversityGrade } from "./grades";
+import { CONTENT_REPORTS_DDL } from "./content-reports-core";
 import { LESSON_SUMMARIES_DDL, type LessonSummaryContent } from "./lesson-summary-core";
 import type {
   ChildProfile,
@@ -264,6 +265,7 @@ function createSchema(db: DatabaseSync) {
 
   db.exec(LESSON_SUMMARIES_DDL);
   db.exec(SHARED_LIBRARY_DDL);
+  db.exec(CONTENT_REPORTS_DDL);
 
   const hwCols = db.prepare("PRAGMA table_info(homework_sessions)").all() as Array<{ name: string }>;
   if (!hwCols.some((c) => c.name === "annotations_json")) {

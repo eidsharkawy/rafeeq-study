@@ -6,6 +6,7 @@ import { playFeedbackSound, speakEnglish } from "@/lib/tts";
 import type { VocabWord } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
+import { ReportButton } from "@/components/ReportButton";
 
 export function ListenPickGame({
   words,
@@ -129,7 +130,7 @@ export function ListenPickGame({
     <div className="max-w-2xl mx-auto space-y-5">
       <div className="flex items-center justify-between text-xs font-bold text-[#5C6370]">
         <span>الاستماع {index + 1} من {rounds.length}</span>
-        <span>النقاط: {score}</span>
+        <span className="inline-flex items-center gap-2"><span>النقاط: {score}</span><ReportButton itemType="word" itemId={current.target.id} /></span>
       </div>
 
       <div className="tactile-card rounded-3xl p-6 sm:p-8 text-center space-y-5">

@@ -52,6 +52,7 @@ import type {
   StudyCard,
   VocabWord,
 } from "@/lib/types";
+import { ReportButton } from "@/components/ReportButton";
 
 interface FolderPayload {
   folder: FolderWithStats;
@@ -1166,11 +1167,14 @@ function FolderDetailInner() {
               <div key={card.id} className="tactile-card rounded-2xl p-4 space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   <div className="font-bold text-base text-[#1F242B]">{card.front}</div>
-                  {card.source_page != null && (
-                    <span className="px-2 py-0.5 rounded-full bg-[#2457A7]/10 text-[#2457A7] text-[11px] font-extrabold shrink-0">
-                      ص {card.source_page}
-                    </span>
-                  )}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {card.source_page != null && (
+                      <span className="px-2 py-0.5 rounded-full bg-[#2457A7]/10 text-[#2457A7] text-[11px] font-extrabold shrink-0">
+                        ص {card.source_page}
+                      </span>
+                    )}
+                    <ReportButton itemType="card" itemId={card.id} />
+                  </div>
                 </div>
                 <p className="text-sm text-[#146B5E] font-medium leading-relaxed">{card.back}</p>
                 {card.hint && (

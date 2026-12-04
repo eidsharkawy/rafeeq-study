@@ -7,6 +7,7 @@ import { letterDiff, normalizeAnswer, similarity } from "@/lib/text-match";
 import type { VocabWord } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
+import { ReportButton } from "@/components/ReportButton";
 
 /** Dictation: hear the word (existing TTS), type it, get instant feedback. */
 export function DictationGame({
@@ -120,7 +121,7 @@ export function DictationGame({
     <div className="max-w-2xl mx-auto space-y-5">
       <div className="flex items-center justify-between text-xs font-bold text-[#5C6370]">
         <span>الكلمة {index + 1} من {usableDeck.length}</span>
-        <span>الإجابات الصحيحة: {score}</span>
+        <span className="inline-flex items-center gap-2"><span>الإجابات الصحيحة: {score}</span><ReportButton itemType="word" itemId={current.id} /></span>
       </div>
 
       <div className="tactile-card rounded-3xl p-6 text-center space-y-4">

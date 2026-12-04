@@ -5,6 +5,7 @@ import { ChevronDown, ChevronUp, Star, Turtle, Volume2 } from "lucide-react";
 import { speakEnglish } from "@/lib/tts";
 import type { VocabWord } from "@/lib/types";
 import { useApp } from "./AppProvider";
+import { ReportButton } from "@/components/ReportButton";
 
 export function WordCard({ word }: { word: VocabWord }) {
   const { settings } = useApp();
@@ -95,6 +96,7 @@ export function WordCard({ word }: { word: VocabWord }) {
 
         {/* Mastery Stars (0..5) + Page Badge */}
         <div className="flex items-center gap-2">
+          <ReportButton itemType="word" itemId={word.id} />
           {word.source_page != null && (
             <span className="px-2 py-0.5 rounded-full bg-[#2457A7]/10 text-[#2457A7] text-[11px] font-extrabold">
               ص {word.source_page}
