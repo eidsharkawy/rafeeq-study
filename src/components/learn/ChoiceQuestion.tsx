@@ -1,0 +1,118 @@
+"use client";
+
+import React, { useState } from "react";
+import { CheckCircle2, HelpCircle, XCircle } from "lucide-react";
+import { normalizeAnswer, type PublicQuestion } from "@/lib/learn-shared";
+
+const TYPE_LABEL: Record<string, string> = {
+  true_false: "صح أم خطأ",
+  fill_blank: "أكمل الفراغ",
+  mcq: "اختيار من متعدد",
+};
+
+/**
+ * One question (mcq / true-false / fill-in). Without `reveal` it just records the choice (exam, challenge);
+ * with `reveal` it colours right/wrong like the lesson quiz.
+ */
+export function ChoiceQuestion({
+  question,
+  value,
+  onChange,
+  reveal,
+  disabled = false,
+  tag,
+  mode = "select",
+}: {
+  question: PublicQuestion;
+  value: string;
+  onChange: (v: string) => void;
+  reveal?: string;
+  disabled?: boolean;
+  tag?: React.ReactNode;
+  /** "select": answers can change until the whole set is submitted. "instant": first answer counts (daily review). */
+  mode?: "select" | "instant";
+}) {
+  const [draft, setDraft] = useState(value);
+  const options = question.question_type === "true_false" ? ["صح", "خطأ"] : question.options;
+  const locked = disabled || reveal !== undefined;
+  const isFill = question.question_type === "fill_blank" || options.length === 0;
+
+  return (
+    <div className="space-y-4">
+      <div className="tactile-card rounded-3xl p-5 sm:p-7 space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F2EADB] text-xs font-bold text-[#5C6370]">
+            <HelpCircle className="w-3.5 h-3.5" />
+            <span>{TYPE_LABEL[question.question_type] || "سؤال"}</span>
+          </span>
+          {tag}
+        </div>
+        <h2 className="text-lg sm:text-2xl font-extrabold text-[#1F242B] leading-relaxed">{question.prompt}</h2>
+      </div>
+
+      {isFill ? (
+        <form
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!locked && draft.trim()) onChange(draft.trim());
+          }}
+        >
+          <input
+            type="text"
+            value={draft}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              if (mode === "select" && !locked) onChange(e.target.value);
+            }}
+            disabled={locked}
+            placeholder="اكتب إجابتك هنا..."
+            className="w-full p-4 rounded-2xl bg-[#FFFDF9] border-2 border-[#E4D9C8] focus:border-[#2457A7] outline-none text-lg font-bold text-[#1F242B]"
+          />
+          {mode === "instant" && !locked && (
+            <button
+              type="submit"
+              disabled={!draft.trim()}
+              className="tactile-btn tactile-btn-teal min-h-[44px] px-6 py-3 rounded-2xl font-bold disabled:opacity-45 cursor-pointer"
+            >
+              تأكيد الإجابة
+            </button>
+          )}
+          {reveal !== undefined && (
+            <div className={`text-sm font-bold ${normalizeAnswer(value) === normalizeAnswer(reveal) ? "text-[#146B5E]" : "text-[#C93B3B]"}`}>
+              الإجابة الصحيحة: {reveal}
+            </div>
+          )}
+        </form>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {options.map((opt, idx) => {
+            const picked = value === opt;
+            const right = reveal !== undefined && normalizeAnswer(opt) === normalizeAnswer(reveal);
+            let style = picked
+              ? "bg-[#2457A7]/10 border-[#2457A7] text-[#2457A7]"
+              : "bg-[#FFFDF9] border-[#E4D9C8] text-[#1F242B] hover:border-[#2457A7]";
+            if (reveal !== undefined) {
+              if (right) style = "bg-[#146B5E]/15 border-[#146B5E] text-[#146B5E]";
+              else if (picked) style = "bg-[#C93B3B]/12 border-[#C93B3B] text-[#C93B3B] animate-shake";
+              else style = "bg-[#FFFDF9] border-[#E4D9C8] opacity-55";
+            }
+            return (
+              <button
+                key={idx}
+                type="button"
+                disabled={locked}
+                onClick={() => onChange(opt)}
+                className={`min-h-[56px] p-4 rounded-2xl border-2 font-bold text-base sm:text-lg text-right flex items-center justify-between gap-2 transition-all cursor-pointer disabled:cursor-default ${style}`}
+              >
+                <span>{opt}</span>
+                {reveal !== undefined && right && <CheckCircle2 className="w-5 h-5 shrink-0" />}
+                {reveal !== undefined && picked && !right && <XCircle className="w-5 h-5 shrink-0" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

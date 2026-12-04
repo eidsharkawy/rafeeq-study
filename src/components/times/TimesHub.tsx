@@ -110,7 +110,7 @@ export function TimesHub({ compact = false }: { compact?: boolean }) {
           <HubAction
             href={state.reviewDue > 0 ? "/times-tables/review" : undefined}
             icon={<RefreshCcw className="w-5 h-5" />}
-            title="مراجعة اليوم"
+            title="مراجعة الجدول"
             sub={state.reviewDue > 0 ? `${state.reviewDue} عمليات محتاجة مراجعة` : "مفيش مراجعة النهارده"}
             testId="times-action-review"
           />

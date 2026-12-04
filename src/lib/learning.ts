@@ -1,0 +1,1076 @@
+import crypto from "node:crypto";
+import {
+  contentOwnerIdsForChild,
+  getCardMastery,
+  getChildById,
+  getDb,
+  libraryIdForChild,
+  recordPracticeSession,
+  recordWordProgress,
+  setCardMastery,
+  wordsWithProgressSql,
+} from "./db";
+import { dayKey, endOfTodayIso } from "./dates";
+import { awardActivityXp, awardSessionXp, awardWordXp, grantBadge } from "./gamification";
+import { isTimesTablesGrade } from "./grades";
+import { factAnswer } from "./times-content";
+import { normalizeAnswer } from "./learn-shared";
+
+export { normalizeAnswer };
+
+// ============================================================================ schema
+//
+// Additive only: new tables created lazily (IF NOT EXISTS). Nothing existing is altered.
+
+export const LEARNING_DDL = `
+  CREATE TABLE IF NOT EXISTS item_reviews (
+    child_id TEXT NOT NULL,
+    item_type TEXT NOT NULL,
+    item_id TEXT NOT NULL,
+    ease REAL NOT NULL DEFAULT 2.5,
+    interval_days REAL NOT NULL DEFAULT 0,
+    reps INTEGER NOT NULL DEFAULT 0,
+    lapses INTEGER NOT NULL DEFAULT 0,
+    due_at TEXT NOT NULL,
+    last_result INTEGER NOT NULL DEFAULT 0,
+    last_source TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (child_id, item_type, item_id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_item_reviews_due ON item_reviews(child_id, due_at);
+  CREATE TABLE IF NOT EXISTS daily_review_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    child_id TEXT NOT NULL,
+    day TEXT NOT NULL,
+    item_type TEXT NOT NULL,
+    item_id TEXT NOT NULL,
+    correct INTEGER NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_daily_review_log ON daily_review_log(child_id, day);
+  CREATE TABLE IF NOT EXISTS mock_exams (
+    id TEXT PRIMARY KEY,
+    child_id TEXT NOT NULL,
+    subject_folder_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    unit_ids_json TEXT NOT NULL DEFAULT '[]',
+    question_ids_json TEXT NOT NULL DEFAULT '[]',
+    answers_json TEXT NOT NULL DEFAULT '{}',
+    time_limit_sec INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'active',
+    score INTEGER NOT NULL DEFAULT 0,
+    total INTEGER NOT NULL DEFAULT 0,
+    duration_sec INTEGER NOT NULL DEFAULT 0,
+    report_json TEXT NOT NULL DEFAULT '{}',
+    started_at TEXT NOT NULL,
+    finished_at TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_mock_exams_child ON mock_exams(child_id, started_at);
+  CREATE TABLE IF NOT EXISTS family_challenges (
+    id TEXT PRIMARY KEY,
+    parent_id TEXT NOT NULL,
+    week_key TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    library_id TEXT NOT NULL DEFAULT '',
+    title TEXT NOT NULL,
+    payload_json TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL,
+    settled_at TEXT,
+    winner_ids_json TEXT NOT NULL DEFAULT '[]',
+    UNIQUE(parent_id, week_key, kind, library_id)
+  );
+  CREATE TABLE IF NOT EXISTS challenge_entries (
+    challenge_id TEXT NOT NULL,
+    child_id TEXT NOT NULL,
+    started_at TEXT NOT NULL,
+    completed_at TEXT,
+    score INTEGER NOT NULL DEFAULT 0,
+    total INTEGER NOT NULL DEFAULT 0,
+    duration_sec INTEGER NOT NULL DEFAULT 0,
+    points INTEGER NOT NULL DEFAULT 0,
+    answers_json TEXT NOT NULL DEFAULT '{}',
+    PRIMARY KEY (challenge_id, child_id)
+  );
+`;
+
+let schemaReady = false;
+export function ensureLearningSchema() {
+  if (schemaReady) return;
+  getDb().exec(LEARNING_DDL);
+  schemaReady = true;
+}
+function db() {
+  ensureLearningSchema();
+  return getDb();
+}
+
+// ============================================================================ helpers
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const nowIso = () => new Date().toISOString();
+
+function parseOptions(json: string): string[] {
+  try {
+    const v = JSON.parse(json);
+    return Array.isArray(v) ? v.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
+function shuffle<T>(list: T[], rand: () => number = Math.random): T[] {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function seededRandom(seed: string): () => number {
+  let h = crypto.createHash("sha256").update(seed).digest().readUInt32LE(0) || 1;
+  return () => {
+    h ^= h << 13;
+    h >>>= 0;
+    h ^= h >>> 17;
+    h ^= h << 5;
+    h >>>= 0;
+    return h / 0x100000000;
+  };
+}
+
+interface FolderRow {
+  id: string;
+  parent_id: string | null;
+  child_id: string;
+  name: string;
+  kind: string;
+  subject_type: string;
+  color: string;
+  sort_order: number;
+  created_at: string;
+}
+
+/** All folders the child can see, minus hidden ones and everything below a hidden folder. */
+function visibleFolders(childId: string): FolderRow[] {
+  const owners = contentOwnerIdsForChild(childId);
+  const rows = db()
+    .prepare(
+      `SELECT id, parent_id, child_id, name, kind, subject_type, color, sort_order, created_at FROM folders
+       WHERE child_id IN (${owners.map(() => "?").join(",")}) ORDER BY sort_order ASC, created_at ASC`
+    )
+    .all(...owners) as unknown as FolderRow[];
+  const hidden = new Set(
+    (db().prepare("SELECT folder_id FROM child_hidden_folders WHERE child_id = ?").all(childId) as Array<{ folder_id: string }>).map(
+      (r) => r.folder_id
+    )
+  );
+  if (hidden.size === 0) return rows;
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const isHidden = (f: FolderRow): boolean => {
+    let cur: FolderRow | undefined = f;
+    let guard = 0;
+    while (cur && guard++ < 20) {
+      if (hidden.has(cur.id)) return true;
+      cur = cur.parent_id ? byId.get(cur.parent_id) : undefined;
+    }
+    return false;
+  };
+  return rows.filter((r) => !isHidden(r));
+}
+
+function descendantsOf(rootId: string, folders: FolderRow[]): string[] {
+  const byParent = new Map<string, string[]>();
+  for (const f of folders) {
+    if (!f.parent_id) continue;
+    const l = byParent.get(f.parent_id) || [];
+    l.push(f.id);
+    byParent.set(f.parent_id, l);
+  }
+  const out: string[] = [];
+  const queue = [rootId];
+  const seen = new Set<string>();
+  while (queue.length) {
+    const id = queue.shift()!;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out.push(id);
+    for (const c of byParent.get(id) || []) queue.push(c);
+  }
+  return out;
+}
+
+function placeholders(n: number) {
+  return Array.from({ length: n }, () => "?").join(",");
+}
+
+// ============================================================================ 1. spaced repetition (SM-2) for cards + questions
+
+export type ReviewItemType = "card" | "question";
+
+/**
+ * SM-2 step. Correct answers grow the interval (1 day, 3 days, then interval × ease);
+ * a wrong answer resets the item and brings it back soon (same day from quizzes/exams,
+ * tomorrow when it was missed inside the daily review itself).
+ */
+export function recordItemReview(childId: string, type: ReviewItemType, itemId: string, correct: boolean, source: string) {
+  const d = db();
+  const row = d
+    .prepare("SELECT ease, interval_days, reps, lapses FROM item_reviews WHERE child_id = ? AND item_type = ? AND item_id = ?")
+    .get(childId, type, itemId) as { ease: number; interval_days: number; reps: number; lapses: number } | undefined;
+  let ease = Number(row?.ease ?? 2.5);
+  let interval = Number(row?.interval_days ?? 0);
+  let reps = Number(row?.reps ?? 0);
+  let lapses = Number(row?.lapses ?? 0);
+  const now = Date.now();
+  let due: number;
+  if (correct) {
+    reps += 1;
+    interval = reps === 1 ? 1 : reps === 2 ? 3 : Math.min(120, Math.round(interval * ease));
+    ease = Math.min(3, ease + 0.05);
+    due = now + interval * DAY_MS;
+  } else {
+    reps = 0;
+    lapses += 1;
+    interval = 0;
+    ease = Math.max(1.3, ease - 0.2);
+    due = source === "daily" ? new Date(`${dayKey(now + DAY_MS)}T04:00:00+03:00`).getTime() : now + 5 * 60 * 1000;
+  }
+  d.prepare(
+    `INSERT INTO item_reviews (child_id, item_type, item_id, ease, interval_days, reps, lapses, due_at, last_result, last_source, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(child_id, item_type, item_id) DO UPDATE SET
+       ease = excluded.ease, interval_days = excluded.interval_days, reps = excluded.reps, lapses = excluded.lapses,
+       due_at = excluded.due_at, last_result = excluded.last_result, last_source = excluded.last_source, updated_at = excluded.updated_at`
+  ).run(childId, type, itemId, ease, interval, reps, lapses, new Date(due).toISOString(), correct ? 1 : 0, source.slice(0, 20), new Date(now).toISOString());
+}
+
+export interface ReviewWordItem {
+  kind: "word";
+  id: string;
+  word: string;
+  meaning_ar: string;
+  emoji: string;
+  options: string[];
+  reason: "due" | "wrong" | "new";
+}
+export interface ReviewCardItem {
+  kind: "card";
+  id: string;
+  front: string;
+  back: string;
+  hint: string;
+  reason: "due" | "wrong" | "new";
+  folder_name: string;
+}
+export interface ReviewQuestionItem {
+  kind: "question";
+  id: string;
+  question_type: string;
+  prompt: string;
+  options: string[];
+  correct_answer: string;
+  explanation_ar: string;
+  reason: "due" | "wrong" | "new";
+  folder_name: string;
+}
+export type ReviewItem = ReviewWordItem | ReviewCardItem | ReviewQuestionItem;
+
+export const DAILY_REVIEW_SIZE = 15;
+const WORD_SHARE = 6;
+
+interface QuestionRow {
+  id: string;
+  folder_id: string;
+  question_type: string;
+  prompt: string;
+  options_json: string;
+  correct_answer: string;
+  explanation_ar: string;
+}
+
+function toQuestionItem(q: QuestionRow, reason: ReviewItem["reason"], names: Map<string, string>): ReviewQuestionItem {
+  return {
+    kind: "question",
+    id: q.id,
+    question_type: q.question_type,
+    prompt: q.prompt,
+    options: q.question_type === "true_false" ? ["صح", "خطأ"] : shuffle(parseOptions(q.options_json)),
+    correct_answer: q.correct_answer,
+    explanation_ar: q.explanation_ar,
+    reason,
+    folder_name: names.get(q.folder_id) || "",
+  };
+}
+
+function wordOptions(childId: string, wordId: string, meaning: string, folderIds: string[]): string[] {
+  const pool = folderIds.length
+    ? (db()
+        .prepare(
+          `SELECT DISTINCT meaning_ar FROM vocab_words WHERE folder_id IN (${placeholders(folderIds.length)}) AND id != ? AND meaning_ar != ? ORDER BY RANDOM() LIMIT 3`
+        )
+        .all(...folderIds, wordId, meaning) as Array<{ meaning_ar: string }>)
+    : [];
+  return shuffle([meaning, ...pool.map((r) => r.meaning_ar)]);
+}
+
+/** Build today's mixed session: what the child got wrong first, then what's due to be forgotten, then a few new items. */
+export function buildDailyReview(childId: string, size = DAILY_REVIEW_SIZE): ReviewItem[] {
+  const d = db();
+  const folders = visibleFolders(childId);
+  const folderIds = folders.map((f) => f.id);
+  if (folderIds.length === 0) return [];
+  const names = new Map(folders.map((f) => [f.id, f.name]));
+  const fp = placeholders(folderIds.length);
+  const endToday = endOfTodayIso();
+  const items: ReviewItem[] = [];
+  // Anything already answered in today's review waits for its next date; new material only tops up today's budget.
+  const doneToday = new Set(
+    (d.prepare("SELECT DISTINCT item_type || ':' || item_id AS k FROM daily_review_log WHERE child_id = ? AND day = ?").all(childId, dayKey()) as Array<{ k: string }>).map(
+      (r) => r.k
+    )
+  );
+  const fresh = (kind: string, id: string) => !doneToday.has(`${kind}:${id}`);
+  const seedRoom = () => Math.max(0, Math.min(size - items.length, size - doneToday.size - items.length));
+
+  // Words: existing Leitner schedule in word_progress.
+  const words = d
+    .prepare(
+      `SELECT w.id, w.word, w.meaning_ar, w.emoji, w.folder_id, w.wrong_count, w.mastery_level FROM ${wordsWithProgressSql()} w
+       WHERE w.folder_id IN (${fp}) AND w.next_review_at IS NOT NULL AND w.next_review_at <= ?
+       ORDER BY w.mastery_level ASC, w.next_review_at ASC LIMIT ?`
+    )
+    .all(childId, ...folderIds, endToday, WORD_SHARE + doneToday.size) as Array<{
+    id: string; word: string; meaning_ar: string; emoji: string; folder_id: string; wrong_count: number; mastery_level: number;
+  }>;
+  // Words share today's budget (there can be hundreds due); scheduled card/question reviews below always show.
+  for (const w of words.filter((x) => fresh("word", x.id)).slice(0, Math.min(WORD_SHARE, seedRoom()))) {
+    items.push({
+      kind: "word",
+      id: w.id,
+      word: w.word,
+      meaning_ar: w.meaning_ar,
+      emoji: w.emoji || "📝",
+      options: wordOptions(childId, w.id, w.meaning_ar, [w.folder_id, ...folderIds.slice(0, 40)]),
+      reason: w.mastery_level <= 1 && w.wrong_count > 0 ? "wrong" : "due",
+    });
+  }
+
+  // Cards + questions due in item_reviews (wrong ones first).
+  const dueRows = d
+    .prepare(
+      `SELECT item_type, item_id, last_result FROM item_reviews WHERE child_id = ? AND due_at <= ?
+       ORDER BY last_result ASC, due_at ASC LIMIT 60`
+    )
+    .all(childId, endToday) as Array<{ item_type: string; item_id: string; last_result: number }>;
+  const qIds = dueRows.filter((r) => r.item_type === "question").map((r) => r.item_id);
+  const cIds = dueRows.filter((r) => r.item_type === "card").map((r) => r.item_id);
+  const reasonOf = new Map(dueRows.map((r) => [`${r.item_type}:${r.item_id}`, r.last_result ? "due" : "wrong"] as const));
+  const qMap = new Map<string, QuestionRow>();
+  if (qIds.length) {
+    for (const q of d
+      .prepare(`SELECT id, folder_id, question_type, prompt, options_json, correct_answer, explanation_ar FROM questions WHERE id IN (${placeholders(qIds.length)}) AND folder_id IN (${fp})`)
+      .all(...qIds, ...folderIds) as unknown as QuestionRow[])
+      qMap.set(q.id, q);
+  }
+  const cMap = new Map<string, { id: string; folder_id: string; front: string; back: string; hint: string }>();
+  if (cIds.length) {
+    for (const c of d
+      .prepare(`SELECT id, folder_id, front, back, hint FROM study_cards WHERE id IN (${placeholders(cIds.length)}) AND folder_id IN (${fp})`)
+      .all(...cIds, ...folderIds) as Array<{ id: string; folder_id: string; front: string; back: string; hint: string }>)
+      cMap.set(c.id, c);
+  }
+  for (const r of dueRows) {
+    if (items.length >= size) break;
+    if (!fresh(r.item_type, r.item_id)) continue;
+    const reason = (reasonOf.get(`${r.item_type}:${r.item_id}`) || "due") as ReviewItem["reason"];
+    if (r.item_type === "question" && qMap.has(r.item_id)) items.push(toQuestionItem(qMap.get(r.item_id)!, reason, names));
+    if (r.item_type === "card" && cMap.has(r.item_id)) {
+      const c = cMap.get(r.item_id)!;
+      items.push({ kind: "card", id: c.id, front: c.front, back: c.back, hint: c.hint, reason, folder_name: names.get(c.folder_id) || "" });
+    }
+  }
+
+  // Cards the child marked "لسه" before this feature existed (card_progress, never scheduled).
+  if (seedRoom() > 0) {
+    const weakCards = d
+      .prepare(
+        `SELECT sc.id, sc.folder_id, sc.front, sc.back, sc.hint FROM card_progress cp JOIN study_cards sc ON sc.id = cp.card_id
+         WHERE cp.child_id = ? AND cp.mastery_level <= 1 AND sc.folder_id IN (${fp})
+           AND NOT EXISTS (SELECT 1 FROM item_reviews ir WHERE ir.child_id = cp.child_id AND ir.item_type = 'card' AND ir.item_id = cp.card_id)
+         ORDER BY cp.updated_at DESC LIMIT ?`
+      )
+      .all(childId, ...folderIds, seedRoom() + doneToday.size) as Array<{ id: string; folder_id: string; front: string; back: string; hint: string }>;
+    for (const c of weakCards.filter((x) => fresh("card", x.id)).slice(0, seedRoom()))
+      items.push({ kind: "card", id: c.id, front: c.front, back: c.back, hint: c.hint, reason: "due", folder_name: names.get(c.folder_id) || "" });
+  }
+
+  // Fill with new questions from lessons the child studied in the last 3 weeks, so the queue grows from real work.
+  if (seedRoom() > 0) {
+    const recent = d
+      .prepare(
+        `SELECT DISTINCT folder_id FROM practice_sessions WHERE child_id = ? AND folder_id IS NOT NULL AND created_at >= ? ORDER BY created_at DESC LIMIT 12`
+      )
+      .all(childId, new Date(Date.now() - 21 * DAY_MS).toISOString()) as Array<{ folder_id: string }>;
+    const studied = new Set<string>();
+    for (const r of recent) if (names.has(r.folder_id)) for (const id of descendantsOf(r.folder_id, folders)) studied.add(id);
+    const pool = studied.size ? [...studied] : [];
+    if (pool.length) {
+      const fresh = d
+        .prepare(
+          `SELECT id, folder_id, question_type, prompt, options_json, correct_answer, explanation_ar FROM questions q
+           WHERE folder_id IN (${placeholders(pool.length)})
+             AND NOT EXISTS (SELECT 1 FROM item_reviews ir WHERE ir.child_id = ? AND ir.item_type = 'question' AND ir.item_id = q.id)
+           ORDER BY RANDOM() LIMIT ?`
+        )
+        .all(...pool, childId, seedRoom()) as unknown as QuestionRow[];
+      for (const q of fresh) items.push(toQuestionItem(q, "new", names));
+    }
+  }
+
+  // Interleave types so the session doesn't feel like three blocks.
+  const byKind = { word: items.filter((i) => i.kind === "word"), card: items.filter((i) => i.kind === "card"), question: items.filter((i) => i.kind === "question") };
+  const mixed: ReviewItem[] = [];
+  while (mixed.length < Math.min(size, items.length)) {
+    for (const k of ["question", "word", "card"] as const) {
+      const next = byKind[k].shift();
+      if (next) mixed.push(next);
+    }
+  }
+  return mixed.slice(0, size);
+}
+
+export function getDailyReviewSummary(childId: string) {
+  const d = db();
+  const items = buildDailyReview(childId);
+  const today = dayKey();
+  const done = d
+    .prepare("SELECT COUNT(*) AS n, COALESCE(SUM(correct),0) AS ok FROM daily_review_log WHERE child_id = ? AND day = ?")
+    .get(childId, today) as { n: number; ok: number };
+  const sessions = d
+    .prepare("SELECT COUNT(*) AS n FROM practice_sessions WHERE child_id = ? AND mode = 'daily-review' AND created_at >= ?")
+    .get(childId, new Date(`${today}T00:00:00+03:00`).toISOString()) as { n: number };
+  return {
+    count: items.length,
+    words: items.filter((i) => i.kind === "word").length,
+    cards: items.filter((i) => i.kind === "card").length,
+    questions: items.filter((i) => i.kind === "question").length,
+    wrong: items.filter((i) => i.reason === "wrong").length,
+    reviewedToday: Number(done.n || 0),
+    correctToday: Number(done.ok || 0),
+    finishedToday: Number(sessions.n || 0) > 0,
+    minutes: Math.max(1, Math.round(items.length * 0.7)),
+  };
+}
+
+function itemFolderId(type: "word" | "card" | "question", id: string): string | null {
+  const table = type === "word" ? "vocab_words" : type === "card" ? "study_cards" : "questions";
+  const row = db().prepare(`SELECT folder_id FROM ${table} WHERE id = ?`).get(id) as { folder_id: string } | undefined;
+  return row?.folder_id || null;
+}
+
+/** True when the item sits in a folder this child may read. */
+export function childCanSeeItem(childId: string, type: "word" | "card" | "question", id: string): boolean {
+  const folderId = itemFolderId(type, id);
+  if (!folderId) return false;
+  const row = db().prepare("SELECT child_id FROM folders WHERE id = ?").get(folderId) as { child_id: string } | undefined;
+  return Boolean(row && contentOwnerIdsForChild(childId).includes(row.child_id));
+}
+
+/** One answer inside the daily review. Words keep their existing Leitner schedule; cards/questions use SM-2. */
+export function recordDailyAnswer(childId: string, type: "word" | "card" | "question", id: string, correct: boolean) {
+  if (type === "word") {
+    recordWordProgress(id, correct, "daily-review", childId);
+    awardWordXp(childId, id, correct, "daily-review");
+  } else {
+    recordItemReview(childId, type, id, correct, "daily");
+    if (type === "card") {
+      const cur = getCardMastery(childId, id);
+      setCardMastery(childId, id, correct ? Math.min(5, cur + 1) : Math.max(0, cur - 1));
+    }
+  }
+  db()
+    .prepare("INSERT INTO daily_review_log (child_id, day, item_type, item_id, correct, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+    .run(childId, dayKey(), type, id, correct ? 1 : 0, nowIso());
+}
+
+export function finishDailyReview(childId: string, score: number, total: number, durationSec: number) {
+  const session = recordPracticeSession({
+    folder_id: null,
+    child_id: childId,
+    mode: "daily-review",
+    score,
+    total,
+    stars_earned: total > 0 && score / total >= 0.9 ? 15 : total > 0 && score / total >= 0.7 ? 10 : 6,
+    duration_sec: durationSec,
+  });
+  const xp = awardSessionXp(childId, String(session.id), score, total);
+  const days = db()
+    .prepare("SELECT COUNT(DISTINCT substr(created_at,1,10)) AS n FROM practice_sessions WHERE child_id = ? AND mode = 'daily-review'")
+    .get(childId) as { n: number };
+  if (Number(days.n || 0) >= 7) grantBadge(childId, "daily_review_7");
+  return { xp, stars: session.stars_earned };
+}
+
+// ============================================================================ 2. mock exam
+
+export interface ExamUnitOption {
+  id: string;
+  name: string;
+  questions: number;
+}
+export interface ExamSubjectOption {
+  id: string;
+  name: string;
+  subject_type: string;
+  color: string;
+  questions: number;
+  units: ExamUnitOption[];
+}
+
+export function getExamOptions(childId: string): ExamSubjectOption[] {
+  const d = db();
+  const folders = visibleFolders(childId);
+  const ids = folders.map((f) => f.id);
+  if (!ids.length) return [];
+  const counts = new Map(
+    (d
+      .prepare(`SELECT folder_id, COUNT(*) AS n FROM questions WHERE folder_id IN (${placeholders(ids.length)}) GROUP BY folder_id`)
+      .all(...ids) as Array<{ folder_id: string; n: number }>).map((r) => [r.folder_id, Number(r.n)])
+  );
+  const total = (root: string) => descendantsOf(root, folders).reduce((s, id) => s + (counts.get(id) || 0), 0);
+  const out: ExamSubjectOption[] = [];
+  for (const s of folders.filter((f) => f.kind === "subject")) {
+    const units = folders
+      .filter((f) => f.parent_id === s.id && f.kind === "unit")
+      .map((u) => ({ id: u.id, name: u.name, questions: total(u.id) }))
+      .filter((u) => u.questions > 0);
+    const n = total(s.id);
+    if (n >= 5) out.push({ id: s.id, name: s.name, subject_type: s.subject_type, color: s.color, questions: n, units });
+  }
+  return out;
+}
+
+export interface PublicExamQuestion {
+  id: string;
+  question_type: string;
+  prompt: string;
+  options: string[];
+  unit_id: string;
+}
+
+interface ExamRow {
+  id: string;
+  child_id: string;
+  subject_folder_id: string;
+  title: string;
+  unit_ids_json: string;
+  question_ids_json: string;
+  answers_json: string;
+  time_limit_sec: number;
+  status: string;
+  score: number;
+  total: number;
+  duration_sec: number;
+  report_json: string;
+  started_at: string;
+  finished_at: string | null;
+}
+
+export const EXAM_SECONDS_PER_QUESTION = 60;
+
+/** Create a timed exam with questions spread evenly over the chosen units (round-robin, shuffled). */
+export function createMockExam(childId: string, subjectId: string, unitIds: string[], count: number) {
+  const d = db();
+  const folders = visibleFolders(childId);
+  const subject = folders.find((f) => f.id === subjectId && f.kind === "subject");
+  if (!subject) return { error: "المادة مش موجودة" as const };
+  const allUnits = folders.filter((f) => f.parent_id === subject.id && f.kind === "unit");
+  const chosen = unitIds.length ? allUnits.filter((u) => unitIds.includes(u.id)) : allUnits;
+  const buckets: Array<{ unit: FolderRow; ids: string[] }> = [];
+  for (const u of chosen) {
+    const fids = descendantsOf(u.id, folders);
+    const ids = (d
+      .prepare(`SELECT id FROM questions WHERE folder_id IN (${placeholders(fids.length)})`)
+      .all(...fids) as Array<{ id: string }>).map((r) => r.id);
+    if (ids.length) buckets.push({ unit: u, ids: shuffle(ids) });
+  }
+  // Questions sitting directly on the subject folder (no unit) count as one "general" bucket when no unit filter is set.
+  if (!unitIds.length) {
+    const direct = (d.prepare("SELECT id FROM questions WHERE folder_id = ?").all(subject.id) as Array<{ id: string }>).map((r) => r.id);
+    if (direct.length) buckets.push({ unit: { ...subject, name: "عام" }, ids: shuffle(direct) });
+  }
+  if (!buckets.length) return { error: "مفيش أسئلة في الوحدات دي" as const };
+  const want = Math.max(5, Math.min(40, Math.round(count) || 10));
+  const picked: Array<{ id: string; unit: string }> = [];
+  let progress = true;
+  while (picked.length < want && progress) {
+    progress = false;
+    for (const b of buckets) {
+      const id = b.ids.shift();
+      if (id && picked.length < want) {
+        picked.push({ id, unit: b.unit.id });
+        progress = true;
+      }
+    }
+  }
+  const order = shuffle(picked);
+  const id = `exam-${crypto.randomUUID().slice(0, 12)}`;
+  const title =
+    chosen.length === allUnits.length || !unitIds.length
+      ? `${subject.name}: امتحان شامل`
+      : `${subject.name}: ${chosen.length === 1 ? chosen[0].name : `${chosen.length} وحدات`}`;
+  d.prepare(
+    `INSERT INTO mock_exams (id, child_id, subject_folder_id, title, unit_ids_json, question_ids_json, time_limit_sec, status, total, started_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)`
+  ).run(
+    id,
+    childId,
+    subject.id,
+    title.slice(0, 160),
+    JSON.stringify(buckets.map((b) => ({ id: b.unit.id, name: b.unit.name }))),
+    JSON.stringify(order),
+    order.length * EXAM_SECONDS_PER_QUESTION,
+    order.length,
+    nowIso()
+  );
+  return { id };
+}
+
+function loadExam(childId: string, examId: string): ExamRow | null {
+  const row = db().prepare("SELECT * FROM mock_exams WHERE id = ? AND child_id = ?").get(examId, childId) as unknown as ExamRow | undefined;
+  return row || null;
+}
+
+export function getMockExam(childId: string, examId: string) {
+  const exam = loadExam(childId, examId);
+  if (!exam) return null;
+  const order = JSON.parse(exam.question_ids_json) as Array<{ id: string; unit: string }>;
+  const units = JSON.parse(exam.unit_ids_json) as Array<{ id: string; name: string }>;
+  const base = {
+    id: exam.id,
+    title: exam.title,
+    status: exam.status,
+    total: exam.total,
+    time_limit_sec: exam.time_limit_sec,
+    started_at: exam.started_at,
+    finished_at: exam.finished_at,
+    units,
+  };
+  if (exam.status === "done") return { ...base, score: exam.score, duration_sec: exam.duration_sec, report: JSON.parse(exam.report_json) };
+  const ids = order.map((o) => o.id);
+  const rows = ids.length
+    ? (db().prepare(`SELECT id, question_type, prompt, options_json FROM questions WHERE id IN (${placeholders(ids.length)})`).all(...ids) as Array<{
+        id: string; question_type: string; prompt: string; options_json: string;
+      }>)
+    : [];
+  const map = new Map(rows.map((r) => [r.id, r]));
+  const questions: PublicExamQuestion[] = order
+    .filter((o) => map.has(o.id))
+    .map((o) => {
+      const r = map.get(o.id)!;
+      const rand = seededRandom(exam.id + r.id);
+      return {
+        id: r.id,
+        question_type: r.question_type,
+        prompt: r.prompt,
+        options: r.question_type === "true_false" ? ["صح", "خطأ"] : shuffle(parseOptions(r.options_json), rand),
+        unit_id: o.unit,
+      };
+    });
+  const elapsed = Math.round((Date.now() - new Date(exam.started_at).getTime()) / 1000);
+  return { ...base, questions, seconds_left: Math.max(0, exam.time_limit_sec - elapsed) };
+}
+
+export interface ExamReport {
+  units: Array<{ id: string; name: string; correct: number; total: number; pct: number; weak: boolean }>;
+  weakUnits: Array<{ id: string; name: string; pct: number }>;
+  wrong: Array<{ id: string; prompt: string; given: string; correct_answer: string; explanation_ar: string; unit_name: string }>;
+  pct: number;
+  timedOut: boolean;
+  xp: number;
+}
+
+export function submitMockExam(childId: string, examId: string, answersRaw: unknown) {
+  const d = db();
+  const exam = loadExam(childId, examId);
+  if (!exam) return { error: "الامتحان مش موجود" as const };
+  if (exam.status === "done") return { exam: getMockExam(childId, examId) };
+  const answers: Record<string, string> = {};
+  if (answersRaw && typeof answersRaw === "object") {
+    for (const [k, v] of Object.entries(answersRaw as Record<string, unknown>)) if (typeof v === "string") answers[k] = v.slice(0, 300);
+  }
+  const order = JSON.parse(exam.question_ids_json) as Array<{ id: string; unit: string }>;
+  const units = JSON.parse(exam.unit_ids_json) as Array<{ id: string; name: string }>;
+  const unitName = new Map(units.map((u) => [u.id, u.name]));
+  const ids = order.map((o) => o.id);
+  const rows = ids.length
+    ? (d.prepare(`SELECT id, prompt, correct_answer, explanation_ar FROM questions WHERE id IN (${placeholders(ids.length)})`).all(...ids) as Array<{
+        id: string; prompt: string; correct_answer: string; explanation_ar: string;
+      }>)
+    : [];
+  const map = new Map(rows.map((r) => [r.id, r]));
+  const perUnit = new Map<string, { correct: number; total: number }>();
+  const wrong: ExamReport["wrong"] = [];
+  let score = 0;
+  let total = 0;
+  for (const o of order) {
+    const q = map.get(o.id);
+    if (!q) continue; // question removed (quarantined) since the exam started
+    total++;
+    const given = answers[o.id] || "";
+    const ok = given !== "" && normalizeAnswer(given) === normalizeAnswer(q.correct_answer);
+    if (ok) score++;
+    const u = perUnit.get(o.unit) || { correct: 0, total: 0 };
+    u.total++;
+    if (ok) u.correct++;
+    perUnit.set(o.unit, u);
+    if (!ok) wrong.push({ id: q.id, prompt: q.prompt, given, correct_answer: q.correct_answer, explanation_ar: q.explanation_ar, unit_name: unitName.get(o.unit) || "" });
+    recordItemReview(childId, "question", q.id, ok, "exam");
+  }
+  const unitRows = units
+    .filter((u) => perUnit.has(u.id))
+    .map((u) => {
+      const s = perUnit.get(u.id)!;
+      const pct = Math.round((s.correct / Math.max(1, s.total)) * 100);
+      return { id: u.id, name: u.name, correct: s.correct, total: s.total, pct, weak: pct < 70 };
+    });
+  const duration = Math.max(1, Math.round((Date.now() - new Date(exam.started_at).getTime()) / 1000));
+  const pct = Math.round((score / Math.max(1, total)) * 100);
+  const session = recordPracticeSession({
+    folder_id: exam.subject_folder_id,
+    child_id: childId,
+    mode: "mock-exam",
+    score,
+    total,
+    stars_earned: pct >= 90 ? 15 : pct >= 70 ? 10 : pct >= 40 ? 6 : 3,
+    duration_sec: Math.min(duration, exam.time_limit_sec + 120),
+  });
+  const xp = awardSessionXp(childId, String(session.id), score, total) + awardActivityXp(childId, "exam", Math.round(score * 2), exam.id, 120);
+  if (total >= 10 && pct >= 90) grantBadge(childId, "exam_ace");
+  const report: ExamReport = {
+    units: unitRows,
+    weakUnits: unitRows.filter((u) => u.weak).map((u) => ({ id: u.id, name: u.name, pct: u.pct })),
+    wrong,
+    pct,
+    timedOut: duration > exam.time_limit_sec + 5,
+    xp,
+  };
+  d.prepare(
+    `UPDATE mock_exams SET status = 'done', answers_json = ?, score = ?, total = ?, duration_sec = ?, report_json = ?, finished_at = ? WHERE id = ?`
+  ).run(JSON.stringify(answers), score, total, Math.min(duration, exam.time_limit_sec + 120), JSON.stringify(report), nowIso(), exam.id);
+  return { exam: getMockExam(childId, examId) };
+}
+
+export function listMockExams(childId: string, limit = 10) {
+  return (db()
+    .prepare(
+      `SELECT id, title, status, score, total, time_limit_sec, duration_sec, started_at, finished_at FROM mock_exams
+       WHERE child_id = ? ORDER BY started_at DESC LIMIT ?`
+    )
+    .all(childId, limit) as Array<Record<string, unknown>>).map((r) => ({
+    ...r,
+    pct: Number(r.total) ? Math.round((Number(r.score) / Number(r.total)) * 100) : 0,
+  }));
+}
+
+/** Review session made of one exam's wrong answers ("راجع الأسئلة اللي غلطت فيها"). */
+export function buildExamReview(childId: string, examId: string): ReviewItem[] {
+  const exam = loadExam(childId, examId);
+  if (!exam || exam.status !== "done") return [];
+  const report = JSON.parse(exam.report_json) as ExamReport;
+  const ids = (report.wrong || []).map((w) => w.id).slice(0, 30);
+  if (!ids.length) return [];
+  const units = new Map((JSON.parse(exam.unit_ids_json) as Array<{ id: string; name: string }>).map((u) => [u.id, u.name]));
+  const rows = db()
+    .prepare(`SELECT id, folder_id, question_type, prompt, options_json, correct_answer, explanation_ar FROM questions WHERE id IN (${placeholders(ids.length)})`)
+    .all(...ids) as unknown as QuestionRow[];
+  const order = JSON.parse(exam.question_ids_json) as Array<{ id: string; unit: string }>;
+  const unitOf = new Map(order.map((o) => [o.id, units.get(o.unit) || ""]));
+  return rows.map((q) => ({ ...toQuestionItem(q, "wrong", new Map()), folder_name: unitOf.get(q.id) || "" }));
+}
+
+// ============================================================================ 3. sibling challenges
+
+/** Weeks start on Saturday (Egyptian school week), Riyadh time. */
+export function weekKey(ms = Date.now()): string {
+  const today = dayKey(ms);
+  const dow = new Date(`${today}T12:00:00+03:00`).getUTCDay(); // 0 Sun … 6 Sat
+  const back = (dow + 1) % 7; // days since Saturday
+  return dayKey(new Date(`${today}T12:00:00+03:00`).getTime() - back * DAY_MS);
+}
+export function weekEndsAt(key: string): string {
+  return new Date(new Date(`${key}T00:00:00+03:00`).getTime() + 7 * DAY_MS).toISOString();
+}
+
+const GRADE_CHALLENGE_SIZE = 10;
+const TIMES_CHALLENGE_SIZE = 30;
+export const TIMES_CHALLENGE_SECONDS = 90;
+
+interface ChallengeRow {
+  id: string;
+  parent_id: string;
+  week_key: string;
+  kind: "grade" | "times";
+  library_id: string;
+  title: string;
+  payload_json: string;
+  created_at: string;
+  settled_at: string | null;
+  winner_ids_json: string;
+}
+
+interface FamilyKid {
+  id: string;
+  name: string;
+  avatar: string;
+  color: string;
+  grade_level: string;
+  lib: string | null;
+}
+
+function familyOf(childId: string): { parentId: string; kids: FamilyKid[] } | null {
+  const child = getChildById(childId);
+  if (!child?.parent_id) return null;
+  const kids = (db()
+    .prepare("SELECT id, name, avatar, color, grade_level FROM children WHERE parent_id = ? ORDER BY sort_order ASC, created_at ASC")
+    .all(child.parent_id) as Array<Omit<FamilyKid, "lib">>).map((k) => ({ ...k, lib: libraryIdForChild(k.id) }));
+  return { parentId: child.parent_id, kids };
+}
+
+function gradeLabel(kids: FamilyKid[], lib: string): string {
+  return kids.find((k) => k.lib === lib)?.grade_level || "";
+}
+
+/** Create this week's challenges for the family if missing (idempotent: UNIQUE per family/week/kind/library). */
+function ensureWeekChallenges(parentId: string, kids: FamilyKid[], week: string) {
+  const d = db();
+  const insert = d.prepare(
+    `INSERT OR IGNORE INTO family_challenges (id, parent_id, week_key, kind, library_id, title, payload_json, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+  );
+  const libs = new Map<string, number>();
+  for (const k of kids) if (k.lib) libs.set(k.lib, (libs.get(k.lib) || 0) + 1);
+  for (const [lib, n] of libs) {
+    if (n < 2) continue;
+    const exists = d.prepare("SELECT 1 FROM family_challenges WHERE parent_id = ? AND week_key = ? AND kind = 'grade' AND library_id = ?").get(parentId, week, lib);
+    if (exists) continue;
+    const ids = (d
+      .prepare(
+        `SELECT q.id FROM questions q JOIN folders f ON f.id = q.folder_id
+         WHERE f.child_id = ? AND q.question_type IN ('mcq','true_false') ORDER BY q.id`
+      )
+      .all(lib) as Array<{ id: string }>).map((r) => r.id);
+    if (ids.length < GRADE_CHALLENGE_SIZE) continue;
+    const picked = shuffle(ids, seededRandom(`${parentId}|${week}|${lib}`)).slice(0, GRADE_CHALLENGE_SIZE);
+    insert.run(
+      `chl-${crypto.randomUUID().slice(0, 12)}`, parentId, week, "grade", lib,
+      `تحدي ${gradeLabel(kids, lib)}`.trim(), JSON.stringify({ question_ids: picked }), nowIso()
+    );
+  }
+  if (kids.some((k) => isTimesTablesGrade(k.grade_level))) {
+    const rand = seededRandom(`${parentId}|${week}|times`);
+    const facts: Array<{ a: number; b: number }> = [];
+    while (facts.length < TIMES_CHALLENGE_SIZE) {
+      const a = 2 + Math.floor(rand() * 11);
+      const b = 2 + Math.floor(rand() * 11);
+      if (facts.length && facts[facts.length - 1].a === a && facts[facts.length - 1].b === b) continue;
+      facts.push({ a, b });
+    }
+    insert.run(
+      `chl-${crypto.randomUUID().slice(0, 12)}`, parentId, week, "times", "",
+      "تحدي جدول الضرب", JSON.stringify({ facts, seconds: TIMES_CHALLENGE_SECONDS }), nowIso()
+    );
+  }
+}
+
+function eligible(ch: ChallengeRow, kid: FamilyKid): boolean {
+  return ch.kind === "grade" ? kid.lib === ch.library_id : isTimesTablesGrade(kid.grade_level);
+}
+
+/** Close finished weeks: the top score (ties share) wins a badge + 25 XP. Needs at least two players. */
+function settlePastChallenges(parentId: string, currentWeek: string) {
+  const d = db();
+  const open = d
+    .prepare("SELECT * FROM family_challenges WHERE parent_id = ? AND week_key < ? AND settled_at IS NULL")
+    .all(parentId, currentWeek) as unknown as ChallengeRow[];
+  for (const ch of open) {
+    const entries = d
+      .prepare("SELECT child_id, points, duration_sec FROM challenge_entries WHERE challenge_id = ? AND completed_at IS NOT NULL")
+      .all(ch.id) as Array<{ child_id: string; points: number; duration_sec: number }>;
+    let winners: string[] = [];
+    if (entries.length >= 2) {
+      const best = Math.max(...entries.map((e) => e.points));
+      if (best > 0) winners = entries.filter((e) => e.points === best).map((e) => e.child_id);
+    }
+    for (const w of winners) {
+      grantBadge(w, "challenge_winner");
+      awardActivityXp(w, "challenge_win", 25, ch.id, 100);
+    }
+    d.prepare("UPDATE family_challenges SET settled_at = ?, winner_ids_json = ? WHERE id = ?").run(nowIso(), JSON.stringify(winners), ch.id);
+  }
+}
+
+export function getChallengesHub(childId: string) {
+  const fam = familyOf(childId);
+  if (!fam) return null;
+  const d = db();
+  const week = weekKey();
+  settlePastChallenges(fam.parentId, week);
+  ensureWeekChallenges(fam.parentId, fam.kids, week);
+  const me = fam.kids.find((k) => k.id === childId)!;
+  const rows = d
+    .prepare("SELECT * FROM family_challenges WHERE parent_id = ? AND week_key = ? ORDER BY kind ASC")
+    .all(fam.parentId, week) as unknown as ChallengeRow[];
+  const entryStmt = d.prepare("SELECT child_id, score, total, points, duration_sec, completed_at FROM challenge_entries WHERE challenge_id = ?");
+  const pub = (k: FamilyKid) => ({ id: k.id, name: k.name, avatar: k.avatar, color: k.color });
+  const challenges = rows.map((ch) => {
+    const entries = entryStmt.all(ch.id) as Array<{ child_id: string; score: number; total: number; points: number; duration_sec: number; completed_at: string | null }>;
+    const players = fam.kids.filter((k) => eligible(ch, k));
+    const board = players
+      .map((k) => {
+        const e = entries.find((x) => x.child_id === k.id && x.completed_at);
+        return { ...pub(k), done: Boolean(e), score: e?.score || 0, total: e?.total || 0, points: e?.points || 0, duration_sec: e?.duration_sec || 0 };
+      })
+      .sort((a, b) => Number(b.done) - Number(a.done) || b.points - a.points || a.duration_sec - b.duration_sec);
+    const mine = entries.find((e) => e.child_id === childId);
+    return {
+      id: ch.id,
+      kind: ch.kind,
+      title: ch.title,
+      eligible: eligible(ch, me),
+      my_status: mine?.completed_at ? "done" : mine ? "started" : "new",
+      size: ch.kind === "grade" ? GRADE_CHALLENGE_SIZE : TIMES_CHALLENGE_SIZE,
+      seconds: ch.kind === "times" ? TIMES_CHALLENGE_SECONDS : 0,
+      board,
+    };
+  });
+  // Family leaderboard: points this week, all-time points and weekly wins.
+  const allRows = d.prepare("SELECT id, week_key, winner_ids_json FROM family_challenges WHERE parent_id = ?").all(fam.parentId) as Array<{
+    id: string; week_key: string; winner_ids_json: string;
+  }>;
+  const ids = allRows.map((r) => r.id);
+  const entries = ids.length
+    ? (d
+        .prepare(`SELECT challenge_id, child_id, points FROM challenge_entries WHERE completed_at IS NOT NULL AND challenge_id IN (${placeholders(ids.length)})`)
+        .all(...ids) as Array<{ challenge_id: string; child_id: string; points: number }>)
+    : [];
+  const weekOf = new Map(allRows.map((r) => [r.id, r.week_key]));
+  const wins = new Map<string, number>();
+  for (const r of allRows) for (const w of JSON.parse(r.winner_ids_json || "[]") as string[]) wins.set(w, (wins.get(w) || 0) + 1);
+  const players = fam.kids.filter((k) => rows.some((ch) => eligible(ch, k)) || entries.some((e) => e.child_id === k.id));
+  const leaderboard = players
+    .map((k) => {
+      const mine = entries.filter((e) => e.child_id === k.id);
+      return {
+        ...pub(k),
+        week_points: mine.filter((e) => weekOf.get(e.challenge_id) === week).reduce((s, e) => s + e.points, 0),
+        total_points: mine.reduce((s, e) => s + e.points, 0),
+        wins: wins.get(k.id) || 0,
+      };
+    })
+    .sort((a, b) => b.week_points - a.week_points || b.wins - a.wins || b.total_points - a.total_points);
+  return { week, ends_at: weekEndsAt(week), me: childId, challenges, leaderboard };
+}
+
+function loadChallengeFor(childId: string, challengeId: string): { ch: ChallengeRow; me: FamilyKid } | { error: string; status: number } {
+  const fam = familyOf(childId);
+  if (!fam) return { error: "مش لاقي العيلة", status: 404 };
+  const ch = db().prepare("SELECT * FROM family_challenges WHERE id = ? AND parent_id = ?").get(challengeId, fam.parentId) as unknown as ChallengeRow | undefined;
+  if (!ch) return { error: "التحدي مش موجود", status: 404 };
+  const me = fam.kids.find((k) => k.id === childId)!;
+  if (!eligible(ch, me)) return { error: "التحدي ده مش لصفك", status: 403 };
+  if (ch.week_key !== weekKey()) return { error: "التحدي ده خلص", status: 410 };
+  return { ch, me };
+}
+
+/** Start (or resume) a challenge. The server clock times it; one try per child per week. */
+export function startChallenge(childId: string, challengeId: string) {
+  const r = loadChallengeFor(childId, challengeId);
+  if ("error" in r) return r;
+  const d = db();
+  const entry = d.prepare("SELECT * FROM challenge_entries WHERE challenge_id = ? AND child_id = ?").get(challengeId, childId) as
+    | { completed_at: string | null; started_at: string }
+    | undefined;
+  if (entry?.completed_at) return { error: "خلصت التحدي ده الأسبوع ده، استنى الأسبوع الجاي", status: 409 };
+  if (!entry) d.prepare("INSERT INTO challenge_entries (challenge_id, child_id, started_at) VALUES (?, ?, ?)").run(challengeId, childId, nowIso());
+  const payload = JSON.parse(r.ch.payload_json);
+  if (r.ch.kind === "times") return { id: r.ch.id, kind: "times" as const, title: r.ch.title, facts: payload.facts, seconds: payload.seconds };
+  const ids: string[] = payload.question_ids || [];
+  const rows = ids.length
+    ? (d.prepare(`SELECT id, question_type, prompt, options_json FROM questions WHERE id IN (${placeholders(ids.length)})`).all(...ids) as Array<{
+        id: string; question_type: string; prompt: string; options_json: string;
+      }>)
+    : [];
+  const map = new Map(rows.map((x) => [x.id, x]));
+  const questions = ids
+    .filter((id) => map.has(id))
+    .map((id) => {
+      const q = map.get(id)!;
+      return {
+        id,
+        question_type: q.question_type,
+        prompt: q.prompt,
+        options: q.question_type === "true_false" ? ["صح", "خطأ"] : shuffle(parseOptions(q.options_json), seededRandom(challengeId + id)),
+      };
+    });
+  return { id: r.ch.id, kind: "grade" as const, title: r.ch.title, questions };
+}
+
+export function submitChallenge(childId: string, challengeId: string, body: { answers?: unknown }) {
+  const r = loadChallengeFor(childId, challengeId);
+  if ("error" in r) return r;
+  const d = db();
+  const entry = d.prepare("SELECT * FROM challenge_entries WHERE challenge_id = ? AND child_id = ?").get(challengeId, childId) as
+    | { completed_at: string | null; started_at: string }
+    | undefined;
+  if (!entry) return { error: "ابدأ التحدي الأول", status: 400 };
+  if (entry.completed_at) return { error: "اتسجلت نتيجتك قبل كده", status: 409 };
+  const payload = JSON.parse(r.ch.payload_json);
+  const duration = Math.max(1, Math.round((Date.now() - new Date(entry.started_at).getTime()) / 1000));
+  let score = 0;
+  let total = 0;
+  let points = 0;
+  let details: unknown[] = [];
+  if (r.ch.kind === "times") {
+    const facts = payload.facts as Array<{ a: number; b: number }>;
+    const given = Array.isArray(body.answers) ? (body.answers as Array<{ a?: unknown; b?: unknown; given?: unknown }>) : [];
+    total = facts.length;
+    // Answers must follow the challenge's fact order; anything after the time limit (+10s grace) doesn't count.
+    const inTime = duration <= TIMES_CHALLENGE_SECONDS + 10;
+    given.slice(0, facts.length).forEach((g, i) => {
+      const f = facts[i];
+      const ok = inTime && Number(g?.a) === f.a && Number(g?.b) === f.b && Number(g?.given) === factAnswer(f);
+      if (ok) score++;
+    });
+    details = given.slice(0, facts.length).map((g, i) => ({ a: facts[i].a, b: facts[i].b, given: g?.given ?? null, answer: factAnswer(facts[i]) }));
+    points = score * 5 + (score >= 25 ? 15 : 0);
+  } else {
+    const ids: string[] = payload.question_ids || [];
+    const answers = (body.answers && typeof body.answers === "object" ? body.answers : {}) as Record<string, unknown>;
+    const rows = ids.length
+      ? (d.prepare(`SELECT id, prompt, correct_answer, explanation_ar FROM questions WHERE id IN (${placeholders(ids.length)})`).all(...ids) as Array<{
+          id: string; prompt: string; correct_answer: string; explanation_ar: string;
+        }>)
+      : [];
+    const out: Array<{ id: string; prompt: string; given: string; correct_answer: string; ok: boolean; explanation_ar: string }> = [];
+    for (const q of rows) {
+      total++;
+      const given = typeof answers[q.id] === "string" ? String(answers[q.id]).slice(0, 300) : "";
+      const ok = given !== "" && normalizeAnswer(given) === normalizeAnswer(q.correct_answer);
+      if (ok) score++;
+      out.push({ id: q.id, prompt: q.prompt, given, correct_answer: q.correct_answer, ok, explanation_ar: q.explanation_ar });
+      recordItemReview(childId, "question", q.id, ok, "challenge");
+    }
+    details = out;
+    // 10 points per right answer, +20 for a perfect run, + up to 10 for speed (under 20s per question).
+    const speed = score >= Math.ceil(total * 0.7) ? Math.max(0, Math.min(10, Math.round((total * 20 - duration) / (total * 2)))) : 0;
+    points = score * 10 + (total > 0 && score === total ? 20 : 0) + speed;
+  }
+  d.prepare(
+    "UPDATE challenge_entries SET completed_at = ?, score = ?, total = ?, duration_sec = ?, points = ?, answers_json = ? WHERE challenge_id = ? AND child_id = ?"
+  ).run(nowIso(), score, total, duration, points, JSON.stringify(details).slice(0, 20000), challengeId, childId);
+  grantBadge(childId, "challenger");
+  const xp = awardActivityXp(childId, "challenge", Math.round(points / 5), challengeId, 60);
+  return { score, total, points, duration_sec: duration, xp, details };
+}

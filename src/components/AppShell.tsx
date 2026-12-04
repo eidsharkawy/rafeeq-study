@@ -74,10 +74,10 @@ export function AppShell({
         ]
       : []),
     {
-      href: "/review",
-      label: "راجع النهارده",
+      href: "/daily-review",
+      label: "مراجعة اليوم",
       icon: CalendarCheck,
-      active: pathname.startsWith("/review"),
+      active: pathname.startsWith("/review") || pathname.startsWith("/daily-review"),
     },
     {
       href: "/weak-words",

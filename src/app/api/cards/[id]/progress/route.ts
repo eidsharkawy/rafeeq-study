@@ -9,6 +9,7 @@ import {
   parentMayAccessOwner,
   setCardMastery,
 } from "@/lib/db";
+import { recordItemReview } from "@/lib/learning";
 
 export async function POST(
   request: Request,
@@ -36,6 +37,7 @@ export async function POST(
     const current = getCardMastery(childId, id);
     const nextLevel = body.known ? Math.min(5, current + 1) : Math.max(0, current - 1);
     setCardMastery(childId, id, nextLevel);
+    recordItemReview(childId, "card", id, Boolean(body.known), "cards");
     const card = db.prepare(`SELECT * FROM ${cardsWithProgressSql()} WHERE id = ?`).get(childId, id);
     return NextResponse.json({ card });
   } catch {
