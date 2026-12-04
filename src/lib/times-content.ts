@@ -22,6 +22,7 @@ export interface Fact {
 }
 
 export const factKey = (f: Fact) => `${f.a}x${f.b}`;
+export const factAudioSrc = (f: Fact) => `/audio/times/${factKey(f)}.mp3`;
 export const factAnswer = (f: Fact) => f.a * f.b;
 
 export function isValidFact(a: number, b: number): boolean {
