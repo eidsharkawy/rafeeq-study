@@ -1,8 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { getDb, libraryIdForChild } from "./db";
-import { gradeLibraryId } from "./grades";
+import { getDb, libraryIdForChild, parentMayAccessOwner } from "./db";
 import { getMediaDir, resolveMediaFilePath } from "./media-storage";
 
 export interface HomeworkBook {
@@ -15,59 +14,178 @@ export interface HomeworkBook {
   page_count: number;
   page_offset: number;
   created_at: string;
+  /** Grade library the book belongs to ("lib:m2"); '' only for legacy rows before the backfill. */
+  library_id: string;
+  /** arabic | english | math | science | social | religion | other | '' */
+  subject_type: string;
+  sha256: string;
+  /** library = added on the Library page, source = kept when a PDF was imported as a source, homework = legacy upload */
+  origin: string;
+  original_name: string;
 }
 
 export const MAX_BOOK_BYTES = 120 * 1024 * 1024; // nginx allows 130m
 export const PAGE_WIDTHS = { thumb: 240, page: 1600 } as const;
 export type PageSize = keyof typeof PAGE_WIDTHS;
 
+export const BOOK_SUBJECTS = ["arabic", "english", "math", "science", "social", "religion", "other"] as const;
+
+export function normalizeBookSubject(raw: unknown): string {
+  const v = String(raw || "").trim();
+  return (BOOK_SUBJECTS as readonly string[]).includes(v) ? v : "";
+}
+
+/** Best-effort subject from a book title (used for the backfill and when no subject is given). */
+export function guessBookSubject(title: string): string {
+  const t = String(title || "").toLowerCase();
+  if (/(english|انجليز|إنجليز)/.test(t)) return "english";
+  if (/(math|رياض|حساب)/.test(t)) return "math";
+  if (/(science|علوم)/.test(t)) return "science";
+  if (/(دراسات|social|تاريخ|جغراف)/.test(t)) return "social";
+  if (/(دين|اسلام|إسلام|religion|قرآن|قران|تربية دينية)/.test(t)) return "religion";
+  if (/(عرب|arabic|نحو|قراءة|نصوص)/.test(t)) return "arabic";
+  return "other";
+}
+
 export function newBookId(): string {
   return `bk_${crypto.randomBytes(9).toString("hex")}`;
 }
 
-export function addBook(b: HomeworkBook) {
+type NewBook = Omit<HomeworkBook, "library_id" | "subject_type" | "sha256" | "origin" | "original_name"> &
+  Partial<Pick<HomeworkBook, "library_id" | "subject_type" | "sha256" | "origin" | "original_name">>;
+
+export function addBook(b: NewBook) {
   getDb()
     .prepare(
-      `INSERT INTO homework_books (id, parent_id, child_id, title, file_path, file_size, page_count, page_offset, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO homework_books (id, parent_id, child_id, title, file_path, file_size, page_count, page_offset, created_at, library_id, subject_type, sha256, origin, original_name)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
-    .run(b.id, b.parent_id, b.child_id, b.title, b.file_path, b.file_size, b.page_count, b.page_offset, b.created_at);
+    .run(
+      b.id,
+      b.parent_id,
+      b.child_id,
+      b.title,
+      b.file_path,
+      b.file_size,
+      b.page_count,
+      b.page_offset,
+      b.created_at,
+      b.library_id ?? libraryIdForChild(b.child_id) ?? "",
+      b.subject_type ?? "",
+      b.sha256 ?? "",
+      b.origin ?? "library",
+      b.original_name ?? ""
+    );
 }
 
 export function getBook(id: string): HomeworkBook | null {
+  ensureLibraryBackfill();
   const row = getDb().prepare("SELECT * FROM homework_books WHERE id = ?").get(id) as unknown as HomeworkBook | undefined;
   return row || null;
 }
 
-/** Textbooks are shared by grade: a child sees every book uploaded for any student in the same grade. */
-export function listBooks(childId: string): HomeworkBook[] {
-  const lib = libraryIdForChild(childId);
-  const rows = getDb()
-    .prepare(
-      `SELECT b.*, c.grade_level AS owner_grade FROM homework_books b
-       LEFT JOIN children c ON c.id = b.child_id
-       ORDER BY b.created_at DESC`
-    )
-    .all() as unknown as Array<HomeworkBook & { owner_grade: string | null }>;
-  return rows
-    .filter((b) => b.child_id === childId || (lib && b.owner_grade != null && gradeLibraryId(b.owner_grade) === lib))
-    .map(({ owner_grade: _g, ...b }) => b as HomeworkBook);
+/** One-time (per process) idempotent backfill: library id, subject and sha256 for books uploaded before the Library page. */
+export function ensureLibraryBackfill() {
+  if (globalThis.__rafeeqBooksBackfilled) return;
+  globalThis.__rafeeqBooksBackfilled = true;
+  try {
+    const db = getDb();
+    const rows = db
+      .prepare("SELECT id, child_id, title, file_path, library_id, subject_type, sha256 FROM homework_books WHERE library_id = '' OR subject_type = '' OR sha256 = ''")
+      .all() as unknown as Array<Pick<HomeworkBook, "id" | "child_id" | "title" | "file_path" | "library_id" | "subject_type" | "sha256">>;
+    for (const r of rows) {
+      const lib = r.library_id || libraryIdForChild(r.child_id) || "";
+      const subj = r.subject_type || guessBookSubject(r.title);
+      let sha = r.sha256;
+      if (!sha) {
+        const file = resolveMediaFilePath(r.file_path);
+        if (file) {
+          try {
+            sha = hashFile(file);
+          } catch {
+            sha = "";
+          }
+        }
+      }
+      db.prepare("UPDATE homework_books SET library_id = ?, subject_type = ?, sha256 = ?, original_name = CASE WHEN original_name = '' THEN title ELSE original_name END WHERE id = ?").run(
+        lib,
+        subj,
+        sha,
+        r.id
+      );
+    }
+  } catch (err) {
+    globalThis.__rafeeqBooksBackfilled = false;
+    console.error("library backfill failed:", err instanceof Error ? err.message : err);
+  }
 }
 
-/** Same-grade check for a book (the uploader's grade library equals the child's). */
+export function hashFile(file: string): string {
+  const h = crypto.createHash("sha256");
+  const fd = fs.openSync(file, "r");
+  try {
+    const buf = Buffer.allocUnsafe(1024 * 1024);
+    let n = 0;
+    while ((n = fs.readSync(fd, buf, 0, buf.length, null)) > 0) h.update(buf.subarray(0, n));
+  } finally {
+    fs.closeSync(fd);
+  }
+  return h.digest("hex");
+}
+
+/** The library (one per grade) a book lives in. */
+export function bookLibraryId(book: Pick<HomeworkBook, "library_id" | "child_id">): string | null {
+  return book.library_id || libraryIdForChild(book.child_id);
+}
+
+/** Textbooks live in the per-grade library: a child sees every book in their grade's library. */
+export function listBooks(childId: string): HomeworkBook[] {
+  ensureLibraryBackfill();
+  const lib = libraryIdForChild(childId);
+  return getDb()
+    .prepare(
+      `SELECT * FROM homework_books
+       WHERE (library_id <> '' AND library_id = ?) OR (library_id = '' AND child_id = ?)
+       ORDER BY created_at DESC`
+    )
+    .all(lib || "", childId) as unknown as HomeworkBook[];
+}
+
+export function findBookByHash(libraryId: string, sha256: string): HomeworkBook | null {
+  if (!sha256) return null;
+  const row = getDb()
+    .prepare("SELECT * FROM homework_books WHERE library_id = ? AND sha256 = ? ORDER BY created_at ASC LIMIT 1")
+    .get(libraryId, sha256) as unknown as HomeworkBook | undefined;
+  return row || null;
+}
+
+/** Same-grade check for a book (the book's library equals the child's grade library). */
 export function bookVisibleToChild(book: HomeworkBook, childId: string | null | undefined): boolean {
   if (!childId) return false;
   if (book.child_id === childId) return true;
   const lib = libraryIdForChild(childId);
-  return Boolean(lib && libraryIdForChild(book.child_id) === lib);
+  return Boolean(lib && bookLibraryId(book) === lib);
 }
 
-export function updateBook(id: string, fields: { title?: string; page_offset?: number }) {
+/** A parent may use a book when they uploaded it, own the system, or have a child in the book's grade library. */
+export function bookVisibleToParent(book: HomeworkBook, parentId: string | null | undefined): boolean {
+  if (!parentId) return false;
+  if (book.parent_id === parentId) return true;
+  const lib = bookLibraryId(book);
+  return Boolean(lib && parentMayAccessOwner(lib, parentId));
+}
+
+export function updateBook(id: string, fields: { title?: string; page_offset?: number; subject_type?: string }) {
   const b = getBook(id);
   if (!b) return;
   getDb()
-    .prepare("UPDATE homework_books SET title = ?, page_offset = ? WHERE id = ?")
-    .run((fields.title ?? b.title).slice(0, 120), fields.page_offset ?? b.page_offset, id);
+    .prepare("UPDATE homework_books SET title = ?, page_offset = ?, subject_type = ? WHERE id = ?")
+    .run(
+      (fields.title ?? b.title).slice(0, 120),
+      fields.page_offset ?? b.page_offset,
+      fields.subject_type !== undefined ? normalizeBookSubject(fields.subject_type) || b.subject_type : b.subject_type,
+      id
+    );
 }
 
 function cacheDir(bookId: string): string {
@@ -83,7 +201,7 @@ export function deleteBook(id: string) {
   fs.rmSync(cacheDir(id), { recursive: true, force: true });
 }
 
-export function toPublicBook(b: HomeworkBook) {
+export function toPublicBook(b: HomeworkBook, canManage = false) {
   return {
     id: b.id,
     title: b.title,
@@ -91,7 +209,15 @@ export function toPublicBook(b: HomeworkBook) {
     page_offset: b.page_offset,
     size_mb: Math.round((b.file_size / (1024 * 1024)) * 10) / 10,
     created_at: b.created_at,
+    subject_type: b.subject_type || "other",
+    origin: b.origin,
+    can_manage: canManage,
   };
+}
+
+/** Parents who uploaded the book (or the owner admin) may rename, re-subject, re-offset or delete it. */
+export function canManageBook(b: HomeworkBook, access: { isParent: boolean; isOwner: boolean; parentId: string | null }): boolean {
+  return access.isParent && (access.isOwner || b.parent_id === access.parentId);
 }
 
 // ---------- PDF rendering (pdfjs-dist + @napi-rs/canvas, pure JS + the existing canvas binary) ----------
@@ -108,6 +234,7 @@ type PdfDoc = {
 };
 
 declare global {
+  var __rafeeqBooksBackfilled: boolean | undefined;
   var __rafeeqPdfDocs: Map<string, { doc: Promise<PdfDoc>; used: number }> | undefined;
   var __rafeeqRenderQueue: Promise<unknown> | undefined;
   var __rafeeqPdfSweep: ReturnType<typeof setInterval> | undefined;

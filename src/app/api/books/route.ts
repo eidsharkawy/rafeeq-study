@@ -1,5 +1,21 @@
 import { requireChildAccess } from "@/lib/auth";
-import { addBook, countPdfPages, listBooks, MAX_BOOK_BYTES, newBookId, toPublicBook } from "@/lib/homework-books";
+import { getFolderOwnerChildId, getFolderSubjectType, libraryIdForChild } from "@/lib/db";
+import { isLibraryOwnerId } from "@/lib/grades";
+import {
+  addBook,
+  canManageBook,
+  countPdfPages,
+  findBookByHash,
+  guessBookSubject,
+  hashFile,
+  listBooks,
+  MAX_BOOK_BYTES,
+  newBookId,
+  normalizeBookSubject,
+  toPublicBook,
+} from "@/lib/homework-books";
+import { requireMayAddSources } from "@/lib/source-access";
+import type { ParentAccount } from "@/lib/types";
 import { json, ownerParentForChild } from "@/lib/homework-server";
 import { finalizeTempFile, removeTempFile, streamBodyToTempFile, UploadTooLargeError } from "@/lib/media-storage";
 import { mediaQuotaError } from "@/lib/quotas";
@@ -8,7 +24,7 @@ import { allowRequest } from "@/lib/rate-limit";
 export async function GET(request: Request) {
   const { access, error } = await requireChildAccess(request);
   if (error) return error;
-  return json({ books: listBooks(access.childId!).map(toPublicBook) });
+  return json({ books: listBooks(access.childId!).map((b) => toPublicBook(b, canManageBook(b, access))) });
 }
 
 /** Upload a whole textbook PDF (raw body, streamed to disk). Query: title, offset. */
@@ -16,12 +32,25 @@ export async function POST(request: Request) {
   const { access, error } = await requireChildAccess(request);
   if (error) return error;
   const childId = access.childId!;
-  const parent = ownerParentForChild(childId);
+  const url = new URL(request.url);
+  // A PDF imported as a lesson source passes its folder: the original goes to that folder's grade library, same subject.
+  const folderId = (url.searchParams.get("folderId") || "").trim();
+  let parent: ParentAccount | null = ownerParentForChild(childId);
+  let libraryId = libraryIdForChild(childId) || "";
+  let subject = normalizeBookSubject(url.searchParams.get("subject"));
+  if (folderId) {
+    const gate = await requireMayAddSources(folderId, request);
+    if (gate.error) return gate.error;
+    parent = gate.parent;
+    const owner = getFolderOwnerChildId(folderId);
+    libraryId = (owner && isLibraryOwnerId(owner) ? owner : libraryIdForChild(owner)) || libraryId;
+    subject = subject || normalizeBookSubject(getFolderSubjectType(folderId));
+  }
   if (!parent) return json({ error: "غير مصرح" }, 403);
+  if (!libraryId) return json({ error: "حدد الصف الدراسي الأول" }, 400);
   if (!allowRequest(`book-up:${childId}`, 10, 60 * 60 * 1000)) {
     return json({ error: "رفعت كتب كتير، استنى شوية" }, 429);
   }
-  const url = new URL(request.url);
   const title = (url.searchParams.get("title") || "").trim().slice(0, 120) || "كتاب";
   const offset = Math.max(-50, Math.min(500, Math.round(Number(url.searchParams.get("offset") || 0)) || 0));
   const declared = Number(request.headers.get("content-length") || 0);
@@ -61,6 +90,12 @@ export async function POST(request: Request) {
     removeTempFile(temp.tempPath);
     return json({ error: "الملف مفيهوش صفحات" }, 422);
   }
+  const sha256 = hashFile(temp.tempPath);
+  const dup = findBookByHash(libraryId, sha256);
+  if (dup) {
+    removeTempFile(temp.tempPath);
+    return json({ book: toPublicBook(dup, canManageBook(dup, access)), duplicate: true }, 200);
+  }
   finalizeTempFile(temp.tempPath, temp.finalName);
   const book = {
     id,
@@ -72,7 +107,12 @@ export async function POST(request: Request) {
     page_count: pages,
     page_offset: offset,
     created_at: new Date().toISOString(),
+    library_id: libraryId,
+    subject_type: subject || guessBookSubject(title),
+    sha256,
+    origin: folderId ? "source" : "library",
+    original_name: (url.searchParams.get("name") || title).slice(0, 200),
   };
   addBook(book);
-  return json({ book: toPublicBook(book) }, 201);
+  return json({ book: toPublicBook({ ...book } as never, canManageBook({ ...book } as never, access)) }, 201);
 }

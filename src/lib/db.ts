@@ -267,6 +267,19 @@ function createSchema(db: DatabaseSync) {
   db.exec(SHARED_LIBRARY_DDL);
   db.exec(CONTENT_REPORTS_DDL);
 
+  // Library books: homework_books is the single store of kept PDF originals, now keyed by grade library.
+  const bookCols = db.prepare("PRAGMA table_info(homework_books)").all() as Array<{ name: string }>;
+  for (const [col, ddl] of [
+    ["library_id", "TEXT NOT NULL DEFAULT ''"],
+    ["subject_type", "TEXT NOT NULL DEFAULT ''"],
+    ["sha256", "TEXT NOT NULL DEFAULT ''"],
+    ["origin", "TEXT NOT NULL DEFAULT 'homework'"],
+    ["original_name", "TEXT NOT NULL DEFAULT ''"],
+  ] as const) {
+    if (!bookCols.some((c) => c.name === col)) db.exec(`ALTER TABLE homework_books ADD COLUMN ${col} ${ddl}`);
+  }
+  db.exec("CREATE INDEX IF NOT EXISTS idx_homework_books_library ON homework_books(library_id, created_at DESC)");
+
   const hwCols = db.prepare("PRAGMA table_info(homework_sessions)").all() as Array<{ name: string }>;
   if (!hwCols.some((c) => c.name === "annotations_json")) {
     db.exec("ALTER TABLE homework_sessions ADD COLUMN annotations_json TEXT NOT NULL DEFAULT '{}'");
@@ -1356,6 +1369,21 @@ export function getQuestionOwnerChildId(questionId: string): string | null {
   return row ? row.child_id : null;
 }
 
+/** Subject of a folder, read from the nearest ancestor (or itself) that has one. */
+export function getFolderSubjectType(folderId: string): string {
+  const db = getDb();
+  let id: string | null = folderId;
+  for (let i = 0; id && i < 8; i++) {
+    const row = db.prepare("SELECT parent_id, subject_type FROM folders WHERE id = ?").get(id) as
+      | { parent_id: string | null; subject_type: string | null }
+      | undefined;
+    if (!row) return "";
+    if (row.subject_type && row.subject_type !== "other") return row.subject_type;
+    id = row.parent_id;
+  }
+  return "";
+}
+
 export function getFolderOwnerChildId(folderId: string): string | null {
   const db = getDb();
   const row = db.prepare("SELECT child_id FROM folders WHERE id = ?").get(folderId) as
@@ -1768,8 +1796,10 @@ export function deleteChild(
     }
   }
   db.prepare("DELETE FROM homework_sessions WHERE child_id = ?").run(id);
+  // Library books belong to the grade library (shared with classmates): they stay when one student is removed.
+  // Only legacy rows that never got a library id are removed with their child.
   const bookRows = db
-    .prepare("SELECT id, file_path FROM homework_books WHERE child_id = ?")
+    .prepare("SELECT id, file_path FROM homework_books WHERE child_id = ? AND library_id = ''")
     .all(id) as Array<{ id: string; file_path: string }>;
   for (const b of bookRows) {
     if (b.file_path) mediaFiles.push(b.file_path);
@@ -1780,7 +1810,7 @@ export function deleteChild(
       // cache is rebuildable
     }
   }
-  db.prepare("DELETE FROM homework_books WHERE child_id = ?").run(id);
+  db.prepare("DELETE FROM homework_books WHERE child_id = ? AND library_id = ''").run(id);
   db.prepare("DELETE FROM children WHERE id = ?").run(id);
   return { ok: true, mediaFiles };
 }

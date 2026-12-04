@@ -11,6 +11,7 @@ import {
   Type as TypeIcon,
   Volume2,
 } from "lucide-react";
+import { keepOriginalPdf } from "@/lib/book-upload-client";
 import { buildPageChunks, compressImageFile, inspectPdf, slicePdfPages } from "@/lib/pdf-client";
 import { speakEnglish } from "@/lib/tts";
 import type {
@@ -310,6 +311,7 @@ export function SourceImporter({
           const data = await srcRes.json().catch(() => ({}));
           throw new Error(data.error || "تعذر حفظ مصدر الدرس");
         }
+        if (inputType === "pdf" && pdfFile) void keepOriginalPdf(pdfFile, folder.id);
       }
 
       const totalAdded = wordsAdded + cardsAdded + questionsAdded;

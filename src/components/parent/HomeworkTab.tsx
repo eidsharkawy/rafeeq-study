@@ -90,7 +90,7 @@ function BooksManager({ childId, childName }: { childId: string; childName: stri
           <div className="font-extrabold text-[#1F242B] flex items-center gap-1.5">
             <BookOpen className="w-4 h-4 text-[#C44A20]" /> كتب الواجب ({childName})
           </div>
-          <p className="text-xs text-[#5C6370]">ارفع كتاب المدرسة PDF مرة واحدة، والطفل يختار صفحة الواجب منه من «حل الواجب ← من الكتاب».</p>
+          <p className="text-xs text-[#5C6370]">دي نفس كتب «المكتبة» لصف الطفل: ارفع كتاب المدرسة PDF مرة واحدة، وكل طلاب الصف يختاروا صفحة الواجب منه من «حل الواجب ← من الكتاب».</p>
         </div>
         <button
           type="button"

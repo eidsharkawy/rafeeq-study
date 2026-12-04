@@ -6,7 +6,7 @@ import { getChildById, getChildOwnerParentId, getParentById } from "./db";
 import { getConfiguredApiKeys, type InlineFileInput } from "./gemini";
 import { getHomeworkSession, saveHomeworkSession, type HomeworkImage, type HomeworkSession } from "./homework";
 import { extractHomework, homeworkAiError } from "./homework-ai";
-import { bookVisibleToChild, getBook, type HomeworkBook } from "./homework-books";
+import { bookVisibleToChild, bookVisibleToParent, getBook, type HomeworkBook } from "./homework-books";
 import { resolveMediaFilePath, saveMediaBuffer } from "./media-storage";
 import { mediaQuotaError, reserveAiCall } from "./quotas";
 import type { ParentAccount } from "./types";
@@ -140,7 +140,7 @@ export async function loadBook(
   const allowed =
     book &&
     ((access.isStudent && bookVisibleToChild(book, access.childId)) ||
-      (access.isParent && (book.parent_id === access.parentId || bookVisibleToChild(book, access.childId))));
+      (access.isParent && (bookVisibleToParent(book, access.parentId) || bookVisibleToChild(book, access.childId))));
   if (!book || !allowed) return { error: json({ error: "الكتاب ده مش موجود" }, 404) };
   return { book, access, error: null };
 }
