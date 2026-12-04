@@ -109,7 +109,7 @@ function db() {
 const DAY_MS = 24 * 60 * 60 * 1000;
 const nowIso = () => new Date().toISOString();
 
-function parseOptions(json: string): string[] {
+export function parseOptions(json: string): string[] {
   try {
     const v = JSON.parse(json);
     return Array.isArray(v) ? v.map(String) : [];
@@ -118,7 +118,7 @@ function parseOptions(json: string): string[] {
   }
 }
 
-function shuffle<T>(list: T[], rand: () => number = Math.random): T[] {
+export function shuffle<T>(list: T[], rand: () => number = Math.random): T[] {
   const a = [...list];
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
@@ -127,7 +127,7 @@ function shuffle<T>(list: T[], rand: () => number = Math.random): T[] {
   return a;
 }
 
-function seededRandom(seed: string): () => number {
+export function seededRandom(seed: string): () => number {
   let h = crypto.createHash("sha256").update(seed).digest().readUInt32LE(0) || 1;
   return () => {
     h ^= h << 13;
@@ -139,7 +139,7 @@ function seededRandom(seed: string): () => number {
   };
 }
 
-interface FolderRow {
+export interface FolderRow {
   id: string;
   parent_id: string | null;
   child_id: string;
@@ -152,7 +152,7 @@ interface FolderRow {
 }
 
 /** All folders the child can see, minus hidden ones and everything below a hidden folder. */
-function visibleFolders(childId: string): FolderRow[] {
+export function visibleFolders(childId: string): FolderRow[] {
   const owners = contentOwnerIdsForChild(childId);
   const rows = db()
     .prepare(
@@ -179,7 +179,7 @@ function visibleFolders(childId: string): FolderRow[] {
   return rows.filter((r) => !isHidden(r));
 }
 
-function descendantsOf(rootId: string, folders: FolderRow[]): string[] {
+export function descendantsOf(rootId: string, folders: FolderRow[]): string[] {
   const byParent = new Map<string, string[]>();
   for (const f of folders) {
     if (!f.parent_id) continue;
@@ -200,7 +200,7 @@ function descendantsOf(rootId: string, folders: FolderRow[]): string[] {
   return out;
 }
 
-function placeholders(n: number) {
+export function placeholders(n: number) {
   return Array.from({ length: n }, () => "?").join(",");
 }
 

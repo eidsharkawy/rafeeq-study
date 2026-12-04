@@ -1,5 +1,6 @@
 import { dayKey } from "./dates";
 import { getAllChildren, getChildById, getDb } from "./db";
+import { getQuizResultsBetween, type WeeklyQuizResult } from "./parent-quizzes";
 import { ensureTimesSchema } from "./times-tables";
 
 /**
@@ -144,6 +145,8 @@ export interface ChildWeeklyReport {
     bySubject: Array<{ subject: string; words: number; cards: number }>;
   };
   recommendedReview: ReviewItem[];
+  /** Quizzes made by a parent that the child finished this week. */
+  parentQuizzes: WeeklyQuizResult[];
   digest: string;
 }
 
@@ -433,6 +436,7 @@ export function getChildWeeklyReport(childId: string, week: WeekRange): ChildWee
       bySubject: [...masteredBySubject.values()].sort((a, b) => b.words + b.cards - (a.words + a.cards)),
     },
     recommendedReview: review.slice(0, 8),
+    parentQuizzes: getQuizResultsBetween(childId, startIso, endIso),
     digest: "",
   };
   report.digest = buildDigest(report);
@@ -464,6 +468,12 @@ export function buildDigest(r: ChildWeeklyReport): string {
     if (r.mastered.cards) mastered.push(`${r.mastered.cards} بطاقة`);
     if (r.mastered.timesTables.length) mastered.push(`جدول ${r.mastered.timesTables.join(" و")}`);
     if (mastered.length) lines.push("أتقن هذا الأسبوع: " + mastered.join("، "));
+    if (r.parentQuizzes && r.parentQuizzes.length) {
+      lines.push(
+        "اختبارات ولي الأمر: " +
+          r.parentQuizzes.map((q) => `${q.title} (${q.score}/${q.total}، ${q.pct}٪${q.late ? "، متأخر" : ""})`).join("، ")
+      );
+    }
   }
   for (const item of r.recommendedReview.slice(0, 3)) lines.push("• " + item.text);
   return lines.join("\n");

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Award, CalendarDays, ChevronLeft, ChevronRight, Clock, ListChecks, Printer, Target, TrendingDown } from "lucide-react";
+import { Award, CalendarDays, ClipboardCheck, ChevronLeft, ChevronRight, Clock, ListChecks, Printer, Target, TrendingDown } from "lucide-react";
 import type { ChildWeeklyReport } from "@/lib/weekly-parent-report";
 import { useApp } from "../AppProvider";
 
@@ -159,6 +159,31 @@ export function WeeklyParentReport() {
           </ul>
         )}
       </section>
+
+      {r.parentQuizzes && r.parentQuizzes.length > 0 && (
+        <section className="tactile-card rounded-2xl p-4 space-y-3" data-testid="weekly-parent-quizzes">
+          <h3 className="font-extrabold text-[#1F242B] flex items-center gap-2">
+            <ClipboardCheck className="w-5 h-5 text-[#7A4FB5]" />
+            <span>اختبارات ولي الأمر هذا الأسبوع</span>
+          </h3>
+          <ul className="space-y-2">
+            {r.parentQuizzes.map((q, i) => (
+              <li key={i} className="flex items-center justify-between gap-3 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] px-3 py-2">
+                <span className="min-w-0">
+                  <span className="block font-extrabold text-[#1F242B] truncate">{q.title}</span>
+                  <span className="block text-xs text-[#5C6370]">
+                    {q.subject} • {q.score} من {q.total}
+                    {q.late ? " • سُلّم متأخرًا" : ""}
+                  </span>
+                </span>
+                <span className="text-lg font-extrabold" style={{ color: accColor(q.pct) }}>
+                  {q.pct}٪
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <section className="tactile-card rounded-2xl p-4 space-y-3" data-testid="weekly-weak">
