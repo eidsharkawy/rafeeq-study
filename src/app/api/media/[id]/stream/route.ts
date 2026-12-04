@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { Readable } from "node:stream";
 import { NextResponse } from "next/server";
 import { requireChildAccess } from "@/lib/auth";
-import { getMediaById, getMediaOwnerChildId, getMediaOwnerParentId } from "@/lib/db";
+import { childMayAccessOwner, getMediaById, getMediaOwnerChildId, parentMayAccessOwner } from "@/lib/db";
 import { resolveMediaFilePath } from "@/lib/media-storage";
 
 function fileStream(fullPath: string, start?: number, end?: number): ReadableStream<Uint8Array> {
@@ -48,11 +48,12 @@ export async function GET(
     return NextResponse.json({ error: "ملف الشرح غير موجود" }, { status: 404 });
   }
 
+  const mediaOwner = getMediaOwnerChildId(id);
   if (access.isParent) {
-    if (getMediaOwnerParentId(id) !== access.parentId) {
+    if (!parentMayAccessOwner(mediaOwner, access.parentId)) {
       return NextResponse.json({ error: "غير مصرح" }, { status: 403 });
     }
-  } else if (getMediaOwnerChildId(id) !== access.childId) {
+  } else if (!childMayAccessOwner(mediaOwner, access.childId)) {
     return NextResponse.json({ error: "غير مصرح" }, { status: 403 });
   }
 

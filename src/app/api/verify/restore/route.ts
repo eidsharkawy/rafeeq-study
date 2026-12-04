@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { requireParentOwnsChild } from "@/lib/auth";
-import { getDb } from "@/lib/db";
+import { requireParentSession } from "@/lib/auth";
+import { getDb, parentMayAccessOwner } from "@/lib/db";
 import { ensureVerifySchema, restoreQuarantined } from "@/lib/content-verify";
 
 export const runtime = "nodejs";
@@ -14,8 +14,11 @@ export async function POST(request: Request) {
     | { child_id: string }
     | undefined;
   if (!row) return NextResponse.json({ error: "العنصر مش موجود" }, { status: 404 });
-  const { error } = await requireParentOwnsChild(row.child_id);
-  if (error) return error;
+  const { parent, error } = await requireParentSession();
+  if (error || !parent) return error!;
+  if (!parentMayAccessOwner(row.child_id, parent.id)) {
+    return NextResponse.json({ error: "غير مصرح" }, { status: 403 });
+  }
   const r = restoreQuarantined(id);
   if (!r.ok) return NextResponse.json({ error: r.error }, { status: 400 });
   return NextResponse.json({ ok: true });

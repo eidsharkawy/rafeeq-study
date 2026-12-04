@@ -27,6 +27,7 @@ import {
   SUMMARY_RESPONSE_SCHEMA,
   summaryArithmeticErrors,
 } from "../src/lib/lesson-summary-core.ts";
+import { gradeLibraryId } from "../src/lib/grades.ts";
 
 const argv = process.argv.slice(2);
 const arg = (n, d = "") => { const i = argv.indexOf(`--${n}`); return i >= 0 ? (argv[i + 1] && !argv[i + 1].startsWith("--") ? argv[i + 1] : "1") : d; };
@@ -64,7 +65,7 @@ function loadEnv(p) {
 function pathOf(f, byId) { const names = []; let c = f; while (c) { names.unshift(`${c.kind}:${c.name}`); c = c.parent_id ? byId.get(c.parent_id) : null; } return names.join(" / "); }
 if (argv.includes("--copy-from")) {
   const from = arg("copy-from"), to = arg("copy-to");
-  const load = (child) => { const rows = db.prepare("SELECT * FROM folders WHERE child_id = ?").all(child); const byId = new Map(rows.map((r) => [r.id, r])); return { rows, byId }; };
+  const load = (child) => { const k = db.prepare("SELECT grade_level FROM children WHERE id = ?").get(child); const own = k ? [child, gradeLibraryId(k.grade_level)] : [child]; const rows = db.prepare(`SELECT * FROM folders WHERE child_id IN (${own.map(() => "?").join(",")})`).all(...own); const byId = new Map(rows.map((r) => [r.id, r])); return { rows, byId }; };
   const A = load(from), B = load(to);
   const target = new Map(); for (const r of B.rows) target.set(pathOf(r, B.byId), r.id);
   let copied = 0, skipped = 0, missing = 0;
@@ -92,7 +93,10 @@ const keys = [...new Set([...parseKeys(setting("gemini_api_keys")), ...parseKeys
 const smart = setting("gemini_smart_model").trim() || (env.GEMINI_SMART_MODEL || "").trim() || "gemini-4-hydrogen";
 console.log(`keys=${keys.length} smart_model=${smart} dry=${DRY}`);
 
-const all = db.prepare("SELECT * FROM folders WHERE child_id = ? ORDER BY sort_order, name").all(child);
+// Content lives in the shared grade library ("lib:..."); --child may be a child id or a library id.
+const kidRow = db.prepare("SELECT grade_level FROM children WHERE id = ?").get(child);
+const owners = kidRow ? [child, gradeLibraryId(kidRow.grade_level)] : [child];
+const all = db.prepare(`SELECT * FROM folders WHERE child_id IN (${owners.map(() => "?").join(",")}) ORDER BY sort_order, name`).all(...owners);
 const byId = new Map(all.map((f) => [f.id, f]));
 const hasKids = new Set(all.map((f) => f.parent_id).filter(Boolean));
 function ancestry(f) { const out = []; const seen = new Set(); let c = f; while (c && !seen.has(c.id)) { seen.add(c.id); out.push(c); c = c.parent_id ? byId.get(c.parent_id) : null; } return out; }

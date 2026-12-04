@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { dayKey, endOfTodayIso } from "./dates";
-import { isUniversityGrade } from "./grades";
+import { canonicalGradeValue, gradeLibraryId, isLibraryOwnerId, isUniversityGrade } from "./grades";
 import { LESSON_SUMMARIES_DDL, type LessonSummaryContent } from "./lesson-summary-core";
 import type {
   ChildProfile,
@@ -263,6 +263,7 @@ function createSchema(db: DatabaseSync) {
   `);
 
   db.exec(LESSON_SUMMARIES_DDL);
+  db.exec(SHARED_LIBRARY_DDL);
 
   const hwCols = db.prepare("PRAGMA table_info(homework_sessions)").all() as Array<{ name: string }>;
   if (!hwCols.some((c) => c.name === "annotations_json")) {
@@ -1134,10 +1135,12 @@ export function getAllChildren(parentId?: string): ChildProfile[] {
 
   return rows.map((row) => {
     const profile = toPublicChildProfile(row);
+    const lib = gradeLibraryId(profile.grade_level);
     return {
       ...profile,
-      folders_count: fMap.get(profile.id) || 0,
-      words_count: wMap.get(profile.id) || 0,
+      library_id: lib,
+      folders_count: (fMap.get(profile.id) || 0) + (fMap.get(lib) || 0),
+      words_count: (wMap.get(profile.id) || 0) + (wMap.get(lib) || 0),
       total_stars: sMap.get(profile.id) || 0,
     };
   });
@@ -1213,6 +1216,142 @@ export function verifyChildCredentials(
     child: toPublicChildProfile(row),
     passwordVersion: passwordVersionFromHash(storedHash),
   };
+}
+
+// ---------------------------------------------------------------- shared per-grade library
+//
+// Books and generated content live once per grade in folders owned by a library id
+// ("lib:m2" = الصف الثاني الإعدادي). Children only own their progress (word_progress,
+// card_progress, attempts, sessions, badges, times tables) and their hidden-book list.
+
+export const SHARED_LIBRARY_DDL = `
+  CREATE TABLE IF NOT EXISTS word_progress (
+    child_id TEXT NOT NULL,
+    word_id TEXT NOT NULL REFERENCES vocab_words(id) ON DELETE CASCADE,
+    mastery_level INTEGER NOT NULL DEFAULT 0,
+    correct_count INTEGER NOT NULL DEFAULT 0,
+    wrong_count INTEGER NOT NULL DEFAULT 0,
+    next_review_at TEXT,
+    updated_at TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (child_id, word_id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_word_progress_word ON word_progress(word_id);
+  CREATE TABLE IF NOT EXISTS card_progress (
+    child_id TEXT NOT NULL,
+    card_id TEXT NOT NULL REFERENCES study_cards(id) ON DELETE CASCADE,
+    mastery_level INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (child_id, card_id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_card_progress_card ON card_progress(card_id);
+  CREATE TABLE IF NOT EXISTS child_hidden_folders (
+    child_id TEXT NOT NULL,
+    folder_id TEXT NOT NULL REFERENCES folders(id) ON DELETE CASCADE,
+    hidden_at TEXT NOT NULL,
+    PRIMARY KEY (child_id, folder_id)
+  );
+`;
+
+export function libraryIdForChild(childId: string | null | undefined): string | null {
+  if (!childId) return null;
+  const row = getDb().prepare("SELECT grade_level FROM children WHERE id = ?").get(childId) as
+    | { grade_level: string }
+    | undefined;
+  return row ? gradeLibraryId(row.grade_level) : null;
+}
+
+/** Folder owner ids a child can see: their own legacy folders plus their grade's shared library. */
+export function contentOwnerIdsForChild(childId: string): string[] {
+  const lib = libraryIdForChild(childId);
+  return lib ? [childId, lib] : [childId];
+}
+
+export function childMayAccessOwner(ownerId: string | null | undefined, childId: string | null | undefined): boolean {
+  if (!ownerId || !childId) return false;
+  if (ownerId === childId) return true;
+  return isLibraryOwnerId(ownerId) && libraryIdForChild(childId) === ownerId;
+}
+
+/** Parent may open content owned by one of their children or by the library of a grade one of their children is in. The owner admin may open every library. */
+export function parentMayAccessOwner(ownerId: string | null | undefined, parentId: string | null | undefined): boolean {
+  if (!ownerId || !parentId) return false;
+  if (isLibraryOwnerId(ownerId)) {
+    const parent = getDb().prepare("SELECT role FROM parents WHERE id = ?").get(parentId) as
+      | { role: string }
+      | undefined;
+    if (parent?.role === "owner") return true;
+    const kids = getDb().prepare("SELECT grade_level FROM children WHERE parent_id = ?").all(parentId) as Array<{
+      grade_level: string;
+    }>;
+    return kids.some((k) => gradeLibraryId(k.grade_level) === ownerId);
+  }
+  return getChildOwnerParentId(ownerId) === parentId;
+}
+
+export function getHiddenFolderIds(childId: string): string[] {
+  return (
+    getDb().prepare("SELECT folder_id FROM child_hidden_folders WHERE child_id = ?").all(childId) as Array<{
+      folder_id: string;
+    }>
+  ).map((r) => r.folder_id);
+}
+
+export function setFolderHidden(childId: string, folderId: string, hidden: boolean) {
+  const db = getDb();
+  if (hidden) {
+    db.prepare(
+      "INSERT OR IGNORE INTO child_hidden_folders (child_id, folder_id, hidden_at) VALUES (?, ?, ?)"
+    ).run(childId, folderId, new Date().toISOString());
+  } else {
+    db.prepare("DELETE FROM child_hidden_folders WHERE child_id = ? AND folder_id = ?").run(childId, folderId);
+  }
+}
+
+const WORD_CONTENT_COLS = [
+  "id", "folder_id", "word", "meaning_ar", "phonetic_ar", "syllables", "part_of_speech",
+  "example_en", "example_ar", "emoji", "difficulty", "source_page", "created_at",
+];
+
+/** Words with one child's progress overlaid. Takes one "?" param (the child id; "" = no progress). */
+export function wordsWithProgressSql(): string {
+  return `(SELECT ${WORD_CONTENT_COLS.map((c) => `vw.${c}`).join(", ")},
+            COALESCE(wp.mastery_level, 0) AS mastery_level,
+            COALESCE(wp.correct_count, 0) AS correct_count,
+            COALESCE(wp.wrong_count, 0) AS wrong_count,
+            wp.next_review_at AS next_review_at
+          FROM vocab_words vw
+          LEFT JOIN word_progress wp ON wp.word_id = vw.id AND wp.child_id = ?)`;
+}
+
+/** Cards with one child's mastery overlaid. Takes one "?" param (the child id). */
+export function cardsWithProgressSql(): string {
+  return `(SELECT sc.id, sc.folder_id, sc.front, sc.back, sc.hint, sc.source_page, sc.created_at,
+            COALESCE(cp.mastery_level, 0) AS mastery_level
+          FROM study_cards sc
+          LEFT JOIN card_progress cp ON cp.card_id = sc.id AND cp.child_id = ?)`;
+}
+
+export function getCardMastery(childId: string, cardId: string): number {
+  const row = getDb()
+    .prepare("SELECT mastery_level FROM card_progress WHERE child_id = ? AND card_id = ?")
+    .get(childId, cardId) as { mastery_level: number } | undefined;
+  return Number(row?.mastery_level || 0);
+}
+
+export function setCardMastery(childId: string, cardId: string, level: number) {
+  getDb()
+    .prepare(
+      `INSERT INTO card_progress (child_id, card_id, mastery_level, updated_at) VALUES (?, ?, ?, ?)
+       ON CONFLICT(child_id, card_id) DO UPDATE SET mastery_level = excluded.mastery_level, updated_at = excluded.updated_at`
+    )
+    .run(childId, cardId, level, new Date().toISOString());
+}
+
+export function getQuestionOwnerChildId(questionId: string): string | null {
+  const row = getDb()
+    .prepare("SELECT f.child_id AS child_id FROM questions q JOIN folders f ON q.folder_id = f.id WHERE q.id = ?")
+    .get(questionId) as { child_id: string } | undefined;
+  return row ? row.child_id : null;
 }
 
 export function getFolderOwnerChildId(folderId: string): string | null {
@@ -1354,7 +1493,7 @@ export function createChild(input: {
     .prepare("SELECT COALESCE(MAX(sort_order), 0) AS m FROM children WHERE parent_id = ?")
     .get(parentId) as { m: number };
 
-  const grade = (input.grade_level || "الصف الرابع الابتدائي").trim();
+  const grade = canonicalGradeValue(input.grade_level || "الصف الرابع الابتدائي");
   const avatar = (input.avatar || "🦁").trim();
   const color = (input.color || "#E05A2B").trim();
 
@@ -1395,17 +1534,21 @@ export function createChild(input: {
     now
   );
 
-  if (input.createStarterFolders !== false) {
+  const libraryId = gradeLibraryId(grade);
+  const libraryHasContent = Boolean(
+    db.prepare("SELECT 1 FROM folders WHERE child_id = ? LIMIT 1").get(libraryId)
+  );
+  if (input.createStarterFolders !== false && !libraryHasContent) {
     const gradeFolder = createFolder({
       parent_id: null,
-      child_id: id,
+      child_id: libraryId,
       name: grade || "المواد الدراسية",
       kind: "grade",
       subject_type: "other",
       grade_level: grade,
       color,
       icon: "graduation-cap",
-      description: `مجلدات ${input.name.trim()} الدراسية`,
+      description: `مكتبة ${grade} المشتركة`,
     });
 
     const starterSubjects: Array<{
@@ -1455,7 +1598,7 @@ export function createChild(input: {
     for (const s of starterSubjects) {
       createFolder({
         parent_id: gradeFolder.id,
-        child_id: id,
+        child_id: libraryId,
         name: s.name,
         kind: "subject",
         subject_type: s.subject_type,
@@ -1504,7 +1647,7 @@ export function updateChild(
   }
   if (typeof input.grade_level === "string") {
     fields.push("grade_level = ?");
-    values.push(input.grade_level.trim());
+    values.push(canonicalGradeValue(input.grade_level));
   }
   if (typeof input.avatar === "string" && input.avatar.trim()) {
     fields.push("avatar = ?");
@@ -1607,6 +1750,9 @@ export function deleteChild(
   ).run(id);
   db.prepare("DELETE FROM folders WHERE child_id = ?").run(id);
   db.prepare("DELETE FROM practice_sessions WHERE child_id = ?").run(id);
+  db.prepare("DELETE FROM word_progress WHERE child_id = ?").run(id);
+  db.prepare("DELETE FROM card_progress WHERE child_id = ?").run(id);
+  db.prepare("DELETE FROM child_hidden_folders WHERE child_id = ?").run(id);
   const hwRows = db
     .prepare("SELECT images_json FROM homework_sessions WHERE child_id = ?")
     .all(id) as Array<{ images_json: string }>;
@@ -1640,9 +1786,12 @@ export function deleteChild(
 export function getAllFoldersRaw(childId?: string): Folder[] {
   const db = getDb();
   if (childId) {
+    const owners = contentOwnerIdsForChild(childId);
     return db
-      .prepare("SELECT * FROM folders WHERE child_id = ? ORDER BY sort_order ASC, created_at ASC")
-      .all(childId) as unknown as Folder[];
+      .prepare(
+        `SELECT * FROM folders WHERE child_id IN (${owners.map(() => "?").join(",")}) ORDER BY sort_order ASC, created_at ASC`
+      )
+      .all(...owners) as unknown as Folder[];
   }
   return db
     .prepare("SELECT * FROM folders ORDER BY sort_order ASC, created_at ASC")
@@ -1697,9 +1846,9 @@ export function getFoldersWithStats(childId?: string): FolderWithStats[] {
               COUNT(*) AS total,
               SUM(CASE WHEN mastery_level >= 3 THEN 1 ELSE 0 END) AS mastered,
               SUM(CASE WHEN wrong_count > correct_count OR mastery_level <= 1 THEN 1 ELSE 0 END) AS weak
-       FROM vocab_words GROUP BY folder_id`
+       FROM ${wordsWithProgressSql()} GROUP BY folder_id`
     )
-    .all() as Array<{ folder_id: string; total: number; mastered: number; weak: number }>;
+    .all(childId || "") as Array<{ folder_id: string; total: number; mastered: number; weak: number }>;
 
   const cardAgg = db
     .prepare("SELECT folder_id, COUNT(*) AS total FROM study_cards GROUP BY folder_id")
@@ -1722,6 +1871,7 @@ export function getFoldersWithStats(childId?: string): FolderWithStats[] {
     }
   }
 
+  const hiddenSet = new Set(childId ? getHiddenFolderIds(childId) : []);
   return all.map((folder) => {
     const descIds = getDescendantFolderIds(folder.id);
     let words_count = 0;
@@ -1743,6 +1893,8 @@ export function getFoldersWithStats(childId?: string): FolderWithStats[] {
 
     return {
       ...folder,
+      hidden: hiddenSet.has(folder.id),
+      shared: isLibraryOwnerId(folder.child_id),
       words_count,
       mastered_words_count,
       weak_words_count,
@@ -1792,7 +1944,8 @@ function buildPageFilterSql(pages?: number[]): { clause: string; params: number[
 export function getWordsByFolder(
   folderId: string,
   recursive = true,
-  pages?: number[]
+  pages?: number[],
+  childId = ""
 ): VocabWord[] {
   const db = getDb();
   const ids = recursive ? getDescendantFolderIds(folderId) : [folderId];
@@ -1801,25 +1954,27 @@ export function getWordsByFolder(
   const { clause, params } = buildPageFilterSql(pages);
   return db
     .prepare(
-      `SELECT * FROM vocab_words
+      `SELECT * FROM ${wordsWithProgressSql()}
        WHERE folder_id IN (${placeholders})${clause}
        ORDER BY COALESCE(source_page, 999999) ASC, mastery_level ASC, created_at ASC`
     )
-    .all(...ids, ...params) as unknown as VocabWord[];
+    .all(childId, ...ids, ...params) as unknown as VocabWord[];
 }
 
 export function getWeakWords(limit = 50, childId?: string): VocabWord[] {
   const db = getDb();
   if (childId) {
+    const owners = contentOwnerIdsForChild(childId);
     return db
       .prepare(
-        `SELECT w.* FROM vocab_words w
+        `SELECT w.* FROM ${wordsWithProgressSql()} w
          JOIN folders f ON w.folder_id = f.id
-         WHERE f.child_id = ? AND (w.wrong_count > w.correct_count OR w.mastery_level < 3)
+         WHERE f.child_id IN (${owners.map(() => "?").join(",")})
+           AND (w.wrong_count > w.correct_count OR w.mastery_level < 3)
          ORDER BY (w.wrong_count - w.correct_count) DESC, w.mastery_level ASC, w.created_at ASC
          LIMIT ?`
       )
-      .all(childId, limit) as unknown as VocabWord[];
+      .all(childId, ...owners, limit) as unknown as VocabWord[];
   }
   return db
     .prepare(
@@ -1834,7 +1989,8 @@ export function getWeakWords(limit = 50, childId?: string): VocabWord[] {
 export function getCardsByFolder(
   folderId: string,
   recursive = true,
-  pages?: number[]
+  pages?: number[],
+  childId = ""
 ): StudyCard[] {
   const db = getDb();
   const ids = recursive ? getDescendantFolderIds(folderId) : [folderId];
@@ -1843,11 +1999,11 @@ export function getCardsByFolder(
   const { clause, params } = buildPageFilterSql(pages);
   return db
     .prepare(
-      `SELECT * FROM study_cards
+      `SELECT * FROM ${cardsWithProgressSql()}
        WHERE folder_id IN (${placeholders})${clause}
        ORDER BY COALESCE(source_page, 999999) ASC, created_at ASC`
     )
-    .all(...ids, ...params) as unknown as StudyCard[];
+    .all(childId, ...ids, ...params) as unknown as StudyCard[];
 }
 
 export function getQuestionsByFolder(
@@ -1904,7 +2060,8 @@ export function getQuestionsByFolder(
 
 export function getFolderPageBreakdown(
   folderId: string,
-  recursive = true
+  recursive = true,
+  childId = ""
 ): FolderPageSummary[] {
   const db = getDb();
   const ids = recursive ? getDescendantFolderIds(folderId) : [folderId];
@@ -1931,11 +2088,11 @@ export function getFolderPageBreakdown(
     .prepare(
       `SELECT source_page, COUNT(*) AS cnt,
               SUM(CASE WHEN mastery_level >= 3 THEN 1 ELSE 0 END) AS mastered
-       FROM vocab_words
+       FROM ${wordsWithProgressSql()}
        WHERE folder_id IN (${placeholders})
        GROUP BY source_page`
     )
-    .all(...ids) as Array<{ source_page: number | null; cnt: number; mastered: number }>;
+    .all(childId, ...ids) as Array<{ source_page: number | null; cnt: number; mastered: number }>;
 
   for (const r of wordRows) {
     const entry = ensureEntry(r.source_page ?? null);
@@ -2001,7 +2158,10 @@ export function createFolder(input: {
   const id = `fld-${crypto.randomUUID().slice(0, 8)}`;
   const now = new Date().toISOString();
 
-  let effectiveChildId = resolveChildId(input.child_id);
+  // New content always goes to the shared library of the child's grade.
+  let effectiveChildId = isLibraryOwnerId(input.child_id)
+    ? String(input.child_id)
+    : libraryIdForChild(resolveChildId(input.child_id)) || resolveChildId(input.child_id);
   if (input.parent_id) {
     const parentRow = db
       .prepare("SELECT child_id FROM folders WHERE id = ?")
@@ -2389,10 +2549,16 @@ const LEITNER_INTERVAL_DAYS = [0, 1, 3, 7, 14, 30];
 export function recordWordProgress(
   wordId: string,
   correct: boolean,
-  mode = ""
+  mode = "",
+  childId = ""
 ): VocabWord | null {
   const db = getDb();
-  const current = db.prepare("SELECT * FROM vocab_words WHERE id = ?").get(wordId) as unknown as
+  if (!childId) {
+    const owner = getWordOwnerChildId(wordId);
+    childId = owner && !isLibraryOwnerId(owner) ? owner : "";
+  }
+  if (!childId) return null;
+  const current = db.prepare(`SELECT * FROM ${wordsWithProgressSql()} WHERE id = ?`).get(childId, wordId) as unknown as
     | VocabWord
     | undefined;
   if (!current) return null;
@@ -2413,10 +2579,8 @@ export function recordWordProgress(
     nextReview = new Date(nowMs + 10 * 60 * 1000).toISOString();
   }
 
-  const childRow = db
-    .prepare("SELECT child_id FROM folders WHERE id = ?")
-    .get(current.folder_id) as { child_id: string } | undefined;
-  if (childRow?.child_id) {
+  const childRow = { child_id: childId };
+  {
     db.prepare(
       `INSERT INTO word_attempts (child_id, word_id, correct, mode, mastery_before, mastery_after, day, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
@@ -2433,15 +2597,17 @@ export function recordWordProgress(
   }
 
   db.prepare(
-    `UPDATE vocab_words
-     SET mastery_level = ?,
-         correct_count = correct_count + ?,
-         wrong_count = wrong_count + ?,
-         next_review_at = ?
-     WHERE id = ?`
-  ).run(nextMastery, correct ? 1 : 0, correct ? 0 : 1, nextReview, wordId);
+    `INSERT INTO word_progress (child_id, word_id, mastery_level, correct_count, wrong_count, next_review_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(child_id, word_id) DO UPDATE SET
+       mastery_level = excluded.mastery_level,
+       correct_count = word_progress.correct_count + excluded.correct_count,
+       wrong_count = word_progress.wrong_count + excluded.wrong_count,
+       next_review_at = excluded.next_review_at,
+       updated_at = excluded.updated_at`
+  ).run(childId, wordId, nextMastery, correct ? 1 : 0, correct ? 0 : 1, nextReview, new Date(nowMs).toISOString());
 
-  return db.prepare("SELECT * FROM vocab_words WHERE id = ?").get(wordId) as unknown as VocabWord;
+  return db.prepare(`SELECT * FROM ${wordsWithProgressSql()} WHERE id = ?`).get(childId, wordId) as unknown as VocabWord;
 }
 
 export function recordPracticeSession(input: {
@@ -2458,11 +2624,11 @@ export function recordPracticeSession(input: {
   const now = new Date().toISOString();
 
   let effectiveChildId = resolveChildId(input.child_id);
-  if (input.folder_id) {
+  if (input.folder_id && !input.child_id) {
     const fRow = db
       .prepare("SELECT child_id FROM folders WHERE id = ?")
       .get(input.folder_id) as { child_id: string } | undefined;
-    if (fRow?.child_id) {
+    if (fRow?.child_id && !isLibraryOwnerId(fRow.child_id)) {
       effectiveChildId = fRow.child_id;
     }
   }
@@ -2521,11 +2687,11 @@ export function getDashboardStats(childId?: string) {
             `SELECT COUNT(*) AS total_words,
                     SUM(CASE WHEN w.mastery_level >= 3 THEN 1 ELSE 0 END) AS mastered_words,
                     SUM(CASE WHEN w.wrong_count > w.correct_count OR w.mastery_level < 2 THEN 1 ELSE 0 END) AS weak_words
-             FROM vocab_words w
+             FROM ${wordsWithProgressSql()} w
              JOIN folders f ON w.folder_id = f.id
-             WHERE f.child_id = ?`
+             WHERE f.child_id IN (?, ?)`
           )
-          .get(resolvedChildId)
+          .get(resolvedChildId, resolvedChildId, libraryIdForChild(resolvedChildId) || resolvedChildId)
       : db
           .prepare(
             `SELECT COUNT(*) AS total_words,
@@ -2644,8 +2810,10 @@ export function searchStudyContent(
   const likeLowerPrefix = `${lower}%`;
   const numPage = /^\d+$/.test(q) ? Number(q) : null;
 
-  const childFilter = resolvedChildId ? "f.child_id = ? AND " : "";
-  const childParams = resolvedChildId ? [resolvedChildId] : [];
+  const childFilter = resolvedChildId ? "f.child_id IN (?, ?) AND " : "";
+  const childParams = resolvedChildId
+    ? [resolvedChildId, libraryIdForChild(resolvedChildId) || resolvedChildId]
+    : [];
   const pageCondWord = numPage !== null ? " OR w.source_page = ?" : "";
   const pageCondCard = numPage !== null ? " OR c.source_page = ?" : "";
   const pageParams = numPage !== null ? [numPage] : [];
@@ -2656,7 +2824,7 @@ export function searchStudyContent(
               f.name AS folder_name,
               pf.name AS parent_folder_name,
               f.subject_type AS subject_type
-       FROM vocab_words w
+       FROM ${wordsWithProgressSql()} w
        JOIN folders f ON w.folder_id = f.id
        LEFT JOIN folders pf ON f.parent_id = pf.id
        WHERE ${childFilter}(
@@ -2676,6 +2844,7 @@ export function searchStudyContent(
        LIMIT ?`
     )
     .all(
+      resolvedChildId || "",
       ...childParams,
       likeLowerAny,
       likeAny,
@@ -2693,7 +2862,7 @@ export function searchStudyContent(
               f.name AS folder_name,
               pf.name AS parent_folder_name,
               f.subject_type AS subject_type
-       FROM study_cards c
+       FROM ${cardsWithProgressSql()} c
        JOIN folders f ON c.folder_id = f.id
        LEFT JOIN folders pf ON f.parent_id = pf.id
        WHERE ${childFilter}(
@@ -2704,6 +2873,7 @@ export function searchStudyContent(
        LIMIT ?`
     )
     .all(
+      resolvedChildId || "",
       ...childParams,
       likeAny,
       likeAny,
@@ -2922,24 +3092,25 @@ export function getDueWords(childId: string, limit = 20, newLimit = 5): VocabWor
   const db = getDb();
   const due = db
     .prepare(
-      `SELECT w.* FROM vocab_words w
+      `SELECT w.* FROM ${wordsWithProgressSql()} w
        JOIN folders f ON w.folder_id = f.id
-       WHERE f.child_id = ? AND w.next_review_at IS NOT NULL AND w.next_review_at <= ?
+       WHERE f.child_id IN (?, ?) AND w.next_review_at IS NOT NULL AND w.next_review_at <= ?
        ORDER BY w.next_review_at ASC, w.mastery_level ASC
        LIMIT ?`
     )
-    .all(childId, endOfTodayIso(), limit) as unknown as VocabWord[];
+    .all(childId, childId, libraryIdForChild(childId) || childId, endOfTodayIso(), limit) as unknown as VocabWord[];
   const room = Math.min(newLimit, Math.max(0, limit - due.length));
   if (room === 0) return due;
   const fresh = db
     .prepare(
-      `SELECT w.* FROM vocab_words w
+      `SELECT w.* FROM ${wordsWithProgressSql()} w
        JOIN folders f ON w.folder_id = f.id
-       WHERE f.child_id = ? AND w.next_review_at IS NULL
+       WHERE f.child_id IN (?, ?) AND w.next_review_at IS NULL
+         AND w.folder_id NOT IN (SELECT folder_id FROM child_hidden_folders WHERE child_id = ?)
        ORDER BY w.created_at ASC
        LIMIT ?`
     )
-    .all(childId, room) as unknown as VocabWord[];
+    .all(childId, childId, libraryIdForChild(childId) || childId, childId, room) as unknown as VocabWord[];
   return [...due, ...fresh];
 }
 
@@ -2947,18 +3118,19 @@ export function getReviewSummary(childId: string) {
   const db = getDb();
   const dueRow = db
     .prepare(
-      `SELECT COUNT(*) AS n FROM vocab_words w
+      `SELECT COUNT(*) AS n FROM ${wordsWithProgressSql()} w
        JOIN folders f ON w.folder_id = f.id
-       WHERE f.child_id = ? AND w.next_review_at IS NOT NULL AND w.next_review_at <= ?`
+       WHERE f.child_id IN (?, ?) AND w.next_review_at IS NOT NULL AND w.next_review_at <= ?`
     )
-    .get(childId, endOfTodayIso()) as { n: number };
+    .get(childId, childId, libraryIdForChild(childId) || childId, endOfTodayIso()) as { n: number };
   const newRow = db
     .prepare(
-      `SELECT COUNT(*) AS n FROM vocab_words w
+      `SELECT COUNT(*) AS n FROM ${wordsWithProgressSql()} w
        JOIN folders f ON w.folder_id = f.id
-       WHERE f.child_id = ? AND w.next_review_at IS NULL`
+       WHERE f.child_id IN (?, ?) AND w.next_review_at IS NULL
+         AND w.folder_id NOT IN (SELECT folder_id FROM child_hidden_folders WHERE child_id = ?)`
     )
-    .get(childId) as { n: number };
+    .get(childId, childId, libraryIdForChild(childId) || childId, childId) as { n: number };
   const todayRow = db
     .prepare(
       `SELECT COUNT(DISTINCT word_id) AS words, COALESCE(SUM(correct), 0) AS correct, COUNT(*) AS attempts
@@ -2981,14 +3153,14 @@ export function getRecentMistakes(childId: string, days = 14, limit = 15) {
     .prepare(
       `SELECT w.*, SUM(CASE WHEN a.correct = 0 THEN 1 ELSE 0 END) AS recent_wrong, COUNT(*) AS recent_attempts
        FROM word_attempts a
-       JOIN vocab_words w ON w.id = a.word_id
+       JOIN ${wordsWithProgressSql()} w ON w.id = a.word_id
        WHERE a.child_id = ? AND a.day >= ?
        GROUP BY w.id
        HAVING recent_wrong > 0
        ORDER BY recent_wrong DESC, recent_attempts DESC
        LIMIT ?`
     )
-    .all(childId, dayKeyFromOffset(days), limit) as unknown as Array<
+    .all(childId, childId, dayKeyFromOffset(days), limit) as unknown as Array<
     VocabWord & { recent_wrong: number; recent_attempts: number }
   >;
 }

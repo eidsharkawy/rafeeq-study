@@ -1,7 +1,15 @@
 import { NextResponse } from "next/server";
 import { requireChildAccess, requireFolderAccess } from "@/lib/auth";
 import { requireMayAddSources } from "@/lib/source-access";
-import { addVocabWords, getDb, getWeakWords, getWordsByFolder, searchStudyContent } from "@/lib/db";
+import {
+  addVocabWords,
+  contentOwnerIdsForChild,
+  getDb,
+  getWeakWords,
+  getWordsByFolder,
+  searchStudyContent,
+  wordsWithProgressSql,
+} from "@/lib/db";
 import { enqueueForVerification } from "@/lib/content-verify";
 
 export async function GET(request: Request) {
@@ -26,18 +34,19 @@ export async function GET(request: Request) {
   if (folderId) {
     const folderCheck = await requireFolderAccess(folderId, request);
     if (folderCheck.error) return folderCheck.error;
-    return NextResponse.json({ words: getWordsByFolder(folderId, true) });
+    return NextResponse.json({ words: getWordsByFolder(folderId, true, undefined, childId) });
   }
 
   const db = getDb();
+  const owners = contentOwnerIdsForChild(childId);
   const words = db
     .prepare(
-      `SELECT w.* FROM vocab_words w
+      `SELECT w.* FROM ${wordsWithProgressSql()} w
        JOIN folders f ON w.folder_id = f.id
-       WHERE f.child_id = ?
+       WHERE f.child_id IN (${owners.map(() => "?").join(",")})
        ORDER BY w.created_at DESC`
     )
-    .all(childId);
+    .all(childId, ...owners);
   return NextResponse.json({ words });
 }
 

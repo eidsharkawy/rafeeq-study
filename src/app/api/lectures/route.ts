@@ -100,8 +100,9 @@ export async function POST(request: Request) {
       { status: 403 }
     );
   }
-  const childId = getFolderOwnerChildId(folderId);
-  if (!childId) return NextResponse.json({ error: "المجلد غير موجود" }, { status: 404 });
+  if (!getFolderOwnerChildId(folderId)) return NextResponse.json({ error: "المجلد غير موجود" }, { status: 404 });
+  // Recordings stay private to the child who is active, even inside a shared grade book.
+  const childId = access.childId!;
   const parentId = access.isParent ? access.parentId : getChildOwnerParentId(childId);
   const parent = parentId ? getParentById(parentId) : null;
   if (!parent) return NextResponse.json({ error: "غير مصرح" }, { status: 401 });

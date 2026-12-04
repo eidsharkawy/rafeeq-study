@@ -3,9 +3,12 @@ import { deleteMediaFiles } from "@/lib/media-storage";
 import { requireFolderAccess, requireParentOwnsFolder } from "@/lib/auth";
 import { accessMayGenerateAi } from "@/lib/generate-access";
 import { accessMayAddSources, toPublicSource } from "@/lib/source-access";
+import { gradeLibraryId, isLibraryOwnerId } from "@/lib/grades";
 import {
+  getAllChildren,
   getCardsByFolder,
   getDb,
+  getFolderOwnerChildId,
   getFolderBreadcrumbs,
   getFolderPageBreakdown,
   getFoldersWithStats,
@@ -25,10 +28,8 @@ export async function GET(
   const { access, error } = await requireFolderAccess(id, request);
   if (error) return error;
 
-  const ownerRow = getDb()
-    .prepare("SELECT child_id FROM folders WHERE id = ?")
-    .get(id) as { child_id: string } | undefined;
-  const scopedFolders = ownerRow ? getFoldersWithStats(ownerRow.child_id) : getFoldersWithStats();
+  const viewerChildId = access.childId || "";
+  const scopedFolders = getFoldersWithStats(viewerChildId || undefined);
   const folder = scopedFolders.find((f) => f.id === id);
 
   if (!folder) {
@@ -49,9 +50,9 @@ export async function GET(
 
   const children = scopedFolders.filter((f) => f.parent_id === id);
   const breadcrumbs = getFolderBreadcrumbs(id);
-  const availablePages = getFolderPageBreakdown(id, true);
-  const words = getWordsByFolder(id, true, activeFilter);
-  const cards = getCardsByFolder(id, true, activeFilter);
+  const availablePages = getFolderPageBreakdown(id, true, viewerChildId);
+  const words = getWordsByFolder(id, true, activeFilter, viewerChildId);
+  const cards = getCardsByFolder(id, true, activeFilter, viewerChildId);
   const questions = getQuestionsByFolder(id, true, activeFilter);
   const sources = getSourcesByFolder(id);
   const media = getMediaByFolder(id, true, activeFilter);
@@ -153,10 +154,23 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const { error } = await requireParentOwnsFolder(id);
-  if (error) return error;
+  const { parent, error } = await requireParentOwnsFolder(id);
+  if (error || !parent) return error!;
 
   const db = getDb();
+  // A shared grade book used by another family's student can only be hidden, not deleted (owner admin excepted).
+  const owner = getFolderOwnerChildId(id);
+  if (owner && isLibraryOwnerId(owner) && parent.role !== "owner") {
+    const others = getAllChildren().filter(
+      (c) => (c.parent_id || "parent-owner") !== parent.id && gradeLibraryId(c.grade_level) === owner
+    );
+    if (others.length > 0) {
+      return NextResponse.json(
+        { error: "ده كتاب مشترك بيستخدمه طلاب تانيين في نفس الصف. تقدر تخفيه من عند الطالب بدل ما تمسحه." },
+        { status: 403 }
+      );
+    }
+  }
   // Collect media files of this folder and all sub-folders before the cascade removes their rows
   const mediaFiles = getMediaFilesForFolderTree(id);
   const result = db.prepare("DELETE FROM folders WHERE id = ?").run(id);

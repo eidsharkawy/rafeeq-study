@@ -8,6 +8,9 @@ export async function PATCH(request: Request, ctx: Ctx) {
   const loaded = await loadBook(request, id);
   if (loaded.error) return loaded.error;
   if (!loaded.access.isParent) return json({ error: "التعديل لولي الأمر بس" }, 403);
+  if (loaded.book.parent_id !== loaded.access.parentId && !loaded.access.isOwner) {
+    return json({ error: "الكتاب ده رفعه ولي أمر تاني، تقدر تستخدمه بس" }, 403);
+  }
   const body = (await request.json().catch(() => ({}))) as { title?: unknown; page_offset?: unknown };
   updateBook(id, {
     title: typeof body.title === "string" && body.title.trim() ? body.title.trim() : undefined,
@@ -22,6 +25,9 @@ export async function DELETE(request: Request, ctx: Ctx) {
   const loaded = await loadBook(request, id);
   if (loaded.error) return loaded.error;
   if (!loaded.access.isParent) return json({ error: "الحذف لولي الأمر بس" }, 403);
+  if (loaded.book.parent_id !== loaded.access.parentId && !loaded.access.isOwner) {
+    return json({ error: "الكتاب ده رفعه ولي أمر تاني، تقدر تستخدمه بس" }, 403);
+  }
   deleteBook(id);
   return json({ ok: true });
 }

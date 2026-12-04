@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireChildAccess } from "@/lib/auth";
-import { getChildOwnerParentId, getParentById, getWordOwnerChildId, getWordText } from "@/lib/db";
+import { childMayAccessOwner, getChildOwnerParentId, getParentById, getWordOwnerChildId, getWordText } from "@/lib/db";
 import { GeminiQuotaError, getConfiguredApiKeys, scorePronunciation } from "@/lib/gemini";
 import { reserveAiCall } from "@/lib/quotas";
 import { allowRequest } from "@/lib/rate-limit";
@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   const wordId = new URL(request.url).searchParams.get("wordId") || "";
   const ownerChild = wordId ? getWordOwnerChildId(wordId) : null;
   if (!ownerChild) return NextResponse.json({ error: "الكلمة غير موجودة" }, { status: 404 });
-  if (ownerChild !== access.childId) return NextResponse.json({ error: "غير مصرح" }, { status: 403 });
+  if (!childMayAccessOwner(ownerChild, access.childId)) return NextResponse.json({ error: "غير مصرح" }, { status: 403 });
 
   if (getConfiguredApiKeys().length === 0) {
     return NextResponse.json({ error: "تقييم النطق غير متاح على هذا الجهاز" }, { status: 503 });

@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
+import { HideBookButton, ShowHiddenToggle } from "@/components/HideBookButton";
 import { LessonMediaPlayer } from "@/components/LessonMediaPlayer";
 import { LessonSummaryPanel } from "@/components/LessonSummaryPanel";
 import { FolderLectures } from "@/components/FolderLectures";
@@ -81,6 +82,8 @@ function FolderDetailInner() {
   const [showPages, setShowPages] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [refreshNonce, setRefreshNonce] = useState(0);
+  const [showHiddenKids, setShowHiddenKids] = useState(false);
+  const [hiddenOverride, setHiddenOverride] = useState<Record<string, boolean>>({});
   const [showSourceImporter, setShowSourceImporter] = useState(false);
   const [generatingAiQuiz, setGeneratingAiQuiz] = useState(false);
   const [aiQuizStatus, setAiQuizStatus] = useState("");
@@ -847,15 +850,32 @@ function FolderDetailInner() {
       {/* Sub-folders (if Grade or Subject folder) */}
       {children.length > 0 && (
         <section className="mb-8 space-y-3">
-          <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B]">الدروس والمجلدات الفرعية</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B]">الدروس والمجلدات الفرعية</h2>
+            <ShowHiddenToggle
+              count={children.filter((c) => hiddenOverride[c.id] ?? c.hidden).length}
+              showing={showHiddenKids}
+              onToggle={() => setShowHiddenKids((v) => !v)}
+            />
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {children.map((child) => {
+            {children
+              .filter((c) => showHiddenKids || !(hiddenOverride[c.id] ?? c.hidden))
+              .map((child) => {
               const cMeta = SUBJECT_META[child.subject_type] || SUBJECT_META.other;
+              const isHidden = Boolean(hiddenOverride[child.id] ?? child.hidden);
               return (
+                <div key={child.id} className={`relative ${isHidden ? "opacity-60" : ""}`}>
+                <HideBookButton
+                  folderId={child.id}
+                  hidden={isHidden}
+                  childId={activeChild?.id}
+                  onChange={(h) => setHiddenOverride((prev) => ({ ...prev, [child.id]: h }))}
+                  className="absolute top-1/2 -translate-y-1/2 left-10 z-10"
+                />
                 <Link
-                  key={child.id}
                   href={`/folder/${child.id}`}
-                  className="tactile-card tactile-card-interactive rounded-2xl p-4 flex items-center justify-between gap-3 group"
+                  className="tactile-card tactile-card-interactive rounded-2xl p-4 pl-28 flex items-center justify-between gap-3 group h-full"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
@@ -881,6 +901,7 @@ function FolderDetailInner() {
                   </div>
                   <ArrowLeft className="w-4 h-4 text-[#5C6370] group-hover:text-[#C44A20] shrink-0" />
                 </Link>
+                </div>
               );
             })}
           </div>

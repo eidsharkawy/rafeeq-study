@@ -3,9 +3,10 @@ import { requireChildAccess } from "@/lib/auth";
 import {
   getChildOwnerParentId,
   getDashboardStats,
+  childMayAccessOwner,
   getFolderOwnerChildId,
-  getFolderOwnerParentId,
   getWeakWords,
+  parentMayAccessOwner,
   recordPracticeSession,
 } from "@/lib/db";
 import { awardSessionXp } from "@/lib/gamification";
@@ -36,12 +37,12 @@ export async function POST(request: Request) {
 
     if (body.folder_id) {
       if (access.isParent) {
-        if (getFolderOwnerParentId(body.folder_id) !== access.parentId) {
+        if (!parentMayAccessOwner(getFolderOwnerChildId(body.folder_id), access.parentId)) {
           return NextResponse.json({ error: "غير مصرح" }, { status: 403 });
         }
       } else {
         const ownerId = getFolderOwnerChildId(body.folder_id);
-        if (ownerId && ownerId !== access.childId) {
+        if (ownerId && !childMayAccessOwner(ownerId, access.childId)) {
           return NextResponse.json(
             { error: "لا يمكنك تسجيل تدريب على ملفات طالب آخر" },
             { status: 403 }

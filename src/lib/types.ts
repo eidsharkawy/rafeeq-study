@@ -39,6 +39,8 @@ export interface ChildProfile {
   can_add_sources?: boolean;
   /** Parent-granted permission to run AI generate (cards, questions, words) from sources. */
   can_generate_ai?: boolean;
+  /** Shared per-grade library this child reads from ("lib:m2"). */
+  library_id?: string;
   folders_count?: number;
   words_count?: number;
   total_stars?: number;
@@ -57,6 +59,10 @@ export interface Folder {
   description: string;
   sort_order: number;
   created_at: string;
+  /** True when the active child hid this book/subject from their own view. */
+  hidden?: boolean;
+  /** Content lives in the shared grade library. */
+  shared?: boolean;
 }
 
 export interface FolderWithStats extends Folder {

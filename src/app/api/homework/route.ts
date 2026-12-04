@@ -16,7 +16,7 @@ import {
   runExtraction,
   storeImages,
 } from "@/lib/homework-server";
-import { renderBookPage } from "@/lib/homework-books";
+import { bookVisibleToChild, renderBookPage } from "@/lib/homework-books";
 import { allowRequest } from "@/lib/rate-limit";
 
 export async function GET(request: Request) {
@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     const body = (await request.json().catch(() => ({}))) as { bookId?: unknown; pages?: unknown };
     const loaded = await loadBook(request, String(body.bookId || ""));
     if (loaded.error) return loaded.error;
-    if (loaded.book.child_id !== childId) return json({ error: "الكتاب ده مش موجود" }, 404);
+    if (!bookVisibleToChild(loaded.book, childId)) return json({ error: "الكتاب ده مش موجود" }, 404);
     const pages = [...new Set((Array.isArray(body.pages) ? body.pages : []).map((n) => Math.round(Number(n))))].filter(
       (n) => Number.isInteger(n) && n >= 1 && n <= loaded.book.page_count
     );
