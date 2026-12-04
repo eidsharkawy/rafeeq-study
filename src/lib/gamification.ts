@@ -108,8 +108,7 @@ function countCorrectAttempts(childId: string, mode: string): number {
 function countMasteredWords(childId: string): number {
   const row = getDb()
     .prepare(
-      `SELECT COUNT(*) AS n FROM vocab_words w JOIN folders f ON w.folder_id = f.id
-       WHERE f.child_id = ? AND w.mastery_level >= 3`
+      "SELECT COUNT(*) AS n FROM word_progress WHERE child_id = ? AND mastery_level >= 3"
     )
     .get(childId) as { n: number };
   return Number(row.n || 0);

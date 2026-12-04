@@ -20,6 +20,7 @@ import { ReviewTodayCard } from "@/components/ReviewTodayCard";
 import { GamificationPanel } from "@/components/GamificationPanel";
 import { TimesHub } from "@/components/times/TimesHub";
 import { SourceImporter } from "@/components/SourceImporter";
+import { HideBookButton, ShowHiddenToggle } from "@/components/HideBookButton";
 import { useApp } from "@/components/AppProvider";
 import { FolderIcon, SUBJECT_META } from "@/components/SubjectBadge";
 import { speakEnglish } from "@/lib/tts";
@@ -49,6 +50,7 @@ export default function HomePage() {
   const [foldersNonce, setFoldersNonce] = useState(0);
   const [showAddSources, setShowAddSources] = useState(false);
   const [addFolderId, setAddFolderId] = useState("");
+  const [showHidden, setShowHidden] = useState(false);
 
   useEffect(() => {
     const q = globalQuery.trim();
@@ -126,6 +128,11 @@ export default function HomePage() {
     const children = folders.filter((f) => f.parent_id === activeGrade.id);
     return children.length > 0 ? children : [activeGrade];
   }, [folders, activeGrade]);
+
+  const hiddenSubjectsCount = visibleSubjects.filter((f) => f.hidden).length;
+  const shownSubjects = showHidden ? visibleSubjects : visibleSubjects.filter((f) => !f.hidden);
+  const setHiddenLocal = (id: string, hidden: boolean) =>
+    setFolders((prev) => prev.map((f) => (f.id === id ? { ...f, hidden } : f)));
 
   const firstPlayableEnglish = useMemo(
     () =>
@@ -531,6 +538,18 @@ export default function HomePage() {
             <p className="text-xs sm:text-sm text-[#5C6370]">
               اختر المادة أو الوحدة لتبدأ اللعب والمراجعة
             </p>
+            {activeGrade?.shared && (
+              <p className="text-[11px] text-[#146B5E] font-bold mt-1">
+                📚 مكتبة مشتركة لكل طلاب الصف. أي كتاب مش بتستخدمه اخفيه من عندك بس.
+              </p>
+            )}
+            <div className="mt-2">
+              <ShowHiddenToggle
+                count={hiddenSubjectsCount}
+                showing={showHidden}
+                onToggle={() => setShowHidden((v) => !v)}
+              />
+            </div>
           </div>
           {activeGrade && (
             <Link
@@ -549,7 +568,7 @@ export default function HomePage() {
               <div key={n} className="h-36 rounded-3xl bg-[#F2EADB]/70 animate-pulse" />
             ))}
           </div>
-        ) : visibleSubjects.length === 0 ? (
+        ) : shownSubjects.length === 0 && hiddenSubjectsCount === 0 ? (
           <div className="tactile-card rounded-3xl p-8 text-center space-y-3">
             <FolderOpen className="w-10 h-10 text-[#5C6370] mx-auto" />
             <div className="font-bold text-lg text-[#1F242B]">لا توجد مجلدات بعد</div>
@@ -569,16 +588,25 @@ export default function HomePage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
-            {visibleSubjects.map((folder) => {
+            {shownSubjects.map((folder) => {
               const meta = SUBJECT_META[folder.subject_type] || SUBJECT_META.other;
               const subUnits = folders.filter((f) => f.parent_id === folder.id);
               const totalItems = folder.words_count + folder.cards_count + folder.questions_count;
 
               return (
+                <div key={folder.id} className={`relative ${folder.hidden ? "opacity-60" : ""}`}>
+                {folder.kind !== "grade" && (
+                  <HideBookButton
+                    folderId={folder.id}
+                    hidden={Boolean(folder.hidden)}
+                    childId={activeChild?.id}
+                    onChange={(h) => setHiddenLocal(folder.id, h)}
+                    className="absolute bottom-3 left-3 z-10"
+                  />
+                )}
                 <Link
-                  key={folder.id}
                   href={`/folder/${folder.id}`}
-                  className="tactile-card tactile-card-interactive rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4 group"
+                  className="tactile-card tactile-card-interactive rounded-3xl p-5 sm:p-6 pb-14 flex flex-col justify-between gap-4 group h-full"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3.5">
@@ -634,8 +662,14 @@ export default function HomePage() {
                         {canAddSources ? "جاهز لإضافة الدروس" : "جاهز لإضافة الدروس بعد ما ولي الأمر يفتح الصلاحية"}
                       </span>
                     )}
+                    {folder.hidden && (
+                      <span className="px-2.5 py-1 rounded-lg bg-[#5C6370]/10 text-xs font-bold text-[#5C6370]">
+                        مخفي عندك
+                      </span>
+                    )}
                   </div>
                 </Link>
+                </div>
               );
             })}
           </div>

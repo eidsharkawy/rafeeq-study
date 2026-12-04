@@ -1,7 +1,8 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { getDb } from "./db";
+import { getDb, libraryIdForChild } from "./db";
+import { gradeLibraryId } from "./grades";
 import { getMediaDir, resolveMediaFilePath } from "./media-storage";
 
 export interface HomeworkBook {
@@ -38,10 +39,27 @@ export function getBook(id: string): HomeworkBook | null {
   return row || null;
 }
 
+/** Textbooks are shared by grade: a child sees every book uploaded for any student in the same grade. */
 export function listBooks(childId: string): HomeworkBook[] {
-  return getDb()
-    .prepare("SELECT * FROM homework_books WHERE child_id = ? ORDER BY created_at DESC")
-    .all(childId) as unknown as HomeworkBook[];
+  const lib = libraryIdForChild(childId);
+  const rows = getDb()
+    .prepare(
+      `SELECT b.*, c.grade_level AS owner_grade FROM homework_books b
+       LEFT JOIN children c ON c.id = b.child_id
+       ORDER BY b.created_at DESC`
+    )
+    .all() as unknown as Array<HomeworkBook & { owner_grade: string | null }>;
+  return rows
+    .filter((b) => b.child_id === childId || (lib && b.owner_grade != null && gradeLibraryId(b.owner_grade) === lib))
+    .map(({ owner_grade: _g, ...b }) => b as HomeworkBook);
+}
+
+/** Same-grade check for a book (the uploader's grade library equals the child's). */
+export function bookVisibleToChild(book: HomeworkBook, childId: string | null | undefined): boolean {
+  if (!childId) return false;
+  if (book.child_id === childId) return true;
+  const lib = libraryIdForChild(childId);
+  return Boolean(lib && libraryIdForChild(book.child_id) === lib);
 }
 
 export function updateBook(id: string, fields: { title?: string; page_offset?: number }) {

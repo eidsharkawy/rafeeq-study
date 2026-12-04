@@ -5,7 +5,7 @@ import { addStudyCards, getCardsByFolder } from "@/lib/db";
 import { enqueueForVerification } from "@/lib/content-verify";
 
 export async function GET(request: Request) {
-  const { error } = await requireChildAccess(request);
+  const { access, error } = await requireChildAccess(request);
   if (error) return error;
 
   const { searchParams } = new URL(request.url);
@@ -16,7 +16,7 @@ export async function GET(request: Request) {
   const folderCheck = await requireFolderAccess(folderId, request);
   if (folderCheck.error) return folderCheck.error;
 
-  return NextResponse.json({ cards: getCardsByFolder(folderId, true) });
+  return NextResponse.json({ cards: getCardsByFolder(folderId, true, undefined, access.childId || "") });
 }
 
 export async function POST(request: Request) {

@@ -2,19 +2,20 @@ import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import {
-  getCardOwnerParentId,
-  getChildOwnerParentId,
+  childMayAccessOwner,
+  getCardOwnerChildId,
+  getChildById,
   getChildPasswordVersion,
   getFolderOwnerChildId,
-  getFolderOwnerParentId,
   getLegacyChildPasswordVersion,
   getParentSessionVersion,
-  getMediaOwnerParentId,
+  getMediaOwnerChildId,
   getParentById,
-  getQuestionOwnerParentId,
+  getQuestionOwnerChildId,
   getSetting,
-  getWordOwnerParentId,
+  getWordOwnerChildId,
   hasAnyStudentCredentials,
+  parentMayAccessOwner,
   resolveChildId,
   setSetting,
 } from "./db";
@@ -473,14 +474,13 @@ export async function requireFolderAccess(
   }
 
   if (access.isParent) {
-    const ownerParentId = getFolderOwnerParentId(folderId);
-    if (ownerParentId !== access.parentId) {
+    if (!parentMayAccessOwner(ownerChildId, access.parentId)) {
       return {
         access,
         error: NextResponse.json({ error: "لا يمكنك عرض مجلدات حساب آخر" }, { status: 403 }),
       };
     }
-  } else if (ownerChildId !== access.childId) {
+  } else if (!childMayAccessOwner(ownerChildId, access.childId)) {
     return {
       access,
       error: NextResponse.json({ error: "لا يمكنك عرض ملفات طالب آخر" }, { status: 403 }),
@@ -492,17 +492,18 @@ export async function requireFolderAccess(
 
 async function requireParentOwnsResource(
   resourceId: string,
-  lookupParentId: (id: string) => string | null,
+  lookupOwnerId: (id: string) => string | null,
   notFoundError: string
 ): Promise<{ parent: ParentAccount | null; error: NextResponse | null }> {
   const { parent, error } = await requireParentSession();
   if (error || !parent) return { parent: null, error };
 
-  const ownerParentId = lookupParentId(resourceId);
-  if (!ownerParentId) {
+  // Owner = a child id, or a shared grade library id ("lib:m2").
+  const ownerId = lookupOwnerId(resourceId);
+  if (!ownerId) {
     return { parent: null, error: NextResponse.json({ error: notFoundError }, { status: 404 }) };
   }
-  if (ownerParentId !== parent.id) {
+  if (!parentMayAccessOwner(ownerId, parent.id)) {
     return {
       parent: null,
       error: NextResponse.json({ error: "غير مصرح بالوصول لمحتوى حساب آخر" }, { status: 403 }),
@@ -512,27 +513,27 @@ async function requireParentOwnsResource(
 }
 
 export function requireParentOwnsChild(childId: string) {
-  return requireParentOwnsResource(childId, getChildOwnerParentId, "ملف الطفل غير موجود");
+  return requireParentOwnsResource(childId, (id) => (getChildById(id) ? id : null), "ملف الطفل غير موجود");
 }
 
 export function requireParentOwnsFolder(folderId: string) {
-  return requireParentOwnsResource(folderId, getFolderOwnerParentId, "المجلد غير موجود");
+  return requireParentOwnsResource(folderId, getFolderOwnerChildId, "المجلد غير موجود");
 }
 
 export function requireParentOwnsWord(wordId: string) {
-  return requireParentOwnsResource(wordId, getWordOwnerParentId, "الكلمة غير موجودة");
+  return requireParentOwnsResource(wordId, getWordOwnerChildId, "الكلمة غير موجودة");
 }
 
 export function requireParentOwnsCard(cardId: string) {
-  return requireParentOwnsResource(cardId, getCardOwnerParentId, "البطاقة غير موجودة");
+  return requireParentOwnsResource(cardId, getCardOwnerChildId, "البطاقة غير موجودة");
 }
 
 export function requireParentOwnsQuestion(questionId: string) {
-  return requireParentOwnsResource(questionId, getQuestionOwnerParentId, "السؤال غير موجود");
+  return requireParentOwnsResource(questionId, getQuestionOwnerChildId, "السؤال غير موجود");
 }
 
 export function requireParentOwnsMedia(mediaId: string) {
-  return requireParentOwnsResource(mediaId, getMediaOwnerParentId, "ملف الشرح غير موجود");
+  return requireParentOwnsResource(mediaId, getMediaOwnerChildId, "ملف الشرح غير موجود");
 }
 
 export async function getActiveChildId(request?: Request): Promise<string> {

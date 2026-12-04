@@ -8,8 +8,11 @@ export async function GET() {
 
   const db = getDb();
   const children = getAllChildren(parent.id);
-  const childIds = children.map((c) => c.id);
+  const kidIds = children.map((c) => c.id);
+  // Folder owners = the children plus the shared grade libraries they read from.
+  const childIds = Array.from(new Set([...kidIds, ...children.map((c) => c.library_id || "").filter(Boolean)]));
   const placeholders = childIds.map(() => "?").join(",");
+  const kidPh = kidIds.map(() => "?").join(",");
 
   const folders = childIds.length
     ? db
@@ -66,9 +69,15 @@ export async function GET() {
   const practice_sessions = childIds.length
     ? db
         .prepare(
-          `SELECT * FROM practice_sessions WHERE child_id IN (${placeholders}) ORDER BY created_at DESC`
+          `SELECT * FROM practice_sessions WHERE child_id IN (${kidPh}) ORDER BY created_at DESC`
         )
-        .all(...childIds)
+        .all(...kidIds)
+    : [];
+  const word_progress = kidIds.length
+    ? db.prepare(`SELECT * FROM word_progress WHERE child_id IN (${kidPh})`).all(...kidIds)
+    : [];
+  const card_progress = kidIds.length
+    ? db.prepare(`SELECT * FROM card_progress WHERE child_id IN (${kidPh})`).all(...kidIds)
     : [];
 
   const payload = {
@@ -84,6 +93,8 @@ export async function GET() {
     lesson_media,
     lesson_media_note: "Audio/video files are stored on the server and are not embedded in this backup.",
     practice_sessions,
+    word_progress,
+    card_progress,
   };
 
   return new NextResponse(JSON.stringify(payload, null, 2), {

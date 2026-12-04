@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import type { ChildProfile } from "@/lib/types";
 import { useApp } from "../AppProvider";
+import { GradePicker } from "./GradePicker";
 
 const AVATARS = ["🦁", "🦊", "🐼", "🦋", "🚀", "🌟", "🐬", "🦉"];
 const COLORS = ["#E05A2B", "#2457A7", "#146B5E", "#9A6B16", "#B85C38", "#7A3E9D"];
@@ -297,13 +298,7 @@ export function ChildrenManagerTab({
                         className="px-3.5 py-2 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] text-sm font-bold"
                         placeholder="اسم الطفل"
                       />
-                      <input
-                        type="text"
-                        value={editGrade}
-                        onChange={(e) => setEditGrade(e.target.value)}
-                        className="px-3.5 py-2 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] text-sm font-bold"
-                        placeholder="الصف الدراسي"
-                      />
+                      <GradePicker value={editGrade} onChange={setEditGrade} compact />
                     </div>
                     <div className="p-3 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] space-y-2">
                       <div className="text-[11px] font-bold text-[#5C6370] flex items-center gap-1.5">
@@ -560,13 +555,10 @@ export function ChildrenManagerTab({
 
         <div>
           <label className="block text-xs font-bold text-[#1F242B] mb-1.5">الصف الدراسي</label>
-          <input
-            type="text"
-            value={gradeLevel}
-            onChange={(e) => setGradeLevel(e.target.value)}
-            placeholder="مثال: الصف الثاني الابتدائي"
-            className="w-full px-4 py-2.5 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] text-sm font-bold outline-none focus:border-[#2457A7]"
-          />
+          <GradePicker value={gradeLevel} onChange={setGradeLevel} />
+          <p className="text-[11px] text-[#146B5E] font-bold mt-1.5">
+            📚 الكتب والمحتوى مشتركين لكل طلاب نفس الصف: لو الصف ده عنده كتب جاهزة هتظهر للطالب فوراً من غير توليد جديد.
+          </p>
         </div>
 
         <div className="p-3.5 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] space-y-2.5">
@@ -654,7 +646,7 @@ export function ChildrenManagerTab({
             onChange={(e) => setCreateStarterFolders(e.target.checked)}
             className="w-4 h-4 accent-[#146B5E]"
           />
-          <span>إنشاء مجلدات المواد الأساسية (إنجليزي، عربي، علوم، دراسات، رياضيات) تلقائياً</span>
+          <span>إنشاء مجلدات المواد الأساسية تلقائياً (لو مكتبة الصف لسه فاضية)</span>
         </label>
 
         <button

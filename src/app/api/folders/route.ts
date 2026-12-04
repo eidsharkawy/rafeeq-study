@@ -3,8 +3,9 @@ import { requireParentSession, resolveChildAccess } from "@/lib/auth";
 import {
   createFolder,
   getChildOwnerParentId,
-  getFolderOwnerParentId,
+  getFolderOwnerChildId,
   getFoldersWithStats,
+  parentMayAccessOwner,
   resolveChildId,
 } from "@/lib/db";
 import type { FolderKind, SubjectType } from "@/lib/types";
@@ -48,8 +49,7 @@ export async function POST(request: Request) {
     }
 
     if (body.parent_id) {
-      const parentFolderOwner = getFolderOwnerParentId(body.parent_id);
-      if (parentFolderOwner !== parent.id) {
+      if (!parentMayAccessOwner(getFolderOwnerChildId(body.parent_id), parent.id)) {
         return NextResponse.json({ error: "غير مصرح بالكتابة في مجلد حساب آخر" }, { status: 403 });
       }
     }
