@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireParentOwnsFolder } from "@/lib/auth";
+import { generateThrottleError, requireMayGenerateInFolder } from "@/lib/generate-access";
 import {
   addQuestions,
   getCardsByFolder,
@@ -24,8 +24,11 @@ export async function POST(request: Request) {
     if (!body.folderId) {
       return NextResponse.json({ error: "معرف المجلد مطلوب" }, { status: 400 });
     }
-    const { parent, error } = await requireParentOwnsFolder(body.folderId);
-    if (error || !parent) return error!;
+    const gate = await requireMayGenerateInFolder(body.folderId, request);
+    if (gate.error || !gate.parent) return gate.error!;
+    const parent = gate.parent;
+    const throttled = generateThrottleError(gate.access);
+    if (throttled) return throttled;
     const quotaErr = reserveAiCall(parent);
     if (quotaErr) return NextResponse.json({ error: quotaErr }, { status: 429 });
 

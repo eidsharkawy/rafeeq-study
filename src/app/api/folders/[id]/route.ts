@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { deleteMediaFiles } from "@/lib/media-storage";
 import { requireFolderAccess, requireParentOwnsFolder } from "@/lib/auth";
+import { accessMayGenerateAi } from "@/lib/generate-access";
 import { accessMayAddSources, toPublicSource } from "@/lib/source-access";
 import {
   getCardsByFolder,
@@ -68,6 +69,7 @@ export async function GET(
     questions,
     sources: sources.map((s) => toPublicSource(s, access)),
     canAddSources: accessMayAddSources(access),
+    canGenerateAi: accessMayGenerateAi(access),
     media,
     availablePages,
     folderNames,

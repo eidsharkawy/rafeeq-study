@@ -22,6 +22,7 @@ export async function PATCH(
       clearCredentials?: boolean;
       can_upload_lectures?: boolean;
       can_add_sources?: boolean;
+      can_generate_ai?: boolean;
     };
     const child = updateChild(id, body);
     if (!child) {

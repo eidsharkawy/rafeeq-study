@@ -1,27 +1,33 @@
 import { NextResponse } from "next/server";
-import { addQuestions, addStudyCards, getDb } from "@/lib/db";
+import { addQuestions, addStudyCards, getChildOwnerParentId, getDb, getParentById } from "@/lib/db";
 import { GeminiQuotaError } from "@/lib/gemini";
 import { requireLectureAccess } from "@/lib/lecture-access";
 import { generateLectureStudyMaterial, lectureFolderContext } from "@/lib/lecture-jobs";
 import { getLectureSegments, transcriptToText } from "@/lib/lectures";
+import { accessMayGenerateAi, generateThrottleError } from "@/lib/generate-access";
 import { reserveAiCall } from "@/lib/quotas";
-import { getParentById } from "@/lib/db";
 
 export const runtime = "nodejs";
 
-/** Parent: turn the lecture transcript into study cards + quiz questions on its folder. */
+/** Turn the lecture transcript into study cards + quiz questions on its folder. Parent always; student when can_generate_ai is on. */
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
   const r = await requireLectureAccess(id, request);
   if (r.error) return r.error;
-  if (!r.access.isParent || !r.access.parentId) {
-    return NextResponse.json({ error: "التوليد لولي الأمر فقط" }, { status: 403 });
+  if (!accessMayGenerateAi(r.access)) {
+    return NextResponse.json(
+      { error: "مش مسموح ليك تعمل توليد بالذكاء الاصطناعي. اطلب من ولي الأمر يفتح لك الصلاحية." },
+      { status: 403 }
+    );
   }
   if (r.lecture.status !== "done") {
     return NextResponse.json({ error: "استنى لما التفريغ يخلص الأول" }, { status: 409 });
   }
-  const parent = getParentById(r.access.parentId);
+  const parentId = r.access.isParent ? r.access.parentId : getChildOwnerParentId(r.access.childId!);
+  const parent = parentId ? getParentById(parentId) : null;
   if (!parent) return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
+  const throttled = generateThrottleError(r.access);
+  if (throttled) return throttled;
   const limitErr = reserveAiCall(parent);
   if (limitErr) return NextResponse.json({ error: limitErr }, { status: 429 });
 

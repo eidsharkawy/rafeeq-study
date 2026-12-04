@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { accessMayGenerateAi } from "@/lib/generate-access";
 import { canDeleteLecture, requireLectureAccess, toPublicLecture } from "@/lib/lecture-access";
 import { cancelLecture } from "@/lib/lecture-jobs";
 import {
@@ -34,6 +35,7 @@ export async function GET(request: Request, context: Ctx) {
     segments: light ? undefined : getLectureSegments(id),
     bookmarks: light ? undefined : listBookmarks(id, r.viewerId),
     canManage: r.access.isParent,
+    canGenerate: accessMayGenerateAi(r.access),
     canDelete: extras.can_delete,
   });
 }

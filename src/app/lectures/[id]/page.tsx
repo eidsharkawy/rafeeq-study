@@ -35,6 +35,7 @@ interface Detail {
   segments: LectureSegmentDto[];
   bookmarks: LectureBookmarkDto[];
   canManage: boolean;
+  canGenerate?: boolean;
   canDelete: boolean;
 }
 
@@ -101,7 +102,7 @@ export default function LecturePlayerPage() {
           const j = await r.json();
           setData((prev) =>
             light && prev
-              ? { ...prev, lecture: j.lecture, canManage: j.canManage, canDelete: Boolean(j.canDelete ?? j.lecture?.can_delete) }
+              ? { ...prev, lecture: j.lecture, canManage: j.canManage, canGenerate: Boolean(j.canGenerate), canDelete: Boolean(j.canDelete ?? j.lecture?.can_delete) }
               : (j as Detail)
           );
           return j as Detail;
@@ -549,11 +550,11 @@ export default function LecturePlayerPage() {
             )}
           </section>
 
-          {(data.canManage || data.canDelete) && (
+          {(data.canManage || data.canGenerate || data.canDelete) && (
             <section className="tactile-card rounded-3xl p-4 sm:p-5 space-y-2">
-              {data.canManage && (
+              {(data.canManage || data.canGenerate) && (
                 <>
-                  <h2 className="font-extrabold text-[#1F242B] text-sm">لولي الأمر</h2>
+                  <h2 className="font-extrabold text-[#1F242B] text-sm">توليد بالذكاء الاصطناعي</h2>
                   {lecture.status === "done" && (
                     <button
                       type="button"
@@ -566,7 +567,7 @@ export default function LecturePlayerPage() {
                     </button>
                   )}
                   <p className="text-xs text-[#5C6370]">
-                    التفريغ محفوظ كمصدر في المادة، فتقدر كمان تستخدمه في توليد الأسئلة والشرح الصوتي والفيديو.
+                    التفريغ محفوظ كمصدر في المادة، فتقدر تولّد منه بطاقات وأسئلة للمذاكرة.
                   </p>
                 </>
               )}

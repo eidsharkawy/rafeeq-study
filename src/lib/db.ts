@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { dayKey, endOfTodayIso } from "./dates";
+import { isUniversityGrade } from "./grades";
 import type {
   ChildProfile,
   Folder,
@@ -383,6 +384,17 @@ function createSchema(db: DatabaseSync) {
   }
   if (!childrenCols.some((c) => c.name === "can_add_sources")) {
     db.exec("ALTER TABLE children ADD COLUMN can_add_sources INTEGER NOT NULL DEFAULT 1");
+  }
+  if (!childrenCols.some((c) => c.name === "can_generate_ai")) {
+    db.exec("ALTER TABLE children ADD COLUMN can_generate_ai INTEGER NOT NULL DEFAULT 0");
+    const uniKids = db.prepare("SELECT id, grade_level FROM children").all() as Array<{
+      id: string;
+      grade_level: string;
+    }>;
+    const markUni = db.prepare("UPDATE children SET can_generate_ai = 1 WHERE id = ?");
+    for (const kid of uniKids) {
+      if (isUniversityGrade(kid.grade_level)) markUni.run(kid.id);
+    }
   }
 
   const sourceCols = db.prepare("PRAGMA table_info(lesson_sources)").all() as Array<{ name: string }>;
@@ -1045,6 +1057,7 @@ function toPublicChildProfile(row: Record<string, unknown>): ChildProfile {
     has_password: hasPassword,
     can_upload_lectures: Number(row.can_upload_lectures || 0) === 1,
     can_add_sources: Number(row.can_add_sources ?? 1) === 1,
+    can_generate_ai: Number(row.can_generate_ai || 0) === 1,
   };
 }
 
@@ -1359,8 +1372,8 @@ export function createChild(input: {
   }
 
   db.prepare(
-    `INSERT INTO children (id, parent_id, name, grade_level, avatar, color, sort_order, username, password_salt, password_hash, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO children (id, parent_id, name, grade_level, avatar, color, sort_order, username, password_salt, password_hash, can_generate_ai, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     id,
     parentId,
@@ -1372,6 +1385,7 @@ export function createChild(input: {
     normalizedUsername,
     pwdSalt,
     pwdHash,
+    isUniversityGrade(grade) ? 1 : 0,
     now
   );
 
@@ -1466,6 +1480,7 @@ export function updateChild(
     clearCredentials?: boolean;
     can_upload_lectures?: boolean;
     can_add_sources?: boolean;
+    can_generate_ai?: boolean;
   }
 ): ChildProfile | null {
   const db = getDb();
@@ -1500,6 +1515,10 @@ export function updateChild(
   if (typeof input.can_add_sources === "boolean") {
     fields.push("can_add_sources = ?");
     values.push(input.can_add_sources ? "1" : "0");
+  }
+  if (typeof input.can_generate_ai === "boolean") {
+    fields.push("can_generate_ai = ?");
+    values.push(input.can_generate_ai ? "1" : "0");
   }
 
   if (input.clearCredentials) {
