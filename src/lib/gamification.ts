@@ -23,6 +23,10 @@ export const BADGES: BadgeDef[] = [
   { code: "speaker", title: "المتحدث", desc: "نطقت ١٠ كلمات صح", emoji: "🎤" },
   { code: "dictation_star", title: "نجم الإملاء", desc: "كتبت ٢٠ كلمة صح في الإملاء", emoji: "✍️" },
   { code: "xp_500", title: "٥٠٠ نقطة", desc: "جمعت ٥٠٠ نقطة خبرة", emoji: "⭐" },
+  { code: "daily_review_7", title: "مراجع منتظم", desc: "خلصت مراجعة اليوم ٧ مرات", emoji: "🗓️" },
+  { code: "exam_ace", title: "نجم الامتحانات", desc: "جبت ٩٠٪ أو أكثر في امتحان تجريبي (١٠ أسئلة أو أكثر)", emoji: "📝" },
+  { code: "challenger", title: "المتحدي", desc: "شاركت في أول تحدي بين الإخوات", emoji: "⚔️" },
+  { code: "challenge_winner", title: "بطل الأسبوع", desc: "كسبت تحدي الأسبوع في العيلة", emoji: "👑" },
   { code: "times_master", title: "حافظ جدول الضرب", desc: "أتقنت كل جداول الضرب من ٢ لـ ١٢ ونجحت في الاختبار الشامل", emoji: "✖️" },
 ];
 
@@ -84,6 +88,15 @@ export function awardSessionXp(childId: string, sessionId: string, score: number
   if (total >= 5 && score >= total) grant(childId, "badge", "perfect_quiz", "");
   evaluateRewards(childId);
   return xp;
+}
+
+/** XP for a learning activity (review, exam, challenge), capped per kind per day. Returns granted XP. */
+export function awardActivityXp(childId: string, kind: string, xp: number, ref: string, dailyCap = 150): number {
+  const earned = sumXp(childId, "AND day = ? AND kind = ?", dayKey(), kind);
+  const granted = Math.max(0, Math.min(Math.round(xp), dailyCap - earned));
+  insertXp(childId, kind, granted, ref);
+  evaluateRewards(childId);
+  return granted;
 }
 
 function grant(childId: string, kind: "badge" | "goal", code: string, day: string) {

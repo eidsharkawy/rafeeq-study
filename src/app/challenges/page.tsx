@@ -1,0 +1,160 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { CheckCircle2, ChevronLeft, Crown, Medal, Swords, Timer, Trophy, Users } from "lucide-react";
+import { AppShell } from "@/components/AppShell";
+import { useApp } from "@/components/AppProvider";
+
+interface Player {
+  id: string;
+  name: string;
+  avatar: string;
+  color: string;
+}
+interface Challenge {
+  id: string;
+  kind: "grade" | "times";
+  title: string;
+  eligible: boolean;
+  my_status: "new" | "started" | "done";
+  size: number;
+  seconds: number;
+  board: Array<Player & { done: boolean; score: number; total: number; points: number; duration_sec: number }>;
+}
+interface Hub {
+  week: string;
+  ends_at: string;
+  me: string;
+  challenges: Challenge[];
+  leaderboard: Array<Player & { week_points: number; total_points: number; wins: number }>;
+}
+
+const MEDALS = ["🥇", "🥈", "🥉"];
+
+function daysLeft(iso: string): string {
+  const d = Math.ceil((new Date(iso).getTime() - Date.now()) / 86400000);
+  return d <= 1 ? "آخر يوم في التحدي" : `باقي ${d} أيام`;
+}
+
+export default function ChallengesPage() {
+  const { activeChild } = useApp();
+  const [hub, setHub] = useState<Hub | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/learn/challenges", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("x"))))
+      .then(setHub)
+      .catch(() => setFailed(true));
+  }, [activeChild?.id]);
+
+  return (
+    <AppShell>
+      <section className="tactile-card rounded-3xl p-5 sm:p-7 mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-1">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#9A6B16]/12 text-[#9A6B16] text-xs font-bold">
+            <Swords className="w-3.5 h-3.5" />
+            <span>تحدي الأسبوع</span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B]">مين هيكسب الأسبوع ده؟</h1>
+          <p className="text-sm text-[#5C6370]">كل أسبوع تحدي جديد، نفس الأسئلة لكل الإخوات اللي في نفس الصف، ومحاولة واحدة بس. الأول ياخد وسام بطل الأسبوع.</p>
+        </div>
+        {hub && <span className="px-3 py-1.5 rounded-xl bg-[#F2EADB] text-xs font-bold text-[#5C6370]">{daysLeft(hub.ends_at)}</span>}
+      </section>
+
+      {failed ? (
+        <div className="tactile-card rounded-3xl p-8 text-center text-sm font-bold text-[#5C6370]">معرفناش نحمّل التحديات، جرّب تاني.</div>
+      ) : !hub ? (
+        <div className="h-64 rounded-3xl bg-[#F2EADB] animate-pulse" />
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div className="lg:col-span-2 space-y-4">
+            {hub.challenges.filter((c) => c.eligible).length === 0 && (
+              <div className="tactile-card rounded-3xl p-6 text-sm font-bold text-[#5C6370]">
+                مفيش تحدي لصفك الأسبوع ده. التحدي بيشتغل لما يكون فيه أخ أو أخت معاك في نفس الصف.
+              </div>
+            )}
+            {hub.challenges
+              .filter((c) => c.eligible)
+              .map((c) => (
+                <section key={c.id} className="tactile-card rounded-3xl p-5 sm:p-6 space-y-4" data-testid={`challenge-${c.kind}`}>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-2xl ${c.kind === "times" ? "bg-[#C44A20]/12" : "bg-[#2457A7]/10"}`}>
+                        {c.kind === "times" ? "✖️" : "📚"}
+                      </div>
+                      <div>
+                        <h2 className="text-lg font-extrabold text-[#1F242B]">{c.title}</h2>
+                        <p className="text-xs text-[#5C6370] inline-flex items-center gap-1">
+                          <Timer className="w-3.5 h-3.5" />
+                          {c.kind === "times" ? `جاوب أكتر عدد في ${c.seconds} ثانية` : `${c.size} أسئلة من كتب صفك • السرعة بتزوّد نقطك`}
+                        </p>
+                      </div>
+                    </div>
+                    {c.my_status === "done" ? (
+                      <span className="px-4 py-2 rounded-xl bg-[#146B5E]/10 text-[#146B5E] text-sm font-bold inline-flex items-center gap-1.5">
+                        <CheckCircle2 className="w-4 h-4" /> خلصته
+                      </span>
+                    ) : (
+                      <Link href={`/challenges/${c.id}`} className="tactile-btn tactile-btn-primary min-h-[44px] px-5 rounded-2xl text-sm font-bold inline-flex items-center gap-1.5">
+                        {c.my_status === "started" ? "كمّل التحدي" : "ابدأ التحدي"} <ChevronLeft className="w-4 h-4" />
+                      </Link>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    {c.board.map((p, i) => (
+                      <div
+                        key={p.id}
+                        className={`flex items-center gap-3 p-2.5 rounded-2xl border ${p.id === hub.me ? "border-[#2457A7]/40 bg-[#2457A7]/5" : "border-[#E4D9C8] bg-[#FAF6EE]"}`}
+                      >
+                        <span className="w-7 text-center text-lg">{p.done ? MEDALS[i] || `${i + 1}` : "⏳"}</span>
+                        <span className="w-9 h-9 rounded-xl flex items-center justify-center text-lg" style={{ background: `${p.color}22` }}>{p.avatar}</span>
+                        <span className="flex-1 font-bold text-[#1F242B]">{p.name}</span>
+                        {p.done ? (
+                          <span className="text-sm font-extrabold text-[#1F242B]">
+                            {p.points} نقطة <span className="text-xs font-bold text-[#5C6370]">({p.score}/{p.total})</span>
+                          </span>
+                        ) : (
+                          <span className="text-xs font-bold text-[#5C6370]">لسه ما لعبش</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ))}
+          </div>
+
+          <aside className="tactile-card rounded-3xl p-5 space-y-3 h-fit" data-testid="family-leaderboard">
+            <h2 className="font-extrabold text-[#1F242B] flex items-center gap-2">
+              <Trophy className="w-5 h-5 text-[#9A6B16]" /> ترتيب العيلة
+            </h2>
+            {hub.leaderboard.length === 0 ? (
+              <p className="text-sm text-[#5C6370]">لسه محدش لعب.</p>
+            ) : (
+              hub.leaderboard.map((p, i) => (
+                <div key={p.id} className={`flex items-center gap-3 p-3 rounded-2xl ${i === 0 && p.week_points > 0 ? "bg-[#9A6B16]/10 border border-[#9A6B16]/30" : "bg-[#FAF6EE] border border-[#E4D9C8]"}`}>
+                  <span className="w-6 text-center font-extrabold text-[#5C6370]">{i === 0 && p.week_points > 0 ? <Crown className="w-5 h-5 text-[#9A6B16]" /> : i + 1}</span>
+                  <span className="w-9 h-9 rounded-xl flex items-center justify-center text-lg" style={{ background: `${p.color}22` }}>{p.avatar}</span>
+                  <div className="flex-1 min-w-0">
+                    <div className="font-bold text-[#1F242B] truncate">{p.name}</div>
+                    <div className="text-[11px] font-bold text-[#5C6370] inline-flex items-center gap-1">
+                      <Medal className="w-3 h-3" /> {p.wins} مرة بطل • {p.total_points} نقطة كلها
+                    </div>
+                  </div>
+                  <div className="text-left">
+                    <div className="font-extrabold text-[#1F242B]">{p.week_points}</div>
+                    <div className="text-[10px] font-bold text-[#5C6370]">الأسبوع ده</div>
+                  </div>
+                </div>
+              ))
+            )}
+            <p className="text-[11px] text-[#5C6370] flex items-start gap-1.5 pt-1">
+              <Users className="w-3.5 h-3.5 mt-0.5 shrink-0" /> النتيجة بتتحسب يوم الجمعة آخر اليوم، والأول بياخد وسام 👑 و٢٥ XP.
+            </p>
+          </aside>
+        </div>
+      )}
+    </AppShell>
+  );
+}

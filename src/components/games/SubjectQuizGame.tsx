@@ -43,6 +43,15 @@ export function SubjectQuizGame({
 
   const current = activeQs[index];
 
+  const logAnswer = (questionId: string, right: boolean) => {
+    // Feeds "مراجعة اليوم": wrong answers come back in the daily spaced review.
+    fetch("/api/learn/answer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: questionId, correct: right }),
+    }).catch(() => {});
+  };
+
   const handlePickOption = (opt: string) => {
     if (submitted || !current) return;
     setSelectedOption(opt);
@@ -50,6 +59,7 @@ export function SubjectQuizGame({
     setIsCorrect(right);
     setSubmitted(true);
     playFeedbackSound(right ? "correct" : "wrong", !soundMuted);
+    logAnswer(current.id, right);
     if (right) setScore((s) => s + 1);
     else setWrongQs((prev) => [...prev, current]);
   };
@@ -61,6 +71,7 @@ export function SubjectQuizGame({
     setIsCorrect(right);
     setSubmitted(true);
     playFeedbackSound(right ? "correct" : "wrong", !soundMuted);
+    logAnswer(current.id, right);
     if (right) setScore((s) => s + 1);
     else setWrongQs((prev) => [...prev, current]);
   };
