@@ -15,6 +15,7 @@ import { awardActivityXp, awardSessionXp, awardWordXp, grantBadge } from "./gami
 import { isTimesTablesGrade } from "./grades";
 import { factAnswer } from "./times-content";
 import { normalizeAnswer } from "./learn-shared";
+import { CHOICE_ONLY_SQL, ensureChoiceQuestion, isChoiceQuestionRow } from "./quiz-choice-helper";
 
 export { normalizeAnswer };
 
@@ -535,7 +536,7 @@ export function getExamOptions(childId: string): ExamSubjectOption[] {
   if (!ids.length) return [];
   const counts = new Map(
     (d
-      .prepare(`SELECT folder_id, COUNT(*) AS n FROM questions WHERE folder_id IN (${placeholders(ids.length)}) GROUP BY folder_id`)
+      .prepare(`SELECT folder_id, COUNT(*) AS n FROM questions WHERE folder_id IN (${placeholders(ids.length)}) AND ${CHOICE_ONLY_SQL} GROUP BY folder_id`)
       .all(...ids) as Array<{ folder_id: string; n: number }>).map((r) => [r.folder_id, Number(r.n)])
   );
   const total = (root: string) => descendantsOf(root, folders).reduce((s, id) => s + (counts.get(id) || 0), 0);
@@ -591,13 +592,19 @@ export function createMockExam(childId: string, subjectId: string, unitIds: stri
   for (const u of chosen) {
     const fids = descendantsOf(u.id, folders);
     const ids = (d
-      .prepare(`SELECT id FROM questions WHERE folder_id IN (${placeholders(fids.length)})`)
-      .all(...fids) as Array<{ id: string }>).map((r) => r.id);
+      .prepare(`SELECT id, question_type, options_json FROM questions WHERE folder_id IN (${placeholders(fids.length)}) AND ${CHOICE_ONLY_SQL}`)
+      .all(...fids) as Array<{ id: string; question_type: string; options_json: string }>)
+      .filter((r) => isChoiceQuestionRow(r.question_type, parseOptions(r.options_json)))
+      .map((r) => r.id);
     if (ids.length) buckets.push({ unit: u, ids: shuffle(ids) });
   }
   // Questions sitting directly on the subject folder (no unit) count as one "general" bucket when no unit filter is set.
   if (!unitIds.length) {
-    const direct = (d.prepare("SELECT id FROM questions WHERE folder_id = ?").all(subject.id) as Array<{ id: string }>).map((r) => r.id);
+    const direct = (d
+      .prepare(`SELECT id, question_type, options_json FROM questions WHERE folder_id = ? AND ${CHOICE_ONLY_SQL}`)
+      .all(subject.id) as Array<{ id: string; question_type: string; options_json: string }>)
+      .filter((r) => isChoiceQuestionRow(r.question_type, parseOptions(r.options_json)))
+      .map((r) => r.id);
     if (direct.length) buckets.push({ unit: { ...subject, name: "عام" }, ids: shuffle(direct) });
   }
   if (!buckets.length) return { error: "مفيش أسئلة في الوحدات دي" as const };
@@ -660,21 +667,40 @@ export function getMockExam(childId: string, examId: string) {
   if (exam.status === "done") return { ...base, score: exam.score, duration_sec: exam.duration_sec, report: JSON.parse(exam.report_json) };
   const ids = order.map((o) => o.id);
   const rows = ids.length
-    ? (db().prepare(`SELECT id, question_type, prompt, options_json FROM questions WHERE id IN (${placeholders(ids.length)})`).all(...ids) as Array<{
-        id: string; question_type: string; prompt: string; options_json: string;
+    ? (db().prepare(`SELECT id, question_type, prompt, options_json, correct_answer FROM questions WHERE id IN (${placeholders(ids.length)})`).all(...ids) as Array<{
+        id: string; question_type: string; prompt: string; options_json: string; correct_answer: string;
       }>)
     : [];
   const map = new Map(rows.map((r) => [r.id, r]));
+  const needsSynthesis = rows.some((r) => !isChoiceQuestionRow(r.question_type, parseOptions(r.options_json)));
+  let pool = rows.map((r) => r.correct_answer);
+  if (needsSynthesis) {
+    const extra = (db()
+      .prepare("SELECT correct_answer FROM questions WHERE folder_id IN (SELECT id FROM folders WHERE parent_id = ? OR id = ?) LIMIT 80")
+      .all(exam.subject_folder_id, exam.subject_folder_id) as Array<{ correct_answer: string }>)
+      .map((r) => r.correct_answer);
+    pool = [...pool, ...extra];
+  }
   const questions: PublicExamQuestion[] = order
     .filter((o) => map.has(o.id))
     .map((o) => {
       const r = map.get(o.id)!;
-      const rand = seededRandom(exam.id + r.id);
+      const choice = ensureChoiceQuestion(
+        {
+          id: r.id,
+          question_type: r.question_type,
+          prompt: r.prompt,
+          options: parseOptions(r.options_json),
+          correct_answer: r.correct_answer,
+        },
+        pool,
+        exam.id + r.id
+      );
       return {
         id: r.id,
-        question_type: r.question_type,
+        question_type: choice.question_type,
         prompt: r.prompt,
-        options: r.question_type === "true_false" ? ["صح", "خطأ"] : shuffle(parseOptions(r.options_json), rand),
+        options: choice.options,
         unit_id: o.unit,
       };
     });

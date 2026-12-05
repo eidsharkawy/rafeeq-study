@@ -21,10 +21,14 @@ function Row({ q }: { q: ChildQuizItem }) {
           {q.time_limit_sec ? <span className="inline-flex items-center gap-1"><Clock className="w-3 h-3" />{Math.round(q.time_limit_sec / 60)} دقيقة</span> : null}
           {!done && q.due_at && <span className={q.overdue ? "text-[#C93B3B]" : ""}>• {q.overdue ? "فات الموعد" : `لحد ${quizDue(q.due_at)}`}</span>}
           {done && q.late && <span className="text-[#C93B3B]">• اتسلّم متأخر</span>}
+          {done && (q.attempts_count || 0) > 1 && <span className="text-[#7A4FB5]">• {q.attempts_count} محاولات</span>}
         </div>
       </div>
       {done ? (
-        <span className="text-lg font-extrabold shrink-0" style={{ color: tone(q.pct) }}>{q.score}/{q.total} ({q.pct}%)</span>
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="text-lg font-extrabold" style={{ color: tone(q.pct) }}>{q.score}/{q.total} ({q.pct}%)</span>
+          <span className="px-2.5 py-1 rounded-xl bg-[#7A4FB5]/10 text-[#7A4FB5] text-xs font-extrabold">مراجعة / إعادة ↺</span>
+        </div>
       ) : (
         <span className="tactile-btn tactile-btn-primary px-4 py-2 rounded-xl text-sm font-bold inline-flex items-center gap-1 shrink-0">
           {q.status === "started" ? "كمّل" : "ابدأ"} <ChevronLeft className="w-4 h-4" />

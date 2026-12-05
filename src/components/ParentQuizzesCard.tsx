@@ -18,6 +18,7 @@ export interface ChildQuizItem {
   score: number;
   pct: number;
   late: boolean;
+  attempts_count?: number;
 }
 export interface ChildQuizzes {
   pending: ChildQuizItem[];

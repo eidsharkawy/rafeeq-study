@@ -8,10 +8,10 @@ import {
   parseOptions,
   placeholders,
   recordItemReview,
-  seededRandom,
   shuffle,
   visibleFolders,
 } from "./learning";
+import { CHOICE_ONLY_SQL, ensureChoiceQuestion, isChoiceQuestionRow } from "./quiz-choice-helper";
 
 /**
  * Parent-made quizzes. A parent builds a quiz (questions drawn from the shared grade library + optional
@@ -74,6 +74,21 @@ export const PARENT_QUIZZES_DDL = `
     UNIQUE(quiz_id, child_id)
   );
   CREATE INDEX IF NOT EXISTS idx_parent_quiz_assignments_child ON parent_quiz_assignments(child_id, status);
+  CREATE TABLE IF NOT EXISTS parent_quiz_attempts (
+    id TEXT PRIMARY KEY,
+    assignment_id TEXT NOT NULL,
+    attempt_no INTEGER NOT NULL,
+    score INTEGER NOT NULL DEFAULT 0,
+    total INTEGER NOT NULL DEFAULT 0,
+    duration_sec INTEGER NOT NULL DEFAULT 0,
+    late INTEGER NOT NULL DEFAULT 0,
+    timed_out INTEGER NOT NULL DEFAULT 0,
+    answers_json TEXT NOT NULL DEFAULT '{}',
+    xp INTEGER NOT NULL DEFAULT 0,
+    started_at TEXT,
+    finished_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_parent_quiz_attempts_assignment ON parent_quiz_attempts(assignment_id, attempt_no);
 `;
 
 let schemaReady = false;
@@ -236,7 +251,7 @@ export function getQuizOptions(childId: string): QuizSubjectOption[] {
   if (!ids.length) return [];
   const counts = new Map(
     (d
-      .prepare(`SELECT folder_id, COUNT(*) AS n FROM questions WHERE folder_id IN (${placeholders(ids.length)}) GROUP BY folder_id`)
+      .prepare(`SELECT folder_id, COUNT(*) AS n FROM questions WHERE folder_id IN (${placeholders(ids.length)}) AND ${CHOICE_ONLY_SQL} GROUP BY folder_id`)
       .all(...ids) as Array<{ folder_id: string; n: number }>).map((r) => [r.folder_id, Number(r.n)])
   );
   const total = (root: string) => descendantsOf(root, folders).reduce((s, id) => s + (counts.get(id) || 0), 0);
@@ -321,9 +336,11 @@ export function createParentQuiz(
     const pull = (folderIds: string[], unitName: string) => {
       const rows = (d
         .prepare(
-          `SELECT id, question_type, prompt, options_json, correct_answer, explanation_ar FROM questions WHERE folder_id IN (${placeholders(folderIds.length)})`
+          `SELECT id, question_type, prompt, options_json, correct_answer, explanation_ar FROM questions WHERE folder_id IN (${placeholders(folderIds.length)}) AND ${CHOICE_ONLY_SQL}`
         )
-        .all(...folderIds) as Array<Omit<(typeof picked)[number], "unit">>).map((r) => ({ ...r, unit: unitName }));
+        .all(...folderIds) as Array<Omit<(typeof picked)[number], "unit">>)
+        .filter((r) => isChoiceQuestionRow(r.question_type, parseOptions(r.options_json)))
+        .map((r) => ({ ...r, unit: unitName }));
       if (rows.length) buckets.push({ unit: unitName, rows: shuffle(rows) });
     };
     if (chosen.length) {
@@ -404,6 +421,32 @@ export function createParentQuiz(
 
 // ============================================================================ parent: list + results
 
+interface AttemptRow {
+  id: string;
+  assignment_id: string;
+  attempt_no: number;
+  score: number;
+  total: number;
+  duration_sec: number;
+  late: number;
+  timed_out: number;
+  answers_json: string;
+  xp: number;
+  started_at: string | null;
+  finished_at: string;
+}
+
+export interface QuizAttemptSummary {
+  attempt_no: number;
+  score: number;
+  total: number;
+  pct: number;
+  duration_sec: number;
+  late: boolean;
+  timed_out: boolean;
+  finished_at: string;
+}
+
 export interface QuizChildSummary {
   assignment_id: string;
   child_id: string;
@@ -417,10 +460,53 @@ export interface QuizChildSummary {
   timed_out: boolean;
   duration_sec: number;
   finished_at: string | null;
+  attempts_count: number;
+  best_score: number;
+  best_pct: number;
 }
 
-function childSummaryRow(a: AssignmentRow): QuizChildSummary {
+function getAttemptsForAssignment(aid: string): AttemptRow[] {
+  return db()
+    .prepare("SELECT * FROM parent_quiz_attempts WHERE assignment_id = ? ORDER BY attempt_no ASC")
+    .all(aid) as unknown as AttemptRow[];
+}
+
+function summarizeAttempts(a: AssignmentRow, rows: AttemptRow[]): QuizAttemptSummary[] {
+  if (rows.length > 0) {
+    return rows.map((r) => ({
+      attempt_no: Number(r.attempt_no),
+      score: Number(r.score),
+      total: Number(r.total),
+      pct: pctOf(Number(r.score), Number(r.total)),
+      duration_sec: Number(r.duration_sec),
+      late: Boolean(r.late),
+      timed_out: Boolean(r.timed_out),
+      finished_at: r.finished_at,
+    }));
+  }
+  if (a.status === "done" && a.finished_at) {
+    return [
+      {
+        attempt_no: 1,
+        score: a.score,
+        total: a.total,
+        pct: pctOf(a.score, a.total),
+        duration_sec: a.duration_sec,
+        late: Boolean(a.late),
+        timed_out: Boolean(a.timed_out),
+        finished_at: a.finished_at,
+      },
+    ];
+  }
+  return [];
+}
+
+function childSummaryRow(a: AssignmentRow, attemptsRows?: AttemptRow[]): QuizChildSummary {
   const child = getChildById(a.child_id);
+  const rows = attemptsRows ?? getAttemptsForAssignment(a.id);
+  const attempts = summarizeAttempts(a, rows);
+  const bestScore = attempts.length > 0 ? Math.max(...attempts.map((x) => x.score)) : a.score;
+  const total = a.total || (attempts[0]?.total ?? 0);
   return {
     assignment_id: a.id,
     child_id: a.child_id,
@@ -434,6 +520,9 @@ function childSummaryRow(a: AssignmentRow): QuizChildSummary {
     timed_out: Boolean(a.timed_out),
     duration_sec: a.duration_sec,
     finished_at: a.finished_at,
+    attempts_count: attempts.length,
+    best_score: bestScore,
+    best_pct: pctOf(bestScore, total),
   };
 }
 
@@ -456,7 +545,7 @@ export function listParentQuizzes(parentId: string) {
       time_limit_sec: q.time_limit_sec,
       due_at: q.due_at,
       created_at: q.created_at,
-      children: assignments.map(childSummaryRow),
+      children: assignments.map((a) => childSummaryRow(a)),
     };
   });
 }
@@ -479,7 +568,8 @@ export function getParentQuizDetail(parentId: string, quizId: string) {
     bank_count: q.bank_count,
     custom_count: q.custom_count,
     children: assignments.map((a) => {
-      const summary = childSummaryRow(a);
+      const attemptRows = getAttemptsForAssignment(a.id);
+      const summary = childSummaryRow(a, attemptRows);
       const answers = parseAnswers(a.answers_json);
       const wrong =
         a.status === "done"
@@ -499,6 +589,7 @@ export function getParentQuizDetail(parentId: string, quizId: string) {
         started_at: a.started_at,
         overdue: a.status !== "done" && dueMs !== null && Date.now() > dueMs,
         xp: a.xp,
+        attempts: summarizeAttempts(a, attemptRows),
         wrong,
       };
     }),
@@ -518,17 +609,19 @@ function isRight(given: string, correct: string): boolean {
 
 export function listChildQuizzes(childId: string) {
   const vis = visibilityClause("q");
-  const rows = db()
+  const d = db();
+  const rows = d
     .prepare(
       `SELECT a.id AS assignment_id, a.status, a.assigned_at, a.finished_at, a.score, a.total, a.late, a.duration_sec,
-              q.id AS quiz_id, q.title, q.subject_name, q.subject_type, q.time_limit_sec, q.due_at
+              q.id AS quiz_id, q.title, q.subject_name, q.subject_type, q.time_limit_sec, q.due_at,
+              (SELECT COUNT(*) FROM parent_quiz_attempts att WHERE att.assignment_id = a.id) AS attempts_count
        FROM parent_quiz_assignments a JOIN parent_quizzes q ON q.id = a.quiz_id
        WHERE a.child_id = ? AND q.status = 'active' AND ${vis.sql}
        ORDER BY a.assigned_at DESC LIMIT 100`
     )
     .all(childId, ...vis.params) as unknown as Array<{
     assignment_id: string; status: string; assigned_at: string; finished_at: string | null; score: number; total: number; late: number; duration_sec: number;
-    quiz_id: string; title: string; subject_name: string; subject_type: string; time_limit_sec: number | null; due_at: string | null;
+    quiz_id: string; title: string; subject_name: string; subject_type: string; time_limit_sec: number | null; due_at: string | null; attempts_count: number;
   }>;
   const now = Date.now();
   const list = rows.map((r) => ({
@@ -546,12 +639,29 @@ export function listChildQuizzes(childId: string) {
     score: r.score,
     pct: pctOf(r.score, r.total),
     late: Boolean(r.late),
+    attempts_count: r.status === "done" ? Math.max(1, Number(r.attempts_count || 0)) : Number(r.attempts_count || 0),
   }));
   const pending = list
     .filter((x) => x.status !== "done")
     .sort((a, b) => (a.due_at ? Date.parse(a.due_at) : Infinity) - (b.due_at ? Date.parse(b.due_at) : Infinity));
   const done = list.filter((x) => x.status === "done").sort((a, b) => String(b.finished_at).localeCompare(String(a.finished_at))).slice(0, 20);
   return { pending, done, pendingCount: pending.length };
+}
+
+function loadDistractorPoolForQuiz(quiz: QuizRow, questions: QuestionRow[]): string[] {
+  const pool = questions.map((q) => q.correct_answer).filter(Boolean);
+  if (quiz.subject_folder_id) {
+    const extra = db()
+      .prepare(
+        `SELECT correct_answer FROM questions
+         WHERE folder_id IN (SELECT id FROM folders WHERE parent_id = ? OR id = ?)
+           AND correct_answer != ''
+         LIMIT 80`
+      )
+      .all(quiz.subject_folder_id, quiz.subject_folder_id) as Array<{ correct_answer: string }>;
+    for (const r of extra) pool.push(r.correct_answer);
+  }
+  return pool;
 }
 
 function loadAssignment(childId: string, aid: string) {
@@ -578,6 +688,8 @@ export function getChildAssignment(childId: string, aid: string) {
   const loaded = loadAssignment(childId, aid);
   if (!loaded) return null;
   const { a, quiz, questions } = loaded;
+  const attemptRows = getAttemptsForAssignment(a.id);
+  const attemptsHistory = summarizeAttempts(a, attemptRows);
   const base = {
     assignment_id: a.id,
     title: quiz.title,
@@ -591,20 +703,40 @@ export function getChildAssignment(childId: string, aid: string) {
   if (a.status === "pending") return base;
   const answers = parseAnswers(a.answers_json);
   if (a.status === "started") {
+    const attemptNo = attemptRows.length + 1;
+    const needsSynthesis = questions.some(
+      (q) => !isChoiceQuestionRow(q.question_type, parseOptions(q.options_json))
+    );
+    const distractorPool = needsSynthesis ? loadDistractorPoolForQuiz(quiz, questions) : [];
     return {
       ...base,
+      attempt_no: attemptNo,
       seconds_left: secondsLeft(quiz, a),
       answers,
-      questions: questions.map((q) => ({
-        id: q.id,
-        question_type: q.question_type,
-        prompt: q.prompt,
-        options: q.question_type === "true_false" ? ["صح", "خطأ"] : shuffle(parseOptions(q.options_json), seededRandom(a.id + q.id)),
-        unit_name: q.unit_name,
-      })),
+      questions: questions.map((q) => {
+        const rawOpts = parseOptions(q.options_json);
+        const choice = ensureChoiceQuestion(
+          {
+            id: q.id,
+            question_type: q.question_type,
+            prompt: q.prompt,
+            options: rawOpts,
+            correct_answer: q.correct_answer,
+          },
+          distractorPool,
+          `${a.id}:${q.id}:${attemptNo}`
+        );
+        return {
+          id: q.id,
+          question_type: choice.question_type,
+          prompt: q.prompt,
+          options: choice.options,
+          unit_name: q.unit_name,
+        };
+      }),
     };
   }
-  // done: show every question with the right answer and the explanation
+  // done: show every question with the right answer, explanation, and attempt history
   const review = questions.map((q) => {
     const given = answers[q.id] || "";
     return {
@@ -617,6 +749,7 @@ export function getChildAssignment(childId: string, aid: string) {
       explanation_ar: q.explanation_ar,
     };
   });
+  const bestScore = attemptsHistory.length > 0 ? Math.max(...attemptsHistory.map((x) => x.score)) : a.score;
   return {
     ...base,
     score: a.score,
@@ -626,6 +759,10 @@ export function getChildAssignment(childId: string, aid: string) {
     timed_out: Boolean(a.timed_out),
     xp: a.xp,
     finished_at: a.finished_at,
+    attempts_count: attemptsHistory.length,
+    best_score: bestScore,
+    best_pct: pctOf(bestScore, a.total),
+    attempts: attemptsHistory,
     review,
   };
 }
@@ -635,6 +772,51 @@ export function startChildAssignment(childId: string, aid: string) {
   if (!loaded) return { error: "الاختبار مش موجود" as const };
   if (loaded.a.status === "pending") {
     db().prepare("UPDATE parent_quiz_assignments SET status = 'started', started_at = ? WHERE id = ? AND status = 'pending'").run(nowIso(), aid);
+  }
+  return { assignment: getChildAssignment(childId, aid) };
+}
+
+/** Allow a child to retake a finished quiz as many times as desired while keeping past attempts. */
+export function retakeChildAssignment(childId: string, aid: string) {
+  const loaded = loadAssignment(childId, aid);
+  if (!loaded) return { error: "الاختبار مش موجود" as const };
+  const { a } = loaded;
+  if (a.status === "pending") return startChildAssignment(childId, aid);
+  if (a.status === "started") return { assignment: getChildAssignment(childId, aid) };
+
+  const d = db();
+  const started = nowIso();
+  d.exec("BEGIN");
+  try {
+    const existing = getAttemptsForAssignment(a.id);
+    if (existing.length === 0) {
+      d.prepare(
+        `INSERT INTO parent_quiz_attempts
+           (id, assignment_id, attempt_no, score, total, duration_sec, late, timed_out, answers_json, xp, started_at, finished_at)
+         VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).run(
+        `pqa-att-${crypto.randomUUID().slice(0, 12)}`,
+        a.id,
+        a.score,
+        a.total,
+        a.duration_sec,
+        a.late,
+        a.timed_out,
+        a.answers_json,
+        a.xp,
+        a.started_at,
+        a.finished_at || started
+      );
+    }
+    d.prepare(
+      `UPDATE parent_quiz_assignments
+       SET status = 'started', started_at = ?, answers_json = '{}'
+       WHERE id = ? AND status = 'done'`
+    ).run(started, aid);
+    d.exec("COMMIT");
+  } catch (err) {
+    d.exec("ROLLBACK");
+    throw err;
   }
   return { assignment: getChildAssignment(childId, aid) };
 }
@@ -654,6 +836,11 @@ export function submitChildAssignment(childId: string, aid: string, answersRaw: 
   const { a, quiz, questions } = loaded;
   if (a.status === "done") return { assignment: getChildAssignment(childId, aid) };
   if (a.status === "pending") return { error: "ابدأ الاختبار الأول" as const };
+
+  const prevAttempts = getAttemptsForAssignment(a.id);
+  const attemptNo = prevAttempts.length + 1;
+  const isRetake = prevAttempts.length > 0;
+  const prevBest = prevAttempts.reduce((m, r) => Math.max(m, Number(r.score)), 0);
 
   const answers = sanitizeAnswers(answersRaw ?? parseAnswers(a.answers_json), new Set(questions.map((q) => q.id)));
   let score = 0;
@@ -677,18 +864,51 @@ export function submitChildAssignment(childId: string, aid: string, answersRaw: 
     mode: "parent-quiz",
     score,
     total,
-    stars_earned: pct >= 90 ? 15 : pct >= 70 ? 10 : pct >= 40 ? 6 : 3,
+    stars_earned: isRetake ? (score > prevBest ? 5 : 2) : pct >= 90 ? 15 : pct >= 70 ? 10 : pct >= 40 ? 6 : 3,
     duration_sec: duration,
   });
-  const xp = awardSessionXp(childId, String(session.id), score, total) + awardActivityXp(childId, "parent-quiz", 10 + score * 2, aid, 200);
 
-  const res = db()
-    .prepare(
-      `UPDATE parent_quiz_assignments SET status = 'done', answers_json = ?, score = ?, total = ?, duration_sec = ?, late = ?, timed_out = ?, xp = ?, finished_at = ?
-       WHERE id = ? AND status = 'started'`
-    )
-    .run(JSON.stringify(answers), score, total, duration, late ? 1 : 0, timedOut ? 1 : 0, xp, finished.toISOString(), aid);
-  if (Number(res.changes) === 0) return { assignment: getChildAssignment(childId, aid) };
+  const xp = !isRetake
+    ? awardSessionXp(childId, String(session.id), score, total) + awardActivityXp(childId, "parent-quiz", 10 + score * 2, aid, 200)
+    : score > prevBest
+      ? awardActivityXp(childId, "parent-quiz-retake", (score - prevBest) * 2, `${aid}:a${attemptNo}`, 100)
+      : 0;
+
+  const finishedIso = finished.toISOString();
+  const d = db();
+  d.exec("BEGIN");
+  try {
+    const res = d
+      .prepare(
+        `UPDATE parent_quiz_assignments SET status = 'done', answers_json = ?, score = ?, total = ?, duration_sec = ?, late = ?, timed_out = ?, xp = xp + ?, finished_at = ?
+         WHERE id = ? AND status = 'started'`
+      )
+      .run(JSON.stringify(answers), score, total, duration, late ? 1 : 0, timedOut ? 1 : 0, xp, finishedIso, aid);
+    if (Number(res.changes) > 0) {
+      d.prepare(
+        `INSERT INTO parent_quiz_attempts
+           (id, assignment_id, attempt_no, score, total, duration_sec, late, timed_out, answers_json, xp, started_at, finished_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).run(
+        `pqa-att-${crypto.randomUUID().slice(0, 12)}`,
+        aid,
+        attemptNo,
+        score,
+        total,
+        duration,
+        late ? 1 : 0,
+        timedOut ? 1 : 0,
+        JSON.stringify(answers),
+        xp,
+        a.started_at,
+        finishedIso
+      );
+    }
+    d.exec("COMMIT");
+  } catch (err) {
+    d.exec("ROLLBACK");
+    throw err;
+  }
   return { assignment: getChildAssignment(childId, aid) };
 }
 

@@ -3,7 +3,7 @@
 import React, { use, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import confetti from "canvas-confetti";
-import { ArrowLeft, ArrowRight, CalendarCheck, CheckCircle2, ClipboardCheck, Clock, Play, Send, XCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarCheck, CheckCircle2, ClipboardCheck, Clock, Play, RotateCcw, Send, XCircle } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { RewardsCelebration } from "@/components/RewardsCelebration";
 import { ChoiceQuestion } from "@/components/learn/ChoiceQuestion";
@@ -26,6 +26,14 @@ interface ReviewRow {
   correct_answer: string;
   explanation_ar: string;
 }
+interface AttemptItem {
+  attempt_no: number;
+  score: number;
+  total: number;
+  pct: number;
+  duration_sec: number;
+  finished_at: string;
+}
 interface Assignment {
   assignment_id: string;
   title: string;
@@ -35,6 +43,11 @@ interface Assignment {
   time_limit_sec: number | null;
   due_at: string | null;
   overdue: boolean;
+  attempt_no?: number;
+  attempts_count?: number;
+  best_score?: number;
+  best_pct?: number;
+  attempts?: AttemptItem[];
   seconds_left?: number | null;
   answers?: Record<string, string>;
   questions?: RunnerQuestion[];
@@ -141,7 +154,14 @@ function Runner({ a, onDone }: { a: Assignment; onDone: (x: Assignment) => void 
     <div className="space-y-4" data-testid="quiz-runner">
       <div className="sticky top-[72px] z-20 tactile-card rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-sm font-extrabold text-[#1F242B] truncate flex items-center gap-1.5"><ClipboardCheck className="w-4 h-4 text-[#7A4FB5]" /> {a.title}</div>
+          <div className="text-sm font-extrabold text-[#1F242B] truncate flex items-center gap-1.5">
+            <ClipboardCheck className="w-4 h-4 text-[#7A4FB5]" /> {a.title}
+            {a.attempt_no && a.attempt_no > 1 && (
+              <span className="px-2 py-0.5 rounded-full bg-[#7A4FB5]/12 text-[#7A4FB5] text-[11px]">
+                المحاولة #{a.attempt_no}
+              </span>
+            )}
+          </div>
           <div className="text-xs font-bold text-[#5C6370]">جاوبت {answered} من {questions.length}</div>
         </div>
         {limited && (
@@ -196,7 +216,17 @@ function Runner({ a, onDone }: { a: Assignment; onDone: (x: Assignment) => void 
   );
 }
 
-function Result({ a }: { a: Assignment }) {
+function Result({
+  a,
+  onRetake,
+  retaking,
+  retakeError,
+}: {
+  a: Assignment;
+  onRetake: () => void;
+  retaking: boolean;
+  retakeError: string;
+}) {
   const pct = a.pct || 0;
   useEffect(() => {
     if (pct >= 70) confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
@@ -204,26 +234,61 @@ function Result({ a }: { a: Assignment }) {
   const color = pct >= 85 ? "#146B5E" : pct >= 60 ? "#9A6B16" : "#C93B3B";
   const review = a.review || [];
   const wrong = review.filter((r) => !r.ok);
+  const attempts = a.attempts || [];
   return (
     <div className="space-y-5" data-testid="quiz-result">
       <RewardsCelebration delayMs={1500} />
       <section className="tactile-card rounded-3xl p-6 sm:p-8 grid grid-cols-1 sm:grid-cols-3 gap-5 items-center">
-        <div className="sm:col-span-2 space-y-1.5">
+        <div className="sm:col-span-2 space-y-2">
           <div className="text-xs font-bold text-[#7A4FB5]">نتيجة الاختبار</div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-[#1F242B]">{a.title}</h1>
-          <p className="text-sm text-[#5C6370]">{pct >= 85 ? "ممتاز! 🌟 ولي أمرك هيفرح بيك" : pct >= 60 ? "كويس، راجع الأسئلة اللي غلطت فيها تحت وهتبقى ممتاز" : "محتاج مراجعة شوية، شوف الشرح تحت وجرّب تذاكر الدرس تاني"}</p>
+          <p className="text-sm text-[#5C6370]">{pct >= 85 ? "ممتاز! 🌟 ولي أمرك هيفرح بيك" : pct >= 60 ? "كويس، راجع الأسئلة اللي غلطت فيها تحت وهتبقى ممتاز" : "محتاج مراجعة شوية، شوف الشرح تحت وجرّب تعيد الاختبار تاني"}</p>
           <div className="flex flex-wrap gap-2 text-xs font-bold text-[#5C6370] pt-1">
             <span className="px-2.5 py-1 rounded-full bg-[#F2EADB] inline-flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> {formatClock(a.duration_sec || 0)}</span>
             <span className="px-2.5 py-1 rounded-full bg-[#9A6B16]/12 text-[#9A6B16]">+{a.xp || 0} XP</span>
+            {attempts.length > 1 && (
+              <>
+                <span className="px-2.5 py-1 rounded-full bg-[#7A4FB5]/12 text-[#7A4FB5]">المحاولة #{attempts.length}</span>
+                <span className="px-2.5 py-1 rounded-full bg-[#146B5E]/12 text-[#146B5E]">أفضل درجة: {a.best_score}/{a.total} ({a.best_pct}%)</span>
+              </>
+            )}
             {a.late && <span className="px-2.5 py-1 rounded-full bg-[#C93B3B]/10 text-[#C93B3B]">اتسلّم متأخر</span>}
             {a.timed_out && <span className="px-2.5 py-1 rounded-full bg-[#C93B3B]/10 text-[#C93B3B]">الوقت خلص</span>}
           </div>
+          <div className="pt-2 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onRetake}
+              disabled={retaking}
+              data-testid="quiz-retake"
+              className="tactile-btn tactile-btn-primary min-h-[48px] px-6 rounded-2xl font-extrabold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+            >
+              <RotateCcw className="w-4 h-4" /> {retaking ? "بنجهّز محاولة جديدة..." : "إعادة الاختبار"}
+            </button>
+          </div>
+          {retakeError && <p role="alert" className="text-xs font-bold text-[#C93B3B]">{retakeError}</p>}
         </div>
         <div className="mx-auto w-32 h-32 rounded-full flex flex-col items-center justify-center border-[10px]" style={{ borderColor: color }}>
           <div className="text-3xl font-extrabold" style={{ color }}>{pct}%</div>
           <div className="text-xs font-bold text-[#5C6370]">{a.score}/{a.total}</div>
         </div>
       </section>
+
+      {attempts.length > 1 && (
+        <section className="tactile-card rounded-3xl p-4 sm:p-5 space-y-2">
+          <h2 className="text-sm font-extrabold text-[#1F242B]">سجل محاولاتك ({attempts.length})</h2>
+          <div className="flex flex-wrap gap-2">
+            {attempts.map((att) => (
+              <span
+                key={att.attempt_no}
+                className="px-3 py-1.5 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] text-xs font-bold text-[#1F242B]"
+              >
+                المحاولة {att.attempt_no}: {att.score}/{att.total} ({att.pct}%)
+              </span>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="tactile-card rounded-3xl p-5 sm:p-6 space-y-3">
         <h2 className="font-extrabold text-[#1F242B]">الأسئلة والشرح</h2>
@@ -246,6 +311,7 @@ function Result({ a }: { a: Assignment }) {
       </section>
 
       <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={onRetake} disabled={retaking} className="tactile-btn tactile-btn-primary min-h-[44px] px-5 rounded-2xl font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"><RotateCcw className="w-4 h-4" /> إعادة الاختبار</button>
         <Link href="/quizzes" className="tactile-btn tactile-btn-soft min-h-[44px] px-5 rounded-2xl font-bold inline-flex items-center gap-2"><CalendarCheck className="w-4 h-4" /> اختباراتي</Link>
         <Link href="/" className="tactile-btn tactile-btn-soft min-h-[44px] px-5 rounded-2xl font-bold inline-flex items-center">مذاكرتي</Link>
       </div>
@@ -259,6 +325,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [startError, setStartError] = useState("");
+  const [retakeError, setRetakeError] = useState("");
 
   useEffect(() => {
     fetch(`/api/quizzes/${id}`, { cache: "no-store" })
@@ -277,6 +344,16 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
     setA(j.assignment);
   };
 
+  const retake = async () => {
+    setBusy(true);
+    setRetakeError("");
+    const res = await fetch(`/api/quizzes/${id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "retake" }) }).catch(() => null);
+    const j = res ? await res.json().catch(() => ({})) : {};
+    setBusy(false);
+    if (!res || !res.ok) return setRetakeError(j.error || "معرفناش نجهّز محاولة جديدة، جرّب تاني");
+    setA(j.assignment);
+  };
+
   return (
     <AppShell>
       {missing ? (
@@ -287,9 +364,9 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
       ) : !a ? (
         <div className="h-64 rounded-3xl bg-[#F2EADB] animate-pulse" />
       ) : a.status === "done" ? (
-        <Result a={a} />
+        <Result a={a} onRetake={retake} retaking={busy} retakeError={retakeError} />
       ) : a.status === "started" ? (
-        <Runner key={a.assignment_id} a={a} onDone={setA} />
+        <Runner key={`${a.assignment_id}-${a.attempt_no || 1}`} a={a} onDone={setA} />
       ) : (
         <>
           <Intro a={a} onStart={start} busy={busy} />

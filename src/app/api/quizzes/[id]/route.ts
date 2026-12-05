@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getChildAssignment, saveChildAnswers, startChildAssignment, submitChildAssignment } from "@/lib/parent-quizzes";
+import { getChildAssignment, retakeChildAssignment, saveChildAnswers, startChildAssignment, submitChildAssignment } from "@/lib/parent-quizzes";
 import { requireQuizChild } from "@/lib/parent-quizzes-access";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +23,11 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const body = (await request.json()) as { action?: string; answers?: unknown };
     if (body.action === "start") {
       const r = startChildAssignment(childId!, id);
+      if ("error" in r) return NextResponse.json({ error: r.error }, { status: 404 });
+      return NextResponse.json(r);
+    }
+    if (body.action === "retake") {
+      const r = retakeChildAssignment(childId!, id);
       if ("error" in r) return NextResponse.json({ error: r.error }, { status: 404 });
       return NextResponse.json(r);
     }
