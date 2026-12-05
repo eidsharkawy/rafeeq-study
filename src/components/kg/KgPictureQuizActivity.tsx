@@ -102,13 +102,23 @@ export function KgPictureQuizActivity({
 
       {/* Main Prompt Card */}
       <div className="tactile-card rounded-3xl p-5 bg-[#FFFDF9] flex flex-col sm:flex-row items-center justify-center gap-4">
-        {current.subkind !== "word_to_pic" && (
-          <KgIllustration
-            picture={current.picture}
-            word={current.speakText}
-            emoji={current.emoji}
-            size="xl"
-          />
+        {current.subkind === "letter_form" && current.shownWord ? (
+          <div
+            className="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl bg-[#FAF6EE] border-2 border-[#E4D9C8] flex items-center justify-center text-6xl font-extrabold text-[#146B5E] shrink-0"
+            dir="rtl"
+            lang="ar"
+          >
+            {current.shownWord}
+          </div>
+        ) : (
+          current.subkind !== "word_to_pic" && (
+            <KgIllustration
+              picture={current.picture}
+              word={current.speakText}
+              emoji={current.emoji}
+              size="xl"
+            />
+          )
         )}
 
         <div className="flex flex-col items-center gap-2 text-center">
@@ -143,22 +153,23 @@ export function KgPictureQuizActivity({
             </div>
           )}
 
-          {current.subkind === "pic_first_letter" && current.maskedWord && (
-            <div className="space-y-1">
-              <div
-                className={`text-3xl sm:text-4xl font-extrabold tracking-wide text-[#2457A7] ${
-                  current.speakLang === "en" ? "font-english" : ""
-                }`}
-                dir={current.speakLang === "en" ? "ltr" : "rtl"}
-                lang={current.speakLang}
-              >
-                {current.maskedWord}
+          {(current.subkind === "pic_first_letter" || current.subkind === "pic_last_letter") &&
+            current.maskedWord && (
+              <div className="space-y-1">
+                <div
+                  className={`text-3xl sm:text-4xl font-extrabold tracking-wide text-[#2457A7] ${
+                    current.speakLang === "en" ? "font-english" : ""
+                  }`}
+                  dir={current.speakLang === "en" ? "ltr" : "rtl"}
+                  lang={current.speakLang}
+                >
+                  {current.maskedWord}
+                </div>
+                {current.shownMeaningAr && (
+                  <div className="text-xs font-bold text-[#5C6370]">{current.shownMeaningAr}</div>
+                )}
               </div>
-              {current.shownMeaningAr && (
-                <div className="text-xs font-bold text-[#5C6370]">{current.shownMeaningAr}</div>
-              )}
-            </div>
-          )}
+            )}
 
           <button
             type="button"
@@ -226,7 +237,11 @@ export function KgPictureQuizActivity({
                 <>
                   <span
                     className={`font-extrabold text-[#1F242B] ${
-                      current.subkind === "pic_first_letter" || current.subkind === "pic_tick_cross"
+                      current.subkind === "pic_first_letter" ||
+                      current.subkind === "pic_last_letter" ||
+                      current.subkind === "pic_haraka" ||
+                      current.subkind === "letter_form" ||
+                      current.subkind === "pic_tick_cross"
                         ? "text-3xl sm:text-4xl"
                         : "text-xl sm:text-2xl"
                     } ${opt.lang === "en" ? "font-english" : ""}`}

@@ -3,6 +3,631 @@
   "grade": "KG1",
   "units": [
     {
+      "id": "kg1-arb-01",
+      "track": "ar_book",
+      "title": "العربي: أ – د (صور وحروف)",
+      "subtitle": "مذكرة تأسيس KG1 — أ ب ت ث ج ح خ د",
+      "icon": "🦁",
+      "color": "#146B5E",
+      "sort_order": 1,
+      "activities": [
+        "picture_quiz",
+        "listen_tap",
+        "match",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg1-ab-1-1",
+          "word": "أَسَد",
+          "letter": "أ",
+          "picture": "lion",
+          "emoji": "🦁"
+        },
+        {
+          "id": "kg1-ab-1-2",
+          "word": "بَقَرَة",
+          "letter": "ب",
+          "picture": "cow",
+          "emoji": "🐄"
+        },
+        {
+          "id": "kg1-ab-1-3",
+          "word": "تُفَّاحَة",
+          "letter": "ت",
+          "picture": "apple",
+          "emoji": "🍎"
+        },
+        {
+          "id": "kg1-ab-1-4",
+          "word": "ثُعْبَان",
+          "letter": "ث",
+          "picture": "snake",
+          "emoji": "🐍"
+        },
+        {
+          "id": "kg1-ab-1-5",
+          "word": "جَمَل",
+          "letter": "ج",
+          "picture": "camel",
+          "emoji": "🐪"
+        },
+        {
+          "id": "kg1-ab-1-6",
+          "word": "حِصَان",
+          "letter": "ح",
+          "picture": "horse",
+          "emoji": "🐴"
+        },
+        {
+          "id": "kg1-ab-1-7",
+          "word": "خَرُوف",
+          "letter": "خ",
+          "picture": "sheep",
+          "emoji": "🐑"
+        },
+        {
+          "id": "kg1-ab-1-8",
+          "word": "دَجَاجَة",
+          "letter": "د",
+          "picture": "chicken",
+          "emoji": "🐔"
+        }
+      ]
+    },
+    {
+      "id": "kg1-arb-02",
+      "track": "ar_book",
+      "title": "العربي: ذ – ط (صور وحروف)",
+      "subtitle": "مذكرة تأسيس KG1 — ذ ر ز س ش ص ض ط",
+      "icon": "🦒",
+      "color": "#2457A7",
+      "sort_order": 2,
+      "activities": [
+        "picture_quiz",
+        "listen_tap",
+        "match",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg1-ab-2-1",
+          "word": "ذُرَة",
+          "letter": "ذ",
+          "picture": "corn",
+          "emoji": "🌽"
+        },
+        {
+          "id": "kg1-ab-2-2",
+          "word": "رِيشَة",
+          "letter": "ر",
+          "picture": "feather",
+          "emoji": "🪶"
+        },
+        {
+          "id": "kg1-ab-2-3",
+          "word": "زَرَافَة",
+          "letter": "ز",
+          "picture": "giraffe",
+          "emoji": "🦒"
+        },
+        {
+          "id": "kg1-ab-2-4",
+          "word": "سَمَكَة",
+          "letter": "س",
+          "picture": "fish",
+          "emoji": "🐟"
+        },
+        {
+          "id": "kg1-ab-2-5",
+          "word": "شَجَرَة",
+          "letter": "ش",
+          "picture": "tree",
+          "emoji": "🌳"
+        },
+        {
+          "id": "kg1-ab-2-6",
+          "word": "صَارُوخ",
+          "letter": "ص",
+          "picture": "rocket",
+          "emoji": "🚀"
+        },
+        {
+          "id": "kg1-ab-2-7",
+          "word": "ضُفْدَع",
+          "letter": "ض",
+          "picture": "frog",
+          "emoji": "🐸"
+        },
+        {
+          "id": "kg1-ab-2-8",
+          "word": "طَائِرَة",
+          "letter": "ط",
+          "picture": "plane",
+          "emoji": "✈️"
+        }
+      ]
+    },
+    {
+      "id": "kg1-arb-03",
+      "track": "ar_book",
+      "title": "العربي: ظ – م (صور وحروف)",
+      "subtitle": "مذكرة تأسيس KG1 — ظ ع غ ف ق ك ل م",
+      "icon": "🐘",
+      "color": "#C44A20",
+      "sort_order": 3,
+      "activities": [
+        "picture_quiz",
+        "listen_tap",
+        "match",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg1-ab-3-1",
+          "word": "ظَرْف",
+          "letter": "ظ",
+          "picture": "envelope",
+          "emoji": "✉️"
+        },
+        {
+          "id": "kg1-ab-3-2",
+          "word": "عِنَب",
+          "letter": "ع",
+          "picture": "grapes",
+          "emoji": "🍇"
+        },
+        {
+          "id": "kg1-ab-3-3",
+          "word": "غَزَال",
+          "letter": "غ",
+          "picture": "deer",
+          "emoji": "🦌"
+        },
+        {
+          "id": "kg1-ab-3-4",
+          "word": "فِيل",
+          "letter": "ف",
+          "picture": "elephant",
+          "emoji": "🐘"
+        },
+        {
+          "id": "kg1-ab-3-5",
+          "word": "قِطَّة",
+          "letter": "ق",
+          "picture": "cat",
+          "emoji": "🐱"
+        },
+        {
+          "id": "kg1-ab-3-6",
+          "word": "كِتَاب",
+          "letter": "ك",
+          "picture": "book",
+          "emoji": "📖"
+        },
+        {
+          "id": "kg1-ab-3-7",
+          "word": "لَيْمُون",
+          "letter": "ل",
+          "picture": "lemon",
+          "emoji": "🍋"
+        },
+        {
+          "id": "kg1-ab-3-8",
+          "word": "مَوْز",
+          "letter": "م",
+          "picture": "banana",
+          "emoji": "🍌"
+        }
+      ]
+    },
+    {
+      "id": "kg1-arb-04",
+      "track": "ar_book",
+      "title": "العربي: ن – ي ومراجعة",
+      "subtitle": "مذكرة تأسيس KG1 — ن هـ و ي وكلمات التأسيس",
+      "icon": "🐝",
+      "color": "#6D3FA6",
+      "sort_order": 4,
+      "activities": [
+        "picture_quiz",
+        "listen_tap",
+        "match",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg1-ab-4-1",
+          "word": "نَحْلَة",
+          "letter": "ن",
+          "picture": "bee",
+          "emoji": "🐝"
+        },
+        {
+          "id": "kg1-ab-4-2",
+          "word": "هَاتِف",
+          "letter": "ه",
+          "picture": "phone",
+          "emoji": "📱"
+        },
+        {
+          "id": "kg1-ab-4-3",
+          "word": "وَرْدَة",
+          "letter": "و",
+          "picture": "flower",
+          "emoji": "🌹"
+        },
+        {
+          "id": "kg1-ab-4-4",
+          "word": "يَد",
+          "letter": "ي",
+          "picture": "hand",
+          "emoji": "✋"
+        },
+        {
+          "id": "kg1-ab-4-5",
+          "word": "أَرْنَب",
+          "letter": "أ",
+          "picture": "rabbit",
+          "emoji": "🐰"
+        },
+        {
+          "id": "kg1-ab-4-6",
+          "word": "بَطَّة",
+          "letter": "ب",
+          "picture": "duck",
+          "emoji": "🦆"
+        },
+        {
+          "id": "kg1-ab-4-7",
+          "word": "خُبْز",
+          "letter": "خ",
+          "picture": "bread",
+          "emoji": "🍞"
+        },
+        {
+          "id": "kg1-ab-4-8",
+          "word": "دُب",
+          "letter": "د",
+          "picture": "bear",
+          "emoji": "🐻"
+        }
+      ]
+    },
+    {
+      "id": "kg1-mth-01",
+      "track": "math_book",
+      "title": "العدّ بالصور والإطار (١ – ٥)",
+      "subtitle": "تمهيد الرياضيات — عدّ الأشكال والنقاط",
+      "icon": "🍎",
+      "color": "#E53935",
+      "sort_order": 1,
+      "activities": [
+        "math_quiz"
+      ],
+      "items": [
+        {
+          "id": "kg1-m-1-1",
+          "mode": "count_pic",
+          "prompt": "كم تفاحة في الصورة؟",
+          "speak_text": "عد التفاح",
+          "picture": "apple",
+          "count": 1,
+          "answer": "١",
+          "choices": [
+            "١",
+            "٢",
+            "٣"
+          ]
+        },
+        {
+          "id": "kg1-m-1-2",
+          "mode": "count_pic",
+          "prompt": "عدّ حبات الموز",
+          "speak_text": "كم موزة؟",
+          "picture": "banana",
+          "count": 2,
+          "answer": "٢",
+          "choices": [
+            "١",
+            "٢",
+            "٣"
+          ]
+        },
+        {
+          "id": "kg1-m-1-3",
+          "mode": "count_pic",
+          "prompt": "كم نجمة في الصورة؟",
+          "speak_text": "عد النجوم",
+          "picture": "star",
+          "count": 3,
+          "answer": "٣",
+          "choices": [
+            "٢",
+            "٣",
+            "٤"
+          ]
+        },
+        {
+          "id": "kg1-m-1-4",
+          "mode": "count_pic",
+          "prompt": "كم فراولة أمامك؟",
+          "speak_text": "عد الفراولة",
+          "picture": "strawberry",
+          "count": 4,
+          "answer": "٤",
+          "choices": [
+            "٣",
+            "٤",
+            "٥"
+          ]
+        },
+        {
+          "id": "kg1-m-1-5",
+          "mode": "count_pic",
+          "prompt": "عدّ النحلات اللطيفة",
+          "speak_text": "كم نحلة؟",
+          "picture": "bee",
+          "count": 5,
+          "answer": "٥",
+          "choices": [
+            "٣",
+            "٤",
+            "٥"
+          ]
+        },
+        {
+          "id": "kg1-m-1-6",
+          "mode": "ten_frame",
+          "prompt": "كم نقطة داخل الإطار الخماسي؟",
+          "speak_text": "عد النقاط في الإطار",
+          "count": 4,
+          "frame_size": 5,
+          "answer": "٤",
+          "choices": [
+            "٣",
+            "٤",
+            "٥"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg1-mth-02",
+      "track": "math_book",
+      "title": "دودة الأعداد والعدّ حتى ١٠",
+      "subtitle": "إكمال الترتيب والمقارنة البسيطة",
+      "icon": "🐛",
+      "color": "#146B5E",
+      "sort_order": 2,
+      "activities": [
+        "math_quiz"
+      ],
+      "items": [
+        {
+          "id": "kg1-m-2-1",
+          "mode": "sequence",
+          "prompt": "أكمل دودة الأعداد",
+          "speak_text": "واحد، اثنان، كم يأتي بعده؟",
+          "seq": [
+            1,
+            2,
+            null,
+            4
+          ],
+          "seq_style": "caterpillar",
+          "answer": "٣",
+          "choices": [
+            "٢",
+            "٣",
+            "٥"
+          ]
+        },
+        {
+          "id": "kg1-m-2-2",
+          "mode": "sequence",
+          "prompt": "ما العدد الناقص في الدودة؟",
+          "speak_text": "خمسة، ستة، سبعة، وما بعده؟",
+          "seq": [
+            5,
+            6,
+            7,
+            null
+          ],
+          "seq_style": "caterpillar",
+          "answer": "٨",
+          "choices": [
+            "٦",
+            "٨",
+            "٩"
+          ]
+        },
+        {
+          "id": "kg1-m-2-3",
+          "mode": "count_pic",
+          "prompt": "كم برتقالة في الصورة؟",
+          "speak_text": "عد البرتقال",
+          "picture": "orange",
+          "count": 7,
+          "answer": "٧",
+          "choices": [
+            "٦",
+            "٧",
+            "٨"
+          ]
+        },
+        {
+          "id": "kg1-m-2-4",
+          "mode": "count_pic",
+          "prompt": "كم قلباً في الصورة؟",
+          "speak_text": "عد القلوب",
+          "picture": "heart",
+          "count": 10,
+          "answer": "١٠",
+          "choices": [
+            "٨",
+            "٩",
+            "١٠"
+          ]
+        },
+        {
+          "id": "kg1-m-2-5",
+          "mode": "ten_frame",
+          "prompt": "عدّ النقاط داخل إطار العشرة",
+          "speak_text": "كم نقطة؟",
+          "count": 6,
+          "frame_size": 10,
+          "answer": "٦",
+          "choices": [
+            "٥",
+            "٦",
+            "٧"
+          ]
+        },
+        {
+          "id": "kg1-m-2-6",
+          "mode": "compare_groups",
+          "prompt": "قارن المجموعتين: > أم < أم =",
+          "speak_text": "أربع تفاحات وتفاحتان، أي علامة نختار؟",
+          "left_count": 4,
+          "right_count": 2,
+          "left_picture": "apple",
+          "right_picture": "apple",
+          "answer": ">",
+          "choices": [
+            ">",
+            "<",
+            "="
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg1-mth-03",
+      "track": "math_book",
+      "title": "الأطول والأثقل والجمع الصغير",
+      "subtitle": "مقارنة بصرية وألعاب الترتيب",
+      "icon": "⚖️",
+      "color": "#2457A7",
+      "sort_order": 3,
+      "activities": [
+        "math_quiz"
+      ],
+      "items": [
+        {
+          "id": "kg1-m-3-1",
+          "mode": "tall_short",
+          "prompt": "انظر للشكلين: أيهما أطول؟",
+          "speak_text": "أيهما أطول: الشجرة أم الزهرة؟",
+          "left_picture": "tree",
+          "right_picture": "flower",
+          "left_label": "شجرة",
+          "right_label": "زهرة",
+          "tall_side": "left",
+          "answer": "شجرة",
+          "choices": [
+            "شجرة",
+            "زهرة"
+          ],
+          "choice_pictures": [
+            "tree",
+            "flower"
+          ]
+        },
+        {
+          "id": "kg1-m-3-2",
+          "mode": "tall_short",
+          "prompt": "أيهما أقصر؟",
+          "speak_text": "أيهما أقصر: الكتكوت أم الولد؟",
+          "left_picture": "chick",
+          "right_picture": "boy",
+          "left_label": "كتكوت",
+          "right_label": "ولد",
+          "tall_side": "right",
+          "answer": "كتكوت",
+          "choices": [
+            "كتكوت",
+            "ولد"
+          ],
+          "choice_pictures": [
+            "chick",
+            "boy"
+          ]
+        },
+        {
+          "id": "kg1-m-3-3",
+          "mode": "heavy_light",
+          "prompt": "أيهما أثقل في الميزان؟",
+          "speak_text": "أيهما أثقل: الأناناس أم الفراولة؟",
+          "left_picture": "pineapple",
+          "right_picture": "strawberry",
+          "left_label": "أناناس",
+          "right_label": "فراولة",
+          "heavy_side": "left",
+          "answer": "أناناس",
+          "choices": [
+            "أناناس",
+            "فراولة"
+          ],
+          "choice_pictures": [
+            "pineapple",
+            "strawberry"
+          ]
+        },
+        {
+          "id": "kg1-m-3-4",
+          "mode": "heavy_light",
+          "prompt": "أيهما أخف في الميزان؟",
+          "speak_text": "أيهما أخف: الفيل أم النحلة؟",
+          "left_picture": "elephant",
+          "right_picture": "bee",
+          "left_label": "فيل",
+          "right_label": "نحلة",
+          "heavy_side": "left",
+          "answer": "نحلة",
+          "choices": [
+            "فيل",
+            "نحلة"
+          ],
+          "choice_pictures": [
+            "elephant",
+            "bee"
+          ]
+        },
+        {
+          "id": "kg1-m-3-5",
+          "mode": "pic_add",
+          "prompt": "اجمع التفاح: ٢ + ١ = ؟",
+          "speak_text": "تفاحتان زائد تفاحة يساوي كام؟",
+          "left_count": 2,
+          "right_count": 1,
+          "left_picture": "apple",
+          "right_picture": "apple",
+          "answer": "٣",
+          "choices": [
+            "٢",
+            "٣",
+            "٤"
+          ]
+        },
+        {
+          "id": "kg1-m-3-6",
+          "mode": "ordinal",
+          "prompt": "ما ترتيب الكتكوت المحدد من البداية؟",
+          "speak_text": "ما الترتيب من الأول؟",
+          "picture": "chick",
+          "ordinal_total": 3,
+          "ordinal_index": 1,
+          "answer": "الأول",
+          "choices": [
+            "الأول",
+            "الثاني",
+            "الثالث"
+          ]
+        }
+      ]
+    },
+    {
       "id": "kg1-book-01",
       "track": "en_book",
       "title": "Unit 1: لقاء وترحيب",

@@ -87,6 +87,36 @@ const BG_MAP: Record<string, string> = {
   nose: "#FFF0E6",
   mouth: "#FDEAF0",
   hand: "#FFF2E2",
+  snake: "#E7F7EA",
+  sheep: "#F4F6FA",
+  bear: "#F6ECE2",
+  chicken: "#FFF3DC",
+  rooster: "#FDEEE8",
+  chick: "#FFF8D6",
+  corn: "#FFF6D9",
+  giraffe: "#FFF4DC",
+  rocket: "#EAF2FF",
+  plane: "#E8F4FF",
+  tomato: "#FDEAE8",
+  envelope: "#EDF4FF",
+  lemon: "#FFFAD6",
+  bee: "#FFF7D6",
+  octopus: "#F7EBFA",
+  watermelon: "#FCEAF0",
+  horse: "#F5ECE2",
+  whale: "#E6F4FF",
+  rope: "#F7EFE2",
+  carrot: "#FFF0E0",
+  cheese: "#FFF7D6",
+  bread: "#FAF0DC",
+  cucumber: "#E8F7E8",
+  crown: "#FFF7DB",
+  crocodile: "#E7F6EA",
+  feather: "#EEF4FA",
+  sand: "#FFF3DB",
+  strawberry: "#FDEAEF",
+  pineapple: "#FFF6D9",
+  eggplant: "#F2EAF8",
 };
 
 const ALIAS_TO_KEY: Record<string, string> = {
@@ -250,6 +280,72 @@ const ALIAS_TO_KEY: Record<string, string> = {
   فم: "mouth",
   hand: "hand",
   يد: "hand",
+  برتقال: "orange",
+  سحب: "cloud",
+  رجل: "boy",
+  أب: "boy",
+  أم: "girl",
+  snake: "snake",
+  ثعبان: "snake",
+  sheep: "sheep",
+  خروف: "sheep",
+  bear: "bear",
+  دب: "bear",
+  chicken: "chicken",
+  دجاجة: "chicken",
+  rooster: "rooster",
+  ديك: "rooster",
+  chick: "chick",
+  كتكوت: "chick",
+  corn: "corn",
+  ذرة: "corn",
+  giraffe: "giraffe",
+  زرافة: "giraffe",
+  rocket: "rocket",
+  صاروخ: "rocket",
+  plane: "plane",
+  طائرة: "plane",
+  tomato: "tomato",
+  طماطم: "tomato",
+  envelope: "envelope",
+  ظرف: "envelope",
+  lemon: "lemon",
+  ليمون: "lemon",
+  bee: "bee",
+  نحلة: "bee",
+  octopus: "octopus",
+  أخطبوط: "octopus",
+  watermelon: "watermelon",
+  بطيخ: "watermelon",
+  بطيخة: "watermelon",
+  horse: "horse",
+  حصان: "horse",
+  whale: "whale",
+  حوت: "whale",
+  rope: "rope",
+  حبل: "rope",
+  carrot: "carrot",
+  جزر: "carrot",
+  cheese: "cheese",
+  جبن: "cheese",
+  bread: "bread",
+  خبز: "bread",
+  cucumber: "cucumber",
+  خيار: "cucumber",
+  crown: "crown",
+  تاج: "crown",
+  crocodile: "crocodile",
+  تمساح: "crocodile",
+  feather: "feather",
+  ريشة: "feather",
+  sand: "sand",
+  رمل: "sand",
+  strawberry: "strawberry",
+  فراولة: "strawberry",
+  pineapple: "pineapple",
+  أناناس: "pineapple",
+  eggplant: "eggplant",
+  باذنجان: "eggplant",
 };
 
 const EMOJI_TO_KEY: Record<string, string> = {
@@ -330,6 +426,36 @@ const EMOJI_TO_KEY: Record<string, string> = {
   "👃": "nose",
   "👄": "mouth",
   "✋": "hand",
+  "🐍": "snake",
+  "🐑": "sheep",
+  "🐻": "bear",
+  "🐔": "chicken",
+  "🐓": "rooster",
+  "🐥": "chick",
+  "🌽": "corn",
+  "🦒": "giraffe",
+  "🚀": "rocket",
+  "✈️": "plane",
+  "🍅": "tomato",
+  "✉️": "envelope",
+  "🍋": "lemon",
+  "🐝": "bee",
+  "🐙": "octopus",
+  "🍉": "watermelon",
+  "🐴": "horse",
+  "🐋": "whale",
+  "🪢": "rope",
+  "🥕": "carrot",
+  "🧀": "cheese",
+  "🍞": "bread",
+  "🥒": "cucumber",
+  "👑": "crown",
+  "🐊": "crocodile",
+  "🪶": "feather",
+  "🏜️": "sand",
+  "🍓": "strawberry",
+  "🍍": "pineapple",
+  "🍆": "eggplant",
 };
 
 const SVG_ITEMS: Record<string, SvgRenderer> = {
@@ -951,6 +1077,290 @@ const SVG_ITEMS: Record<string, SvgRenderer> = {
   hand: () => (
     <g stroke="#1F242B" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
       <path d="M38,60 L38,34 A4,4 0 0,1 46,34 L46,52 L48,24 A4,4 0 0,1 56,24 L56,50 L60,22 A4,4 0 0,1 68,22 L68,50 L72,28 A4,4 0 0,1 80,28 L80,62 Q86,58 90,62 Q92,68 78,84 Q66,94 50,92 Q36,88 38,60 Z" fill="#F8C6A0" />
+    </g>
+  ),
+  snake: () => (
+    <g stroke="#1F242B" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M24,84 C20,66 44,68 54,54 C64,40 42,32 54,24 C64,18 82,22 86,34 C88,42 78,48 70,44 C64,40 74,56 66,68 C56,82 82,80 94,86" fill="none" stroke="#2EAD4B" strokeWidth="14" />
+      <path d="M24,84 C20,66 44,68 54,54 C64,40 42,32 54,24 C64,18 82,22 86,34" fill="none" stroke="#1F242B" strokeWidth="2.5" strokeDasharray="0" opacity="0.2" />
+      <circle cx="80" cy="30" r="9" fill="#43C55E" />
+      <circle cx="83" cy="28" r="2.5" fill="#1F242B" stroke="none" />
+      <path d="M89,34 L98,32 M89,34 L97,38" stroke="#E53935" strokeWidth="2.2" />
+    </g>
+  ),
+  sheep: () => (
+    <g stroke="#1F242B" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
+      <line x1="44" y1="80" x2="44" y2="96" strokeWidth="4.5" />
+      <line x1="76" y1="80" x2="76" y2="96" strokeWidth="4.5" />
+      <circle cx="44" cy="54" r="16" fill="#FFFFFF" />
+      <circle cx="62" cy="48" r="18" fill="#FFFFFF" />
+      <circle cx="78" cy="56" r="15" fill="#FFFFFF" />
+      <circle cx="52" cy="70" r="16" fill="#FFFFFF" />
+      <circle cx="72" cy="70" r="15" fill="#FFFFFF" />
+      <ellipse cx="36" cy="54" rx="13" ry="11" fill="#F2D6B8" />
+      <ellipse cx="24" cy="50" rx="6" ry="3.5" fill="#D9B48F" />
+      <circle cx="32" cy="51" r="2.5" fill="#1F242B" stroke="none" />
+      <path d="M28,59 Q32,62 36,59" fill="none" />
+    </g>
+  ),
+  bear: () => (
+    <g stroke="#1F242B" strokeWidth="3.2" strokeLinejoin="round" strokeLinecap="round">
+      <circle cx="34" cy="34" r="12" fill="#9E6234" />
+      <circle cx="86" cy="34" r="12" fill="#9E6234" />
+      <circle cx="34" cy="34" r="6" fill="#E3AA70" stroke="none" />
+      <circle cx="86" cy="34" r="6" fill="#E3AA70" stroke="none" />
+      <circle cx="60" cy="62" r="32" fill="#A86939" />
+      <ellipse cx="60" cy="72" rx="16" ry="13" fill="#F5D7B2" />
+      <circle cx="47" cy="54" r="4" fill="#1F242B" stroke="none" />
+      <circle cx="73" cy="54" r="4" fill="#1F242B" stroke="none" />
+      <ellipse cx="60" cy="66" rx="6" ry="4.5" fill="#1F242B" />
+      <path d="M53,75 Q60,81 67,75" fill="none" />
+    </g>
+  ),
+  chicken: () => (
+    <g stroke="#1F242B" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
+      <path d="M52,26 Q56,16 62,24 Q68,16 72,26 Z" fill="#E53935" />
+      <ellipse cx="62" cy="68" rx="28" ry="22" fill="#FFF2D6" />
+      <circle cx="46" cy="46" r="16" fill="#FFF2D6" />
+      <polygon points="31,46 21,50 32,54" fill="#FF8A00" />
+      <circle cx="42" cy="43" r="3" fill="#1F242B" stroke="none" />
+      <path d="M54,66 Q72,62 76,74 Q62,82 52,74 Z" fill="#F5D9A6" />
+      <path d="M52,90 L52,98 M68,90 L68,98" fill="none" stroke="#FF8A00" strokeWidth="3.5" />
+    </g>
+  ),
+  rooster: () => (
+    <g stroke="#1F242B" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
+      <path d="M78,60 Q98,42 94,68 Q102,60 90,78 Z" fill="#146B5E" />
+      <path d="M42,24 Q48,14 54,22 Q60,12 64,26 Z" fill="#E53935" />
+      <ellipse cx="62" cy="68" rx="26" ry="21" fill="#FFAB40" />
+      <circle cx="46" cy="44" r="15" fill="#FFD166" />
+      <polygon points="32,44 21,48 33,52" fill="#FF6D00" />
+      <ellipse cx="38" cy="54" rx="4" ry="5" fill="#E53935" />
+      <circle cx="42" cy="41" r="3" fill="#1F242B" stroke="none" />
+      <path d="M54,90 L54,98 M70,90 L70,98" fill="none" stroke="#FF8A00" strokeWidth="3.5" />
+    </g>
+  ),
+  chick: () => (
+    <g stroke="#1F242B" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
+      <circle cx="60" cy="70" r="22" fill="#FFE047" />
+      <circle cx="60" cy="44" r="17" fill="#FFE047" />
+      <path d="M58,27 Q62,18 66,27" fill="none" />
+      <polygon points="60,48 53,54 67,54" fill="#FF8A00" />
+      <circle cx="52" cy="41" r="3" fill="#1F242B" stroke="none" />
+      <circle cx="68" cy="41" r="3" fill="#1F242B" stroke="none" />
+      <path d="M52,91 L52,98 M68,91 L68,98" fill="none" stroke="#FF8A00" strokeWidth="3" />
+    </g>
+  ),
+  corn: () => (
+    <g stroke="#1F242B" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
+      <ellipse cx="60" cy="54" rx="16" ry="34" fill="#FFD600" />
+      <path d="M46,40 L74,40 M45,54 L75,54 M46,68 L74,68 M60,22 L60,82" stroke="#D99B00" strokeWidth="2.2" />
+      <path d="M44,58 Q30,78 52,94 Q58,76 48,62 Z" fill="#2EAD4B" />
+      <path d="M76,58 Q90,78 68,94 Q62,76 72,62 Z" fill="#2EAD4B" />
+    </g>
+  ),
+  giraffe: () => (
+    <g stroke="#1F242B" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
+      <line x1="52" y1="22" x2="48" y2="14" strokeWidth="3" />
+      <line x1="68" y1="22" x2="72" y2="14" strokeWidth="3" />
+      <circle cx="48" cy="14" r="3" fill="#8D4925" />
+      <circle cx="72" cy="14" r="3" fill="#8D4925" />
+      <path d="M48,96 L52,50 L68,50 L72,96 Z" fill="#FFD166" />
+      <ellipse cx="60" cy="36" rx="18" ry="15" fill="#FFD166" />
+      <ellipse cx="60" cy="44" rx="12" ry="8" fill="#FFE8B0" />
+      <circle cx="52" cy="33" r="3" fill="#1F242B" stroke="none" />
+      <circle cx="68" cy="33" r="3" fill="#1F242B" stroke="none" />
+      <circle cx="56" cy="64" r="4.5" fill="#B86B2B" stroke="none" />
+      <circle cx="65" cy="78" r="5" fill="#B86B2B" stroke="none" />
+    </g>
+  ),
+  rocket: () => (
+    <g stroke="#1F242B" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
+      <polygon points="44,72 28,86 44,86" fill="#E53935" />
+      <polygon points="76,72 92,86 76,86" fill="#E53935" />
+      <path d="M60,16 Q78,38 76,82 L44,82 Q42,38 60,16 Z" fill="#FFFFFF" />
+      <path d="M60,16 Q70,28 73,40 L47,40 Q50,28 60,16 Z" fill="#E53935" />
+      <circle cx="60" cy="56" r="10" fill="#64B5F6" />
+      <polygon points="52,82 60,102 68,82" fill="#FF8A00" />
+    </g>
+  ),
+  plane: () => (
+    <g stroke="#1F242B" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
+      <polygon points="44,54 24,34 40,34 62,54" fill="#1E88E5" />
+      <polygon points="44,66 24,86 40,86 62,66" fill="#1E88E5" />
+      <ellipse cx="62" cy="60" rx="34" ry="12" fill="#FFFFFF" />
+      <polygon points="28,56 18,40 30,40 38,56" fill="#E53935" />
+      <circle cx="78" cy="58" r="5" fill="#64B5F6" />
+      <circle cx="56" cy="58" r="3.5" fill="#64B5F6" />
+    </g>
+  ),
+  tomato: () => (
+    <g stroke="#1F242B" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
+      <circle cx="60" cy="64" r="30" fill="#E53935" />
+      <path d="M46,36 Q60,44 74,36 L64,28 L60,20 L56,28 Z" fill="#2EAD4B" />
+      <ellipse cx="48" cy="54" rx="5" ry="9" transform="rotate(-20 48 54)" fill="#FF8A80" stroke="none" />
+    </g>
+  ),
+  envelope: () => (
+    <g stroke="#1F242B" strokeWidth="3.2" strokeLinejoin="round" strokeLinecap="round">
+      <rect x="20" y="34" width="80" height="54" rx="8" fill="#FFFFFF" />
+      <polyline points="22,36 60,66 98,36" fill="none" />
+      <line x1="22" y1="86" x2="46" y2="62" />
+      <line x1="98" y1="86" x2="74" y2="62" />
+      <circle cx="60" cy="62" r="6" fill="#E53935" />
+    </g>
+  ),
+  lemon: () => (
+    <g stroke="#1F242B" strokeWidth="3.2" strokeLinejoin="round" strokeLinecap="round">
+      <path d="M26,64 Q36,34 64,34 Q90,34 96,56 Q86,86 56,86 Q32,86 26,64 Z" fill="#FFE600" />
+      <path d="M72,34 Q82,18 92,26 Q84,38 72,34 Z" fill="#2EAD4B" />
+      <circle cx="50" cy="56" r="2.5" fill="#E6C200" stroke="none" />
+      <circle cx="66" cy="68" r="2.5" fill="#E6C200" stroke="none" />
+    </g>
+  ),
+  bee: () => (
+    <g stroke="#1F242B" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
+      <ellipse cx="48" cy="40" rx="11" ry="16" transform="rotate(-25 48 40)" fill="#E3F2FD" />
+      <ellipse cx="72" cy="40" rx="11" ry="16" transform="rotate(25 72 40)" fill="#E3F2FD" />
+      <ellipse cx="60" cy="66" rx="26" ry="18" fill="#FFD600" />
+      <line x1="52" y1="49" x2="52" y2="83" strokeWidth="5" />
+      <line x1="66" y1="49" x2="66" y2="83" strokeWidth="5" />
+      <circle cx="38" cy="64" r="3" fill="#1F242B" stroke="none" />
+      <polygon points="86,66 95,66 86,70" fill="#1F242B" />
+    </g>
+  ),
+  octopus: () => (
+    <g stroke="#1F242B" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
+      <circle cx="60" cy="48" r="24" fill="#BA68C8" />
+      <path d="M36,68 Q26,86 36,92 M48,70 Q46,90 54,94 M60,72 Q60,92 66,94 M72,70 Q76,90 82,92 M84,68 Q94,84 88,92" fill="none" stroke="#BA68C8" strokeWidth="7" />
+      <circle cx="51" cy="46" r="4" fill="#1F242B" stroke="none" />
+      <circle cx="69" cy="46" r="4" fill="#1F242B" stroke="none" />
+      <path d="M53,56 Q60,62 67,56" fill="none" />
+    </g>
+  ),
+  watermelon: () => (
+    <g stroke="#1F242B" strokeWidth="3.2" strokeLinejoin="round" strokeLinecap="round">
+      <path d="M22,52 A38,38 0 0,0 98,52 Z" fill="#2EAD4B" />
+      <path d="M29,52 A31,31 0 0,0 91,52 Z" fill="#FF5252" />
+      <circle cx="48" cy="62" r="2.5" fill="#1F242B" stroke="none" />
+      <circle cx="60" cy="68" r="2.5" fill="#1F242B" stroke="none" />
+      <circle cx="72" cy="62" r="2.5" fill="#1F242B" stroke="none" />
+    </g>
+  ),
+  horse: () => (
+    <g stroke="#1F242B" strokeWidth="3.2" strokeLinejoin="round" strokeLinecap="round">
+      <polygon points="44,34 40,18 54,28" fill="#8D5524" />
+      <polygon points="74,34 78,18 64,28" fill="#8D5524" />
+      <path d="M40,46 Q42,24 60,24 Q78,24 80,46 L76,82 Q60,90 44,82 Z" fill="#A86939" />
+      <ellipse cx="60" cy="72" rx="15" ry="12" fill="#E3AA70" />
+      <circle cx="50" cy="46" r="3.5" fill="#1F242B" stroke="none" />
+      <circle cx="70" cy="46" r="3.5" fill="#1F242B" stroke="none" />
+      <circle cx="54" cy="72" r="2.5" fill="#1F242B" stroke="none" />
+      <circle cx="66" cy="72" r="2.5" fill="#1F242B" stroke="none" />
+    </g>
+  ),
+  whale: () => (
+    <g stroke="#1F242B" strokeWidth="3.2" strokeLinejoin="round" strokeLinecap="round">
+      <path d="M22,66 Q24,36 58,36 Q84,36 86,62 L100,48 L96,68 Q78,86 44,86 Q24,86 22,66 Z" fill="#29B6F6" />
+      <path d="M32,76 Q54,84 74,74" fill="none" stroke="#E1F5FE" strokeWidth="6" />
+      <circle cx="40" cy="56" r="3.5" fill="#1F242B" stroke="none" />
+      <path d="M52,36 Q46,20 38,24 M54,36 Q60,20 68,24" fill="none" stroke="#4FC3F7" strokeWidth="3" />
+    </g>
+  ),
+  rope: () => (
+    <g stroke="#1F242B" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M26,76 C26,42 94,42 94,68 C94,88 44,90 44,68 C44,50 76,50 76,68" fill="none" stroke="#D49B54" strokeWidth="9" />
+      <path d="M26,76 C26,42 94,42 94,68 C94,88 44,90 44,68 C44,50 76,50 76,68" fill="none" stroke="#8D5524" strokeWidth="2.2" strokeDasharray="6 6" />
+    </g>
+  ),
+  carrot: () => (
+    <g stroke="#1F242B" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
+      <path d="M54,34 Q46,16 38,22 Q48,34 54,34 Z" fill="#2EAD4B" />
+      <path d="M60,34 Q60,12 66,18 Q64,32 60,34 Z" fill="#2EAD4B" />
+      <path d="M66,34 Q76,18 82,24 Q72,34 66,34 Z" fill="#2EAD4B" />
+      <path d="M42,40 Q60,30 78,40 L60,96 Z" fill="#FF7043" />
+      <line x1="50" y1="54" x2="62" y2="54" strokeWidth="2.4" />
+      <line x1="56" y1="68" x2="66" y2="68" strokeWidth="2.4" />
+    </g>
+  ),
+  cheese: () => (
+    <g stroke="#1F242B" strokeWidth="3.2" strokeLinejoin="round" strokeLinecap="round">
+      <polygon points="22,78 96,78 96,46 22,58" fill="#FFD600" />
+      <polygon points="22,58 96,46 66,26" fill="#FFE66D" />
+      <circle cx="48" cy="68" r="5" fill="#F5A623" />
+      <circle cx="72" cy="60" r="6" fill="#F5A623" />
+      <circle cx="84" cy="70" r="3.5" fill="#F5A623" />
+    </g>
+  ),
+  bread: () => (
+    <g stroke="#1F242B" strokeWidth="3.2" strokeLinejoin="round" strokeLinecap="round">
+      <path d="M24,62 Q24,36 60,36 Q96,36 96,62 L90,84 L30,84 Z" fill="#D99B52" />
+      <path d="M36,64 L84,64 L82,82 L38,82 Z" fill="#F6D7A8" />
+      <path d="M44,44 Q52,48 56,42 M64,44 Q72,48 76,42" fill="none" />
+    </g>
+  ),
+  cucumber: () => (
+    <g stroke="#1F242B" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="44" y="20" width="32" height="78" rx="16" transform="rotate(24 60 59)" fill="#2EAD4B" />
+      <circle cx="56" cy="46" r="2.2" fill="#1B5E20" stroke="none" />
+      <circle cx="64" cy="60" r="2.2" fill="#1B5E20" stroke="none" />
+      <circle cx="52" cy="72" r="2.2" fill="#1B5E20" stroke="none" />
+    </g>
+  ),
+  crown: () => (
+    <g stroke="#1F242B" strokeWidth="3.2" strokeLinejoin="round" strokeLinecap="round">
+      <polygon points="22,80 22,38 42,56 60,28 78,56 98,38 98,80" fill="#FFD600" />
+      <rect x="22" y="74" width="76" height="12" rx="4" fill="#F5A623" />
+      <circle cx="60" cy="60" r="5" fill="#E53935" />
+      <circle cx="38" cy="64" r="4" fill="#1E88E5" />
+      <circle cx="82" cy="64" r="4" fill="#2EAD4B" />
+    </g>
+  ),
+  crocodile: () => (
+    <g stroke="#1F242B" strokeWidth="3.2" strokeLinejoin="round" strokeLinecap="round">
+      <path d="M18,68 Q26,52 54,54 Q76,42 98,58 L98,74 Q54,84 18,74 Z" fill="#2EAD4B" />
+      <circle cx="68" cy="48" r="5.5" fill="#FFFFFF" />
+      <circle cx="69" cy="48" r="2.5" fill="#1F242B" stroke="none" />
+      <polyline points="24,68 30,74 36,68 42,74 48,68" fill="none" stroke="#FFFFFF" strokeWidth="2.5" />
+    </g>
+  ),
+  feather: () => (
+    <g stroke="#1F242B" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
+      <path d="M30,86 Q40,34 86,22 Q86,68 30,86 Z" fill="#64B5F6" />
+      <line x1="22" y1="94" x2="80" y2="28" stroke="#1E88E5" strokeWidth="3.2" />
+    </g>
+  ),
+  sand: () => (
+    <g stroke="#1F242B" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
+      <path d="M16,86 Q40,42 66,64 Q82,46 104,86 Z" fill="#F6C86E" />
+      <circle cx="42" cy="74" r="2" fill="#B8822A" stroke="none" />
+      <circle cx="58" cy="78" r="2" fill="#B8822A" stroke="none" />
+      <circle cx="76" cy="74" r="2" fill="#B8822A" stroke="none" />
+    </g>
+  ),
+  strawberry: () => (
+    <g stroke="#1F242B" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
+      <path d="M32,46 Q60,36 88,46 Q88,82 60,94 Q32,82 32,46 Z" fill="#E53935" />
+      <polygon points="44,42 54,30 60,40 66,30 76,42" fill="#2EAD4B" />
+      <circle cx="48" cy="58" r="2" fill="#FFE082" stroke="none" />
+      <circle cx="60" cy="66" r="2" fill="#FFE082" stroke="none" />
+      <circle cx="72" cy="58" r="2" fill="#FFE082" stroke="none" />
+      <circle cx="54" cy="78" r="2" fill="#FFE082" stroke="none" />
+      <circle cx="66" cy="78" r="2" fill="#FFE082" stroke="none" />
+    </g>
+  ),
+  pineapple: () => (
+    <g stroke="#1F242B" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
+      <polygon points="46,42 40,20 56,34 60,16 64,34 80,20 74,42" fill="#2EAD4B" />
+      <ellipse cx="60" cy="68" rx="22" ry="26" fill="#FFB300" />
+      <path d="M44,54 L76,78 M44,78 L76,54" stroke="#B87400" strokeWidth="2" />
+    </g>
+  ),
+  eggplant: () => (
+    <g stroke="#1F242B" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
+      <path d="M48,34 Q60,18 72,34 L66,42 L54,42 Z" fill="#2EAD4B" />
+      <path d="M46,38 Q74,38 78,66 Q80,92 56,94 Q38,94 38,72 Q38,50 46,38 Z" fill="#7B1FA2" />
+      <ellipse cx="52" cy="56" rx="4" ry="8" fill="#BA68C8" stroke="none" />
     </g>
   ),
 };
