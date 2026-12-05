@@ -10,6 +10,7 @@ import { reserveAiCall } from "@/lib/quotas";
 import { requireSourceAccess } from "@/lib/source-access";
 import type { Folder } from "@/lib/types";
 import { enqueueForVerification } from "@/lib/content-verify";
+import { scienceLabEnabledFor } from "@/lib/science-lab";
 import { maybeGenerateScienceLabs } from "@/lib/science-lab-ai";
 
 export const runtime = "nodejs";
@@ -91,8 +92,14 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       );
     }
 
-    if (folder.subject_type === "science") {
-      await maybeGenerateScienceLabs(folder.id).catch(() => {});
+    if (folder.subject_type === "science" && scienceLabEnabledFor(gate.parent)) {
+      void (async () => {
+        try {
+          await maybeGenerateScienceLabs(folder.id);
+        } catch (err) {
+          console.error("[science-lab] background generate failed:", err);
+        }
+      })();
     }
 
     return NextResponse.json({
