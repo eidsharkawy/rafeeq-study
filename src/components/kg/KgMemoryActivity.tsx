@@ -124,7 +124,7 @@ export function KgMemoryActivity({
                 <>
                   {card.hex ? (
                     <span
-                      className="w-12 h-12 rounded-2xl border-2 border-[#1F242B]/15"
+                      className="w-12 h-12 rounded-2xl border-[3px] border-[#1F242B] shadow-sm"
                       style={{ backgroundColor: card.hex }}
                     />
                   ) : card.svg ? (

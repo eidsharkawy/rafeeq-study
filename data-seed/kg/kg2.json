@@ -211,8 +211,8 @@
           "id": "kg2-ar-10",
           "glyph": "ر",
           "name": "راء",
-          "word": "رمان",
-          "emoji": "🍅",
+          "word": "ريشة",
+          "emoji": "🪶",
           "forms": {
             "initial": "ر‍",
             "medial": "‍ر‍",
@@ -366,8 +366,8 @@
           "id": "kg2-ar-17",
           "glyph": "ظ",
           "name": "ظاء",
-          "word": "ظل",
-          "emoji": "🌳",
+          "word": "ظرف",
+          "emoji": "✉️",
           "forms": {
             "initial": "ظ‍",
             "medial": "‍ظ‍",
@@ -555,8 +555,8 @@
           "id": "kg2-ar-26",
           "glyph": "ه",
           "name": "هاء",
-          "word": "هلال",
-          "emoji": "🌙",
+          "word": "هاتف",
+          "emoji": "📱",
           "forms": {
             "initial": "ه‍",
             "medial": "‍ه‍",
@@ -589,8 +589,8 @@
           "id": "kg2-ar-28",
           "glyph": "ي",
           "name": "ياء",
-          "word": "يقطين",
-          "emoji": "🎃",
+          "word": "يد",
+          "emoji": "✋",
           "forms": {
             "initial": "ي‍",
             "medial": "‍ي‍",
@@ -1111,8 +1111,8 @@
           ],
           "extra_words": [
             {
-              "text": "igloo",
-              "emoji": "🏠"
+              "text": "island",
+              "emoji": "🏝️"
             }
           ]
         },
@@ -1149,8 +1149,8 @@
           ],
           "extra_words": [
             {
-              "text": "jam",
-              "emoji": "🍓"
+              "text": "jacket",
+              "emoji": "🧥"
             }
           ]
         }
@@ -1214,7 +1214,7 @@
           "extra_words": [
             {
               "text": "king",
-              "emoji": "👑"
+              "emoji": "🤴"
             }
           ]
         },
@@ -1346,7 +1346,7 @@
           "extra_words": [
             {
               "text": "nest",
-              "emoji": "🐣"
+              "emoji": "🪺"
             }
           ]
         }
@@ -1480,7 +1480,7 @@
           "lower": "q",
           "name": "cue",
           "word": "queen",
-          "emoji": "👑",
+          "emoji": "👸",
           "strokes": [
             [
               [
@@ -1531,12 +1531,7 @@
               ]
             ]
           ],
-          "extra_words": [
-            {
-              "text": "quiet",
-              "emoji": "🤫"
-            }
-          ]
+          "extra_words": []
         },
         {
           "id": "kg2-en-18",
@@ -1749,8 +1744,8 @@
           ],
           "extra_words": [
             {
-              "text": "up",
-              "emoji": "⬆️"
+              "text": "unicorn",
+              "emoji": "🦄"
             }
           ]
         },
@@ -1861,6 +1856,10 @@
             {
               "text": "water",
               "emoji": "💧"
+            },
+            {
+              "text": "watermelon",
+              "emoji": "🍉"
             }
           ]
         },
@@ -1893,6 +1892,7 @@
               ]
             ]
           ],
+          "word_position": "end",
           "extra_words": [
             {
               "text": "box",
@@ -1973,12 +1973,7 @@
               ]
             ]
           ],
-          "extra_words": [
-            {
-              "text": "zoo",
-              "emoji": "🦁"
-            }
-          ]
+          "extra_words": []
         }
       ]
     },
@@ -2860,13 +2855,14 @@
         {
           "id": "kg2-aw-4-1",
           "lang": "ar",
-          "text": "تفاح",
+          "text": "تفاحة",
           "emoji": "🍎",
           "letters": [
             "ت",
             "ف",
             "ا",
-            "ح"
+            "ح",
+            "ة"
           ]
         },
         {
@@ -2933,34 +2929,37 @@
         {
           "id": "kg2-aw-5-1",
           "lang": "ar",
-          "text": "شجر",
+          "text": "شجرة",
           "emoji": "🌳",
           "letters": [
             "ش",
             "ج",
-            "ر"
+            "ر",
+            "ة"
           ]
         },
         {
           "id": "kg2-aw-5-2",
           "lang": "ar",
-          "text": "ورد",
+          "text": "وردة",
           "emoji": "🌹",
           "letters": [
             "و",
             "ر",
-            "د"
+            "د",
+            "ة"
           ]
         },
         {
           "id": "kg2-aw-5-3",
           "lang": "ar",
-          "text": "نجم",
+          "text": "نجمة",
           "emoji": "⭐",
           "letters": [
             "ن",
             "ج",
-            "م"
+            "م",
+            "ة"
           ]
         },
         {
@@ -3018,7 +3017,7 @@
           "id": "kg2-aw-6-2",
           "lang": "ar",
           "text": "سفينة",
-          "emoji": "⛵",
+          "emoji": "🚢",
           "letters": [
             "س",
             "ف",
@@ -3384,7 +3383,7 @@
           "lang": "en",
           "text": "king",
           "meaning_ar": "ملك",
-          "emoji": "👑",
+          "emoji": "🤴",
           "letters": [
             "k",
             "i",
@@ -3576,49 +3575,49 @@
           "id": "kg2-c-red",
           "ar": "أحمر",
           "en": "red",
-          "hex": "#C93B3B"
+          "hex": "#E53935"
         },
         {
           "id": "kg2-c-blue",
           "ar": "أزرق",
           "en": "blue",
-          "hex": "#2457A7"
+          "hex": "#1E88E5"
         },
         {
           "id": "kg2-c-yellow",
           "ar": "أصفر",
           "en": "yellow",
-          "hex": "#B87D00"
+          "hex": "#FFD600"
         },
         {
           "id": "kg2-c-green",
           "ar": "أخضر",
           "en": "green",
-          "hex": "#146B5E"
+          "hex": "#2EAD4B"
         },
         {
           "id": "kg2-c-orange",
           "ar": "برتقالي",
           "en": "orange",
-          "hex": "#C44A20"
+          "hex": "#FF8A00"
         },
         {
           "id": "kg2-c-purple",
           "ar": "بنفسجي",
           "en": "purple",
-          "hex": "#6D3FA6"
+          "hex": "#8E24AA"
         },
         {
           "id": "kg2-c-pink",
           "ar": "وردي",
           "en": "pink",
-          "hex": "#B8326A"
+          "hex": "#F06292"
         },
         {
-          "id": "kg2-c-black",
-          "ar": "أسود",
-          "en": "black",
-          "hex": "#1F242B"
+          "id": "kg2-c-brown",
+          "ar": "بني",
+          "en": "brown",
+          "hex": "#8D5524"
         }
       ]
     },

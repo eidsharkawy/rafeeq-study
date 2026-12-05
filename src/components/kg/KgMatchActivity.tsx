@@ -116,7 +116,7 @@ export function KgMatchActivity({
     <div className="flex flex-col items-center justify-center gap-1.5 text-center">
       {opt.hex ? (
         <span
-          className="w-14 h-14 rounded-2xl border-2 border-[#1F242B]/15 shadow-sm"
+          className="w-14 h-14 rounded-2xl border-[3px] border-[#1F242B] shadow-sm"
           style={{ backgroundColor: opt.hex }}
         />
       ) : opt.svg ? (

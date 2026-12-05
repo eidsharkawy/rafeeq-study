@@ -1093,7 +1093,7 @@
           "lower": "q",
           "name": "cue",
           "word": "queen",
-          "emoji": "👑",
+          "emoji": "👸",
           "strokes": [
             [
               [
@@ -1461,7 +1461,8 @@
                 86
               ]
             ]
-          ]
+          ],
+          "word_position": "end"
         },
         {
           "id": "kg1-en-25",
@@ -2192,12 +2193,13 @@
         {
           "id": "kg1-aw-2-5",
           "lang": "ar",
-          "text": "سمك",
+          "text": "سمكة",
           "emoji": "🐟",
           "letters": [
             "س",
             "م",
-            "ك"
+            "ك",
+            "ة"
           ]
         }
       ]
@@ -2523,49 +2525,49 @@
           "id": "kg1-c-red",
           "ar": "أحمر",
           "en": "red",
-          "hex": "#C93B3B"
+          "hex": "#E53935"
         },
         {
           "id": "kg1-c-blue",
           "ar": "أزرق",
           "en": "blue",
-          "hex": "#2457A7"
+          "hex": "#1E88E5"
         },
         {
           "id": "kg1-c-yellow",
           "ar": "أصفر",
           "en": "yellow",
-          "hex": "#B87D00"
+          "hex": "#FFD600"
         },
         {
           "id": "kg1-c-green",
           "ar": "أخضر",
           "en": "green",
-          "hex": "#146B5E"
+          "hex": "#2EAD4B"
         },
         {
           "id": "kg1-c-orange",
           "ar": "برتقالي",
           "en": "orange",
-          "hex": "#C44A20"
+          "hex": "#FF8A00"
         },
         {
           "id": "kg1-c-purple",
           "ar": "بنفسجي",
           "en": "purple",
-          "hex": "#6D3FA6"
+          "hex": "#8E24AA"
         },
         {
           "id": "kg1-c-pink",
           "ar": "وردي",
           "en": "pink",
-          "hex": "#B8326A"
+          "hex": "#F06292"
         },
         {
-          "id": "kg1-c-black",
-          "ar": "أسود",
-          "en": "black",
-          "hex": "#1F242B"
+          "id": "kg1-c-brown",
+          "ar": "بني",
+          "en": "brown",
+          "hex": "#8D5524"
         }
       ]
     },

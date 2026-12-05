@@ -126,7 +126,7 @@ export function KgListenTapActivity({
             )}
             {current.visualFallback.hex && (
               <span
-                className="w-12 h-12 rounded-2xl border-2 border-[#1F242B]/15 shrink-0"
+                className="w-12 h-12 rounded-2xl border-[3px] border-[#1F242B] shrink-0 shadow-sm"
                 style={{ backgroundColor: current.visualFallback.hex }}
               />
             )}
@@ -190,7 +190,7 @@ export function KgListenTapActivity({
             >
               {opt.hex ? (
                 <span
-                  className="w-16 h-16 rounded-2xl border-2 border-[#1F242B]/15 shadow-sm"
+                  className="w-16 h-16 rounded-2xl border-[3px] border-[#1F242B] shadow-sm"
                   style={{ backgroundColor: opt.hex }}
                 />
               ) : opt.svg ? (
