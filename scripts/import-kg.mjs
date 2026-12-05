@@ -109,7 +109,7 @@ for (const entry of loaded) {
   const s = entry.summary;
   console.log(
     `[OK] ${path.basename(entry.file)} (${s.library_id}): ${s.units} units | ` +
-      `ar_letters=${s.byTrack.ar_letters.items}, en_letters=${s.byTrack.en_letters.items}, ` +
+      `en_book=${s.byTrack.en_book.items}, ar_letters=${s.byTrack.ar_letters.items}, en_letters=${s.byTrack.en_letters.items}, ` +
       `numbers=${s.byTrack.numbers.items}, ar_words=${s.byTrack.ar_words.items}, ` +
       `en_words=${s.byTrack.en_words.items}, colors=${s.byTrack.colors.items}, shapes=${s.byTrack.shapes.items}`
   );

@@ -13,6 +13,7 @@ import {
   type KgListenTapRound,
   type KgMatchRound,
   type KgMemoryRound,
+  type KgPictureQuizRound,
   type KgSeedFile,
   type KgTraceRound,
   type KgUnit,
@@ -33,11 +34,11 @@ const kg2Units = addLib(kg2Seed);
 test("seed validator accepts kg1.json and kg2.json with exact counts", () => {
   const r1 = validateKgSeed(kg1Seed, kg1Raw);
   assert.equal(r1.valid, true, `kg1 errors: ${r1.errors.join("; ")}`);
-  assert.equal(r1.summary?.units, 24);
+  assert.equal(r1.summary?.units, 28);
 
   const r2 = validateKgSeed(kg2Seed, kg2Raw);
   assert.equal(r2.valid, true, `kg2 errors: ${r2.errors.join("; ")}`);
-  assert.equal(r2.summary?.units, 31);
+  assert.equal(r2.summary?.units, 35);
 });
 
 test("seed validator rejects doctored seeds with <script>, bad counts, or duplicate emojis", () => {
@@ -169,6 +170,21 @@ test("makeRounds is deterministic per seed and never produces duplicate options"
           if (unit.items.length >= expectedChoices || neighbors.length > 0) {
             assert.equal(r.options.length, expectedChoices, `Choice count mismatch in ${unit.id}/${act}`);
           }
+        } else if (round.kind === "picture_quiz") {
+          const r = round as KgPictureQuizRound;
+          const ids = r.options.map((o) => o.id);
+          const labels = r.options.map((o) => `${o.label}::${o.emoji || ""}::${o.picture || ""}`);
+          assert.equal(new Set(ids).size, ids.length, `Duplicate option IDs in ${unit.id}/${act}`);
+          assert.equal(new Set(labels).size, labels.length, `Duplicate option labels in ${unit.id}/${act}`);
+          assert.ok(ids.includes(r.answerId), `Answer missing from options in ${unit.id}/${act}`);
+          if (r.subkind === "pic_tick_cross") {
+            assert.deepEqual(ids, ["yes", "no"], `pic_tick_cross options mismatch in ${unit.id}`);
+          } else {
+            assert.ok(r.options.length <= expectedChoices && r.options.length >= 2);
+            if (r.subkind === "pic_first_letter") {
+              assert.ok(!r.options.some((o) => o.label.toUpperCase() === "X"), `X leaked in ${unit.id}`);
+            }
+          }
         } else if (round.kind === "build_word") {
           const bankChars = round.bank.map((t) => t.ch);
           for (const ch of round.targetLetters) {
@@ -187,6 +203,33 @@ test("makeRounds is deterministic per seed and never produces duplicate options"
           assert.equal(round.cards.length, expectedPairs * 2);
           assert.equal(new Set(round.cards.map((c) => c.cardId)).size, round.cards.length);
         }
+      }
+    }
+  }
+});
+
+test("en_book units produce all 4 picture_quiz modes cleanly", () => {
+  const bookUnits = [...kg1Units, ...kg2Units].filter((u) => u.track === "en_book");
+  assert.equal(bookUnits.length, 8);
+  for (const unit of bookUnits) {
+    const neighbors = (unit.library_id === "lib:kg1" ? kg1Units : kg2Units).filter(
+      (n) => n.track === unit.track && n.id !== unit.id
+    );
+    const rounds = makeRounds(unit, "picture_quiz", { seed: "book-check", neighbors }) as KgPictureQuizRound[];
+    assert.ok(rounds.length >= 4);
+    const subkinds = new Set(rounds.map((r) => r.subkind));
+    assert.ok(subkinds.has("pic_to_word"), `Missing pic_to_word in ${unit.id}`);
+    assert.ok(subkinds.has("word_to_pic"), `Missing word_to_pic in ${unit.id}`);
+    assert.ok(subkinds.has("pic_tick_cross"), `Missing pic_tick_cross in ${unit.id}`);
+    assert.ok(subkinds.has("pic_first_letter"), `Missing pic_first_letter in ${unit.id}`);
+    for (const r of rounds) {
+      if (r.subkind === "pic_first_letter") {
+        const ans = r.options.find((o) => o.id === r.answerId);
+        assert.ok(ans && ans.label.length >= 1);
+        assert.ok(!r.options.some((o) => o.label.toUpperCase() === "X"));
+      }
+      if (r.subkind === "word_to_pic") {
+        assert.ok(r.options.every((o) => Boolean(o.picture || o.emoji)));
       }
     }
   }

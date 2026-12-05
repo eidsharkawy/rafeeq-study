@@ -3,6 +3,7 @@
 export type KgLibraryId = "lib:kg1" | "lib:kg2";
 
 export type KgTrack =
+  | "en_book"
   | "ar_letters"
   | "en_letters"
   | "numbers"
@@ -16,6 +17,7 @@ export type KgActivityKind =
   | "listen_tap"
   | "harakat_tap"
   | "first_letter"
+  | "picture_quiz"
   | "match"
   | "count_tap"
   | "build_word"
@@ -91,13 +93,23 @@ export interface KgShapeItem {
   svg: string;
 }
 
+export interface KgBookItem {
+  id: string;
+  word: string;
+  meaning_ar: string;
+  picture: string;
+  emoji: string;
+  phonics_letter?: string;
+}
+
 export type KgItem =
   | KgArLetterItem
   | KgEnLetterItem
   | KgNumberItem
   | KgWordItem
   | KgColorItem
-  | KgShapeItem;
+  | KgShapeItem
+  | KgBookItem;
 
 export interface KgUnit {
   id: string;
@@ -123,6 +135,7 @@ export interface KgOption {
   label: string;
   sublabel?: string;
   emoji?: string;
+  picture?: string;
   hex?: string;
   svg?: string;
   dir?: "rtl" | "ltr";
@@ -219,6 +232,7 @@ export interface KgMemoryCard {
   label: string;
   sublabel?: string;
   emoji?: string;
+  picture?: string;
   hex?: string;
   svg?: string;
   dir?: "rtl" | "ltr";
@@ -235,15 +249,33 @@ export interface KgMemoryRound {
   cards: KgMemoryCard[];
 }
 
+export interface KgPictureQuizRound {
+  kind: "picture_quiz";
+  subkind: "pic_to_word" | "word_to_pic" | "pic_tick_cross" | "pic_first_letter";
+  id: string;
+  prompt: string;
+  speakText: string;
+  speakLang: "ar" | "en";
+  picture?: string;
+  emoji?: string;
+  shownWord?: string;
+  shownMeaningAr?: string;
+  maskedWord?: string;
+  answerId: string;
+  options: KgOption[];
+}
+
 export type KgRound =
   | KgTraceRound
   | KgListenTapRound
+  | KgPictureQuizRound
   | KgMatchRound
   | KgCountTapRound
   | KgBuildWordRound
   | KgMemoryRound;
 
 export const KG_TRACKS: readonly KgTrack[] = [
+  "en_book",
   "ar_letters",
   "en_letters",
   "numbers",
@@ -258,6 +290,7 @@ export const KG_ACTIVITIES: readonly KgActivityKind[] = [
   "listen_tap",
   "harakat_tap",
   "first_letter",
+  "picture_quiz",
   "match",
   "count_tap",
   "build_word",
@@ -526,9 +559,23 @@ function itemToOption(track: KgTrack, raw: KgItem): KgOption {
     return {
       id: it.id,
       label: it.text,
+      sublabel: it.meaning_ar,
       emoji: it.emoji,
+      picture: it.text,
       lang: it.lang,
       dir: it.lang === "en" ? "ltr" : "rtl",
+    };
+  }
+  if (track === "en_book") {
+    const it = raw as KgBookItem;
+    return {
+      id: it.id,
+      label: it.word,
+      sublabel: it.meaning_ar,
+      emoji: it.emoji,
+      picture: it.picture,
+      lang: "en",
+      dir: "ltr",
     };
   }
   if (track === "colors") {
@@ -619,6 +666,24 @@ function makeListenTapRounds(
           emoji: it.emoji,
           dir: it.lang === "en" ? "ltr" : "rtl",
           lang: it.lang,
+        },
+        answerId: ans.id,
+        options,
+      };
+    }
+    if (unit.track === "en_book") {
+      const it = raw as KgBookItem;
+      return {
+        kind: "listen_tap",
+        id: `lt-${it.id}`,
+        prompt: "اسمع الكلمة واضغط على الصورة المناسبة",
+        speakText: it.word,
+        speakLang: "en",
+        visualFallback: {
+          label: `${it.word} (${it.meaning_ar})`,
+          emoji: it.emoji,
+          dir: "ltr",
+          lang: "en",
         },
         answerId: ans.id,
         options,
@@ -842,9 +907,19 @@ function makeMatchRounds(unit: KgUnit, rand: () => number): KgMatchRound[] {
       return {
         id: it.id,
         left: { id: it.id, label: it.text, lang: it.lang, dir: it.lang === "en" ? "ltr" : "rtl" },
-        right: { id: it.id, label: it.emoji, emoji: it.emoji },
+        right: { id: it.id, label: it.emoji, emoji: it.emoji, picture: it.text },
         speakText: it.text,
         speakLang: it.lang,
+      };
+    }
+    if (unit.track === "en_book") {
+      const it = raw as KgBookItem;
+      return {
+        id: it.id,
+        left: { id: it.id, label: it.word, sublabel: it.meaning_ar, lang: "en", dir: "ltr" },
+        right: { id: it.id, label: it.emoji, emoji: it.emoji, picture: it.picture },
+        speakText: it.word,
+        speakLang: "en",
       };
     }
     if (unit.track === "colors") {
@@ -1097,8 +1172,32 @@ function makeMemoryRounds(unit: KgUnit, rand: () => number): KgMemoryRound[] {
           pairId: it.id,
           label: "",
           emoji: it.emoji,
+          picture: it.text,
           speakText: it.text,
           speakLang: it.lang,
+        }
+      );
+    } else if (unit.track === "en_book") {
+      const it = raw as KgBookItem;
+      cards.push(
+        {
+          cardId: `${it.id}-a`,
+          pairId: it.id,
+          label: it.word,
+          sublabel: it.meaning_ar,
+          lang: "en",
+          dir: "ltr",
+          speakText: it.word,
+          speakLang: "en",
+        },
+        {
+          cardId: `${it.id}-b`,
+          pairId: it.id,
+          label: "",
+          emoji: it.emoji,
+          picture: it.picture,
+          speakText: it.word,
+          speakLang: "en",
         }
       );
     } else if (unit.track === "colors") {
@@ -1155,6 +1254,210 @@ function makeMemoryRounds(unit: KgUnit, rand: () => number): KgMemoryRound[] {
   ];
 }
 
+function toPictureQuizEntry(track: KgTrack, raw: KgItem) {
+  if (track === "en_book") {
+    const it = raw as KgBookItem;
+    return {
+      id: it.id,
+      word: it.word,
+      meaningAr: it.meaning_ar,
+      emoji: it.emoji,
+      picture: it.picture,
+      lang: "en" as const,
+      firstLetter: it.word[0]?.toUpperCase() || "",
+      speakText: it.word,
+    };
+  }
+  if (track === "en_words" || track === "ar_words") {
+    const it = raw as KgWordItem;
+    const clean = stripTashkeel(it.text);
+    return {
+      id: it.id,
+      word: it.text,
+      meaningAr: it.meaning_ar,
+      emoji: it.emoji,
+      picture: it.text,
+      lang: it.lang,
+      firstLetter: it.lang === "en" ? clean[0]?.toUpperCase() || "" : Array.from(clean)[0] || "",
+      speakText: it.text,
+    };
+  }
+  if (track === "en_letters") {
+    const it = raw as KgEnLetterItem;
+    return {
+      id: it.id,
+      word: it.word,
+      meaningAr: it.meaning_ar,
+      emoji: it.emoji,
+      picture: it.word,
+      lang: "en" as const,
+      firstLetter: it.upper === "X" || it.word_position === "end" ? "" : it.upper,
+      speakText: it.word,
+    };
+  }
+  const it = raw as KgArLetterItem;
+  return {
+    id: it.id,
+    word: it.word,
+    meaningAr: undefined,
+    emoji: it.emoji,
+    picture: it.word,
+    lang: "ar" as const,
+    firstLetter: it.glyph,
+    speakText: it.word,
+  };
+}
+
+function makePictureQuizRounds(
+  unit: KgUnit,
+  neighbors: readonly KgUnit[],
+  rand: () => number
+): KgPictureQuizRound[] {
+  const count = choiceCountFor(unit.library_id);
+  const limit = roundLimitFor(unit.library_id);
+  const entries = unit.items.map((it) => toPictureQuizEntry(unit.track, it));
+  const poolEntries = [...entries];
+  if (!isKg1(unit.library_id)) {
+    for (const n of neighbors) {
+      if (n.track === unit.track && n.id !== unit.id) {
+        poolEntries.push(...n.items.map((it) => toPictureQuizEntry(n.track, it)));
+      }
+    }
+  }
+
+  const picked = shuffle(entries, rand).slice(0, limit);
+  const modes: Array<KgPictureQuizRound["subkind"]> = [
+    "pic_to_word",
+    "word_to_pic",
+    "pic_tick_cross",
+    "pic_first_letter",
+  ];
+
+  const letterPool = Array.from(
+    new Set(
+      poolEntries
+        .map((e) => e.firstLetter)
+        .filter((l) => Boolean(l) && l !== "X")
+    )
+  );
+  const extraFallbackLetters =
+    picked[0]?.lang === "en" ? ["B", "C", "D", "M", "S", "T"] : ["ب", "ت", "س", "ق", "م", "ن"];
+  for (const ch of extraFallbackLetters) {
+    if (!letterPool.includes(ch)) letterPool.push(ch);
+  }
+
+  return picked.map((target, idx) => {
+    let subkind = modes[idx % modes.length];
+    if (
+      subkind === "pic_first_letter" &&
+      (!target.firstLetter || target.firstLetter === "X" || Array.from(target.word).length < 2)
+    ) {
+      subkind = "pic_to_word";
+    }
+    if (subkind === "pic_tick_cross" && entries.length < 2) {
+      subkind = "pic_to_word";
+    }
+
+    if (subkind === "word_to_pic") {
+      const picOpts: KgOption[] = poolEntries.map((e) => ({
+        id: e.id,
+        label: e.word,
+        emoji: e.emoji,
+        picture: e.picture,
+        lang: e.lang,
+        dir: e.lang === "en" ? "ltr" : "rtl",
+      }));
+      const ans = picOpts.find((o) => o.id === target.id)!;
+      return {
+        kind: "picture_quiz",
+        subkind,
+        id: `pq-${target.id}-${idx}`,
+        prompt: "اسمع وشوف الكلمة — اختار الصورة الصح",
+        speakText: target.speakText,
+        speakLang: target.lang,
+        shownWord: target.word,
+        shownMeaningAr: target.meaningAr,
+        answerId: ans.id,
+        options: pickUniqueOptions(ans, picOpts, Math.min(count, picOpts.length), rand),
+      };
+    }
+
+    if (subkind === "pic_tick_cross") {
+      const shouldMatch = rand() < 0.5;
+      const otherPool = entries.filter((e) => e.id !== target.id);
+      const shown = shouldMatch || otherPool.length === 0 ? target : shuffle(otherPool, rand)[0];
+      return {
+        kind: "picture_quiz",
+        subkind,
+        id: `pq-${target.id}-${idx}`,
+        prompt: "هل الكلمة دي تطابق الصورة؟",
+        speakText: shown.word,
+        speakLang: shown.lang,
+        picture: target.picture,
+        emoji: target.emoji,
+        shownWord: shown.word,
+        shownMeaningAr: shown.meaningAr,
+        answerId: shouldMatch ? "yes" : "no",
+        options: [
+          { id: "yes", label: "✓ صح" },
+          { id: "no", label: "✗ خطأ" },
+        ],
+      };
+    }
+
+    if (subkind === "pic_first_letter") {
+      const ansOpt: KgOption = {
+        id: `ltr-${target.firstLetter}`,
+        label: target.firstLetter,
+        lang: target.lang,
+        dir: target.lang === "en" ? "ltr" : "rtl",
+      };
+      const allLtrOpts: KgOption[] = letterPool.map((ch) => ({
+        id: `ltr-${ch}`,
+        label: ch,
+        lang: target.lang,
+        dir: target.lang === "en" ? "ltr" : "rtl",
+      }));
+      return {
+        kind: "picture_quiz",
+        subkind,
+        id: `pq-${target.id}-${idx}`,
+        prompt: "الصورة تبدأ بأي حرف؟",
+        speakText: target.speakText,
+        speakLang: target.lang,
+        picture: target.picture,
+        emoji: target.emoji,
+        shownMeaningAr: target.meaningAr,
+        maskedWord: maskFirstLetter(target.word),
+        answerId: ansOpt.id,
+        options: pickUniqueOptions(ansOpt, allLtrOpts, Math.min(count, allLtrOpts.length), rand),
+      };
+    }
+
+    // pic_to_word
+    const wordOpts: KgOption[] = poolEntries.map((e) => ({
+      id: e.id,
+      label: e.word,
+      sublabel: e.meaningAr,
+      lang: e.lang,
+      dir: e.lang === "en" ? "ltr" : "rtl",
+    }));
+    const ans = wordOpts.find((o) => o.id === target.id)!;
+    return {
+      kind: "picture_quiz",
+      subkind: "pic_to_word",
+      id: `pq-${target.id}-${idx}`,
+      prompt: "بُص على الصورة واختار الكلمة الصح",
+      speakText: target.speakText,
+      speakLang: target.lang,
+      picture: target.picture,
+      emoji: target.emoji,
+      answerId: ans.id,
+      options: pickUniqueOptions(ans, wordOpts, Math.min(count, wordOpts.length), rand),
+    };
+  });
+}
+
 export function makeRounds(
   unit: KgUnit,
   activity: KgActivityKind,
@@ -1172,6 +1475,8 @@ export function makeRounds(
       return makeHarakatRounds(unit, rand);
     case "first_letter":
       return makeFirstLetterRounds(unit, neighbors, rand);
+    case "picture_quiz":
+      return makePictureQuizRounds(unit, neighbors, rand);
     case "match":
       return makeMatchRounds(unit, rand);
     case "count_tap":
@@ -1330,6 +1635,17 @@ export function validateCrossFileEmojis(seeds: readonly KgSeedFile[]): string[] 
               }
             }
           }
+        } else if (u.track === "en_book") {
+          const it = raw as KgBookItem;
+          if (it.word && it.emoji) {
+            const k = `en::${it.emoji}`;
+            if (!byLangEmoji.has(k)) byLangEmoji.set(k, []);
+            byLangEmoji.get(k)!.push({
+              word: normalizeWordForEmojiCheck("en", it.word),
+              raw: it.word,
+              where: `${seed.library_id}/${u.id}/${it.id}`,
+            });
+          }
         } else if (u.track === "ar_words" || u.track === "en_words") {
           const it = raw as KgWordItem;
           const lang = u.track === "ar_words" ? "ar" : "en";
@@ -1394,6 +1710,7 @@ export function validateKgSeed(
   }
 
   const byTrack: Record<KgTrack, { units: number; items: number }> = {
+    en_book: { units: 0, items: 0 },
     ar_letters: { units: 0, items: 0 },
     en_letters: { units: 0, items: 0 },
     numbers: { units: 0, items: 0 },
@@ -1555,6 +1872,12 @@ export function validateKgSeed(
         if (!it.ar || !it.en || !isSafeShapeSvg(it.svg)) {
           errors.push(`${itemId}: invalid shape or unsafe svg`);
         }
+      } else if (u.track === "en_book") {
+        const it = raw as Partial<KgBookItem>;
+        if (!it.word || !it.meaning_ar || !it.picture) {
+          errors.push(`${itemId}: en_book item missing word/meaning_ar/picture`);
+        }
+        if (!isSingleUnicode12Emoji(it.emoji)) errors.push(`${itemId}: invalid emoji ${String(it.emoji)}`);
       }
     }
   }
@@ -1562,8 +1885,9 @@ export function validateKgSeed(
   // Exact track unit & item count checks
   const expectedCounts = isOne
     ? {
-        units: 24,
+        units: 28,
         tracks: {
+          en_book: { u: 4, i: 40 },
           ar_letters: { u: 7, i: 28 },
           en_letters: { u: 6, i: 26 },
           numbers: { u: 3, i: 11 },
@@ -1574,8 +1898,9 @@ export function validateKgSeed(
         },
       }
     : {
-        units: 31,
+        units: 35,
         tracks: {
+          en_book: { u: 4, i: 32 },
           ar_letters: { u: 7, i: 28 },
           en_letters: { u: 6, i: 26 },
           numbers: { u: 4, i: 21 },

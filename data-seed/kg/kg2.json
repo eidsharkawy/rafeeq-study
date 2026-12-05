@@ -3,6 +3,330 @@
   "grade": "KG2",
   "units": [
     {
+      "id": "kg2-book-01",
+      "track": "en_book",
+      "title": "Unit 1: أجسام صغيرة وحركات كبيرة",
+      "subtitle": "كتاب المعاصر — Big Moves",
+      "icon": "⚽",
+      "color": "#1E88E5",
+      "sort_order": 1,
+      "activities": [
+        "picture_quiz",
+        "listen_tap",
+        "match",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-bk-1-1",
+          "word": "ball",
+          "meaning_ar": "كرة",
+          "picture": "ball",
+          "emoji": "⚽",
+          "phonics_letter": "B"
+        },
+        {
+          "id": "kg2-bk-1-2",
+          "word": "juice",
+          "meaning_ar": "عصير",
+          "picture": "juice",
+          "emoji": "🧃",
+          "phonics_letter": "J"
+        },
+        {
+          "id": "kg2-bk-1-3",
+          "word": "cat",
+          "meaning_ar": "قطة",
+          "picture": "cat",
+          "emoji": "🐱",
+          "phonics_letter": "C"
+        },
+        {
+          "id": "kg2-bk-1-4",
+          "word": "grapes",
+          "meaning_ar": "عنب",
+          "picture": "grapes",
+          "emoji": "🍇",
+          "phonics_letter": "G"
+        },
+        {
+          "id": "kg2-bk-1-5",
+          "word": "apple",
+          "meaning_ar": "تفاحة",
+          "picture": "apple",
+          "emoji": "🍎",
+          "phonics_letter": "A"
+        },
+        {
+          "id": "kg2-bk-1-6",
+          "word": "duck",
+          "meaning_ar": "بطة",
+          "picture": "duck",
+          "emoji": "🦆",
+          "phonics_letter": "D"
+        },
+        {
+          "id": "kg2-bk-1-7",
+          "word": "fish",
+          "meaning_ar": "سمكة",
+          "picture": "fish",
+          "emoji": "🐟",
+          "phonics_letter": "F"
+        },
+        {
+          "id": "kg2-bk-1-8",
+          "word": "frog",
+          "meaning_ar": "ضفدع",
+          "picture": "frog",
+          "emoji": "🐸",
+          "phonics_letter": "F"
+        }
+      ]
+    },
+    {
+      "id": "kg2-book-02",
+      "track": "en_book",
+      "title": "Unit 2: هيا نرتدي الملابس",
+      "subtitle": "كتاب المعاصر — Let's Get Dressed",
+      "icon": "👗",
+      "color": "#8E24AA",
+      "sort_order": 2,
+      "activities": [
+        "picture_quiz",
+        "listen_tap",
+        "match",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-bk-2-1",
+          "word": "tshirt",
+          "meaning_ar": "تيشيرت",
+          "picture": "tshirt",
+          "emoji": "👕",
+          "phonics_letter": "T"
+        },
+        {
+          "id": "kg2-bk-2-2",
+          "word": "dress",
+          "meaning_ar": "فستان",
+          "picture": "dress",
+          "emoji": "👗",
+          "phonics_letter": "D"
+        },
+        {
+          "id": "kg2-bk-2-3",
+          "word": "pants",
+          "meaning_ar": "بنطلون",
+          "picture": "pants",
+          "emoji": "👖",
+          "phonics_letter": "P"
+        },
+        {
+          "id": "kg2-bk-2-4",
+          "word": "shorts",
+          "meaning_ar": "شورت",
+          "picture": "shorts",
+          "emoji": "🩳",
+          "phonics_letter": "S"
+        },
+        {
+          "id": "kg2-bk-2-5",
+          "word": "cap",
+          "meaning_ar": "قبعة",
+          "picture": "cap",
+          "emoji": "🧢",
+          "phonics_letter": "C"
+        },
+        {
+          "id": "kg2-bk-2-6",
+          "word": "shoes",
+          "meaning_ar": "حذاء",
+          "picture": "shoes",
+          "emoji": "👟",
+          "phonics_letter": "S"
+        },
+        {
+          "id": "kg2-bk-2-7",
+          "word": "socks",
+          "meaning_ar": "شراب",
+          "picture": "socks",
+          "emoji": "🧦",
+          "phonics_letter": "S"
+        },
+        {
+          "id": "kg2-bk-2-8",
+          "word": "guitar",
+          "meaning_ar": "جيتار",
+          "picture": "guitar",
+          "emoji": "🎸",
+          "phonics_letter": "G"
+        }
+      ]
+    },
+    {
+      "id": "kg2-book-03",
+      "track": "en_book",
+      "title": "Unit 3: أسبوعي الجميل",
+      "subtitle": "كتاب المعاصر — My Week",
+      "icon": "🎒",
+      "color": "#2EAD4B",
+      "sort_order": 3,
+      "activities": [
+        "picture_quiz",
+        "listen_tap",
+        "match",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-bk-3-1",
+          "word": "orange",
+          "meaning_ar": "برتقالة",
+          "picture": "orange",
+          "emoji": "🍊",
+          "phonics_letter": "O"
+        },
+        {
+          "id": "kg2-bk-3-2",
+          "word": "bag",
+          "meaning_ar": "حقيبة",
+          "picture": "bag",
+          "emoji": "🎒",
+          "phonics_letter": "B"
+        },
+        {
+          "id": "kg2-bk-3-3",
+          "word": "bus",
+          "meaning_ar": "حافلة",
+          "picture": "bus",
+          "emoji": "🚌",
+          "phonics_letter": "B"
+        },
+        {
+          "id": "kg2-bk-3-4",
+          "word": "bed",
+          "meaning_ar": "سرير",
+          "picture": "bed",
+          "emoji": "🛏️",
+          "phonics_letter": "B"
+        },
+        {
+          "id": "kg2-bk-3-5",
+          "word": "flag",
+          "meaning_ar": "علم",
+          "picture": "flag",
+          "emoji": "🚩",
+          "phonics_letter": "F"
+        },
+        {
+          "id": "kg2-bk-3-6",
+          "word": "flower",
+          "meaning_ar": "زهرة",
+          "picture": "flower",
+          "emoji": "🌸",
+          "phonics_letter": "F"
+        },
+        {
+          "id": "kg2-bk-3-7",
+          "word": "lamp",
+          "meaning_ar": "مصباح",
+          "picture": "lamp",
+          "emoji": "💡",
+          "phonics_letter": "L"
+        },
+        {
+          "id": "kg2-bk-3-8",
+          "word": "leaf",
+          "meaning_ar": "ورقة شجر",
+          "picture": "leaf",
+          "emoji": "🍃",
+          "phonics_letter": "L"
+        }
+      ]
+    },
+    {
+      "id": "kg2-book-04",
+      "track": "en_book",
+      "title": "Unit 4: يومي المشغول",
+      "subtitle": "كتاب المعاصر — My Busy Day",
+      "icon": "☂️",
+      "color": "#FF8A00",
+      "sort_order": 4,
+      "activities": [
+        "picture_quiz",
+        "listen_tap",
+        "match",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-bk-4-1",
+          "word": "water",
+          "meaning_ar": "ماء",
+          "picture": "water",
+          "emoji": "💧",
+          "phonics_letter": "W"
+        },
+        {
+          "id": "kg2-bk-4-2",
+          "word": "wolf",
+          "meaning_ar": "ذئب",
+          "picture": "wolf",
+          "emoji": "🐺",
+          "phonics_letter": "W"
+        },
+        {
+          "id": "kg2-bk-4-3",
+          "word": "watch",
+          "meaning_ar": "ساعة يد",
+          "picture": "watch",
+          "emoji": "⌚",
+          "phonics_letter": "W"
+        },
+        {
+          "id": "kg2-bk-4-4",
+          "word": "cat",
+          "meaning_ar": "قطة",
+          "picture": "cat",
+          "emoji": "🐱",
+          "phonics_letter": "C"
+        },
+        {
+          "id": "kg2-bk-4-5",
+          "word": "camel",
+          "meaning_ar": "جمل",
+          "picture": "camel",
+          "emoji": "🐪",
+          "phonics_letter": "C"
+        },
+        {
+          "id": "kg2-bk-4-6",
+          "word": "rabbit",
+          "meaning_ar": "أرنب",
+          "picture": "rabbit",
+          "emoji": "🐰",
+          "phonics_letter": "R"
+        },
+        {
+          "id": "kg2-bk-4-7",
+          "word": "ruler",
+          "meaning_ar": "مسطرة",
+          "picture": "ruler",
+          "emoji": "📏",
+          "phonics_letter": "R"
+        },
+        {
+          "id": "kg2-bk-4-8",
+          "word": "umbrella",
+          "meaning_ar": "شمسية",
+          "picture": "umbrella",
+          "emoji": "☂️",
+          "phonics_letter": "U"
+        }
+      ]
+    },
+    {
       "id": "kg2-arl-01",
       "track": "ar_letters",
       "title": "حروف: أ ب ت ث",
@@ -2622,6 +2946,7 @@
       "sort_order": 1,
       "activities": [
         "listen_tap",
+        "picture_quiz",
         "match",
         "build_word",
         "memory"
@@ -2697,6 +3022,7 @@
       "sort_order": 2,
       "activities": [
         "listen_tap",
+        "picture_quiz",
         "match",
         "build_word",
         "memory"
@@ -2772,6 +3098,7 @@
       "sort_order": 3,
       "activities": [
         "listen_tap",
+        "picture_quiz",
         "match",
         "build_word",
         "memory"
@@ -2847,6 +3174,7 @@
       "sort_order": 4,
       "activities": [
         "listen_tap",
+        "picture_quiz",
         "match",
         "build_word",
         "memory"
@@ -2921,6 +3249,7 @@
       "sort_order": 5,
       "activities": [
         "listen_tap",
+        "picture_quiz",
         "match",
         "build_word",
         "memory"
@@ -2996,6 +3325,7 @@
       "sort_order": 6,
       "activities": [
         "listen_tap",
+        "picture_quiz",
         "match",
         "build_word",
         "memory"
@@ -3074,6 +3404,7 @@
       "sort_order": 1,
       "activities": [
         "listen_tap",
+        "picture_quiz",
         "match",
         "build_word",
         "memory"
@@ -3156,6 +3487,7 @@
       "sort_order": 2,
       "activities": [
         "listen_tap",
+        "picture_quiz",
         "match",
         "build_word",
         "memory"
@@ -3238,6 +3570,7 @@
       "sort_order": 3,
       "activities": [
         "listen_tap",
+        "picture_quiz",
         "match",
         "build_word",
         "memory"
@@ -3321,6 +3654,7 @@
       "sort_order": 4,
       "activities": [
         "listen_tap",
+        "picture_quiz",
         "match",
         "build_word",
         "memory"
@@ -3403,6 +3737,7 @@
       "sort_order": 5,
       "activities": [
         "listen_tap",
+        "picture_quiz",
         "match",
         "build_word",
         "memory"
@@ -3486,6 +3821,7 @@
       "sort_order": 6,
       "activities": [
         "listen_tap",
+        "picture_quiz",
         "match",
         "build_word",
         "memory"

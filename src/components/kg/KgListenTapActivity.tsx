@@ -5,6 +5,7 @@ import { Volume2 } from "lucide-react";
 import { speakArabic, speakEnglishKg } from "@/lib/kg-audio";
 import type { KgListenTapRound } from "@/lib/kg-engine";
 import { playFeedbackSound } from "@/lib/tts";
+import { KgIllustration } from "./KgIllustration";
 
 export function KgListenTapActivity({
   rounds,
@@ -122,7 +123,12 @@ export function KgListenTapActivity({
         {(isFirstLetter || showArabicVisualFallback) && (
           <div className="tactile-card rounded-3xl px-6 py-4 flex items-center gap-3 bg-[#FFFDF9]">
             {current.visualFallback.emoji && (
-              <span className="text-5xl leading-none">{current.visualFallback.emoji}</span>
+              <KgIllustration
+                word={current.speakText}
+                label={current.visualFallback.label}
+                emoji={current.visualFallback.emoji}
+                size="md"
+              />
             )}
             {current.visualFallback.hex && (
               <span
@@ -198,8 +204,13 @@ export function KgListenTapActivity({
                   className="w-16 h-16"
                   dangerouslySetInnerHTML={{ __html: opt.svg }}
                 />
-              ) : opt.emoji ? (
-                <span className="text-5xl leading-none">{opt.emoji}</span>
+              ) : opt.picture || opt.emoji ? (
+                <KgIllustration
+                  picture={opt.picture}
+                  word={opt.label}
+                  emoji={opt.emoji}
+                  size="lg"
+                />
               ) : null}
 
               <span
