@@ -120,11 +120,42 @@ export interface ScienceLabCheck {
   explanation: string;
 }
 
+export type ScienceLabSimType =
+  | "shadow"
+  | "temp-state"
+  | "sound-wave"
+  | "light-reflect"
+  | "lens-focus"
+  | "wind-car"
+  | "rubber-band"
+  | "soil-water"
+  | "tectonic-plates"
+  | "equation-balance"
+  | "heat-transfer"
+  | "photosynthesis"
+  | "thermal-systems";
+
 export interface ScienceLabSimSpec {
-  type: "shadow" | "temp-state" | "sound-wave";
+  type: ScienceLabSimType;
   title?: string;
   caption?: string;
 }
+
+const VALID_SIM_TYPES = new Set<ScienceLabSimType>([
+  "shadow",
+  "temp-state",
+  "sound-wave",
+  "light-reflect",
+  "lens-focus",
+  "wind-car",
+  "rubber-band",
+  "soil-water",
+  "tectonic-plates",
+  "equation-balance",
+  "heat-transfer",
+  "photosynthesis",
+  "thermal-systems",
+]);
 
 export interface ScienceLabUpsertInput {
   id?: string;
@@ -304,9 +335,9 @@ function parseSim(raw: string): ScienceLabSimSpec | null {
   const parsed = safeJson<Record<string, unknown> | null>(raw, null);
   if (!parsed || typeof parsed !== "object") return null;
   const t = parsed.type;
-  if (t !== "shadow" && t !== "temp-state" && t !== "sound-wave") return null;
+  if (typeof t !== "string" || !VALID_SIM_TYPES.has(t as ScienceLabSimType)) return null;
   return {
-    type: t,
+    type: t as ScienceLabSimType,
     title: typeof parsed.title === "string" ? parsed.title : undefined,
     caption: typeof parsed.caption === "string" ? parsed.caption : undefined,
   };
