@@ -25,6 +25,17 @@ interface ChildResult {
   timed_out: boolean;
   duration_sec: number;
   finished_at: string | null;
+  attempts_count?: number;
+  best_score?: number;
+  best_pct?: number;
+}
+interface ChildAttemptInfo {
+  attempt_no: number;
+  score: number;
+  total: number;
+  pct: number;
+  duration_sec: number;
+  finished_at: string;
 }
 interface QuizListItem {
   id: string;
@@ -46,6 +57,7 @@ interface QuizDetail {
       overdue: boolean;
       xp: number;
       started_at: string | null;
+      attempts?: ChildAttemptInfo[];
       wrong: Array<{ id: string; prompt: string; unit_name: string; given: string; correct_answer: string; explanation_ar: string }>;
     }
   >;
@@ -328,7 +340,7 @@ function CreateForm({ kids, defaultChildId, onCreated, onCancel }: { kids: Child
             data-testid="quiz-bank-count"
           />
         </div>
-        {subject && <p className="text-xs text-[#5C6370]">المتاح في اختيارك: {available} سؤال{bankCount > available ? ` (سيتم سحب ${available} فقط)` : ""}.</p>}
+        {subject && <p className="text-xs text-[#5C6370]">المتاح في اختيارك: {available} سؤال اختياري{bankCount > available ? ` (سيتم سحب ${available} فقط)` : ""} — الأسئلة كلها اختيار من متعدد أو صح وخطأ (بدون كتابة).</p>}
 
         <div className="space-y-3 pt-2">
           <div className="flex items-center justify-between gap-2">
@@ -410,6 +422,11 @@ function QuizResults({ quizId, onArchived }: { quizId: string; onArchived: () =>
             {c.status === "done" ? (
               <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
                 <span className="px-2.5 py-1 rounded-full text-sm font-extrabold" style={{ background: `${tone(c.pct)}1f`, color: tone(c.pct) }}>{c.score} من {c.total} ({c.pct}٪)</span>
+                {(c.attempts_count || 0) > 1 && (
+                  <span className="px-2.5 py-1 rounded-full bg-[#7A4FB5]/12 text-[#7A4FB5]">
+                    {c.attempts_count} محاولات • الأفضل {c.best_pct}٪
+                  </span>
+                )}
                 <span className="px-2.5 py-1 rounded-full bg-[#F2EADB] text-[#5C6370] inline-flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> {formatClock(c.duration_sec)}</span>
                 {c.late && <span className="px-2.5 py-1 rounded-full bg-[#C93B3B]/10 text-[#C93B3B]">سُلّم متأخرًا</span>}
                 {c.timed_out && <span className="px-2.5 py-1 rounded-full bg-[#C93B3B]/10 text-[#C93B3B]">تجاوز الوقت</span>}
@@ -422,6 +439,15 @@ function QuizResults({ quizId, onArchived }: { quizId: string; onArchived: () =>
               </div>
             )}
           </div>
+          {c.attempts && c.attempts.length > 1 && (
+            <div className="flex flex-wrap gap-1.5 text-[11px] font-bold text-[#5C6370]">
+              {c.attempts.map((att) => (
+                <span key={att.attempt_no} className="px-2 py-0.5 rounded-lg bg-[#FFFDF9] border border-[#E4D9C8]">
+                  المحاولة {att.attempt_no}: {att.score}/{att.total} ({att.pct}٪)
+                </span>
+              ))}
+            </div>
+          )}
           {c.status === "done" && (
             c.wrong.length === 0 ? (
               <p className="text-sm font-bold text-[#146B5E]">أجاب على كل الأسئلة بشكل صحيح 🌟</p>
