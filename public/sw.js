@@ -7,7 +7,7 @@
  * - Never touched: media streaming (/api/media), auth/OAuth, backups, Range requests, non-GET
  *   (except offline queueing of progress/practice POSTs, replayed only for the same user).
  */
-const VERSION = "v2";
+const VERSION = "v3";
 const SHELL_CACHE = `rafeeq-shell-${VERSION}`;
 const STATIC_CACHE = "rafeeq-static";
 const PAGES_CACHE = "rafeeq-pages";
@@ -35,10 +35,12 @@ const CACHEABLE_API = [
   /^\/api\/review$/,
   /^\/api\/gamification$/,
   /^\/api\/settings$/,
+  /^\/api\/kg$/,
+  /^\/api\/kg\/[^/]+$/,
 ];
-const QUEUEABLE_POST = [/^\/api\/words\/[^/]+\/progress$/, /^\/api\/practice$/];
+const QUEUEABLE_POST = [/^\/api\/words\/[^/]+\/progress$/, /^\/api\/practice$/, /^\/api\/kg\/[^/]+\/progress$/];
 const NEVER = [/^\/api\/media/, /^\/api\/auth\/google/, /^\/api\/backup/, /^\/api\/ai\//, /^\/api\/pronunciation/];
-const OFFLINE_PAGES = [/^\/$/, /^\/review$/, /^\/weak-words$/, /^\/folder\/[^/]+$/, /^\/play\/[^/]+\/[^/]+$/];
+const OFFLINE_PAGES = [/^\/$/, /^\/review$/, /^\/weak-words$/, /^\/folder\/[^/]+$/, /^\/play\/[^/]+\/[^/]+$/, /^\/kg(\/[^/]+)?$/];
 
 let currentUser = null; // hashed identity, restored from META_CACHE after a restart
 
