@@ -807,6 +807,14 @@ export function BookSplitterPanel({
         await processSingleUnit(u, parentBookId, extractWithAi, onlyFailed);
       }
 
+      if (extractWithAi && subjectType === "science" && !cancelRequestedRef.current) {
+        await fetch("/api/science-lab/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ subjectFolderId: parentBookId }),
+        }).catch(() => null);
+      }
+
       await onCompleted(parentBookId);
     } catch (err) {
       setAnalyzeError(err instanceof Error ? err.message : "حدث خطأ أثناء تنفيذ التقسيم");
