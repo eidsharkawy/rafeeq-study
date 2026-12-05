@@ -1,13 +1,35 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Eraser, Eye, SkipForward, Volume2 } from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, Eraser, Eye, EyeOff, SkipForward, Undo2, Volume2 } from "lucide-react";
 import { speakArabic, speakEnglishKg } from "@/lib/kg-audio";
 import type { KgTraceRound } from "@/lib/kg-engine";
+import { getStrokesForGlyph } from "@/lib/kg-strokes";
 import { playFeedbackSound } from "@/lib/tts";
 
 const MASK_SIZE = 64;
 const DILATE_RADIUS = 4; // ~6% of 64
+
+type PenColor = "rainbow" | string;
+const PEN_COLORS: Array<{ id: PenColor; label: string; bg: string }> = [
+  { id: "rainbow", label: "قوس قزح", bg: "linear-gradient(135deg, #E53935, #FFD600, #2EAD4B, #1E88E5, #8E24AA)" },
+  { id: "#E53935", label: "أحمر", bg: "#E53935" },
+  { id: "#1E88E5", label: "أزرق", bg: "#1E88E5" },
+  { id: "#2EAD4B", label: "أخضر", bg: "#2EAD4B" },
+  { id: "#FF8A00", label: "برتقالي", bg: "#FF8A00" },
+  { id: "#8E24AA", label: "بنفسجي", bg: "#8E24AA" },
+  { id: "#1F242B", label: "أسود", bg: "#1F242B" },
+];
+
+interface InkPoint {
+  x: number;
+  y: number;
+}
+interface InkStroke {
+  color: PenColor;
+  width: number;
+  points: InkPoint[];
+}
 
 function buildGlyphMask(glyph: string, lang: "ar" | "en"): Uint8Array {
   const off = document.createElement("canvas");
@@ -62,6 +84,72 @@ function countOnes(arr: Uint8Array): number {
   return c;
 }
 
+function renderAllStrokes(
+  canvas: HTMLCanvasElement,
+  size: number,
+  strokes: InkStroke[],
+  active: InkStroke | null
+) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (canvas.width !== size * dpr || canvas.height !== size * dpr) {
+    canvas.width = size * dpr;
+    canvas.height = size * dpr;
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, size, size);
+
+  const list = active ? [...strokes, active] : strokes;
+  let totalDist = 0;
+
+  for (const s of list) {
+    const pts = s.points;
+    if (pts.length === 0) continue;
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = s.width;
+
+    if (pts.length === 1) {
+      ctx.fillStyle = s.color === "rainbow" ? `hsl(${Math.round((totalDist * 0.7) % 360)}, 82%, 48%)` : s.color;
+      ctx.beginPath();
+      ctx.arc(pts[0].x, pts[0].y, s.width / 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      continue;
+    }
+
+    if (s.color === "rainbow") {
+      let prevMid = pts[0];
+      for (let i = 1; i < pts.length; i++) {
+        const p0 = pts[i - 1];
+        const p1 = pts[i];
+        const mid = i === pts.length - 1 ? p1 : { x: (p0.x + p1.x) / 2, y: (p0.y + p1.y) / 2 };
+        totalDist += Math.hypot(p1.x - p0.x, p1.y - p0.y);
+        ctx.strokeStyle = `hsl(${Math.round((totalDist * 0.7) % 360)}, 82%, 48%)`;
+        ctx.beginPath();
+        ctx.moveTo(prevMid.x, prevMid.y);
+        ctx.quadraticCurveTo(p0.x, p0.y, mid.x, mid.y);
+        ctx.stroke();
+        prevMid = mid;
+      }
+    } else {
+      ctx.strokeStyle = s.color;
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length - 1; i++) {
+        const midX = (pts[i].x + pts[i + 1].x) / 2;
+        const midY = (pts[i].y + pts[i + 1].y) / 2;
+        ctx.quadraticCurveTo(pts[i].x, pts[i].y, midX, midY);
+      }
+      ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
 export function KgTraceActivity({
   rounds,
   soundMuted,
@@ -82,22 +170,30 @@ export function KgTraceActivity({
   const [skippedCount, setSkippedCount] = useState(0);
   const [roundDone, setRoundDone] = useState(false);
   const [animatingStroke, setAnimatingStroke] = useState(false);
+  const [penColor, setPenColor] = useState<PenColor>("rainbow");
+  const [wideBrush, setWideBrush] = useState(false);
+  const [showGuide, setShowGuide] = useState(true);
+  const [strokeCount, setStrokeCount] = useState(0);
 
   const inkCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const demoCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const activePointerId = useRef<number | null>(null);
-  const lastPoint = useRef<{ x: number; y: number } | null>(null);
-  const distanceRef = useRef(0);
+  const strokesRef = useRef<InkStroke[]>([]);
+  const activeStrokeRef = useRef<InkStroke | null>(null);
   const evalTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const rafRef = useRef<number | null>(null);
   const effectiveGlyphRef = useRef<string>("");
   const glyphMaskRef = useRef<Uint8Array | null>(null);
   const dilatedGlyphRef = useRef<Uint8Array | null>(null);
-  const hasInkRef = useRef(false);
 
   const current = rounds[index];
 
-  // Responsive canvas sizing: min(92vw, 420px)
+  const resolvedStrokes = useMemo(() => {
+    if (!current) return undefined;
+    if (current.strokes && current.strokes.length > 0) return current.strokes;
+    return getStrokesForGlyph(current.glyph);
+  }, [current]);
+
   useEffect(() => {
     const updateSize = () => {
       const s = Math.min(Math.floor(window.innerWidth * 0.92), 420);
@@ -119,72 +215,71 @@ export function KgTraceActivity({
     }
   }, [current, soundMuted, ttsAccent, onNoArabicVoice]);
 
-  const drawGuide = useCallback((glyph: string, lang: "ar" | "en", filled = false) => {
-    const demo = demoCanvasRef.current;
-    if (!demo) return;
-    const ctx = demo.getContext("2d");
-    if (!ctx) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    demo.width = canvasSize * dpr;
-    demo.height = canvasSize * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, canvasSize, canvasSize);
+  const drawGuide = useCallback(
+    (glyph: string, lang: "ar" | "en", filled = false, visible = true) => {
+      const demo = demoCanvasRef.current;
+      if (!demo) return;
+      const ctx = demo.getContext("2d");
+      if (!ctx) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      demo.width = canvasSize * dpr;
+      demo.height = canvasSize * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, canvasSize, canvasSize);
 
-    // Subtle baseline lines
-    ctx.save();
-    ctx.strokeStyle = "#E4D9C8";
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([6, 6]);
-    ctx.beginPath();
-    ctx.moveTo(20, canvasSize * 0.5);
-    ctx.lineTo(canvasSize - 20, canvasSize * 0.5);
-    ctx.stroke();
-    ctx.restore();
+      // Subtle notebook baselines
+      ctx.save();
+      ctx.strokeStyle = "#E4D9C8";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(20, canvasSize * 0.5);
+      ctx.lineTo(canvasSize - 20, canvasSize * 0.5);
+      ctx.stroke();
+      ctx.restore();
 
-    const fontFamily =
-      lang === "en"
-        ? 'var(--font-jakarta), "Plus Jakarta Sans", Arial, sans-serif'
-        : 'var(--font-cairo), Cairo, Arial, sans-serif';
-    ctx.save();
-    ctx.font = `800 ${Math.round(canvasSize * 0.62)}px ${fontFamily}`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    const cx = canvasSize / 2;
-    const cy = canvasSize / 2 + (lang === "ar" ? 6 : 0);
+      if (!visible && !filled) return;
 
-    if (filled) {
-      ctx.fillStyle = "rgba(20, 107, 94, 0.28)";
-      ctx.fillText(glyph, cx, cy);
-      ctx.strokeStyle = "#146B5E";
-      ctx.lineWidth = 4;
-      ctx.strokeText(glyph, cx, cy);
-    } else {
-      ctx.fillStyle = "rgba(31, 36, 43, 0.06)";
-      ctx.fillText(glyph, cx, cy);
-      ctx.strokeStyle = "rgba(36, 87, 167, 0.45)";
-      ctx.lineWidth = 2.5;
-      ctx.setLineDash([7, 7]);
-      ctx.strokeText(glyph, cx, cy);
-    }
-    ctx.restore();
-  }, [canvasSize]);
+      const fontFamily =
+        lang === "en"
+          ? 'var(--font-jakarta), "Plus Jakarta Sans", Arial, sans-serif'
+          : 'var(--font-cairo), Cairo, Arial, sans-serif';
+      ctx.save();
+      ctx.font = `800 ${Math.round(canvasSize * 0.62)}px ${fontFamily}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const cx = canvasSize / 2;
+      const cy = canvasSize / 2 + (lang === "ar" ? 6 : 0);
+
+      if (filled) {
+        ctx.fillStyle = "rgba(20, 107, 94, 0.28)";
+        ctx.fillText(glyph, cx, cy);
+        ctx.strokeStyle = "#146B5E";
+        ctx.lineWidth = 4;
+        ctx.strokeText(glyph, cx, cy);
+      } else {
+        ctx.fillStyle = "rgba(31, 36, 43, 0.06)";
+        ctx.fillText(glyph, cx, cy);
+        ctx.strokeStyle = "rgba(36, 87, 167, 0.45)";
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([7, 7]);
+        ctx.strokeText(glyph, cx, cy);
+      }
+      ctx.restore();
+    },
+    [canvasSize]
+  );
 
   const clearInk = useCallback(() => {
     if (evalTimerRef.current) {
       clearTimeout(evalTimerRef.current);
       evalTimerRef.current = null;
     }
-    hasInkRef.current = false;
-    distanceRef.current = 0;
+    strokesRef.current = [];
+    activeStrokeRef.current = null;
+    setStrokeCount(0);
     const ink = inkCanvasRef.current;
-    if (!ink) return;
-    const ctx = ink.getContext("2d");
-    if (!ctx) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    ink.width = canvasSize * dpr;
-    ink.height = canvasSize * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, canvasSize, canvasSize);
+    if (ink) renderAllStrokes(ink, canvasSize, [], null);
   }, [canvasSize]);
 
   const advanceRound = useCallback(
@@ -200,7 +295,6 @@ export function KgTraceActivity({
     [index, rounds.length, skippedCount, onComplete]
   );
 
-  // Prepare each round's guide and offscreen mask
   useEffect(() => {
     if (!current) return;
     let alive = true;
@@ -225,7 +319,6 @@ export function KgTraceActivity({
       let mask = buildGlyphMask(glyph, current.lang);
       let count = countOnes(mask);
 
-      // Fall back to isolated glyph if U+200D joined Arabic form rendered empty
       if (count < MASK_SIZE * MASK_SIZE * 0.01 && glyph.includes("\u200D")) {
         const stripped = glyph.replace(/\u200D/g, "");
         const fallbackMask = buildGlyphMask(stripped, current.lang);
@@ -237,7 +330,6 @@ export function KgTraceActivity({
         }
       }
 
-      // Auto-skip cleanly if font lacks the glyph (< 1% filled cells)
       if (count < MASK_SIZE * MASK_SIZE * 0.01) {
         advanceRound(0);
         return;
@@ -246,7 +338,7 @@ export function KgTraceActivity({
       effectiveGlyphRef.current = glyph;
       glyphMaskRef.current = mask;
       dilatedGlyphRef.current = dilateMask(mask, DILATE_RADIUS);
-      drawGuide(glyph, current.lang, false);
+      drawGuide(glyph, current.lang, false, showGuide);
       speakCurrent();
     })();
 
@@ -255,10 +347,10 @@ export function KgTraceActivity({
       if (evalTimerRef.current) clearTimeout(evalTimerRef.current);
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
-  }, [current, clearInk, drawGuide, speakCurrent, advanceRound]);
+  }, [current, clearInk, drawGuide, speakCurrent, advanceRound, showGuide]);
 
   const evaluateDrawing = useCallback(() => {
-    if (!current || roundDone || !hasInkRef.current) return;
+    if (!current || roundDone || strokesRef.current.length === 0) return;
     const ink = inkCanvasRef.current;
     const glyphMask = glyphMaskRef.current;
     const dilatedGlyph = dilatedGlyphRef.current;
@@ -303,7 +395,7 @@ export function KgTraceActivity({
     if (coverage >= current.minCoverage && stray <= current.maxStray) {
       setRoundDone(true);
       setStatusMsg("برافو! خطك جميل ✨");
-      drawGuide(effectiveGlyphRef.current || current.glyph, current.lang, true);
+      drawGuide(effectiveGlyphRef.current || current.glyph, current.lang, true, true);
       playFeedbackSound("correct", !soundMuted);
       speakCurrent();
       setTimeout(() => {
@@ -315,35 +407,12 @@ export function KgTraceActivity({
     }
   }, [current, roundDone, drawGuide, soundMuted, speakCurrent, advanceRound]);
 
-  const getLocalCoords = (e: React.PointerEvent<HTMLCanvasElement>) => {
+  const getLocalCoords = (e: React.PointerEvent<HTMLCanvasElement>): InkPoint => {
     const rect = e.currentTarget.getBoundingClientRect();
     return {
       x: ((e.clientX - rect.left) / rect.width) * canvasSize,
       y: ((e.clientY - rect.top) / rect.height) * canvasSize,
     };
-  };
-
-  const drawSegment = (from: { x: number; y: number }, to: { x: number; y: number }) => {
-    const ink = inkCanvasRef.current;
-    if (!ink) return;
-    const ctx = ink.getContext("2d");
-    if (!ctx) return;
-
-    const dx = to.x - from.x;
-    const dy = to.y - from.y;
-    distanceRef.current += Math.hypot(dx, dy);
-
-    ctx.save();
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.lineWidth = Math.max(14, Math.round(canvasSize * 0.09));
-    const hue = Math.round((distanceRef.current * 0.7) % 360);
-    ctx.strokeStyle = `hsl(${hue}, 82%, 48%)`;
-    ctx.beginPath();
-    ctx.moveTo(from.x, from.y);
-    ctx.lineTo(to.x, to.y);
-    ctx.stroke();
-    ctx.restore();
   };
 
   const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -355,30 +424,54 @@ export function KgTraceActivity({
     e.currentTarget.setPointerCapture(e.pointerId);
     activePointerId.current = e.pointerId;
     const pt = getLocalCoords(e);
-    lastPoint.current = pt;
-    hasInkRef.current = true;
-    drawSegment(pt, { x: pt.x + 0.1, y: pt.y + 0.1 });
+    const width = Math.max(12, Math.round(canvasSize * (wideBrush ? 0.11 : 0.08)));
+    activeStrokeRef.current = { color: penColor, width, points: [pt] };
+    if (inkCanvasRef.current) {
+      renderAllStrokes(inkCanvasRef.current, canvasSize, strokesRef.current, activeStrokeRef.current);
+    }
   };
 
   const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (roundDone || activePointerId.current !== e.pointerId || !lastPoint.current) return;
+    if (roundDone || activePointerId.current !== e.pointerId || !activeStrokeRef.current) return;
     const pt = getLocalCoords(e);
-    drawSegment(lastPoint.current, pt);
-    lastPoint.current = pt;
+    activeStrokeRef.current.points.push(pt);
+    if (inkCanvasRef.current) {
+      renderAllStrokes(inkCanvasRef.current, canvasSize, strokesRef.current, activeStrokeRef.current);
+    }
   };
 
   const onPointerUpOrCancel = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (activePointerId.current !== e.pointerId) return;
     activePointerId.current = null;
-    lastPoint.current = null;
+    if (activeStrokeRef.current) {
+      strokesRef.current = [...strokesRef.current, activeStrokeRef.current];
+      activeStrokeRef.current = null;
+      setStrokeCount(strokesRef.current.length);
+      if (inkCanvasRef.current) {
+        renderAllStrokes(inkCanvasRef.current, canvasSize, strokesRef.current, null);
+      }
+    }
     if (evalTimerRef.current) clearTimeout(evalTimerRef.current);
     evalTimerRef.current = setTimeout(() => {
       evaluateDrawing();
     }, 500);
   };
 
+  const undoLastStroke = () => {
+    if (roundDone || strokesRef.current.length === 0) return;
+    if (evalTimerRef.current) {
+      clearTimeout(evalTimerRef.current);
+      evalTimerRef.current = null;
+    }
+    strokesRef.current = strokesRef.current.slice(0, -1);
+    setStrokeCount(strokesRef.current.length);
+    if (inkCanvasRef.current) {
+      renderAllStrokes(inkCanvasRef.current, canvasSize, strokesRef.current, null);
+    }
+  };
+
   const playStrokeDemo = () => {
-    if (!current?.strokes || current.strokes.length === 0 || animatingStroke) return;
+    if (!resolvedStrokes || resolvedStrokes.length === 0 || animatingStroke || !current) return;
     const demo = demoCanvasRef.current;
     if (!demo) return;
 
@@ -386,7 +479,7 @@ export function KgTraceActivity({
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    const strokes = current.strokes;
+    const strokes = resolvedStrokes;
     const scale = (v: number) => (v / 100) * (canvasSize * 0.68) + canvasSize * 0.16;
 
     const drawNumberedStarts = (ctx: CanvasRenderingContext2D) => {
@@ -409,7 +502,7 @@ export function KgTraceActivity({
     };
 
     if (reducedMotion) {
-      drawGuide(effectiveGlyphRef.current || current.glyph, current.lang, false);
+      drawGuide(effectiveGlyphRef.current || current.glyph, current.lang, false, showGuide);
       const ctx = demo.getContext("2d");
       if (ctx) drawNumberedStarts(ctx);
       return;
@@ -417,33 +510,32 @@ export function KgTraceActivity({
 
     setAnimatingStroke(true);
     let sIdx = 0;
-    const perStrokeMs = Math.min(1800, Math.max(700, 1400));
+    const perStrokeMs = 1400;
     let strokeStart = performance.now();
 
     const step = (now: number) => {
       const ctx = demo.getContext("2d");
       if (!ctx || sIdx >= strokes.length) {
-        drawGuide(effectiveGlyphRef.current || current.glyph, current.lang, false);
+        drawGuide(effectiveGlyphRef.current || current.glyph, current.lang, false, showGuide);
         setAnimatingStroke(false);
         return;
       }
 
-      drawGuide(effectiveGlyphRef.current || current.glyph, current.lang, false);
+      drawGuide(effectiveGlyphRef.current || current.glyph, current.lang, false, showGuide);
       drawNumberedStarts(ctx);
 
       const t = Math.min(1, (now - strokeStart) / perStrokeMs);
       const line = strokes[sIdx];
-      const segs = line.length - 1;
+      const segs = Math.max(1, line.length - 1);
       const f = t * segs;
       const segIdx = Math.min(segs - 1, Math.floor(f));
       const localT = f - segIdx;
       const [x1, y1] = line[segIdx];
-      const [x2, y2] = line[segIdx + 1];
+      const [x2, y2] = line[Math.min(line.length - 1, segIdx + 1)];
       const px = scale(x1 + (x2 - x1) * localT);
       const py = scale(y1 + (y2 - y1) * localT);
       const angle = Math.atan2(scale(y2) - scale(y1), scale(x2) - scale(x1));
 
-      // Draw animated tracer dot + arrow
       ctx.save();
       ctx.translate(px, py);
       ctx.rotate(angle);
@@ -510,6 +602,33 @@ export function KgTraceActivity({
 
       <p className="text-center text-sm sm:text-base font-extrabold text-[#146B5E]">{statusMsg}</p>
 
+      {/* Pen color & size bar */}
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        {PEN_COLORS.map((c) => {
+          const active = penColor === c.id;
+          return (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => setPenColor(c.id)}
+              aria-label={c.label}
+              title={c.label}
+              className={`w-11 h-11 rounded-full border-[3px] cursor-pointer transition-transform ${
+                active ? "border-[#1F242B] scale-110 shadow" : "border-[#E4D9C8]"
+              }`}
+              style={{ background: c.bg }}
+            />
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setWideBrush((w) => !w)}
+          className="tactile-btn tactile-btn-soft min-h-[44px] px-3.5 rounded-2xl text-xs font-extrabold cursor-pointer"
+        >
+          {wideBrush ? "قلم: عريض 🖌️" : "قلم: عادي ✏️"}
+        </button>
+      </div>
+
       <div className="flex justify-center">
         <div
           className="relative rounded-3xl bg-[#FFFDF9] border-2 border-[#E4D9C8] shadow-inner overflow-hidden select-none"
@@ -531,27 +650,50 @@ export function KgTraceActivity({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-center gap-3">
+      <div className="flex flex-wrap items-center justify-center gap-2.5">
+        <button
+          type="button"
+          onClick={undoLastStroke}
+          disabled={strokeCount === 0 || roundDone}
+          className="tactile-btn tactile-btn-soft min-h-[52px] px-4 py-2.5 rounded-2xl text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45"
+        >
+          <Undo2 className="w-4 h-4 text-[#2457A7]" />
+          <span>تراجع ↩</span>
+        </button>
+
         <button
           type="button"
           onClick={() => {
             clearInk();
             setStatusMsg("اتّبع النقط واكتب بإصبعك أو الماوس");
           }}
-          className="tactile-btn tactile-btn-soft min-h-[56px] px-5 py-3 rounded-2xl text-sm sm:text-base font-extrabold inline-flex items-center gap-2 cursor-pointer"
+          className="tactile-btn tactile-btn-soft min-h-[52px] px-4 py-2.5 rounded-2xl text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
         >
-          <Eraser className="w-5 h-5 text-[#C44A20]" />
+          <Eraser className="w-4 h-4 text-[#C44A20]" />
           <span>امسح 🧽</span>
         </button>
 
-        {current.strokes && current.strokes.length > 0 && (
+        <button
+          type="button"
+          onClick={() => {
+            const next = !showGuide;
+            setShowGuide(next);
+            drawGuide(effectiveGlyphRef.current || current.glyph, current.lang, roundDone, next);
+          }}
+          className="tactile-btn tactile-btn-soft min-h-[52px] px-4 py-2.5 rounded-2xl text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+        >
+          {showGuide ? <EyeOff className="w-4 h-4 text-[#5C6370]" /> : <Eye className="w-4 h-4 text-[#2457A7]" />}
+          <span>{showGuide ? "إخفاء النقط" : "إظهار النقط"}</span>
+        </button>
+
+        {resolvedStrokes && resolvedStrokes.length > 0 && (
           <button
             type="button"
             onClick={playStrokeDemo}
             disabled={animatingStroke}
-            className="tactile-btn tactile-btn-teal min-h-[56px] px-5 py-3 rounded-2xl text-sm sm:text-base font-extrabold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+            className="tactile-btn tactile-btn-teal min-h-[52px] px-5 py-2.5 rounded-2xl text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
           >
-            <Eye className="w-5 h-5" />
+            <Eye className="w-4 h-4" />
             <span>شوفني أكتبه 👀</span>
           </button>
         )}
@@ -560,7 +702,7 @@ export function KgTraceActivity({
           <button
             type="button"
             onClick={() => advanceRound(1)}
-            className="tactile-btn tactile-btn-soft min-h-[56px] px-5 py-3 rounded-2xl text-sm sm:text-base font-extrabold inline-flex items-center gap-2 text-[#5C6370] cursor-pointer"
+            className="tactile-btn tactile-btn-soft min-h-[52px] px-4 py-2.5 rounded-2xl text-sm font-extrabold inline-flex items-center gap-1.5 text-[#5C6370] cursor-pointer"
           >
             <SkipForward className="w-4 h-4" />
             <span>تخطّي</span>
