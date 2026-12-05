@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { getDb, getSetting, setSetting } from "./db";
 import { awardActivityXp } from "./gamification";
 import { normalizeAnswer } from "./learn-shared";
+import { seededRandom, shuffle } from "./learning";
 
 /**
  * Science Lab (مختبر العلوم): one safe, household-tools practical experiment per leaf science lesson.
@@ -529,6 +530,10 @@ export function listLabsForFolder(folderId: string, childId?: string | null): Sc
   });
 }
 
+function shuffleCheckOptions(options: string[], labId: string, idx: number): string[] {
+  return shuffle(options, seededRandom(`${labId}:${idx}`));
+}
+
 export function getLabById(
   labId: string,
   opts: { childId?: string | null; isStudent: boolean }
@@ -568,12 +573,12 @@ export function getLabById(
   const clientChecks: ScienceLabClientCheck[] = checks.map((c, idx) => {
     const studentAnswer = answers.checks?.[String(idx)] || "";
     const answered = studentAnswer.trim().length > 0;
-    const showAnswer = !opts.isStudent || answered || progress.completed;
+    const showAnswer = !opts.isStudent || (progress.revealed && (answered || progress.completed));
     const isCorrect = answered ? normalizeAnswer(studentAnswer) === normalizeAnswer(c.correct) : null;
     return {
       index: idx,
       prompt: c.prompt,
-      options: c.options,
+      options: shuffleCheckOptions(c.options, row.id, idx),
       student_answer: studentAnswer,
       is_correct: isCorrect,
       ...(showAnswer ? { correct: c.correct, explanation: c.explanation } : {}),
@@ -616,7 +621,7 @@ export function recordLabProgress(
     reveal?: boolean;
     checks?: Array<{ index: number; answer: string }>;
   }
-): { lab: ScienceLabClientView; progress: ScienceLabProgressSummary; xpAwarded: number } | null {
+): { lab: ScienceLabClientView; progress: ScienceLabProgressSummary; xpAwarded: number } | { error: string; status: 400 } | null {
   const d = db();
   const labRow = d.prepare("SELECT * FROM science_labs WHERE id = ?").get(labId) as unknown as LabRow | undefined;
   if (!labRow) return null;
@@ -637,6 +642,10 @@ export function recordLabProgress(
   let predicted = Boolean(existing?.predicted) || Boolean(body.predicted) || predictText.length > 0;
   const revealed = Boolean(existing?.revealed) || Boolean(body.reveal);
   if (revealed) predicted = true;
+
+  if (Array.isArray(body.checks) && body.checks.length > 0 && !revealed) {
+    return { error: "اكشف نتيجة التجربة أولاً قبل الإجابة على أسئلة الفهم", status: 400 };
+  }
 
   if (Array.isArray(body.checks)) {
     for (const item of body.checks) {

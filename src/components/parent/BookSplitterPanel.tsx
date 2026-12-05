@@ -111,7 +111,7 @@ export function BookSplitterPanel({
   initialFolderId: string;
   onCompleted: (folderId: string) => Promise<void>;
 }) {
-  const { activeChild } = useApp();
+  const { activeChild, scienceLabEnabled } = useApp();
   // File & Analysis State
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [pdfInfo, setPdfInfo] = useState<{ pageCount: number; sizeMB: number } | null>(null);
@@ -807,12 +807,18 @@ export function BookSplitterPanel({
         await processSingleUnit(u, parentBookId, extractWithAi, onlyFailed);
       }
 
-      if (extractWithAi && subjectType === "science" && !cancelRequestedRef.current) {
-        await fetch("/api/science-lab/generate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ subjectFolderId: parentBookId }),
-        }).catch(() => null);
+      if (extractWithAi && subjectType === "science" && scienceLabEnabled && !cancelRequestedRef.current) {
+        void (async () => {
+          try {
+            await fetch("/api/science-lab/generate", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ subjectFolderId: parentBookId }),
+            });
+          } catch (err) {
+            console.error("[science-lab] generate trigger failed:", err);
+          }
+        })();
       }
 
       await onCompleted(parentBookId);

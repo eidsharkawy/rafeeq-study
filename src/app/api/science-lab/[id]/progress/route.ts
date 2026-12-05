@@ -34,5 +34,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (!result) {
     return NextResponse.json({ error: "التجربة غير موجودة" }, { status: 404 });
   }
+  if ("error" in result) {
+    return NextResponse.json({ error: result.error }, { status: result.status });
+  }
   return NextResponse.json(result);
 }

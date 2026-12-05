@@ -23,6 +23,7 @@ interface AppContextValue {
   /** Parent quizzes feature (flag): owner only until switched on for everyone. */
   parentQuizzesEnabled: boolean;
   studyPlanEnabled: boolean;
+  scienceLabEnabled: boolean;
   studentAuthenticated: boolean;
   loginRequired: boolean;
   hasConfiguredStudents: boolean;
@@ -69,6 +70,7 @@ const AppContext = createContext<AppContextValue>({
   isOwner: false,
   parentQuizzesEnabled: false,
   studyPlanEnabled: false,
+  scienceLabEnabled: false,
   studentAuthenticated: false,
   loginRequired: true,
   hasConfiguredStudents: true,
@@ -92,6 +94,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isOwner, setIsOwner] = useState(false);
   const [parentQuizzesEnabled, setParentQuizzesEnabled] = useState(false);
   const [studyPlanEnabled, setStudyPlanEnabled] = useState(false);
+  const [scienceLabEnabled, setScienceLabEnabled] = useState(false);
   const [studentAuthenticated, setStudentAuthenticated] = useState(false);
   const [loginRequired, setLoginRequired] = useState(true);
   const [hasConfiguredStudents, setHasConfiguredStudents] = useState(true);
@@ -128,6 +131,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setIsOwner(Boolean(data.isOwner));
         setParentQuizzesEnabled(Boolean(data.parentQuizzesEnabled));
         setStudyPlanEnabled(Boolean(data.studyPlanEnabled));
+        setScienceLabEnabled(Boolean(data.scienceLabEnabled));
         setSettings({
           childName: data.childName || "بطل المذاكرة",
           geminiModel: data.geminiExtractModel || data.geminiModel || "gemini-3.8-flash",
@@ -270,6 +274,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         isOwner,
         parentQuizzesEnabled,
         studyPlanEnabled,
+        scienceLabEnabled,
         studentAuthenticated,
         loginRequired,
         hasConfiguredStudents,

@@ -1,5 +1,6 @@
 import { Type } from "@google/genai";
-import { getDb } from "./db";
+import { getDb, libraryIdForChild } from "./db";
+import { gradeLibraryId, isLibraryOwnerId } from "./grades";
 import {
   GeminiQuotaError,
   generateContentWithRetry,
@@ -16,7 +17,7 @@ import type { Folder } from "./types";
 
 const UNSAFE_MATERIAL_PATTERNS = [
   /كبريت|ولاعة|شعلة|لهب|نار|موقد|بوتاجاز|شمعة|شمع/i,
-  /كلور|مبيض|ماء النار|حمض|أحماض|قلويات كاوية|صودا كاوية|منظفات كيميائية|فلاش/i,
+  /(?:^|[^\p{L}])(?:ال)?كلور(?:كس)?(?=$|[^\p{L}])|مبيض|ماء النار|حمض|أحماض|قلويات كاوية|صودا كاوية|منظفات كيميائية|فلاش/iu,
   /سكين حاد|شفرة|موس|مشرط|زجاج مكسور/i,
   /كهرباء المنزل|فيشة|مقبس كهرب|تيار منزلي|سلك عاري/i,
   /تذوق مجهول|تذوّق/i,
@@ -168,6 +169,15 @@ function gatherLessonContext(
   }
 
   return { text: parts.join("\n\n").trim(), sourcePages, bookId };
+}
+
+function resolveLibraryId(folder: Folder, subject: Folder | null): string {
+  const ownerId = (subject?.child_id || folder.child_id || "").trim();
+  if (isLibraryOwnerId(ownerId)) return ownerId;
+  const fromChild = libraryIdForChild(ownerId);
+  if (fromChild) return fromChild;
+  const grade = (subject?.grade_level || folder.grade_level || "").trim();
+  return gradeLibraryId(grade) || ownerId || "";
 }
 
 function findRootSubject(folder: Folder): Folder | null {
@@ -335,7 +345,7 @@ ${ctx.text.slice(0, 5000)}
 
       const needsAdult = Boolean(parsed.needs_adult) || steps.some((s) => s.adult);
       upsertScienceLab({
-        library_id: "",
+        library_id: resolveLibraryId(unit, subject),
         subject_folder_id: subjectFolderId,
         unit_folder_id: unit.id,
         chapter_folder_id: chapterId,
