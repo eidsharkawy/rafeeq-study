@@ -86,14 +86,28 @@ export function KgHomeCard() {
                 >
                   <span>KG2 🚀</span>
                 </Link>
+                <Link
+                  href={`/kg/write?library=${data.library_id}`}
+                  className="tactile-btn tactile-btn-soft min-h-[52px] px-5 py-3 rounded-2xl text-sm sm:text-base font-extrabold inline-flex items-center gap-2"
+                >
+                  <span>✏️ سبورة الكتابة</span>
+                </Link>
               </>
             ) : (
-              <Link
-                href="/kg"
-                className="tactile-btn tactile-btn-primary min-h-[56px] px-6 py-3 rounded-2xl text-base sm:text-lg font-extrabold inline-flex items-center gap-2"
-              >
-                <span>يلا نلعب! 🎨</span>
-              </Link>
+              <>
+                <Link
+                  href="/kg"
+                  className="tactile-btn tactile-btn-primary min-h-[56px] px-6 py-3 rounded-2xl text-base sm:text-lg font-extrabold inline-flex items-center gap-2"
+                >
+                  <span>يلا نلعب! 🎨</span>
+                </Link>
+                <Link
+                  href="/kg/write"
+                  className="tactile-btn tactile-btn-teal min-h-[56px] px-5 py-3 rounded-2xl text-base sm:text-lg font-extrabold inline-flex items-center gap-2"
+                >
+                  <span>✏️ سبورة الكتابة</span>
+                </Link>
+              </>
             )}
           </div>
         </div>

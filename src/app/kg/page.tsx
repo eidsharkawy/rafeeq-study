@@ -224,6 +224,29 @@ function KgMapInner() {
         </div>
       </div>
 
+      {/* Dedicated Handwriting Studio Banner */}
+      <Link
+        href={data.isPreview ? `/kg/write?library=${data.library_id}` : "/kg/write"}
+        className="tactile-card tactile-card-interactive rounded-3xl p-4 sm:p-5 bg-gradient-to-l from-[#146B5E]/10 to-[#FFFDF9] border-2 border-[#146B5E]/30 flex flex-wrap items-center justify-between gap-3"
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="w-14 h-14 rounded-2xl bg-[#146B5E]/15 flex items-center justify-center text-3xl shrink-0">
+            ✏️
+          </span>
+          <div className="min-w-0">
+            <div className="text-base sm:text-lg font-extrabold text-[#1F242B]">
+              سبورة تعلّم الكتابة بخط اليد
+            </div>
+            <div className="text-xs sm:text-sm font-bold text-[#5C6370]">
+              ارسم واكتب الحروف والأرقام والكلمات بإصبعك على الشاشة أو بالماوس
+            </div>
+          </div>
+        </div>
+        <span className="tactile-btn tactile-btn-teal min-h-[48px] px-5 py-2.5 rounded-2xl text-sm font-extrabold shrink-0 inline-flex items-center">
+          افتح السبورة ✍️
+        </span>
+      </Link>
+
       {data.units.length === 0 ? (
         <div className="tactile-card rounded-3xl p-8 text-center text-sm font-bold text-[#5C6370]">
           لم يتم استيراد وحدات رياض الأطفال بعد.
