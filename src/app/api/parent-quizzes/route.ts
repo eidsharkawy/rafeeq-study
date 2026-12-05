@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getAllChildren } from "@/lib/db";
+import { getAllChildren, getDb } from "@/lib/db";
 import {
   createParentQuiz,
   listParentQuizzes,
@@ -34,9 +34,20 @@ export async function POST(request: Request) {
   if (error || !parent) return error!;
   try {
     const b = (await request.json()) as Record<string, unknown>;
+    const subjectId = String(b.subject_id || "");
+    let title = String(b.title || "").trim();
+    if (!title) {
+      const subjectRow = subjectId
+        ? (getDb()
+            .prepare("SELECT name FROM folders WHERE id = ? AND kind = 'subject'")
+            .get(subjectId) as { name?: string } | undefined)
+        : undefined;
+      const subjectName = subjectRow?.name?.trim();
+      title = subjectName ? `اختبار ${subjectName}`.slice(0, 120) : "اختبار";
+    }
     const input: CreateQuizInput = {
-      title: String(b.title || ""),
-      subjectId: String(b.subject_id || ""),
+      title,
+      subjectId,
       unitIds: Array.isArray(b.unit_ids) ? b.unit_ids.map(String).slice(0, 80) : [],
       bankCount: Number(b.bank_count) || 0,
       custom: Array.isArray(b.custom)
