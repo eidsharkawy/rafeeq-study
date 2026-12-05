@@ -3,6 +3,394 @@
   "grade": "KG1",
   "units": [
     {
+      "id": "kg1-book-01",
+      "track": "en_book",
+      "title": "Unit 1: لقاء وترحيب",
+      "subtitle": "كتاب المعاصر — Meet and Greet",
+      "icon": "🚂",
+      "color": "#E53935",
+      "sort_order": 1,
+      "activities": [
+        "picture_quiz",
+        "listen_tap",
+        "match",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg1-bk-1-1",
+          "word": "boy",
+          "meaning_ar": "ولد",
+          "picture": "boy",
+          "emoji": "👦",
+          "phonics_letter": "B"
+        },
+        {
+          "id": "kg1-bk-1-2",
+          "word": "girl",
+          "meaning_ar": "بنت",
+          "picture": "girl",
+          "emoji": "👧",
+          "phonics_letter": "G"
+        },
+        {
+          "id": "kg1-bk-1-3",
+          "word": "happy",
+          "meaning_ar": "سعيد",
+          "picture": "happy",
+          "emoji": "😃",
+          "phonics_letter": "H"
+        },
+        {
+          "id": "kg1-bk-1-4",
+          "word": "sad",
+          "meaning_ar": "حزين",
+          "picture": "sad",
+          "emoji": "😢",
+          "phonics_letter": "S"
+        },
+        {
+          "id": "kg1-bk-1-5",
+          "word": "train",
+          "meaning_ar": "قطار",
+          "picture": "train",
+          "emoji": "🚂",
+          "phonics_letter": "T"
+        },
+        {
+          "id": "kg1-bk-1-6",
+          "word": "turtle",
+          "meaning_ar": "سلحفاة",
+          "picture": "turtle",
+          "emoji": "🐢",
+          "phonics_letter": "T"
+        },
+        {
+          "id": "kg1-bk-1-7",
+          "word": "toys",
+          "meaning_ar": "ألعاب أطفال",
+          "picture": "toys",
+          "emoji": "🧸",
+          "phonics_letter": "T"
+        },
+        {
+          "id": "kg1-bk-1-8",
+          "word": "insect",
+          "meaning_ar": "حشرة",
+          "picture": "insect",
+          "emoji": "🐛",
+          "phonics_letter": "I"
+        }
+      ]
+    },
+    {
+      "id": "kg1-book-02",
+      "track": "en_book",
+      "title": "Unit 2: في المدرسة",
+      "subtitle": "كتاب المعاصر — At School",
+      "icon": "🏫",
+      "color": "#1E88E5",
+      "sort_order": 2,
+      "activities": [
+        "picture_quiz",
+        "listen_tap",
+        "match",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg1-bk-2-1",
+          "word": "school",
+          "meaning_ar": "مدرسة",
+          "picture": "school",
+          "emoji": "🏫",
+          "phonics_letter": "S"
+        },
+        {
+          "id": "kg1-bk-2-2",
+          "word": "book",
+          "meaning_ar": "كتاب",
+          "picture": "book",
+          "emoji": "📖",
+          "phonics_letter": "B"
+        },
+        {
+          "id": "kg1-bk-2-3",
+          "word": "pencil",
+          "meaning_ar": "قلم رصاص",
+          "picture": "pencil",
+          "emoji": "✏️",
+          "phonics_letter": "P"
+        },
+        {
+          "id": "kg1-bk-2-4",
+          "word": "star",
+          "meaning_ar": "نجمة",
+          "picture": "star",
+          "emoji": "⭐",
+          "phonics_letter": "S"
+        },
+        {
+          "id": "kg1-bk-2-5",
+          "word": "sun",
+          "meaning_ar": "شمس",
+          "picture": "sun",
+          "emoji": "☀️",
+          "phonics_letter": "S"
+        },
+        {
+          "id": "kg1-bk-2-6",
+          "word": "apple",
+          "meaning_ar": "تفاحة",
+          "picture": "apple",
+          "emoji": "🍎",
+          "phonics_letter": "A"
+        },
+        {
+          "id": "kg1-bk-2-7",
+          "word": "ant",
+          "meaning_ar": "نملة",
+          "picture": "ant",
+          "emoji": "🐜",
+          "phonics_letter": "A"
+        },
+        {
+          "id": "kg1-bk-2-8",
+          "word": "nest",
+          "meaning_ar": "عش",
+          "picture": "nest",
+          "emoji": "🪺",
+          "phonics_letter": "N"
+        }
+      ]
+    },
+    {
+      "id": "kg1-book-03",
+      "track": "en_book",
+      "title": "Unit 3: جسدي والعناية به",
+      "subtitle": "كتاب المعاصر — My Body",
+      "icon": "🖐️",
+      "color": "#2EAD4B",
+      "sort_order": 3,
+      "activities": [
+        "picture_quiz",
+        "listen_tap",
+        "match",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg1-bk-3-1",
+          "word": "eye",
+          "meaning_ar": "عين",
+          "picture": "eye",
+          "emoji": "👁️",
+          "phonics_letter": "E"
+        },
+        {
+          "id": "kg1-bk-3-2",
+          "word": "ear",
+          "meaning_ar": "أذن",
+          "picture": "ear",
+          "emoji": "👂",
+          "phonics_letter": "E"
+        },
+        {
+          "id": "kg1-bk-3-3",
+          "word": "nose",
+          "meaning_ar": "أنف",
+          "picture": "nose",
+          "emoji": "👃",
+          "phonics_letter": "N"
+        },
+        {
+          "id": "kg1-bk-3-4",
+          "word": "mouth",
+          "meaning_ar": "فم",
+          "picture": "mouth",
+          "emoji": "👄",
+          "phonics_letter": "M"
+        },
+        {
+          "id": "kg1-bk-3-5",
+          "word": "hand",
+          "meaning_ar": "يد",
+          "picture": "hand",
+          "emoji": "✋",
+          "phonics_letter": "H"
+        },
+        {
+          "id": "kg1-bk-3-6",
+          "word": "pen",
+          "meaning_ar": "قلم جاف",
+          "picture": "pen",
+          "emoji": "🖊️",
+          "phonics_letter": "P"
+        },
+        {
+          "id": "kg1-bk-3-7",
+          "word": "heart",
+          "meaning_ar": "قلب",
+          "picture": "heart",
+          "emoji": "❤️",
+          "phonics_letter": "H"
+        },
+        {
+          "id": "kg1-bk-3-8",
+          "word": "honey",
+          "meaning_ar": "عسل",
+          "picture": "honey",
+          "emoji": "🍯",
+          "phonics_letter": "H"
+        },
+        {
+          "id": "kg1-bk-3-9",
+          "word": "dog",
+          "meaning_ar": "كلب",
+          "picture": "dog",
+          "emoji": "🐶",
+          "phonics_letter": "D"
+        },
+        {
+          "id": "kg1-bk-3-10",
+          "word": "dress",
+          "meaning_ar": "فستان",
+          "picture": "dress",
+          "emoji": "👗",
+          "phonics_letter": "D"
+        },
+        {
+          "id": "kg1-bk-3-11",
+          "word": "rabbit",
+          "meaning_ar": "أرنب",
+          "picture": "rabbit",
+          "emoji": "🐰",
+          "phonics_letter": "R"
+        },
+        {
+          "id": "kg1-bk-3-12",
+          "word": "robot",
+          "meaning_ar": "إنسان آلي",
+          "picture": "robot",
+          "emoji": "🤖",
+          "phonics_letter": "R"
+        }
+      ]
+    },
+    {
+      "id": "kg1-book-04",
+      "track": "en_book",
+      "title": "Unit 4: نزهة عائلتي",
+      "subtitle": "كتاب المعاصر — Family Picnic",
+      "icon": "🍇",
+      "color": "#8E24AA",
+      "sort_order": 4,
+      "activities": [
+        "picture_quiz",
+        "listen_tap",
+        "match",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg1-bk-4-1",
+          "word": "egg",
+          "meaning_ar": "بيضة",
+          "picture": "egg",
+          "emoji": "🥚",
+          "phonics_letter": "E"
+        },
+        {
+          "id": "kg1-bk-4-2",
+          "word": "elephant",
+          "meaning_ar": "فيل",
+          "picture": "elephant",
+          "emoji": "🐘",
+          "phonics_letter": "E"
+        },
+        {
+          "id": "kg1-bk-4-3",
+          "word": "cow",
+          "meaning_ar": "بقرة",
+          "picture": "cow",
+          "emoji": "🐄",
+          "phonics_letter": "C"
+        },
+        {
+          "id": "kg1-bk-4-4",
+          "word": "cloud",
+          "meaning_ar": "سحابة",
+          "picture": "cloud",
+          "emoji": "☁️",
+          "phonics_letter": "C"
+        },
+        {
+          "id": "kg1-bk-4-5",
+          "word": "cap",
+          "meaning_ar": "قبعة",
+          "picture": "cap",
+          "emoji": "🧢",
+          "phonics_letter": "C"
+        },
+        {
+          "id": "kg1-bk-4-6",
+          "word": "kiwi",
+          "meaning_ar": "كيوي",
+          "picture": "kiwi",
+          "emoji": "🥝",
+          "phonics_letter": "K"
+        },
+        {
+          "id": "kg1-bk-4-7",
+          "word": "monkey",
+          "meaning_ar": "قرد",
+          "picture": "monkey",
+          "emoji": "🐵",
+          "phonics_letter": "M"
+        },
+        {
+          "id": "kg1-bk-4-8",
+          "word": "tree",
+          "meaning_ar": "شجرة",
+          "picture": "tree",
+          "emoji": "🌳",
+          "phonics_letter": "T"
+        },
+        {
+          "id": "kg1-bk-4-9",
+          "word": "flower",
+          "meaning_ar": "زهرة",
+          "picture": "flower",
+          "emoji": "🌸",
+          "phonics_letter": "F"
+        },
+        {
+          "id": "kg1-bk-4-10",
+          "word": "juice",
+          "meaning_ar": "عصير",
+          "picture": "juice",
+          "emoji": "🧃",
+          "phonics_letter": "J"
+        },
+        {
+          "id": "kg1-bk-4-11",
+          "word": "sandwich",
+          "meaning_ar": "ساندوتش",
+          "picture": "sandwich",
+          "emoji": "🥪",
+          "phonics_letter": "S"
+        },
+        {
+          "id": "kg1-bk-4-12",
+          "word": "grapes",
+          "meaning_ar": "عنب",
+          "picture": "grapes",
+          "emoji": "🍇",
+          "phonics_letter": "G"
+        }
+      ]
+    },
+    {
       "id": "kg1-arl-01",
       "track": "ar_letters",
       "title": "حروف: أ ب ت ث",
@@ -2071,6 +2459,7 @@
       "sort_order": 1,
       "activities": [
         "listen_tap",
+        "picture_quiz",
         "match",
         "build_word",
         "memory"
@@ -2142,6 +2531,7 @@
       "sort_order": 2,
       "activities": [
         "listen_tap",
+        "picture_quiz",
         "match",
         "build_word",
         "memory"
@@ -2214,6 +2604,7 @@
       "sort_order": 3,
       "activities": [
         "listen_tap",
+        "picture_quiz",
         "match",
         "build_word",
         "memory"
@@ -2286,6 +2677,7 @@
       "sort_order": 1,
       "activities": [
         "listen_tap",
+        "picture_quiz",
         "match",
         "build_word",
         "memory"
@@ -2363,6 +2755,7 @@
       "sort_order": 2,
       "activities": [
         "listen_tap",
+        "picture_quiz",
         "match",
         "build_word",
         "memory"
@@ -2440,6 +2833,7 @@
       "sort_order": 3,
       "activities": [
         "listen_tap",
+        "picture_quiz",
         "match",
         "build_word",
         "memory"

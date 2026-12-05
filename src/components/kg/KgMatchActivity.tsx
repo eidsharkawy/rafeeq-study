@@ -5,6 +5,7 @@ import { Check } from "lucide-react";
 import { speakArabic, speakEnglishKg } from "@/lib/kg-audio";
 import type { KgMatchRound, KgOption } from "@/lib/kg-engine";
 import { playFeedbackSound } from "@/lib/tts";
+import { KgIllustration } from "./KgIllustration";
 
 const MATCH_COLORS = [
   "bg-[#146B5E]/12 border-[#146B5E]",
@@ -121,8 +122,8 @@ export function KgMatchActivity({
         />
       ) : opt.svg ? (
         <div className="w-14 h-14" dangerouslySetInnerHTML={{ __html: opt.svg }} />
-      ) : opt.emoji ? (
-        <span className="text-4xl leading-none">{opt.emoji}</span>
+      ) : opt.picture || opt.emoji ? (
+        <KgIllustration picture={opt.picture} word={opt.label} emoji={opt.emoji} size="md" />
       ) : null}
 
       {opt.label && opt.label !== opt.emoji && (

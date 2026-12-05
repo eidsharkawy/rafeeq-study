@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { speakArabic, speakEnglishKg } from "@/lib/kg-audio";
 import type { KgMemoryCard, KgMemoryRound } from "@/lib/kg-engine";
 import { playFeedbackSound } from "@/lib/tts";
+import { KgIllustration } from "./KgIllustration";
 
 export function KgMemoryActivity({
   rounds,
@@ -129,8 +130,14 @@ export function KgMemoryActivity({
                     />
                   ) : card.svg ? (
                     <div className="w-12 h-12" dangerouslySetInnerHTML={{ __html: card.svg }} />
-                  ) : card.emoji ? (
-                    <span className="text-4xl leading-none">{card.emoji}</span>
+                  ) : card.picture || card.emoji ? (
+                    <KgIllustration
+                      picture={card.picture}
+                      word={card.speakText}
+                      label={card.label}
+                      emoji={card.emoji}
+                      size="md"
+                    />
                   ) : null}
 
                   {card.label && (

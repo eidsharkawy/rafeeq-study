@@ -5,6 +5,7 @@ import { Volume2 } from "lucide-react";
 import { speakArabic, speakEnglishKg } from "@/lib/kg-audio";
 import type { KgBuildWordRound } from "@/lib/kg-engine";
 import { playFeedbackSound } from "@/lib/tts";
+import { KgIllustration } from "./KgIllustration";
 
 export function KgBuildWordActivity({
   rounds,
@@ -126,9 +127,9 @@ export function KgBuildWordActivity({
         <button
           type="button"
           onClick={speakWord}
-          className="tactile-card rounded-3xl px-8 py-5 flex items-center gap-4 bg-[#FFFDF9] hover:border-[#2457A7] cursor-pointer"
+          className="tactile-card rounded-3xl px-8 py-4 flex items-center gap-4 bg-[#FFFDF9] hover:border-[#2457A7] cursor-pointer"
         >
-          <span className="text-6xl leading-none">{current.emoji}</span>
+          <KgIllustration word={current.text} emoji={current.emoji} size="lg" />
           <span className="w-12 h-12 rounded-2xl bg-[#2457A7]/12 text-[#2457A7] flex items-center justify-center">
             <Volume2 className="w-6 h-6" />
           </span>
