@@ -474,13 +474,16 @@ function pickUniqueOptions(
 ): KgOption[] {
   const seenIds = new Set<string>([target.id]);
   const seenKeys = new Set<string>([`${target.label}::${target.emoji || ""}::${target.hex || ""}`]);
+  const seenPics = new Set<string>(target.picture ? [target.picture] : []);
   const chosen: KgOption[] = [target];
   for (const cand of shuffle(pool, rand)) {
     if (chosen.length >= desiredCount) break;
     const key = `${cand.label}::${cand.emoji || ""}::${cand.hex || ""}`;
     if (seenIds.has(cand.id) || seenKeys.has(key)) continue;
+    if (cand.picture && seenPics.has(cand.picture)) continue;
     seenIds.add(cand.id);
     seenKeys.add(key);
+    if (cand.picture) seenPics.add(cand.picture);
     chosen.push(cand);
   }
   return shuffle(chosen, rand);
@@ -1802,13 +1805,10 @@ function makeMathQuizRounds(unit: KgUnit, rand: () => number): KgMathQuizRound[]
       id: `${item.id}-opt-${i}`,
       label,
       picture: item.choice_pictures?.[i],
-      lang: "ar",
-      dir: "rtl",
+      lang: label === ">" || label === "<" || label === "=" ? undefined : "ar",
+      dir: label === ">" || label === "<" || label === "=" ? "ltr" : "rtl",
     }));
-    const isCompareSigns =
-      (item.mode === "compare_groups" || item.mode === "compare_nums") &&
-      item.choices.every((c) => c === ">" || c === "<" || c === "=");
-    const options = isCompareSigns ? rawOpts : shuffle(rawOpts, rand);
+    const options = shuffle(rawOpts, rand);
     const ansOpt = rawOpts.find((o) => o.label === item.answer) ?? rawOpts[0];
 
     return {

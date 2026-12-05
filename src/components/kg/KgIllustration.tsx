@@ -117,6 +117,9 @@ const BG_MAP: Record<string, string> = {
   strawberry: "#FDEAEF",
   pineapple: "#FFF6D9",
   eggplant: "#F2EAF8",
+  deer: "#FFF2E2",
+  phone: "#EAF4FF",
+  key: "#FFF7DB",
 };
 
 const ALIAS_TO_KEY: Record<string, string> = {
@@ -346,6 +349,12 @@ const ALIAS_TO_KEY: Record<string, string> = {
   أناناس: "pineapple",
   eggplant: "eggplant",
   باذنجان: "eggplant",
+  deer: "deer",
+  غزال: "deer",
+  phone: "phone",
+  هاتف: "phone",
+  key: "key",
+  مفتاح: "key",
 };
 
 const EMOJI_TO_KEY: Record<string, string> = {
@@ -456,6 +465,9 @@ const EMOJI_TO_KEY: Record<string, string> = {
   "🍓": "strawberry",
   "🍍": "pineapple",
   "🍆": "eggplant",
+  "🦌": "deer",
+  "📱": "phone",
+  "🔑": "key",
 };
 
 const SVG_ITEMS: Record<string, SvgRenderer> = {
@@ -1361,6 +1373,33 @@ const SVG_ITEMS: Record<string, SvgRenderer> = {
       <path d="M48,34 Q60,18 72,34 L66,42 L54,42 Z" fill="#2EAD4B" />
       <path d="M46,38 Q74,38 78,66 Q80,92 56,94 Q38,94 38,72 Q38,50 46,38 Z" fill="#7B1FA2" />
       <ellipse cx="52" cy="56" rx="4" ry="8" fill="#BA68C8" stroke="none" />
+    </g>
+  ),
+  deer: () => (
+    <g stroke="#1F242B" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
+      <path d="M44,36 L34,18 M38,26 L28,26 M76,36 L86,18 M82,26 L92,26" fill="none" stroke="#8D5524" strokeWidth="4" />
+      <ellipse cx="38" cy="44" rx="10" ry="6" transform="rotate(-18 38 44)" fill="#D98A4E" />
+      <ellipse cx="82" cy="44" rx="10" ry="6" transform="rotate(18 82 44)" fill="#D98A4E" />
+      <path d="M42,50 Q44,34 60,34 Q76,34 78,50 L72,82 Q60,92 48,82 Z" fill="#E39D64" />
+      <ellipse cx="60" cy="76" rx="12" ry="9" fill="#FFF0DB" stroke="none" />
+      <circle cx="50" cy="54" r="3.8" fill="#1F242B" stroke="none" />
+      <circle cx="70" cy="54" r="3.8" fill="#1F242B" stroke="none" />
+      <ellipse cx="60" cy="72" rx="5.5" ry="4" fill="#1F242B" />
+    </g>
+  ),
+  phone: () => (
+    <g stroke="#1F242B" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
+      <rect x="38" y="20" width="44" height="80" rx="10" fill="#263238" />
+      <rect x="43" y="30" width="34" height="54" rx="4" fill="#64B5F6" />
+      <circle cx="60" cy="91" r="4" fill="#CFD8DC" stroke="none" />
+      <line x1="54" y1="25" x2="66" y2="25" stroke="#90A4AE" strokeWidth="2.5" />
+    </g>
+  ),
+  key: () => (
+    <g stroke="#1F242B" strokeWidth="3.2" strokeLinejoin="round" strokeLinecap="round">
+      <circle cx="40" cy="60" r="18" fill="#FFD600" />
+      <circle cx="40" cy="60" r="7" fill="#FFF7DB" />
+      <path d="M58,55 L96,55 L96,65 L86,65 L86,74 L78,74 L78,65 L68,65 L68,72 L58,65 Z" fill="#FFD600" />
     </g>
   ),
 };

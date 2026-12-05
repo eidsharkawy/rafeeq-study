@@ -786,9 +786,16 @@ export function retakeChildAssignment(childId: string, aid: string) {
 
   const d = db();
   const started = nowIso();
-  d.exec("BEGIN");
+  d.exec("BEGIN IMMEDIATE");
   try {
-    const existing = getAttemptsForAssignment(a.id);
+    const cur = d
+      .prepare("SELECT * FROM parent_quiz_assignments WHERE id = ? AND child_id = ?")
+      .get(aid, childId) as unknown as AssignmentRow | undefined;
+    if (!cur || cur.status !== "done") {
+      d.exec("COMMIT");
+      return { assignment: getChildAssignment(childId, aid) };
+    }
+    const existing = getAttemptsForAssignment(cur.id);
     if (existing.length === 0) {
       d.prepare(
         `INSERT INTO parent_quiz_attempts
@@ -796,23 +803,23 @@ export function retakeChildAssignment(childId: string, aid: string) {
          VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).run(
         `pqa-att-${crypto.randomUUID().slice(0, 12)}`,
-        a.id,
-        a.score,
-        a.total,
-        a.duration_sec,
-        a.late,
-        a.timed_out,
-        a.answers_json,
-        a.xp,
-        a.started_at,
-        a.finished_at || started
+        cur.id,
+        cur.score,
+        cur.total,
+        cur.duration_sec,
+        cur.late,
+        cur.timed_out,
+        cur.answers_json,
+        cur.xp,
+        cur.started_at,
+        cur.finished_at || started
       );
     }
     d.prepare(
       `UPDATE parent_quiz_assignments
        SET status = 'started', started_at = ?, answers_json = '{}'
-       WHERE id = ? AND status = 'done'`
-    ).run(started, aid);
+       WHERE id = ? AND child_id = ? AND status = 'done'`
+    ).run(started, aid, childId);
     d.exec("COMMIT");
   } catch (err) {
     d.exec("ROLLBACK");
@@ -837,17 +844,10 @@ export function submitChildAssignment(childId: string, aid: string, answersRaw: 
   if (a.status === "done") return { assignment: getChildAssignment(childId, aid) };
   if (a.status === "pending") return { error: "ابدأ الاختبار الأول" as const };
 
-  const prevAttempts = getAttemptsForAssignment(a.id);
-  const attemptNo = prevAttempts.length + 1;
-  const isRetake = prevAttempts.length > 0;
-  const prevBest = prevAttempts.reduce((m, r) => Math.max(m, Number(r.score)), 0);
-
   const answers = sanitizeAnswers(answersRaw ?? parseAnswers(a.answers_json), new Set(questions.map((q) => q.id)));
   let score = 0;
   for (const q of questions) {
-    const ok = isRight(answers[q.id] || "", q.correct_answer);
-    if (ok) score++;
-    if (q.bank_question_id) recordItemReview(childId, "question", q.bank_question_id, ok, "parent-quiz");
+    if (isRight(answers[q.id] || "", q.correct_answer)) score++;
   }
   const total = questions.length;
   const finished = new Date();
@@ -857,6 +857,75 @@ export function submitChildAssignment(childId: string, aid: string, answersRaw: 
   const duration = limit !== null ? Math.min(elapsed, limit + 120) : Math.min(elapsed, 4 * 60 * 60);
   const late = quiz.due_at !== null && finished.getTime() > Date.parse(quiz.due_at);
   const pct = pctOf(score, total);
+  const finishedIso = finished.toISOString();
+  const answersJson = JSON.stringify(answers);
+  const attemptId = `pqa-att-${crypto.randomUUID().slice(0, 12)}`;
+
+  let attemptNo = 1;
+  let isRetake = false;
+  let prevBest = 0;
+  let owned = false;
+  let startedAtForAttempt: string | null = a.started_at;
+
+  const d = db();
+  d.exec("BEGIN IMMEDIATE");
+  try {
+    const prevAttempts = d
+      .prepare("SELECT score FROM parent_quiz_attempts WHERE assignment_id = ? ORDER BY attempt_no ASC")
+      .all(aid) as Array<{ score: number }>;
+    attemptNo = prevAttempts.length + 1;
+    isRetake = prevAttempts.length > 0;
+    prevBest = prevAttempts.reduce((m, r) => Math.max(m, Number(r.score)), 0);
+
+    const cur = d
+      .prepare("SELECT started_at FROM parent_quiz_assignments WHERE id = ? AND child_id = ? AND status = 'started'")
+      .get(aid, childId) as { started_at: string | null } | undefined;
+    if (cur) {
+      startedAtForAttempt = cur.started_at;
+    }
+
+    const res = d
+      .prepare(
+        `UPDATE parent_quiz_assignments
+         SET status = 'done', answers_json = ?, score = ?, total = ?, duration_sec = ?, late = ?, timed_out = ?, finished_at = ?
+         WHERE id = ? AND child_id = ? AND status = 'started'`
+      )
+      .run(answersJson, score, total, duration, late ? 1 : 0, timedOut ? 1 : 0, finishedIso, aid, childId);
+
+    if (Number(res.changes) > 0) {
+      owned = true;
+      d.prepare(
+        `INSERT INTO parent_quiz_attempts
+           (id, assignment_id, attempt_no, score, total, duration_sec, late, timed_out, answers_json, xp, started_at, finished_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`
+      ).run(
+        attemptId,
+        aid,
+        attemptNo,
+        score,
+        total,
+        duration,
+        late ? 1 : 0,
+        timedOut ? 1 : 0,
+        answersJson,
+        startedAtForAttempt,
+        finishedIso
+      );
+    }
+    d.exec("COMMIT");
+  } catch (err) {
+    d.exec("ROLLBACK");
+    throw err;
+  }
+
+  if (!owned) {
+    return { assignment: getChildAssignment(childId, aid) };
+  }
+
+  for (const q of questions) {
+    const ok = isRight(answers[q.id] || "", q.correct_answer);
+    if (q.bank_question_id) recordItemReview(childId, "question", q.bank_question_id, ok, "parent-quiz");
+  }
 
   const session = recordPracticeSession({
     folder_id: quiz.subject_folder_id || null,
@@ -874,41 +943,18 @@ export function submitChildAssignment(childId: string, aid: string, answersRaw: 
       ? awardActivityXp(childId, "parent-quiz-retake", (score - prevBest) * 2, `${aid}:a${attemptNo}`, 100)
       : 0;
 
-  const finishedIso = finished.toISOString();
-  const d = db();
-  d.exec("BEGIN");
-  try {
-    const res = d
-      .prepare(
-        `UPDATE parent_quiz_assignments SET status = 'done', answers_json = ?, score = ?, total = ?, duration_sec = ?, late = ?, timed_out = ?, xp = xp + ?, finished_at = ?
-         WHERE id = ? AND status = 'started'`
-      )
-      .run(JSON.stringify(answers), score, total, duration, late ? 1 : 0, timedOut ? 1 : 0, xp, finishedIso, aid);
-    if (Number(res.changes) > 0) {
-      d.prepare(
-        `INSERT INTO parent_quiz_attempts
-           (id, assignment_id, attempt_no, score, total, duration_sec, late, timed_out, answers_json, xp, started_at, finished_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      ).run(
-        `pqa-att-${crypto.randomUUID().slice(0, 12)}`,
-        aid,
-        attemptNo,
-        score,
-        total,
-        duration,
-        late ? 1 : 0,
-        timedOut ? 1 : 0,
-        JSON.stringify(answers),
-        xp,
-        a.started_at,
-        finishedIso
-      );
+  if (xp > 0) {
+    d.exec("BEGIN IMMEDIATE");
+    try {
+      d.prepare("UPDATE parent_quiz_assignments SET xp = xp + ? WHERE id = ? AND child_id = ?").run(xp, aid, childId);
+      d.prepare("UPDATE parent_quiz_attempts SET xp = ? WHERE id = ?").run(xp, attemptId);
+      d.exec("COMMIT");
+    } catch (err) {
+      d.exec("ROLLBACK");
+      throw err;
     }
-    d.exec("COMMIT");
-  } catch (err) {
-    d.exec("ROLLBACK");
-    throw err;
   }
+
   return { assignment: getChildAssignment(childId, aid) };
 }
 

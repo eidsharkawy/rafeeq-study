@@ -300,3 +300,53 @@ test("math_book units cover all 12 visual math modes cleanly", () => {
     assert.ok(seenModes.has(mode), `Missing math mode ${mode}`);
   }
 });
+
+test("compare signs keep dir=ltr, option positions vary across seeds, and picture options are unique", () => {
+  const mathBookUnits = [...kg1Units, ...kg2Units].filter((u) => u.track === "math_book");
+  const bookUnits = [...kg1Units, ...kg2Units].filter(
+    (u) => u.track === "en_book" || u.track === "ar_book"
+  );
+
+  // 1) All > < = sign options must carry dir === "ltr"
+  for (const unit of mathBookUnits) {
+    const rounds = makeRounds(unit, "math_quiz", { seed: "bidi-check" }) as KgMathQuizRound[];
+    for (const r of rounds) {
+      if (r.mode === "compare_groups" || r.mode === "compare_nums") {
+        for (const opt of r.options) {
+          assert.equal(opt.dir, "ltr", `Expected dir=ltr on ${opt.label} in ${r.id}`);
+        }
+      }
+      const pics = r.options.map((o) => o.picture).filter((p): p is string => Boolean(p));
+      assert.equal(new Set(pics).size, pics.length, `Duplicate picture option in ${r.id}`);
+    }
+  }
+
+  // 2) Picture quiz options never share the same picture
+  for (const unit of bookUnits) {
+    const neighbors = (unit.library_id === "lib:kg1" ? kg1Units : kg2Units).filter(
+      (n) => n.track === unit.track && n.id !== unit.id
+    );
+    const rounds = makeRounds(unit, "picture_quiz", { seed: "pic-dedup", neighbors }) as KgPictureQuizRound[];
+    for (const r of rounds) {
+      const pics = r.options.map((o) => o.picture).filter((p): p is string => Boolean(p));
+      assert.equal(new Set(pics).size, pics.length, `Duplicate picture option in ${unit.id}/${r.id}`);
+    }
+  }
+
+  // 3) Across multiple seeds, answer index varies (not stuck at index 0)
+  const answerPositions = new Set<number>();
+  const sampleUnits = [kg2Units.find((u) => u.id === "kg2-mth-02")!, kg2Units.find((u) => u.id === "kg2-book-01")!];
+  for (let i = 1; i <= 12; i++) {
+    for (const u of sampleUnits) {
+      const act = u.track === "math_book" ? "math_quiz" : "picture_quiz";
+      const rounds = makeRounds(u, act, { seed: `seed-${i}` });
+      for (const r of rounds) {
+        if (r.kind === "math_quiz" || r.kind === "picture_quiz") {
+          const idx = r.options.findIndex((o) => o.id === r.answerId);
+          answerPositions.add(idx);
+        }
+      }
+    }
+  }
+  assert.ok(answerPositions.size >= 3, `Expected varied answer positions, got ${[...answerPositions]}`);
+});
