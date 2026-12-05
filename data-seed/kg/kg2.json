@@ -1,0 +1,3677 @@
+{
+  "library_id": "lib:kg2",
+  "grade": "KG2",
+  "units": [
+    {
+      "id": "kg2-arl-01",
+      "track": "ar_letters",
+      "title": "حروف: أ ب ت ث",
+      "subtitle": "الأشكال والحركات",
+      "icon": "🦁",
+      "color": "#146B5E",
+      "sort_order": 1,
+      "activities": [
+        "trace",
+        "listen_tap",
+        "harakat_tap",
+        "match",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-ar-1",
+          "glyph": "أ",
+          "name": "ألف",
+          "word": "أرنب",
+          "emoji": "🐰",
+          "forms": {
+            "initial": "أ‍",
+            "medial": "‍أ‍",
+            "final": "‍أ"
+          },
+          "harakat": [
+            "أَ",
+            "أُ",
+            "إِ"
+          ]
+        },
+        {
+          "id": "kg2-ar-2",
+          "glyph": "ب",
+          "name": "باء",
+          "word": "بيت",
+          "emoji": "🏠",
+          "forms": {
+            "initial": "ب‍",
+            "medial": "‍ب‍",
+            "final": "‍ب"
+          },
+          "harakat": [
+            "بَ",
+            "بُ",
+            "بِ"
+          ]
+        },
+        {
+          "id": "kg2-ar-3",
+          "glyph": "ت",
+          "name": "تاء",
+          "word": "تفاحة",
+          "emoji": "🍎",
+          "forms": {
+            "initial": "ت‍",
+            "medial": "‍ت‍",
+            "final": "‍ت"
+          },
+          "harakat": [
+            "تَ",
+            "تُ",
+            "تِ"
+          ]
+        },
+        {
+          "id": "kg2-ar-4",
+          "glyph": "ث",
+          "name": "ثاء",
+          "word": "ثوب",
+          "emoji": "👕",
+          "forms": {
+            "initial": "ث‍",
+            "medial": "‍ث‍",
+            "final": "‍ث"
+          },
+          "harakat": [
+            "ثَ",
+            "ثُ",
+            "ثِ"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-arl-02",
+      "track": "ar_letters",
+      "title": "حروف: ج ح خ د",
+      "subtitle": "الأشكال والحركات",
+      "icon": "🐪",
+      "color": "#2457A7",
+      "sort_order": 2,
+      "activities": [
+        "trace",
+        "listen_tap",
+        "harakat_tap",
+        "match",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-ar-5",
+          "glyph": "ج",
+          "name": "جيم",
+          "word": "جزر",
+          "emoji": "🥕",
+          "forms": {
+            "initial": "ج‍",
+            "medial": "‍ج‍",
+            "final": "‍ج"
+          },
+          "harakat": [
+            "جَ",
+            "جُ",
+            "جِ"
+          ]
+        },
+        {
+          "id": "kg2-ar-6",
+          "glyph": "ح",
+          "name": "حاء",
+          "word": "حوت",
+          "emoji": "🐋",
+          "forms": {
+            "initial": "ح‍",
+            "medial": "‍ح‍",
+            "final": "‍ح"
+          },
+          "harakat": [
+            "حَ",
+            "حُ",
+            "حِ"
+          ]
+        },
+        {
+          "id": "kg2-ar-7",
+          "glyph": "خ",
+          "name": "خاء",
+          "word": "خبز",
+          "emoji": "🍞",
+          "forms": {
+            "initial": "خ‍",
+            "medial": "‍خ‍",
+            "final": "‍خ"
+          },
+          "harakat": [
+            "خَ",
+            "خُ",
+            "خِ"
+          ]
+        },
+        {
+          "id": "kg2-ar-8",
+          "glyph": "د",
+          "name": "دال",
+          "word": "ديك",
+          "emoji": "🐓",
+          "forms": {
+            "initial": "د‍",
+            "medial": "‍د‍",
+            "final": "‍د"
+          },
+          "harakat": [
+            "دَ",
+            "دُ",
+            "دِ"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-arl-03",
+      "track": "ar_letters",
+      "title": "حروف: ذ ر ز س",
+      "subtitle": "الأشكال والحركات",
+      "icon": "🌽",
+      "color": "#C44A20",
+      "sort_order": 3,
+      "activities": [
+        "trace",
+        "listen_tap",
+        "harakat_tap",
+        "match",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-ar-9",
+          "glyph": "ذ",
+          "name": "ذال",
+          "word": "ذئب",
+          "emoji": "🐺",
+          "forms": {
+            "initial": "ذ‍",
+            "medial": "‍ذ‍",
+            "final": "‍ذ"
+          },
+          "harakat": [
+            "ذَ",
+            "ذُ",
+            "ذِ"
+          ]
+        },
+        {
+          "id": "kg2-ar-10",
+          "glyph": "ر",
+          "name": "راء",
+          "word": "ريشة",
+          "emoji": "🪶",
+          "forms": {
+            "initial": "ر‍",
+            "medial": "‍ر‍",
+            "final": "‍ر"
+          },
+          "harakat": [
+            "رَ",
+            "رُ",
+            "رِ"
+          ]
+        },
+        {
+          "id": "kg2-ar-11",
+          "glyph": "ز",
+          "name": "زاي",
+          "word": "زهرة",
+          "emoji": "🌸",
+          "forms": {
+            "initial": "ز‍",
+            "medial": "‍ز‍",
+            "final": "‍ز"
+          },
+          "harakat": [
+            "زَ",
+            "زُ",
+            "زِ"
+          ]
+        },
+        {
+          "id": "kg2-ar-12",
+          "glyph": "س",
+          "name": "سين",
+          "word": "سيارة",
+          "emoji": "🚗",
+          "forms": {
+            "initial": "س‍",
+            "medial": "‍س‍",
+            "final": "‍س"
+          },
+          "harakat": [
+            "سَ",
+            "سُ",
+            "سِ"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-arl-04",
+      "track": "ar_letters",
+      "title": "حروف: ش ص ض ط",
+      "subtitle": "الأشكال والحركات",
+      "icon": "☀️",
+      "color": "#6D3FA6",
+      "sort_order": 4,
+      "activities": [
+        "trace",
+        "listen_tap",
+        "harakat_tap",
+        "match",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-ar-13",
+          "glyph": "ش",
+          "name": "شين",
+          "word": "شجرة",
+          "emoji": "🌳",
+          "forms": {
+            "initial": "ش‍",
+            "medial": "‍ش‍",
+            "final": "‍ش"
+          },
+          "harakat": [
+            "شَ",
+            "شُ",
+            "شِ"
+          ]
+        },
+        {
+          "id": "kg2-ar-14",
+          "glyph": "ص",
+          "name": "صاد",
+          "word": "صقر",
+          "emoji": "🦅",
+          "forms": {
+            "initial": "ص‍",
+            "medial": "‍ص‍",
+            "final": "‍ص"
+          },
+          "harakat": [
+            "صَ",
+            "صُ",
+            "صِ"
+          ]
+        },
+        {
+          "id": "kg2-ar-15",
+          "glyph": "ض",
+          "name": "ضاد",
+          "word": "ضرس",
+          "emoji": "🦷",
+          "forms": {
+            "initial": "ض‍",
+            "medial": "‍ض‍",
+            "final": "‍ض"
+          },
+          "harakat": [
+            "ضَ",
+            "ضُ",
+            "ضِ"
+          ]
+        },
+        {
+          "id": "kg2-ar-16",
+          "glyph": "ط",
+          "name": "طاء",
+          "word": "طماطم",
+          "emoji": "🍅",
+          "forms": {
+            "initial": "ط‍",
+            "medial": "‍ط‍",
+            "final": "‍ط"
+          },
+          "harakat": [
+            "طَ",
+            "طُ",
+            "طِ"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-arl-05",
+      "track": "ar_letters",
+      "title": "حروف: ظ ع غ ف",
+      "subtitle": "الأشكال والحركات",
+      "icon": "✉️",
+      "color": "#0E7490",
+      "sort_order": 5,
+      "activities": [
+        "trace",
+        "listen_tap",
+        "harakat_tap",
+        "match",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-ar-17",
+          "glyph": "ظ",
+          "name": "ظاء",
+          "word": "ظرف",
+          "emoji": "✉️",
+          "forms": {
+            "initial": "ظ‍",
+            "medial": "‍ظ‍",
+            "final": "‍ظ"
+          },
+          "harakat": [
+            "ظَ",
+            "ظُ",
+            "ظِ"
+          ]
+        },
+        {
+          "id": "kg2-ar-18",
+          "glyph": "ع",
+          "name": "عين",
+          "word": "عصفور",
+          "emoji": "🐦",
+          "forms": {
+            "initial": "ع‍",
+            "medial": "‍ع‍",
+            "final": "‍ع"
+          },
+          "harakat": [
+            "عَ",
+            "عُ",
+            "عِ"
+          ]
+        },
+        {
+          "id": "kg2-ar-19",
+          "glyph": "غ",
+          "name": "غين",
+          "word": "غيمة",
+          "emoji": "☁️",
+          "forms": {
+            "initial": "غ‍",
+            "medial": "‍غ‍",
+            "final": "‍غ"
+          },
+          "harakat": [
+            "غَ",
+            "غُ",
+            "غِ"
+          ]
+        },
+        {
+          "id": "kg2-ar-20",
+          "glyph": "ف",
+          "name": "فاء",
+          "word": "فراشة",
+          "emoji": "🦋",
+          "forms": {
+            "initial": "ف‍",
+            "medial": "‍ف‍",
+            "final": "‍ف"
+          },
+          "harakat": [
+            "فَ",
+            "فُ",
+            "فِ"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-arl-06",
+      "track": "ar_letters",
+      "title": "حروف: ق ك ل م",
+      "subtitle": "الأشكال والحركات",
+      "icon": "🌙",
+      "color": "#B8326A",
+      "sort_order": 6,
+      "activities": [
+        "trace",
+        "listen_tap",
+        "harakat_tap",
+        "match",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-ar-21",
+          "glyph": "ق",
+          "name": "قاف",
+          "word": "قطة",
+          "emoji": "🐱",
+          "forms": {
+            "initial": "ق‍",
+            "medial": "‍ق‍",
+            "final": "‍ق"
+          },
+          "harakat": [
+            "قَ",
+            "قُ",
+            "قِ"
+          ]
+        },
+        {
+          "id": "kg2-ar-22",
+          "glyph": "ك",
+          "name": "كاف",
+          "word": "كلب",
+          "emoji": "🐶",
+          "forms": {
+            "initial": "ك‍",
+            "medial": "‍ك‍",
+            "final": "‍ك"
+          },
+          "harakat": [
+            "كَ",
+            "كُ",
+            "كِ"
+          ]
+        },
+        {
+          "id": "kg2-ar-23",
+          "glyph": "ل",
+          "name": "لام",
+          "word": "لبن",
+          "emoji": "🥛",
+          "forms": {
+            "initial": "ل‍",
+            "medial": "‍ل‍",
+            "final": "‍ل"
+          },
+          "harakat": [
+            "لَ",
+            "لُ",
+            "لِ"
+          ]
+        },
+        {
+          "id": "kg2-ar-24",
+          "glyph": "م",
+          "name": "ميم",
+          "word": "مركب",
+          "emoji": "⛵",
+          "forms": {
+            "initial": "م‍",
+            "medial": "‍م‍",
+            "final": "‍م"
+          },
+          "harakat": [
+            "مَ",
+            "مُ",
+            "مِ"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-arl-07",
+      "track": "ar_letters",
+      "title": "حروف: ن ه و ي",
+      "subtitle": "الأشكال والحركات",
+      "icon": "🐝",
+      "color": "#2B7A3D",
+      "sort_order": 7,
+      "activities": [
+        "trace",
+        "listen_tap",
+        "harakat_tap",
+        "match",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-ar-25",
+          "glyph": "ن",
+          "name": "نون",
+          "word": "نجمة",
+          "emoji": "⭐",
+          "forms": {
+            "initial": "ن‍",
+            "medial": "‍ن‍",
+            "final": "‍ن"
+          },
+          "harakat": [
+            "نَ",
+            "نُ",
+            "نِ"
+          ]
+        },
+        {
+          "id": "kg2-ar-26",
+          "glyph": "ه",
+          "name": "هاء",
+          "word": "هاتف",
+          "emoji": "📱",
+          "forms": {
+            "initial": "ه‍",
+            "medial": "‍ه‍",
+            "final": "‍ه"
+          },
+          "harakat": [
+            "هَ",
+            "هُ",
+            "هِ"
+          ]
+        },
+        {
+          "id": "kg2-ar-27",
+          "glyph": "و",
+          "name": "واو",
+          "word": "ولد",
+          "emoji": "👦",
+          "forms": {
+            "initial": "و‍",
+            "medial": "‍و‍",
+            "final": "‍و"
+          },
+          "harakat": [
+            "وَ",
+            "وُ",
+            "وِ"
+          ]
+        },
+        {
+          "id": "kg2-ar-28",
+          "glyph": "ي",
+          "name": "ياء",
+          "word": "يد",
+          "emoji": "✋",
+          "forms": {
+            "initial": "ي‍",
+            "medial": "‍ي‍",
+            "final": "‍ي"
+          },
+          "harakat": [
+            "يَ",
+            "يُ",
+            "يِ"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-enl-01",
+      "track": "en_letters",
+      "title": "حروف A – E",
+      "subtitle": "الكلمات والحرف الأول",
+      "icon": "🍎",
+      "color": "#2457A7",
+      "sort_order": 1,
+      "activities": [
+        "trace",
+        "listen_tap",
+        "first_letter",
+        "match",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-en-1",
+          "upper": "A",
+          "lower": "a",
+          "name": "ay",
+          "word": "apple",
+          "emoji": "🍎",
+          "strokes": [
+            [
+              [
+                50,
+                12
+              ],
+              [
+                18,
+                88
+              ]
+            ],
+            [
+              [
+                50,
+                12
+              ],
+              [
+                82,
+                88
+              ]
+            ],
+            [
+              [
+                30,
+                62
+              ],
+              [
+                70,
+                62
+              ]
+            ]
+          ],
+          "extra_words": [
+            {
+              "text": "ant",
+              "emoji": "🐜"
+            }
+          ]
+        },
+        {
+          "id": "kg2-en-2",
+          "upper": "B",
+          "lower": "b",
+          "name": "bee",
+          "word": "ball",
+          "emoji": "⚽",
+          "strokes": [
+            [
+              [
+                26,
+                12
+              ],
+              [
+                26,
+                88
+              ]
+            ],
+            [
+              [
+                26,
+                12
+              ],
+              [
+                62,
+                12
+              ],
+              [
+                74,
+                24
+              ],
+              [
+                74,
+                38
+              ],
+              [
+                62,
+                48
+              ],
+              [
+                26,
+                48
+              ]
+            ],
+            [
+              [
+                26,
+                48
+              ],
+              [
+                66,
+                48
+              ],
+              [
+                78,
+                60
+              ],
+              [
+                78,
+                76
+              ],
+              [
+                64,
+                88
+              ],
+              [
+                26,
+                88
+              ]
+            ]
+          ],
+          "extra_words": [
+            {
+              "text": "bear",
+              "emoji": "🐻"
+            }
+          ]
+        },
+        {
+          "id": "kg2-en-3",
+          "upper": "C",
+          "lower": "c",
+          "name": "see",
+          "word": "cat",
+          "emoji": "🐱",
+          "strokes": [
+            [
+              [
+                78,
+                24
+              ],
+              [
+                62,
+                12
+              ],
+              [
+                38,
+                12
+              ],
+              [
+                22,
+                28
+              ],
+              [
+                22,
+                72
+              ],
+              [
+                38,
+                88
+              ],
+              [
+                62,
+                88
+              ],
+              [
+                78,
+                76
+              ]
+            ]
+          ],
+          "extra_words": [
+            {
+              "text": "car",
+              "emoji": "🚗"
+            }
+          ]
+        },
+        {
+          "id": "kg2-en-4",
+          "upper": "D",
+          "lower": "d",
+          "name": "dee",
+          "word": "dog",
+          "emoji": "🐶",
+          "strokes": [
+            [
+              [
+                26,
+                12
+              ],
+              [
+                26,
+                88
+              ]
+            ],
+            [
+              [
+                26,
+                12
+              ],
+              [
+                58,
+                12
+              ],
+              [
+                78,
+                30
+              ],
+              [
+                78,
+                70
+              ],
+              [
+                58,
+                88
+              ],
+              [
+                26,
+                88
+              ]
+            ]
+          ],
+          "extra_words": [
+            {
+              "text": "duck",
+              "emoji": "🦆"
+            }
+          ]
+        },
+        {
+          "id": "kg2-en-5",
+          "upper": "E",
+          "lower": "e",
+          "name": "ee",
+          "word": "egg",
+          "emoji": "🥚",
+          "strokes": [
+            [
+              [
+                26,
+                12
+              ],
+              [
+                26,
+                88
+              ]
+            ],
+            [
+              [
+                26,
+                12
+              ],
+              [
+                74,
+                12
+              ]
+            ],
+            [
+              [
+                26,
+                50
+              ],
+              [
+                64,
+                50
+              ]
+            ],
+            [
+              [
+                26,
+                88
+              ],
+              [
+                74,
+                88
+              ]
+            ]
+          ],
+          "extra_words": [
+            {
+              "text": "elephant",
+              "emoji": "🐘"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-enl-02",
+      "track": "en_letters",
+      "title": "حروف F – J",
+      "subtitle": "الكلمات والحرف الأول",
+      "icon": "🐟",
+      "color": "#C44A20",
+      "sort_order": 2,
+      "activities": [
+        "trace",
+        "listen_tap",
+        "first_letter",
+        "match",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-en-6",
+          "upper": "F",
+          "lower": "f",
+          "name": "eff",
+          "word": "fish",
+          "emoji": "🐟",
+          "strokes": [
+            [
+              [
+                28,
+                12
+              ],
+              [
+                28,
+                88
+              ]
+            ],
+            [
+              [
+                28,
+                12
+              ],
+              [
+                76,
+                12
+              ]
+            ],
+            [
+              [
+                28,
+                50
+              ],
+              [
+                66,
+                50
+              ]
+            ]
+          ],
+          "extra_words": [
+            {
+              "text": "frog",
+              "emoji": "🐸"
+            }
+          ]
+        },
+        {
+          "id": "kg2-en-7",
+          "upper": "G",
+          "lower": "g",
+          "name": "jee",
+          "word": "grapes",
+          "emoji": "🍇",
+          "strokes": [
+            [
+              [
+                76,
+                24
+              ],
+              [
+                60,
+                12
+              ],
+              [
+                36,
+                12
+              ],
+              [
+                20,
+                28
+              ],
+              [
+                20,
+                72
+              ],
+              [
+                36,
+                88
+              ],
+              [
+                64,
+                88
+              ],
+              [
+                78,
+                74
+              ],
+              [
+                78,
+                52
+              ],
+              [
+                54,
+                52
+              ]
+            ]
+          ],
+          "extra_words": [
+            {
+              "text": "giraffe",
+              "emoji": "🦒"
+            }
+          ]
+        },
+        {
+          "id": "kg2-en-8",
+          "upper": "H",
+          "lower": "h",
+          "name": "aitch",
+          "word": "hat",
+          "emoji": "👒",
+          "strokes": [
+            [
+              [
+                24,
+                12
+              ],
+              [
+                24,
+                88
+              ]
+            ],
+            [
+              [
+                76,
+                12
+              ],
+              [
+                76,
+                88
+              ]
+            ],
+            [
+              [
+                24,
+                50
+              ],
+              [
+                76,
+                50
+              ]
+            ]
+          ],
+          "extra_words": [
+            {
+              "text": "horse",
+              "emoji": "🐴"
+            }
+          ]
+        },
+        {
+          "id": "kg2-en-9",
+          "upper": "I",
+          "lower": "i",
+          "name": "eye",
+          "word": "ice",
+          "emoji": "🧊",
+          "strokes": [
+            [
+              [
+                50,
+                12
+              ],
+              [
+                50,
+                88
+              ]
+            ],
+            [
+              [
+                32,
+                12
+              ],
+              [
+                68,
+                12
+              ]
+            ],
+            [
+              [
+                32,
+                88
+              ],
+              [
+                68,
+                88
+              ]
+            ]
+          ],
+          "extra_words": [
+            {
+              "text": "island",
+              "emoji": "🏝️"
+            }
+          ]
+        },
+        {
+          "id": "kg2-en-10",
+          "upper": "J",
+          "lower": "j",
+          "name": "jay",
+          "word": "juice",
+          "emoji": "🧃",
+          "strokes": [
+            [
+              [
+                66,
+                12
+              ],
+              [
+                66,
+                70
+              ],
+              [
+                54,
+                88
+              ],
+              [
+                34,
+                88
+              ],
+              [
+                24,
+                74
+              ]
+            ]
+          ],
+          "extra_words": [
+            {
+              "text": "jacket",
+              "emoji": "🧥"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-enl-03",
+      "track": "en_letters",
+      "title": "حروف K – N",
+      "subtitle": "الكلمات والحرف الأول",
+      "icon": "🔑",
+      "color": "#146B5E",
+      "sort_order": 3,
+      "activities": [
+        "trace",
+        "listen_tap",
+        "first_letter",
+        "match",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-en-11",
+          "upper": "K",
+          "lower": "k",
+          "name": "kay",
+          "word": "key",
+          "emoji": "🔑",
+          "strokes": [
+            [
+              [
+                26,
+                12
+              ],
+              [
+                26,
+                88
+              ]
+            ],
+            [
+              [
+                74,
+                12
+              ],
+              [
+                26,
+                54
+              ]
+            ],
+            [
+              [
+                38,
+                44
+              ],
+              [
+                76,
+                88
+              ]
+            ]
+          ],
+          "extra_words": [
+            {
+              "text": "king",
+              "emoji": "🤴"
+            }
+          ]
+        },
+        {
+          "id": "kg2-en-12",
+          "upper": "L",
+          "lower": "l",
+          "name": "ell",
+          "word": "lion",
+          "emoji": "🦁",
+          "strokes": [
+            [
+              [
+                28,
+                12
+              ],
+              [
+                28,
+                88
+              ]
+            ],
+            [
+              [
+                28,
+                88
+              ],
+              [
+                76,
+                88
+              ]
+            ]
+          ],
+          "extra_words": [
+            {
+              "text": "lemon",
+              "emoji": "🍋"
+            }
+          ]
+        },
+        {
+          "id": "kg2-en-13",
+          "upper": "M",
+          "lower": "m",
+          "name": "em",
+          "word": "moon",
+          "emoji": "🌙",
+          "strokes": [
+            [
+              [
+                20,
+                88
+              ],
+              [
+                20,
+                12
+              ]
+            ],
+            [
+              [
+                20,
+                12
+              ],
+              [
+                50,
+                56
+              ],
+              [
+                80,
+                12
+              ]
+            ],
+            [
+              [
+                80,
+                12
+              ],
+              [
+                80,
+                88
+              ]
+            ]
+          ],
+          "extra_words": [
+            {
+              "text": "monkey",
+              "emoji": "🐵"
+            }
+          ]
+        },
+        {
+          "id": "kg2-en-14",
+          "upper": "N",
+          "lower": "n",
+          "name": "en",
+          "word": "nose",
+          "emoji": "👃",
+          "strokes": [
+            [
+              [
+                24,
+                88
+              ],
+              [
+                24,
+                12
+              ]
+            ],
+            [
+              [
+                24,
+                12
+              ],
+              [
+                76,
+                88
+              ]
+            ],
+            [
+              [
+                76,
+                88
+              ],
+              [
+                76,
+                12
+              ]
+            ]
+          ],
+          "extra_words": [
+            {
+              "text": "nest",
+              "emoji": "🪺"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-enl-04",
+      "track": "en_letters",
+      "title": "حروف O – R",
+      "subtitle": "الكلمات والحرف الأول",
+      "icon": "🍊",
+      "color": "#6D3FA6",
+      "sort_order": 4,
+      "activities": [
+        "trace",
+        "listen_tap",
+        "first_letter",
+        "match",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-en-15",
+          "upper": "O",
+          "lower": "o",
+          "name": "oh",
+          "word": "orange",
+          "emoji": "🍊",
+          "strokes": [
+            [
+              [
+                50,
+                12
+              ],
+              [
+                26,
+                24
+              ],
+              [
+                20,
+                50
+              ],
+              [
+                26,
+                76
+              ],
+              [
+                50,
+                88
+              ],
+              [
+                74,
+                76
+              ],
+              [
+                80,
+                50
+              ],
+              [
+                74,
+                24
+              ],
+              [
+                50,
+                12
+              ]
+            ]
+          ],
+          "extra_words": [
+            {
+              "text": "owl",
+              "emoji": "🦉"
+            }
+          ]
+        },
+        {
+          "id": "kg2-en-16",
+          "upper": "P",
+          "lower": "p",
+          "name": "pee",
+          "word": "pig",
+          "emoji": "🐷",
+          "strokes": [
+            [
+              [
+                28,
+                12
+              ],
+              [
+                28,
+                88
+              ]
+            ],
+            [
+              [
+                28,
+                12
+              ],
+              [
+                64,
+                12
+              ],
+              [
+                76,
+                26
+              ],
+              [
+                76,
+                40
+              ],
+              [
+                64,
+                52
+              ],
+              [
+                28,
+                52
+              ]
+            ]
+          ],
+          "extra_words": [
+            {
+              "text": "pear",
+              "emoji": "🍐"
+            }
+          ]
+        },
+        {
+          "id": "kg2-en-17",
+          "upper": "Q",
+          "lower": "q",
+          "name": "cue",
+          "word": "queen",
+          "emoji": "👸",
+          "strokes": [
+            [
+              [
+                50,
+                12
+              ],
+              [
+                26,
+                24
+              ],
+              [
+                20,
+                50
+              ],
+              [
+                26,
+                76
+              ],
+              [
+                50,
+                88
+              ],
+              [
+                74,
+                76
+              ],
+              [
+                80,
+                50
+              ],
+              [
+                74,
+                24
+              ],
+              [
+                50,
+                12
+              ]
+            ],
+            [
+              [
+                56,
+                66
+              ],
+              [
+                82,
+                90
+              ]
+            ]
+          ],
+          "extra_words": []
+        },
+        {
+          "id": "kg2-en-18",
+          "upper": "R",
+          "lower": "r",
+          "name": "ar",
+          "word": "rabbit",
+          "emoji": "🐰",
+          "strokes": [
+            [
+              [
+                26,
+                12
+              ],
+              [
+                26,
+                88
+              ]
+            ],
+            [
+              [
+                26,
+                12
+              ],
+              [
+                62,
+                12
+              ],
+              [
+                74,
+                26
+              ],
+              [
+                74,
+                40
+              ],
+              [
+                62,
+                50
+              ],
+              [
+                26,
+                50
+              ]
+            ],
+            [
+              [
+                52,
+                50
+              ],
+              [
+                76,
+                88
+              ]
+            ]
+          ],
+          "extra_words": [
+            {
+              "text": "rain",
+              "emoji": "🌧️"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-enl-05",
+      "track": "en_letters",
+      "title": "حروف S – V",
+      "subtitle": "الكلمات والحرف الأول",
+      "icon": "☀️",
+      "color": "#B8326A",
+      "sort_order": 5,
+      "activities": [
+        "trace",
+        "listen_tap",
+        "first_letter",
+        "match",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-en-19",
+          "upper": "S",
+          "lower": "s",
+          "name": "ess",
+          "word": "sun",
+          "emoji": "☀️",
+          "strokes": [
+            [
+              [
+                74,
+                22
+              ],
+              [
+                58,
+                12
+              ],
+              [
+                36,
+                12
+              ],
+              [
+                24,
+                24
+              ],
+              [
+                28,
+                40
+              ],
+              [
+                72,
+                58
+              ],
+              [
+                76,
+                76
+              ],
+              [
+                62,
+                88
+              ],
+              [
+                38,
+                88
+              ],
+              [
+                24,
+                76
+              ]
+            ]
+          ],
+          "extra_words": [
+            {
+              "text": "star",
+              "emoji": "⭐"
+            }
+          ]
+        },
+        {
+          "id": "kg2-en-20",
+          "upper": "T",
+          "lower": "t",
+          "name": "tee",
+          "word": "tree",
+          "emoji": "🌳",
+          "strokes": [
+            [
+              [
+                18,
+                14
+              ],
+              [
+                82,
+                14
+              ]
+            ],
+            [
+              [
+                50,
+                14
+              ],
+              [
+                50,
+                88
+              ]
+            ]
+          ],
+          "extra_words": [
+            {
+              "text": "turtle",
+              "emoji": "🐢"
+            }
+          ]
+        },
+        {
+          "id": "kg2-en-21",
+          "upper": "U",
+          "lower": "u",
+          "name": "you",
+          "word": "umbrella",
+          "emoji": "☂️",
+          "strokes": [
+            [
+              [
+                24,
+                12
+              ],
+              [
+                24,
+                68
+              ],
+              [
+                36,
+                86
+              ],
+              [
+                64,
+                86
+              ],
+              [
+                76,
+                68
+              ],
+              [
+                76,
+                12
+              ]
+            ]
+          ],
+          "extra_words": [
+            {
+              "text": "unicorn",
+              "emoji": "🦄"
+            }
+          ]
+        },
+        {
+          "id": "kg2-en-22",
+          "upper": "V",
+          "lower": "v",
+          "name": "vee",
+          "word": "van",
+          "emoji": "🚐",
+          "strokes": [
+            [
+              [
+                20,
+                12
+              ],
+              [
+                50,
+                88
+              ]
+            ],
+            [
+              [
+                80,
+                12
+              ],
+              [
+                50,
+                88
+              ]
+            ]
+          ],
+          "extra_words": [
+            {
+              "text": "violin",
+              "emoji": "🎻"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-enl-06",
+      "track": "en_letters",
+      "title": "حروف W – Z",
+      "subtitle": "الكلمات والحرف الأول",
+      "icon": "🐋",
+      "color": "#0E7490",
+      "sort_order": 6,
+      "activities": [
+        "trace",
+        "listen_tap",
+        "first_letter",
+        "match",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-en-23",
+          "upper": "W",
+          "lower": "w",
+          "name": "double you",
+          "word": "whale",
+          "emoji": "🐋",
+          "strokes": [
+            [
+              [
+                14,
+                14
+              ],
+              [
+                30,
+                86
+              ]
+            ],
+            [
+              [
+                30,
+                86
+              ],
+              [
+                50,
+                40
+              ]
+            ],
+            [
+              [
+                50,
+                40
+              ],
+              [
+                70,
+                86
+              ]
+            ],
+            [
+              [
+                70,
+                86
+              ],
+              [
+                86,
+                14
+              ]
+            ]
+          ],
+          "extra_words": [
+            {
+              "text": "water",
+              "emoji": "💧"
+            },
+            {
+              "text": "watermelon",
+              "emoji": "🍉"
+            }
+          ]
+        },
+        {
+          "id": "kg2-en-24",
+          "upper": "X",
+          "lower": "x",
+          "name": "ex",
+          "word": "fox",
+          "emoji": "🦊",
+          "strokes": [
+            [
+              [
+                22,
+                14
+              ],
+              [
+                78,
+                86
+              ]
+            ],
+            [
+              [
+                78,
+                14
+              ],
+              [
+                22,
+                86
+              ]
+            ]
+          ],
+          "word_position": "end",
+          "extra_words": [
+            {
+              "text": "box",
+              "emoji": "📦"
+            }
+          ]
+        },
+        {
+          "id": "kg2-en-25",
+          "upper": "Y",
+          "lower": "y",
+          "name": "why",
+          "word": "yellow",
+          "emoji": "💛",
+          "strokes": [
+            [
+              [
+                22,
+                14
+              ],
+              [
+                50,
+                50
+              ]
+            ],
+            [
+              [
+                78,
+                14
+              ],
+              [
+                50,
+                50
+              ]
+            ],
+            [
+              [
+                50,
+                50
+              ],
+              [
+                50,
+                88
+              ]
+            ]
+          ],
+          "extra_words": [
+            {
+              "text": "yarn",
+              "emoji": "🧶"
+            }
+          ]
+        },
+        {
+          "id": "kg2-en-26",
+          "upper": "Z",
+          "lower": "z",
+          "name": "zee",
+          "word": "zebra",
+          "emoji": "🦓",
+          "strokes": [
+            [
+              [
+                22,
+                14
+              ],
+              [
+                78,
+                14
+              ],
+              [
+                22,
+                86
+              ],
+              [
+                78,
+                86
+              ]
+            ]
+          ],
+          "extra_words": []
+        }
+      ]
+    },
+    {
+      "id": "kg2-num-01",
+      "track": "numbers",
+      "title": "الأرقام ٠ – ٥",
+      "subtitle": "نعدّ ونكتب الرقم",
+      "icon": "🌸",
+      "color": "#E6A817",
+      "sort_order": 1,
+      "activities": [
+        "trace",
+        "count_tap",
+        "listen_tap",
+        "match",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-n-0",
+          "n": 0,
+          "western": "0",
+          "arabicIndic": "٠",
+          "ar": "صفر",
+          "en": "zero",
+          "emoji": "🧺",
+          "strokes": [
+            [
+              [
+                50,
+                12
+              ],
+              [
+                28,
+                26
+              ],
+              [
+                24,
+                50
+              ],
+              [
+                28,
+                74
+              ],
+              [
+                50,
+                88
+              ],
+              [
+                72,
+                74
+              ],
+              [
+                76,
+                50
+              ],
+              [
+                72,
+                26
+              ],
+              [
+                50,
+                12
+              ]
+            ]
+          ]
+        },
+        {
+          "id": "kg2-n-1",
+          "n": 1,
+          "western": "1",
+          "arabicIndic": "١",
+          "ar": "واحد",
+          "en": "one",
+          "emoji": "🍎",
+          "strokes": [
+            [
+              [
+                36,
+                26
+              ],
+              [
+                52,
+                12
+              ],
+              [
+                52,
+                88
+              ]
+            ],
+            [
+              [
+                34,
+                88
+              ],
+              [
+                70,
+                88
+              ]
+            ]
+          ]
+        },
+        {
+          "id": "kg2-n-2",
+          "n": 2,
+          "western": "2",
+          "arabicIndic": "٢",
+          "ar": "اثنان",
+          "en": "two",
+          "emoji": "🦆",
+          "strokes": [
+            [
+              [
+                28,
+                28
+              ],
+              [
+                40,
+                14
+              ],
+              [
+                62,
+                14
+              ],
+              [
+                74,
+                28
+              ],
+              [
+                70,
+                46
+              ],
+              [
+                28,
+                86
+              ],
+              [
+                76,
+                86
+              ]
+            ]
+          ]
+        },
+        {
+          "id": "kg2-n-3",
+          "n": 3,
+          "western": "3",
+          "arabicIndic": "٣",
+          "ar": "ثلاثة",
+          "en": "three",
+          "emoji": "⭐",
+          "strokes": [
+            [
+              [
+                28,
+                24
+              ],
+              [
+                44,
+                12
+              ],
+              [
+                66,
+                16
+              ],
+              [
+                72,
+                32
+              ],
+              [
+                56,
+                48
+              ],
+              [
+                42,
+                48
+              ]
+            ],
+            [
+              [
+                56,
+                48
+              ],
+              [
+                74,
+                60
+              ],
+              [
+                72,
+                78
+              ],
+              [
+                56,
+                88
+              ],
+              [
+                36,
+                86
+              ],
+              [
+                26,
+                76
+              ]
+            ]
+          ]
+        },
+        {
+          "id": "kg2-n-4",
+          "n": 4,
+          "western": "4",
+          "arabicIndic": "٤",
+          "ar": "أربعة",
+          "en": "four",
+          "emoji": "🎈",
+          "strokes": [
+            [
+              [
+                62,
+                88
+              ],
+              [
+                62,
+                12
+              ]
+            ],
+            [
+              [
+                62,
+                12
+              ],
+              [
+                24,
+                62
+              ],
+              [
+                78,
+                62
+              ]
+            ]
+          ]
+        },
+        {
+          "id": "kg2-n-5",
+          "n": 5,
+          "western": "5",
+          "arabicIndic": "٥",
+          "ar": "خمسة",
+          "en": "five",
+          "emoji": "🌸",
+          "strokes": [
+            [
+              [
+                72,
+                14
+              ],
+              [
+                34,
+                14
+              ],
+              [
+                30,
+                46
+              ],
+              [
+                54,
+                44
+              ],
+              [
+                74,
+                56
+              ],
+              [
+                74,
+                76
+              ],
+              [
+                56,
+                88
+              ],
+              [
+                32,
+                84
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-num-02",
+      "track": "numbers",
+      "title": "الأرقام ٦ – ١٠",
+      "subtitle": "نعدّ ونكتب الرقم",
+      "icon": "🐝",
+      "color": "#146B5E",
+      "sort_order": 2,
+      "activities": [
+        "trace",
+        "count_tap",
+        "listen_tap",
+        "match",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-n-6",
+          "n": 6,
+          "western": "6",
+          "arabicIndic": "٦",
+          "ar": "ستة",
+          "en": "six",
+          "emoji": "🍓",
+          "strokes": [
+            [
+              [
+                68,
+                18
+              ],
+              [
+                50,
+                12
+              ],
+              [
+                32,
+                28
+              ],
+              [
+                26,
+                58
+              ],
+              [
+                34,
+                82
+              ],
+              [
+                54,
+                88
+              ],
+              [
+                72,
+                76
+              ],
+              [
+                72,
+                58
+              ],
+              [
+                54,
+                48
+              ],
+              [
+                32,
+                56
+              ]
+            ]
+          ]
+        },
+        {
+          "id": "kg2-n-7",
+          "n": 7,
+          "western": "7",
+          "arabicIndic": "٧",
+          "ar": "سبعة",
+          "en": "seven",
+          "emoji": "🐞",
+          "strokes": [
+            [
+              [
+                26,
+                16
+              ],
+              [
+                76,
+                16
+              ],
+              [
+                42,
+                88
+              ]
+            ]
+          ]
+        },
+        {
+          "id": "kg2-n-8",
+          "n": 8,
+          "western": "8",
+          "arabicIndic": "٨",
+          "ar": "ثمانية",
+          "en": "eight",
+          "emoji": "🦋",
+          "strokes": [
+            [
+              [
+                50,
+                48
+              ],
+              [
+                32,
+                38
+              ],
+              [
+                32,
+                20
+              ],
+              [
+                50,
+                12
+              ],
+              [
+                68,
+                20
+              ],
+              [
+                68,
+                38
+              ],
+              [
+                50,
+                48
+              ],
+              [
+                28,
+                62
+              ],
+              [
+                28,
+                80
+              ],
+              [
+                50,
+                88
+              ],
+              [
+                72,
+                80
+              ],
+              [
+                72,
+                62
+              ],
+              [
+                50,
+                48
+              ]
+            ]
+          ]
+        },
+        {
+          "id": "kg2-n-9",
+          "n": 9,
+          "western": "9",
+          "arabicIndic": "٩",
+          "ar": "تسعة",
+          "en": "nine",
+          "emoji": "🍊",
+          "strokes": [
+            [
+              [
+                70,
+                42
+              ],
+              [
+                54,
+                52
+              ],
+              [
+                34,
+                46
+              ],
+              [
+                28,
+                28
+              ],
+              [
+                40,
+                14
+              ],
+              [
+                62,
+                14
+              ],
+              [
+                74,
+                30
+              ],
+              [
+                74,
+                66
+              ],
+              [
+                58,
+                86
+              ],
+              [
+                36,
+                88
+              ]
+            ]
+          ]
+        },
+        {
+          "id": "kg2-n-10",
+          "n": 10,
+          "western": "10",
+          "arabicIndic": "١٠",
+          "ar": "عشرة",
+          "en": "ten",
+          "emoji": "🐝"
+        }
+      ]
+    },
+    {
+      "id": "kg2-num-03",
+      "track": "numbers",
+      "title": "الأرقام ١١ – ١٥",
+      "subtitle": "نعدّ ونكتب الرقم",
+      "icon": "🍪",
+      "color": "#2457A7",
+      "sort_order": 3,
+      "activities": [
+        "trace",
+        "count_tap",
+        "listen_tap",
+        "match",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-n-11",
+          "n": 11,
+          "western": "11",
+          "arabicIndic": "١١",
+          "ar": "أحد عشر",
+          "en": "eleven",
+          "emoji": "🌟"
+        },
+        {
+          "id": "kg2-n-12",
+          "n": 12,
+          "western": "12",
+          "arabicIndic": "١٢",
+          "ar": "اثنا عشر",
+          "en": "twelve",
+          "emoji": "🍇"
+        },
+        {
+          "id": "kg2-n-13",
+          "n": 13,
+          "western": "13",
+          "arabicIndic": "١٣",
+          "ar": "ثلاثة عشر",
+          "en": "thirteen",
+          "emoji": "🐥"
+        },
+        {
+          "id": "kg2-n-14",
+          "n": 14,
+          "western": "14",
+          "arabicIndic": "١٤",
+          "ar": "أربعة عشر",
+          "en": "fourteen",
+          "emoji": "🍒"
+        },
+        {
+          "id": "kg2-n-15",
+          "n": 15,
+          "western": "15",
+          "arabicIndic": "١٥",
+          "ar": "خمسة عشر",
+          "en": "fifteen",
+          "emoji": "🍪"
+        }
+      ]
+    },
+    {
+      "id": "kg2-num-04",
+      "track": "numbers",
+      "title": "الأرقام ١٦ – ٢٠",
+      "subtitle": "نعدّ ونكتب الرقم",
+      "icon": "💎",
+      "color": "#C44A20",
+      "sort_order": 4,
+      "activities": [
+        "trace",
+        "count_tap",
+        "listen_tap",
+        "match",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-n-16",
+          "n": 16,
+          "western": "16",
+          "arabicIndic": "١٦",
+          "ar": "ستة عشر",
+          "en": "sixteen",
+          "emoji": "🌼"
+        },
+        {
+          "id": "kg2-n-17",
+          "n": 17,
+          "western": "17",
+          "arabicIndic": "١٧",
+          "ar": "سبعة عشر",
+          "en": "seventeen",
+          "emoji": "🍋"
+        },
+        {
+          "id": "kg2-n-18",
+          "n": 18,
+          "western": "18",
+          "arabicIndic": "١٨",
+          "ar": "ثمانية عشر",
+          "en": "eighteen",
+          "emoji": "🎈"
+        },
+        {
+          "id": "kg2-n-19",
+          "n": 19,
+          "western": "19",
+          "arabicIndic": "١٩",
+          "ar": "تسعة عشر",
+          "en": "nineteen",
+          "emoji": "🥕"
+        },
+        {
+          "id": "kg2-n-20",
+          "n": 20,
+          "western": "20",
+          "arabicIndic": "٢٠",
+          "ar": "عشرون",
+          "en": "twenty",
+          "emoji": "💎"
+        }
+      ]
+    },
+    {
+      "id": "kg2-arw-01",
+      "track": "ar_words",
+      "title": "عائلتي ومدرستي",
+      "subtitle": "كلمات في البيت والفصل",
+      "icon": "🏫",
+      "color": "#2457A7",
+      "sort_order": 1,
+      "activities": [
+        "listen_tap",
+        "match",
+        "build_word",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-aw-1-1",
+          "lang": "ar",
+          "text": "أخت",
+          "emoji": "👧",
+          "letters": [
+            "أ",
+            "خ",
+            "ت"
+          ]
+        },
+        {
+          "id": "kg2-aw-1-2",
+          "lang": "ar",
+          "text": "ولد",
+          "emoji": "👦",
+          "letters": [
+            "و",
+            "ل",
+            "د"
+          ]
+        },
+        {
+          "id": "kg2-aw-1-3",
+          "lang": "ar",
+          "text": "كتاب",
+          "emoji": "📖",
+          "letters": [
+            "ك",
+            "ت",
+            "ا",
+            "ب"
+          ]
+        },
+        {
+          "id": "kg2-aw-1-4",
+          "lang": "ar",
+          "text": "قلم",
+          "emoji": "✏️",
+          "letters": [
+            "ق",
+            "ل",
+            "م"
+          ]
+        },
+        {
+          "id": "kg2-aw-1-5",
+          "lang": "ar",
+          "text": "حقيبة",
+          "emoji": "🎒",
+          "letters": [
+            "ح",
+            "ق",
+            "ي",
+            "ب",
+            "ة"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-arw-02",
+      "track": "ar_words",
+      "title": "حيوانات المزرعة",
+      "subtitle": "أصوات وأشكال جميلة",
+      "icon": "🐴",
+      "color": "#146B5E",
+      "sort_order": 2,
+      "activities": [
+        "listen_tap",
+        "match",
+        "build_word",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-aw-2-1",
+          "lang": "ar",
+          "text": "حصان",
+          "emoji": "🐴",
+          "letters": [
+            "ح",
+            "ص",
+            "ا",
+            "ن"
+          ]
+        },
+        {
+          "id": "kg2-aw-2-2",
+          "lang": "ar",
+          "text": "خروف",
+          "emoji": "🐑",
+          "letters": [
+            "خ",
+            "ر",
+            "و",
+            "ف"
+          ]
+        },
+        {
+          "id": "kg2-aw-2-3",
+          "lang": "ar",
+          "text": "بطة",
+          "emoji": "🦆",
+          "letters": [
+            "ب",
+            "ط",
+            "ة"
+          ]
+        },
+        {
+          "id": "kg2-aw-2-4",
+          "lang": "ar",
+          "text": "كلب",
+          "emoji": "🐶",
+          "letters": [
+            "ك",
+            "ل",
+            "ب"
+          ]
+        },
+        {
+          "id": "kg2-aw-2-5",
+          "lang": "ar",
+          "text": "نحلة",
+          "emoji": "🐝",
+          "letters": [
+            "ن",
+            "ح",
+            "ل",
+            "ة"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-arw-03",
+      "track": "ar_words",
+      "title": "حيوانات البرية",
+      "subtitle": "نقرأ ونبني الكلمة",
+      "icon": "🐘",
+      "color": "#C44A20",
+      "sort_order": 3,
+      "activities": [
+        "listen_tap",
+        "match",
+        "build_word",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-aw-3-1",
+          "lang": "ar",
+          "text": "فيل",
+          "emoji": "🐘",
+          "letters": [
+            "ف",
+            "ي",
+            "ل"
+          ]
+        },
+        {
+          "id": "kg2-aw-3-2",
+          "lang": "ar",
+          "text": "غزال",
+          "emoji": "🦌",
+          "letters": [
+            "غ",
+            "ز",
+            "ا",
+            "ل"
+          ]
+        },
+        {
+          "id": "kg2-aw-3-3",
+          "lang": "ar",
+          "text": "ثعلب",
+          "emoji": "🦊",
+          "letters": [
+            "ث",
+            "ع",
+            "ل",
+            "ب"
+          ]
+        },
+        {
+          "id": "kg2-aw-3-4",
+          "lang": "ar",
+          "text": "ضفدع",
+          "emoji": "🐸",
+          "letters": [
+            "ض",
+            "ف",
+            "د",
+            "ع"
+          ]
+        },
+        {
+          "id": "kg2-aw-3-5",
+          "lang": "ar",
+          "text": "حوت",
+          "emoji": "🐋",
+          "letters": [
+            "ح",
+            "و",
+            "ت"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-arw-04",
+      "track": "ar_words",
+      "title": "فاكهة وطعام",
+      "subtitle": "أكل صحي ولذيذ",
+      "icon": "🍎",
+      "color": "#C93B3B",
+      "sort_order": 4,
+      "activities": [
+        "listen_tap",
+        "match",
+        "build_word",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-aw-4-1",
+          "lang": "ar",
+          "text": "تفاحة",
+          "emoji": "🍎",
+          "letters": [
+            "ت",
+            "ف",
+            "ا",
+            "ح",
+            "ة"
+          ]
+        },
+        {
+          "id": "kg2-aw-4-2",
+          "lang": "ar",
+          "text": "جزر",
+          "emoji": "🥕",
+          "letters": [
+            "ج",
+            "ز",
+            "ر"
+          ]
+        },
+        {
+          "id": "kg2-aw-4-3",
+          "lang": "ar",
+          "text": "خبز",
+          "emoji": "🍞",
+          "letters": [
+            "خ",
+            "ب",
+            "ز"
+          ]
+        },
+        {
+          "id": "kg2-aw-4-4",
+          "lang": "ar",
+          "text": "لبن",
+          "emoji": "🥛",
+          "letters": [
+            "ل",
+            "ب",
+            "ن"
+          ]
+        },
+        {
+          "id": "kg2-aw-4-5",
+          "lang": "ar",
+          "text": "عسل",
+          "emoji": "🍯",
+          "letters": [
+            "ع",
+            "س",
+            "ل"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-arw-05",
+      "track": "ar_words",
+      "title": "السماء والطبيعة",
+      "subtitle": "ننظر حولنا ونتعلم",
+      "icon": "🌳",
+      "color": "#2B7A3D",
+      "sort_order": 5,
+      "activities": [
+        "listen_tap",
+        "match",
+        "build_word",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-aw-5-1",
+          "lang": "ar",
+          "text": "شجرة",
+          "emoji": "🌳",
+          "letters": [
+            "ش",
+            "ج",
+            "ر",
+            "ة"
+          ]
+        },
+        {
+          "id": "kg2-aw-5-2",
+          "lang": "ar",
+          "text": "وردة",
+          "emoji": "🌹",
+          "letters": [
+            "و",
+            "ر",
+            "د",
+            "ة"
+          ]
+        },
+        {
+          "id": "kg2-aw-5-3",
+          "lang": "ar",
+          "text": "نجمة",
+          "emoji": "⭐",
+          "letters": [
+            "ن",
+            "ج",
+            "م",
+            "ة"
+          ]
+        },
+        {
+          "id": "kg2-aw-5-4",
+          "lang": "ar",
+          "text": "بحر",
+          "emoji": "🌊",
+          "letters": [
+            "ب",
+            "ح",
+            "ر"
+          ]
+        },
+        {
+          "id": "kg2-aw-5-5",
+          "lang": "ar",
+          "text": "مطر",
+          "emoji": "🌧️",
+          "letters": [
+            "م",
+            "ط",
+            "ر"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-arw-06",
+      "track": "ar_words",
+      "title": "أدوات ومواصلات",
+      "subtitle": "رحلات وحاجات نستخدمها",
+      "icon": "🚂",
+      "color": "#6D3FA6",
+      "sort_order": 6,
+      "activities": [
+        "listen_tap",
+        "match",
+        "build_word",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-aw-6-1",
+          "lang": "ar",
+          "text": "قطار",
+          "emoji": "🚂",
+          "letters": [
+            "ق",
+            "ط",
+            "ا",
+            "ر"
+          ]
+        },
+        {
+          "id": "kg2-aw-6-2",
+          "lang": "ar",
+          "text": "سفينة",
+          "emoji": "🚢",
+          "letters": [
+            "س",
+            "ف",
+            "ي",
+            "ن",
+            "ة"
+          ]
+        },
+        {
+          "id": "kg2-aw-6-3",
+          "lang": "ar",
+          "text": "كرة",
+          "emoji": "⚽",
+          "letters": [
+            "ك",
+            "ر",
+            "ة"
+          ]
+        },
+        {
+          "id": "kg2-aw-6-4",
+          "lang": "ar",
+          "text": "ساعة",
+          "emoji": "⏰",
+          "letters": [
+            "س",
+            "ا",
+            "ع",
+            "ة"
+          ]
+        },
+        {
+          "id": "kg2-aw-6-5",
+          "lang": "ar",
+          "text": "مفتاح",
+          "emoji": "🔑",
+          "letters": [
+            "م",
+            "ف",
+            "ت",
+            "ا",
+            "ح"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-enw-01",
+      "track": "en_words",
+      "title": "Sea & Farm",
+      "subtitle": "حيوانات جميلة",
+      "icon": "🐟",
+      "color": "#146B5E",
+      "sort_order": 1,
+      "activities": [
+        "listen_tap",
+        "match",
+        "build_word",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-ew-1-1",
+          "lang": "en",
+          "text": "fish",
+          "meaning_ar": "سمكة",
+          "emoji": "🐟",
+          "letters": [
+            "f",
+            "i",
+            "s",
+            "h"
+          ]
+        },
+        {
+          "id": "kg2-ew-1-2",
+          "lang": "en",
+          "text": "duck",
+          "meaning_ar": "بطة",
+          "emoji": "🦆",
+          "letters": [
+            "d",
+            "u",
+            "c",
+            "k"
+          ]
+        },
+        {
+          "id": "kg2-ew-1-3",
+          "lang": "en",
+          "text": "frog",
+          "meaning_ar": "ضفدع",
+          "emoji": "🐸",
+          "letters": [
+            "f",
+            "r",
+            "o",
+            "g"
+          ]
+        },
+        {
+          "id": "kg2-ew-1-4",
+          "lang": "en",
+          "text": "bear",
+          "meaning_ar": "دب",
+          "emoji": "🐻",
+          "letters": [
+            "b",
+            "e",
+            "a",
+            "r"
+          ]
+        },
+        {
+          "id": "kg2-ew-1-5",
+          "lang": "en",
+          "text": "goat",
+          "meaning_ar": "ماعز",
+          "emoji": "🐐",
+          "letters": [
+            "g",
+            "o",
+            "a",
+            "t"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-enw-02",
+      "track": "en_words",
+      "title": "Sky & Earth",
+      "subtitle": "الطبيعة الجميلة",
+      "icon": "🌙",
+      "color": "#2457A7",
+      "sort_order": 2,
+      "activities": [
+        "listen_tap",
+        "match",
+        "build_word",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-ew-2-1",
+          "lang": "en",
+          "text": "moon",
+          "meaning_ar": "قمر",
+          "emoji": "🌙",
+          "letters": [
+            "m",
+            "o",
+            "o",
+            "n"
+          ]
+        },
+        {
+          "id": "kg2-ew-2-2",
+          "lang": "en",
+          "text": "star",
+          "meaning_ar": "نجمة",
+          "emoji": "⭐",
+          "letters": [
+            "s",
+            "t",
+            "a",
+            "r"
+          ]
+        },
+        {
+          "id": "kg2-ew-2-3",
+          "lang": "en",
+          "text": "tree",
+          "meaning_ar": "شجرة",
+          "emoji": "🌳",
+          "letters": [
+            "t",
+            "r",
+            "e",
+            "e"
+          ]
+        },
+        {
+          "id": "kg2-ew-2-4",
+          "lang": "en",
+          "text": "rain",
+          "meaning_ar": "مطر",
+          "emoji": "🌧️",
+          "letters": [
+            "r",
+            "a",
+            "i",
+            "n"
+          ]
+        },
+        {
+          "id": "kg2-ew-2-5",
+          "lang": "en",
+          "text": "leaf",
+          "meaning_ar": "ورقة شجر",
+          "emoji": "🍃",
+          "letters": [
+            "l",
+            "e",
+            "a",
+            "f"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-enw-03",
+      "track": "en_words",
+      "title": "Yummy Food",
+      "subtitle": "فواكه وأطعمة",
+      "icon": "🍎",
+      "color": "#C44A20",
+      "sort_order": 3,
+      "activities": [
+        "listen_tap",
+        "match",
+        "build_word",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-ew-3-1",
+          "lang": "en",
+          "text": "apple",
+          "meaning_ar": "تفاحة",
+          "emoji": "🍎",
+          "letters": [
+            "a",
+            "p",
+            "p",
+            "l",
+            "e"
+          ]
+        },
+        {
+          "id": "kg2-ew-3-2",
+          "lang": "en",
+          "text": "cake",
+          "meaning_ar": "كعكة",
+          "emoji": "🍰",
+          "letters": [
+            "c",
+            "a",
+            "k",
+            "e"
+          ]
+        },
+        {
+          "id": "kg2-ew-3-3",
+          "lang": "en",
+          "text": "milk",
+          "meaning_ar": "لبن",
+          "emoji": "🥛",
+          "letters": [
+            "m",
+            "i",
+            "l",
+            "k"
+          ]
+        },
+        {
+          "id": "kg2-ew-3-4",
+          "lang": "en",
+          "text": "pear",
+          "meaning_ar": "كمثرى",
+          "emoji": "🍐",
+          "letters": [
+            "p",
+            "e",
+            "a",
+            "r"
+          ]
+        },
+        {
+          "id": "kg2-ew-3-5",
+          "lang": "en",
+          "text": "corn",
+          "meaning_ar": "ذرة",
+          "emoji": "🌽",
+          "letters": [
+            "c",
+            "o",
+            "r",
+            "n"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-enw-04",
+      "track": "en_words",
+      "title": "Home & Play",
+      "subtitle": "في البيت واللعب",
+      "icon": "🏠",
+      "color": "#6D3FA6",
+      "sort_order": 4,
+      "activities": [
+        "listen_tap",
+        "match",
+        "build_word",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-ew-4-1",
+          "lang": "en",
+          "text": "home",
+          "meaning_ar": "بيت",
+          "emoji": "🏠",
+          "letters": [
+            "h",
+            "o",
+            "m",
+            "e"
+          ]
+        },
+        {
+          "id": "kg2-ew-4-2",
+          "lang": "en",
+          "text": "door",
+          "meaning_ar": "باب",
+          "emoji": "🚪",
+          "letters": [
+            "d",
+            "o",
+            "o",
+            "r"
+          ]
+        },
+        {
+          "id": "kg2-ew-4-3",
+          "lang": "en",
+          "text": "book",
+          "meaning_ar": "كتاب",
+          "emoji": "📖",
+          "letters": [
+            "b",
+            "o",
+            "o",
+            "k"
+          ]
+        },
+        {
+          "id": "kg2-ew-4-4",
+          "lang": "en",
+          "text": "ball",
+          "meaning_ar": "كرة",
+          "emoji": "⚽",
+          "letters": [
+            "b",
+            "a",
+            "l",
+            "l"
+          ]
+        },
+        {
+          "id": "kg2-ew-4-5",
+          "lang": "en",
+          "text": "king",
+          "meaning_ar": "ملك",
+          "emoji": "🤴",
+          "letters": [
+            "k",
+            "i",
+            "n",
+            "g"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-enw-05",
+      "track": "en_words",
+      "title": "Travel & Sky",
+      "subtitle": "مواصلات ورحلات",
+      "icon": "🚂",
+      "color": "#0E7490",
+      "sort_order": 5,
+      "activities": [
+        "listen_tap",
+        "match",
+        "build_word",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-ew-5-1",
+          "lang": "en",
+          "text": "boat",
+          "meaning_ar": "قارب",
+          "emoji": "⛵",
+          "letters": [
+            "b",
+            "o",
+            "a",
+            "t"
+          ]
+        },
+        {
+          "id": "kg2-ew-5-2",
+          "lang": "en",
+          "text": "train",
+          "meaning_ar": "قطار",
+          "emoji": "🚂",
+          "letters": [
+            "t",
+            "r",
+            "a",
+            "i",
+            "n"
+          ]
+        },
+        {
+          "id": "kg2-ew-5-3",
+          "lang": "en",
+          "text": "bike",
+          "meaning_ar": "دراجة",
+          "emoji": "🚲",
+          "letters": [
+            "b",
+            "i",
+            "k",
+            "e"
+          ]
+        },
+        {
+          "id": "kg2-ew-5-4",
+          "lang": "en",
+          "text": "ship",
+          "meaning_ar": "سفينة",
+          "emoji": "🚢",
+          "letters": [
+            "s",
+            "h",
+            "i",
+            "p"
+          ]
+        },
+        {
+          "id": "kg2-ew-5-5",
+          "lang": "en",
+          "text": "road",
+          "meaning_ar": "طريق",
+          "emoji": "🛣️",
+          "letters": [
+            "r",
+            "o",
+            "a",
+            "d"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-enw-06",
+      "track": "en_words",
+      "title": "Body & Smile",
+      "subtitle": "جسمنا وحواسنا",
+      "icon": "✋",
+      "color": "#C93B3B",
+      "sort_order": 6,
+      "activities": [
+        "listen_tap",
+        "match",
+        "build_word",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-ew-6-1",
+          "lang": "en",
+          "text": "hand",
+          "meaning_ar": "يد",
+          "emoji": "✋",
+          "letters": [
+            "h",
+            "a",
+            "n",
+            "d"
+          ]
+        },
+        {
+          "id": "kg2-ew-6-2",
+          "lang": "en",
+          "text": "eye",
+          "meaning_ar": "عين",
+          "emoji": "👁️",
+          "letters": [
+            "e",
+            "y",
+            "e"
+          ]
+        },
+        {
+          "id": "kg2-ew-6-3",
+          "lang": "en",
+          "text": "ear",
+          "meaning_ar": "أذن",
+          "emoji": "👂",
+          "letters": [
+            "e",
+            "a",
+            "r"
+          ]
+        },
+        {
+          "id": "kg2-ew-6-4",
+          "lang": "en",
+          "text": "nose",
+          "meaning_ar": "أنف",
+          "emoji": "👃",
+          "letters": [
+            "n",
+            "o",
+            "s",
+            "e"
+          ]
+        },
+        {
+          "id": "kg2-ew-6-5",
+          "lang": "en",
+          "text": "smile",
+          "meaning_ar": "ابتسامة",
+          "emoji": "😊",
+          "letters": [
+            "s",
+            "m",
+            "i",
+            "l",
+            "e"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-col-01",
+      "track": "colors",
+      "title": "الألوان الجميلة",
+      "subtitle": "الألوان بالعربي والإنجليزي",
+      "icon": "🎨",
+      "color": "#C44A20",
+      "sort_order": 1,
+      "activities": [
+        "listen_tap",
+        "match",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-c-red",
+          "ar": "أحمر",
+          "en": "red",
+          "hex": "#E53935"
+        },
+        {
+          "id": "kg2-c-blue",
+          "ar": "أزرق",
+          "en": "blue",
+          "hex": "#1E88E5"
+        },
+        {
+          "id": "kg2-c-yellow",
+          "ar": "أصفر",
+          "en": "yellow",
+          "hex": "#FFD600"
+        },
+        {
+          "id": "kg2-c-green",
+          "ar": "أخضر",
+          "en": "green",
+          "hex": "#2EAD4B"
+        },
+        {
+          "id": "kg2-c-orange",
+          "ar": "برتقالي",
+          "en": "orange",
+          "hex": "#FF8A00"
+        },
+        {
+          "id": "kg2-c-purple",
+          "ar": "بنفسجي",
+          "en": "purple",
+          "hex": "#8E24AA"
+        },
+        {
+          "id": "kg2-c-pink",
+          "ar": "وردي",
+          "en": "pink",
+          "hex": "#F06292"
+        },
+        {
+          "id": "kg2-c-brown",
+          "ar": "بني",
+          "en": "brown",
+          "hex": "#8D5524"
+        }
+      ]
+    },
+    {
+      "id": "kg2-shp-01",
+      "track": "shapes",
+      "title": "الأشكال الهندسية",
+      "subtitle": "الأشكال بالعربي والإنجليزي",
+      "icon": "🔺",
+      "color": "#2457A7",
+      "sort_order": 1,
+      "activities": [
+        "listen_tap",
+        "match",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-s-circle",
+          "ar": "دائرة",
+          "en": "circle",
+          "svg": "<svg viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"38\" fill=\"#2457A7\" /></svg>"
+        },
+        {
+          "id": "kg2-s-square",
+          "ar": "مربع",
+          "en": "square",
+          "svg": "<svg viewBox=\"0 0 100 100\"><rect x=\"16\" y=\"16\" width=\"68\" height=\"68\" rx=\"8\" fill=\"#146B5E\" /></svg>"
+        },
+        {
+          "id": "kg2-s-triangle",
+          "ar": "مثلث",
+          "en": "triangle",
+          "svg": "<svg viewBox=\"0 0 100 100\"><polygon points=\"50,14 86,84 14,84\" fill=\"#C44A20\" /></svg>"
+        },
+        {
+          "id": "kg2-s-rect",
+          "ar": "مستطيل",
+          "en": "rectangle",
+          "svg": "<svg viewBox=\"0 0 100 100\"><rect x=\"10\" y=\"26\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#E6A817\" /></svg>"
+        },
+        {
+          "id": "kg2-s-star",
+          "ar": "نجمة",
+          "en": "star",
+          "svg": "<svg viewBox=\"0 0 100 100\"><polygon points=\"50,10 61,36 90,38 68,57 75,86 50,70 25,86 32,57 10,38 39,36\" fill=\"#6D3FA6\" /></svg>"
+        },
+        {
+          "id": "kg2-s-heart",
+          "ar": "قلب",
+          "en": "heart",
+          "svg": "<svg viewBox=\"0 0 100 100\"><path d=\"M50 85 C20 65 10 45 10 30 A20 20 0 0 1 50 26 A20 20 0 0 1 90 30 C90 45 80 65 50 85 Z\" fill=\"#C93B3B\" /></svg>"
+        }
+      ]
+    }
+  ]
+}
