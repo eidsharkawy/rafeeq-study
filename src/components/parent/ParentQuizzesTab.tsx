@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, CheckSquare, ChevronDown, ChevronUp, ClipboardList, Clock, Eye, EyeOff, Plus, Send, Square, Trash2, XCircle } from "lucide-react";
 import { formatClock } from "@/lib/learn-shared";
 import { useApp } from "../AppProvider";
@@ -85,8 +85,25 @@ function emptyQ(): CustomQ {
   return { prompt: "", options: ["", "", "", ""], correct: 0, explanation: "" };
 }
 
+function autoTitle(subject: SubjectOpt | null, unitIds: string[]): string {
+  if (!subject) return "";
+  const chosen = unitIds.length ? subject.units.filter((u) => unitIds.includes(u.id)) : [];
+  let text = `اختبار ${subject.name}`;
+  if (chosen.length === 1) {
+    text = `اختبار ${subject.name} - ${chosen[0].name}`;
+  } else if (chosen.length === 2) {
+    text = `اختبار ${subject.name} - ${chosen[0].name} و${chosen[1].name}`;
+  } else if (chosen.length === 3) {
+    text = `اختبار ${subject.name} - ${chosen[0].name} ودرسين آخرين`;
+  } else if (chosen.length >= 4) {
+    text = `اختبار ${subject.name} - ${chosen[0].name} و${chosen.length - 1} دروس أخرى`;
+  }
+  return text.slice(0, 120);
+}
+
 function CreateForm({ kids, defaultChildId, onCreated, onCancel }: { kids: ChildOpt[]; defaultChildId: string; onCreated: (msg: string) => void; onCancel: () => void }) {
   const [title, setTitle] = useState("");
+  const titleTouchedRef = useRef(false);
   const [childIds, setChildIds] = useState<string[]>(defaultChildId ? [defaultChildId] : []);
   const [subjects, setSubjects] = useState<SubjectOpt[] | null>(null);
   const [subjectId, setSubjectId] = useState("");
@@ -120,7 +137,16 @@ function CreateForm({ kids, defaultChildId, onCreated, onCancel }: { kids: Child
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lib]);
 
-  const subject = subjects?.find((s) => s.id === subjectId) || null;
+  const subject = useMemo(
+    () => subjects?.find((s) => s.id === subjectId) || null,
+    [subjects, subjectId]
+  );
+
+  useEffect(() => {
+    if (!titleTouchedRef.current) {
+      setTitle(autoTitle(subject, unitIds));
+    }
+  }, [subject, unitIds]);
   const available = subject ? (unitIds.length ? subject.units.filter((u) => unitIds.includes(u.id)).reduce((s, u) => s + u.questions, 0) : subject.questions) : 0;
   const drawn = Math.min(bankCount, available);
   const validCustom = custom.filter((q) => q.prompt.trim().length >= 3 && q.options.filter((o) => o.trim()).length >= 2 && q.options[q.correct]?.trim());
@@ -135,7 +161,8 @@ function CreateForm({ kids, defaultChildId, onCreated, onCancel }: { kids: Child
 
   const submit = async () => {
     setError("");
-    if (!title.trim()) return setError("اكتب عنوان للاختبار");
+    const finalTitle = title.trim() || autoTitle(subject, unitIds);
+    if (!finalTitle) return setError("اكتب عنوان للاختبار");
     if (!childIds.length) return setError("اختر طفل واحد على الأقل");
     if (!subject) return setError("اختر المادة");
     if (custom.length !== validCustom.length) return setError("أكمل الأسئلة المكتوبة (نص السؤال واختياران على الأقل وحدد الإجابة الصحيحة) أو احذف الناقص");
@@ -145,7 +172,7 @@ function CreateForm({ kids, defaultChildId, onCreated, onCancel }: { kids: Child
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        title,
+        title: finalTitle,
         child_ids: childIds,
         subject_id: subject.id,
         unit_ids: unitIds,
@@ -163,6 +190,8 @@ function CreateForm({ kids, defaultChildId, onCreated, onCancel }: { kids: Child
     const j = res ? await res.json().catch(() => ({})) : {};
     setBusy(false);
     if (!res || !res.ok) return setError(j.error || "تعذر إنشاء الاختبار، حاول مرة أخرى");
+    titleTouchedRef.current = false;
+    setTitle("");
     onCreated(
       `تم إرسال الاختبار إلى ${j.assigned} ${j.assigned === 1 ? "طفل" : "أطفال"}` +
         (j.bankShort > 0 ? `. المتاح من البنك أقل من المطلوب بـ ${j.bankShort} سؤال` : "")
@@ -173,7 +202,18 @@ function CreateForm({ kids, defaultChildId, onCreated, onCancel }: { kids: Child
     <div className="space-y-5" data-testid="quiz-create">
       <section className="tactile-card rounded-3xl p-5 space-y-3">
         <h3 className="font-extrabold text-[#1F242B]">١. عنوان الاختبار ولمن يُرسل</h3>
-        <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="مثال: اختبار الوحدة الأولى" className={inputCls} data-testid="quiz-title" />
+        <input
+          value={title}
+          onChange={(e) => {
+            const v = e.target.value;
+            setTitle(v);
+            titleTouchedRef.current = v.trim().length > 0;
+          }}
+          maxLength={120}
+          placeholder="بيتكتب تلقائي من المادة والدروس"
+          className={inputCls}
+          data-testid="quiz-title"
+        />
         <div className="flex flex-wrap gap-2">
           {kids.map((c) => {
             const on = childIds.includes(c.id);
