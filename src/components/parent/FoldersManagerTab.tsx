@@ -2,8 +2,14 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronUp,
+  ChevronsDownUp,
+  ChevronsUpDown,
   FolderPlus,
   Plus,
+  Search,
   Sparkles,
   Trash2,
   Volume2,
@@ -78,10 +84,72 @@ export function FoldersManagerTab({
   const [generatingQuiz, setGeneratingQuiz] = useState(false);
   const [statusMsg, setStatusMsg] = useState("");
 
+  // Collapsible state for folder tree and saved lists
+  const [treeOpen, setTreeOpen] = useState(true);
+  const [treeExpandMode, setTreeExpandMode] = useState<"default" | "all" | "none">("default");
+  const [nodeOverrides, setNodeOverrides] = useState<Record<string, boolean>>({});
+  const [wordsOpen, setWordsOpen] = useState(false);
+  const [cardsOpen, setCardsOpen] = useState(false);
+  const [questionsOpen, setQuestionsOpen] = useState(false);
+  const [wordsQuery, setWordsQuery] = useState("");
+  const [wordsVisibleCount, setWordsVisibleCount] = useState(100);
+  const [cardsVisibleCount, setCardsVisibleCount] = useState(100);
+  const [questionsVisibleCount, setQuestionsVisibleCount] = useState(100);
+
   const activeFolder = useMemo(
     () => folders.find((f) => f.id === selectedFolderId) || null,
     [folders, selectedFolderId]
   );
+
+  const { folderById, childrenByParent, rootFolders, parentFolderIds } = useMemo(() => {
+    const byId = new Map<string, FolderWithStats>();
+    for (const f of folders) {
+      byId.set(f.id, f);
+    }
+    const childrenMap = new Map<string, FolderWithStats[]>();
+    const roots: FolderWithStats[] = [];
+    for (const f of folders) {
+      if (!f.parent_id || !byId.has(f.parent_id)) {
+        roots.push(f);
+      } else {
+        const list = childrenMap.get(f.parent_id) || [];
+        list.push(f);
+        childrenMap.set(f.parent_id, list);
+      }
+    }
+    return {
+      folderById: byId,
+      childrenByParent: childrenMap,
+      rootFolders: roots,
+      parentFolderIds: Array.from(childrenMap.keys()),
+    };
+  }, [folders]);
+
+  const selectedAncestorIds = useMemo(() => {
+    const ancestors = new Set<string>();
+    const visited = new Set<string>();
+    let current = selectedFolderId ? folderById.get(selectedFolderId) : undefined;
+    while (current?.parent_id && !visited.has(current.parent_id)) {
+      visited.add(current.parent_id);
+      ancestors.add(current.parent_id);
+      current = folderById.get(current.parent_id);
+    }
+    return ancestors;
+  }, [folderById, selectedFolderId]);
+
+  const filteredWords = useMemo(() => {
+    const q = wordsQuery.trim().toLowerCase();
+    if (!q) return words;
+    return words.filter((w) => {
+      const pageStr = w.source_page != null ? String(w.source_page) : "";
+      return (
+        w.word.toLowerCase().includes(q) ||
+        w.meaning_ar.toLowerCase().includes(q) ||
+        (w.phonetic_ar || "").toLowerCase().includes(q) ||
+        pageStr.includes(q)
+      );
+    });
+  }, [words, wordsQuery]);
 
   const loadFolderItems = async (id: string) => {
     if (!id) return;
@@ -102,8 +170,17 @@ export function FoldersManagerTab({
   };
 
   useEffect(() => {
+    setNodeOverrides({});
+    setTreeExpandMode("default");
+  }, [activeChild?.id]);
+
+  useEffect(() => {
     if (selectedFolderId) {
       setQuizPages([]);
+      setWordsQuery("");
+      setWordsVisibleCount(100);
+      setCardsVisibleCount(100);
+      setQuestionsVisibleCount(100);
       loadFolderItems(selectedFolderId);
     }
   }, [selectedFolderId]);
@@ -131,8 +208,13 @@ export function FoldersManagerTab({
       });
       if (res.ok) {
         const data = await res.json();
+        const createdParentId = newParentId;
         setNewName("");
         setShowCreate(false);
+        setTreeOpen(true);
+        if (createdParentId) {
+          setNodeOverrides((prev) => ({ ...prev, [createdParentId]: true }));
+        }
         await onRefreshFolders();
         if (data.folder?.id) onSelectFolder(data.folder.id);
       }
@@ -179,6 +261,7 @@ export function FoldersManagerTab({
       setManualPhonetic("");
       setManualExample("");
       setManualWordPage("");
+      setWordsOpen(true);
       await loadFolderItems(selectedFolderId);
       await onRefreshFolders();
     }
@@ -213,6 +296,7 @@ export function FoldersManagerTab({
       setQOpt3("");
       setQOpt4("");
       setQPage("");
+      setQuestionsOpen(true);
       await loadFolderItems(selectedFolderId);
       await onRefreshFolders();
     }
@@ -288,15 +372,41 @@ export function FoldersManagerTab({
   };
 
   // Build hierarchical display
-  const rootFolders = folders.filter((f) => !f.parent_id);
+  const isFolderExpanded = (folder: FolderWithStats) => {
+    if (folder.id in nodeOverrides) {
+      return nodeOverrides[folder.id];
+    }
+    if (treeExpandMode === "all") return true;
+    if (treeExpandMode === "none") return false;
+    return !folder.parent_id || !folderById.has(folder.parent_id) || selectedAncestorIds.has(folder.id);
+  };
+
+  const toggleFolderNode = (folder: FolderWithStats) => {
+    const nextExpanded = !isFolderExpanded(folder);
+    setNodeOverrides((prev) => ({ ...prev, [folder.id]: nextExpanded }));
+  };
+
+  const allParentsExpanded =
+    parentFolderIds.length > 0 &&
+    parentFolderIds.every((id) => {
+      const f = folderById.get(id);
+      return f ? isFolderExpanded(f) : false;
+    });
+
+  const handleToggleExpandAll = () => {
+    setTreeExpandMode(allParentsExpanded ? "none" : "all");
+    setNodeOverrides({});
+  };
 
   const renderFolderNode = (folder: FolderWithStats, depth = 0) => {
-    const children = folders.filter((f) => f.parent_id === folder.id);
+    const children = childrenByParent.get(folder.id) || [];
+    const hasChildren = children.length > 0;
+    const expanded = hasChildren ? isFolderExpanded(folder) : false;
     const active = selectedFolderId === folder.id;
     return (
       <div key={folder.id} className="space-y-1">
         <div
-          className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl cursor-pointer transition-colors ${
+          className={`flex items-center justify-between gap-2 px-2.5 py-2.5 rounded-xl cursor-pointer transition-colors ${
             active
               ? "bg-[#1F242B] text-[#FFFDF9]"
               : "bg-[#FAF6EE] hover:bg-[#F2EADB] text-[#1F242B]"
@@ -304,12 +414,53 @@ export function FoldersManagerTab({
           style={{ marginRight: `${depth * 14}px` }}
           onClick={() => onSelectFolder(folder.id)}
         >
-          <div className="min-w-0 flex-1">
-            <div className="text-sm font-bold truncate">{folder.name}</div>
-            <div className={`text-[11px] ${active ? "text-[#E4D9C8]" : "text-[#5C6370]"}`}>
-              {folder.words_count > 0 && `${folder.words_count} كلمة `}
-              {folder.cards_count > 0 && `${folder.cards_count} بطاقة `}
-              {folder.questions_count > 0 && `• ${folder.questions_count} سؤال`}
+          <div className="flex items-center gap-1.5 min-w-0 flex-1">
+            {hasChildren ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggleFolderNode(folder);
+                }}
+                aria-expanded={expanded}
+                aria-label={expanded ? "طي المجلدات الفرعية" : "توسيع المجلدات الفرعية"}
+                title={expanded ? "طي المجلدات الفرعية" : "توسيع المجلدات الفرعية"}
+                className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+                  active
+                    ? "hover:bg-white/15 text-[#FFFDF9]"
+                    : "hover:bg-[#E4D9C8]/70 text-[#5C6370]"
+                }`}
+              >
+                {expanded ? (
+                  <ChevronDown className="w-4 h-4" />
+                ) : (
+                  <ChevronLeft className="w-4 h-4" />
+                )}
+              </button>
+            ) : (
+              <span className="w-6 shrink-0" aria-hidden="true" />
+            )}
+
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="text-sm font-bold truncate">{folder.name}</span>
+                {hasChildren && !expanded && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold shrink-0 ${
+                      active
+                        ? "bg-white/15 text-[#FFFDF9]"
+                        : "bg-[#F2EADB] text-[#5C6370]"
+                    }`}
+                  >
+                    {children.length} فرعي
+                  </span>
+                )}
+              </div>
+              <div className={`text-[11px] ${active ? "text-[#E4D9C8]" : "text-[#5C6370]"}`}>
+                {folder.words_count > 0 && `${folder.words_count} كلمة `}
+                {folder.cards_count > 0 && `${folder.cards_count} بطاقة `}
+                {folder.questions_count > 0 && `• ${folder.questions_count} سؤال`}
+              </div>
             </div>
           </div>
           <button
@@ -318,7 +469,7 @@ export function FoldersManagerTab({
               e.stopPropagation();
               handleDeleteFolder(folder.id, folder.name);
             }}
-            className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+            className={`p-1.5 rounded-lg transition-colors cursor-pointer shrink-0 ${
               active ? "hover:bg-white/15 text-[#FFFDF9]" : "hover:bg-[#C93B3B]/15 text-[#C93B3B]"
             }`}
             title="حذف المجلد"
@@ -326,7 +477,7 @@ export function FoldersManagerTab({
             <Trash2 className="w-3.5 h-3.5" />
           </button>
         </div>
-        {children.map((c) => renderFolderNode(c, depth + 1))}
+        {expanded && children.map((c) => renderFolderNode(c, depth + 1))}
       </div>
     );
   };
@@ -334,94 +485,152 @@ export function FoldersManagerTab({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
       {/* Left Sidebar: Folder Tree */}
-      <div className="lg:col-span-4 tactile-card rounded-3xl p-4 sm:p-5 space-y-4 h-fit">
-        <div className="flex items-center justify-between">
-          <h3 className="font-extrabold text-base text-[#1F242B]">شجرة المجلدات</h3>
+      <div className="lg:col-span-4 tactile-card rounded-3xl p-4 sm:p-5 space-y-3 h-fit">
+        <div className="flex items-center justify-between gap-2">
           <button
             type="button"
-            onClick={() => setShowCreate((v) => !v)}
-            className="tactile-btn tactile-btn-primary px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+            onClick={() => setTreeOpen((v) => !v)}
+            aria-expanded={treeOpen}
+            className="flex items-center gap-2 min-h-[36px] text-right cursor-pointer group"
+          >
+            <span className="w-7 h-7 rounded-lg bg-[#FAF6EE] border border-[#E4D9C8] flex items-center justify-center text-[#5C6370] group-hover:bg-[#F2EADB] transition-colors shrink-0">
+              {treeOpen ? (
+                <ChevronUp className="w-4 h-4" />
+              ) : (
+                <ChevronDown className="w-4 h-4" />
+              )}
+            </span>
+            <h3 className="font-extrabold text-base text-[#1F242B]">شجرة المجلدات</h3>
+            <span className="px-2 py-0.5 rounded-full bg-[#F2EADB] text-[#5C6370] text-[11px] font-bold">
+              {folders.length}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setTreeOpen(true);
+              setShowCreate((v) => !v);
+            }}
+            className="tactile-btn tactile-btn-primary px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
           >
             <FolderPlus className="w-3.5 h-3.5" />
             <span>مجلد جديد</span>
           </button>
         </div>
 
-        {showCreate && (
-          <form onSubmit={handleCreateFolder} className="p-3.5 rounded-2xl bg-[#F2EADB] border border-[#E4D9C8] space-y-2.5">
-            <input
-              type="text"
-              required
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              placeholder="اسم المجلد (مثال: Unit 2 أو الصف الخامس)"
-              className="w-full px-3 py-2 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] text-xs font-bold outline-none"
-            />
-            <div className="grid grid-cols-2 gap-2">
-              <select
-                value={newKind}
-                onChange={(e) => setNewKind(e.target.value as FolderKind)}
-                className="px-2.5 py-2 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] text-xs font-bold"
-              >
-                <option value="grade">سنة دراسية</option>
-                <option value="subject">مادة دراسية</option>
-                <option value="unit">درس / وحدة</option>
-              </select>
-
-              <select
-                value={newSubject}
-                onChange={(e) => setNewSubject(e.target.value as SubjectType)}
-                className="px-2.5 py-2 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] text-xs font-bold"
-              >
-                <option value="english">إنجليزي</option>
-                <option value="arabic">عربي</option>
-                <option value="science">علوم</option>
-                <option value="social">دراسات</option>
-                <option value="math">رياضيات</option>
-                <option value="other">أخرى</option>
-              </select>
-            </div>
-
-            {newKind !== "grade" && (
-              <select
-                value={newParentId}
-                onChange={(e) => setNewParentId(e.target.value)}
-                className="w-full px-2.5 py-2 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] text-xs font-bold"
-              >
-                <option value="">بدون مجلد أب (مستوى رئيسي)</option>
-                {folders
-                  .filter((f) => f.kind !== "unit")
-                  .map((f) => (
-                    <option key={f.id} value={f.id}>
-                      داخل: {f.name}
-                    </option>
-                  ))}
-              </select>
-            )}
-
-            {newKind === "subject" && (
-              <input
-                type="text"
-                value={newGradeLevel}
-                onChange={(e) => setNewGradeLevel(e.target.value)}
-                placeholder="الصف الدراسي (اختياري)"
-                className="w-full px-3 py-2 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] text-xs font-bold outline-none"
-              />
-            )}
-
-            <button
-              type="submit"
-              disabled={creating}
-              className="w-full tactile-btn tactile-btn-teal py-2 rounded-xl text-xs font-bold cursor-pointer"
-            >
-              {creating ? "جاري الإنشاء..." : "إنشاء المجلد"}
-            </button>
-          </form>
+        {!treeOpen && activeFolder && (
+          <button
+            type="button"
+            onClick={() => setTreeOpen(true)}
+            className="w-full px-3 py-2 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] text-right text-xs font-bold text-[#1F242B] hover:bg-[#F2EADB] transition-colors flex items-center justify-between gap-2 cursor-pointer"
+          >
+            <span className="truncate">المجلد المحدد: {activeFolder.name}</span>
+            <span className="text-[11px] text-[#5C6370] shrink-0">فتح القائمة</span>
+          </button>
         )}
 
-        <div className="space-y-1.5 max-h-[520px] overflow-y-auto pr-0.5">
-          {rootFolders.map((f) => renderFolderNode(f, 0))}
-        </div>
+        {treeOpen && (
+          <>
+            {showCreate && (
+              <form onSubmit={handleCreateFolder} className="p-3.5 rounded-2xl bg-[#F2EADB] border border-[#E4D9C8] space-y-2.5">
+                <input
+                  type="text"
+                  required
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="اسم المجلد (مثال: Unit 2 أو الصف الخامس)"
+                  className="w-full px-3 py-2 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] text-xs font-bold outline-none"
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    value={newKind}
+                    onChange={(e) => setNewKind(e.target.value as FolderKind)}
+                    className="px-2.5 py-2 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] text-xs font-bold"
+                  >
+                    <option value="grade">سنة دراسية</option>
+                    <option value="subject">مادة دراسية</option>
+                    <option value="unit">درس / وحدة</option>
+                  </select>
+
+                  <select
+                    value={newSubject}
+                    onChange={(e) => setNewSubject(e.target.value as SubjectType)}
+                    className="px-2.5 py-2 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] text-xs font-bold"
+                  >
+                    <option value="english">إنجليزي</option>
+                    <option value="arabic">عربي</option>
+                    <option value="science">علوم</option>
+                    <option value="social">دراسات</option>
+                    <option value="math">رياضيات</option>
+                    <option value="other">أخرى</option>
+                  </select>
+                </div>
+
+                {newKind !== "grade" && (
+                  <select
+                    value={newParentId}
+                    onChange={(e) => setNewParentId(e.target.value)}
+                    className="w-full px-2.5 py-2 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] text-xs font-bold"
+                  >
+                    <option value="">بدون مجلد أب (مستوى رئيسي)</option>
+                    {folders
+                      .filter((f) => f.kind !== "unit")
+                      .map((f) => (
+                        <option key={f.id} value={f.id}>
+                          داخل: {f.name}
+                        </option>
+                      ))}
+                  </select>
+                )}
+
+                {newKind === "subject" && (
+                  <input
+                    type="text"
+                    value={newGradeLevel}
+                    onChange={(e) => setNewGradeLevel(e.target.value)}
+                    placeholder="الصف الدراسي (اختياري)"
+                    className="w-full px-3 py-2 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] text-xs font-bold outline-none"
+                  />
+                )}
+
+                <button
+                  type="submit"
+                  disabled={creating}
+                  className="w-full tactile-btn tactile-btn-teal py-2 rounded-xl text-xs font-bold cursor-pointer"
+                >
+                  {creating ? "جاري الإنشاء..." : "إنشاء المجلد"}
+                </button>
+              </form>
+            )}
+
+            {parentFolderIds.length > 0 && (
+              <div className="flex items-center justify-between text-[11px] text-[#5C6370]">
+                <span>اضغط على السهم لفتح أو طي المجلدات الفرعية</span>
+                <button
+                  type="button"
+                  onClick={handleToggleExpandAll}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#FAF6EE] hover:bg-[#F2EADB] border border-[#E4D9C8] text-[#1F242B] font-bold cursor-pointer shrink-0"
+                >
+                  {allParentsExpanded ? (
+                    <>
+                      <ChevronsDownUp className="w-3.5 h-3.5" />
+                      <span>طي الكل</span>
+                    </>
+                  ) : (
+                    <>
+                      <ChevronsUpDown className="w-3.5 h-3.5" />
+                      <span>توسيع الكل</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+
+            <div className="space-y-1.5 max-h-[520px] overflow-y-auto pr-0.5">
+              {rootFolders.map((f) => renderFolderNode(f, 0))}
+            </div>
+          </>
+        )}
       </div>
 
       {/* Right Panel: Selected Folder Content */}
@@ -662,162 +871,314 @@ export function FoldersManagerTab({
             ) : (
               <div className="space-y-4">
                 {words.length > 0 && (
-                  <div className="tactile-card rounded-3xl p-5 space-y-3">
-                    <h4 className="font-extrabold text-sm text-[#1F242B]">
-                      الكلمات المحفوظة ({words.length})
-                    </h4>
-                    <div className="divide-y divide-[#E4D9C8]/70">
-                      {words.map((w) => (
-                        <div key={w.id} className="py-2.5 flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <button
-                              type="button"
-                              onClick={() => speakEnglish(w.word, { accent: settings.ttsAccent })}
-                              className="w-8 h-8 rounded-lg bg-[#2457A7]/10 text-[#2457A7] flex items-center justify-center shrink-0 cursor-pointer"
-                            >
-                              <Volume2 className="w-4 h-4" />
-                            </button>
-                            <div className="min-w-0">
-                              <span className="font-english font-bold text-sm text-[#1F242B]" dir="ltr">
-                                {w.emoji} {w.word}
-                              </span>
-                              <span className="mx-2 text-[#B5A996]">—</span>
-                              <span className="text-sm font-semibold text-[#146B5E]">
-                                {w.meaning_ar}
-                              </span>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <label className="text-[11px] font-bold text-[#5C6370] inline-flex items-center gap-1">
-                              <span>ص</span>
+                  <div className="tactile-card rounded-3xl p-4 sm:p-5 space-y-3">
+                    <button
+                      type="button"
+                      onClick={() => setWordsOpen((v) => !v)}
+                      aria-expanded={wordsOpen}
+                      className="w-full min-h-[44px] flex items-center justify-between gap-2 text-right cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2">
+                        <h4 className="font-extrabold text-sm text-[#1F242B]">
+                          الكلمات المحفوظة
+                        </h4>
+                        <span className="px-2 py-0.5 rounded-full bg-[#F2EADB] text-[#5C6370] text-xs font-bold">
+                          {words.length}
+                        </span>
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#5C6370]">
+                        <span>{wordsOpen ? "إخفاء" : "عرض"}</span>
+                        {wordsOpen ? (
+                          <ChevronUp className="w-4 h-4" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4" />
+                        )}
+                      </span>
+                    </button>
+
+                    {wordsOpen && (
+                      <div className="space-y-3 pt-2 border-t border-[#E4D9C8]/70">
+                        {words.length > 10 && (
+                          <div className="relative flex items-center gap-2">
+                            <div className="relative flex-1">
+                              <Search className="w-4 h-4 text-[#5C6370] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                               <input
-                                key={`${w.id}-${w.source_page ?? ""}`}
-                                type="number"
-                                min={1}
-                                max={5000}
-                                defaultValue={w.source_page ?? ""}
-                                placeholder="—"
-                                title="رقم الصفحة (اضغط Enter أو اخرج للحفظ)"
-                                onBlur={(e) => {
-                                  if (e.target.value !== String(w.source_page ?? "")) {
-                                    handleUpdateItemPage("words", w.id, e.target.value);
-                                  }
+                                type="text"
+                                value={wordsQuery}
+                                onChange={(e) => {
+                                  setWordsQuery(e.target.value);
+                                  setWordsVisibleCount(100);
                                 }}
-                                onKeyDown={(e) => {
-                                  if (e.key === "Enter") {
-                                    e.currentTarget.blur();
-                                  }
-                                }}
-                                className="w-12 px-1.5 py-1 rounded-lg bg-[#FAF6EE] border border-[#E4D9C8] text-xs font-bold text-center"
+                                placeholder="ابحث في الكلمات أو المعنى أو رقم الصفحة..."
+                                className="w-full pr-9 pl-3 py-2 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] text-xs font-bold outline-none focus:border-[#2457A7]"
                               />
-                            </label>
+                            </div>
+                            {wordsQuery && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setWordsQuery("");
+                                  setWordsVisibleCount(100);
+                                }}
+                                className="px-3 py-2 rounded-xl bg-[#F2EADB] text-[#1F242B] text-xs font-bold cursor-pointer shrink-0"
+                              >
+                                مسح
+                              </button>
+                            )}
+                          </div>
+                        )}
+
+                        {filteredWords.length === 0 ? (
+                          <div className="py-4 text-center text-xs font-bold text-[#5C6370]">
+                            لا توجد كلمات مطابقة للبحث.
+                          </div>
+                        ) : (
+                          <div className="divide-y divide-[#E4D9C8]/70 max-h-[480px] overflow-y-auto pl-1">
+                            {filteredWords.slice(0, wordsVisibleCount).map((w) => (
+                              <div key={w.id} className="py-2.5 flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => speakEnglish(w.word, { accent: settings.ttsAccent })}
+                                    className="w-8 h-8 rounded-lg bg-[#2457A7]/10 text-[#2457A7] flex items-center justify-center shrink-0 cursor-pointer"
+                                  >
+                                    <Volume2 className="w-4 h-4" />
+                                  </button>
+                                  <div className="min-w-0">
+                                    <span className="font-english font-bold text-sm text-[#1F242B]" dir="ltr">
+                                      {w.emoji} {w.word}
+                                    </span>
+                                    <span className="mx-2 text-[#B5A996]">—</span>
+                                    <span className="text-sm font-semibold text-[#146B5E]">
+                                      {w.meaning_ar}
+                                    </span>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <label className="text-[11px] font-bold text-[#5C6370] inline-flex items-center gap-1">
+                                    <span>ص</span>
+                                    <input
+                                      key={`${w.id}-${w.source_page ?? ""}`}
+                                      type="number"
+                                      min={1}
+                                      max={5000}
+                                      defaultValue={w.source_page ?? ""}
+                                      placeholder="—"
+                                      title="رقم الصفحة (اضغط Enter أو اخرج للحفظ)"
+                                      onBlur={(e) => {
+                                        if (e.target.value !== String(w.source_page ?? "")) {
+                                          handleUpdateItemPage("words", w.id, e.target.value);
+                                        }
+                                      }}
+                                      onKeyDown={(e) => {
+                                        if (e.key === "Enter") {
+                                          e.currentTarget.blur();
+                                        }
+                                      }}
+                                      className="w-12 px-1.5 py-1 rounded-lg bg-[#FAF6EE] border border-[#E4D9C8] text-xs font-bold text-center"
+                                    />
+                                  </label>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteWord(w.id)}
+                                    className="p-1.5 text-[#C93B3B] hover:bg-[#C93B3B]/10 rounded-lg cursor-pointer"
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {filteredWords.length > wordsVisibleCount && (
+                          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                             <button
                               type="button"
-                              onClick={() => handleDeleteWord(w.id)}
-                              className="p-1.5 text-[#C93B3B] hover:bg-[#C93B3B]/10 rounded-lg cursor-pointer"
+                              onClick={() => setWordsVisibleCount((c) => c + 100)}
+                              className="px-4 py-2 rounded-xl bg-[#FAF6EE] hover:bg-[#F2EADB] border border-[#E4D9C8] text-xs font-bold text-[#1F242B] cursor-pointer"
                             >
-                              <Trash2 className="w-4 h-4" />
+                              عرض 100 كلمة إضافية ({filteredWords.length - wordsVisibleCount} متبقية)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setWordsVisibleCount(filteredWords.length)}
+                              className="px-4 py-2 rounded-xl bg-[#F2EADB] hover:bg-[#E4D9C8] text-xs font-bold text-[#1F242B] cursor-pointer"
+                            >
+                              عرض الكل
                             </button>
                           </div>
-                        </div>
-                      ))}
-                    </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
 
                 {cards.length > 0 && (
-                  <div className="tactile-card rounded-3xl p-5 space-y-3">
-                    <h4 className="font-extrabold text-sm text-[#1F242B]">
-                      بطاقات المفاهيم ({cards.length})
-                    </h4>
-                    <div className="space-y-2">
-                      {cards.map((c) => (
-                        <div key={c.id} className="p-3 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] flex items-start justify-between gap-2">
-                          <div>
-                            <div className="text-sm font-bold text-[#1F242B]">{c.front}</div>
-                            <div className="text-xs text-[#146B5E] mt-0.5">{c.back}</div>
-                          </div>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <label className="text-[11px] font-bold text-[#5C6370] inline-flex items-center gap-1">
-                              <span>ص</span>
-                              <input
-                                key={`${c.id}-${c.source_page ?? ""}`}
-                                type="number"
-                                min={1}
-                                max={5000}
-                                defaultValue={c.source_page ?? ""}
-                                placeholder="—"
-                                onBlur={(e) => {
-                                  if (e.target.value !== String(c.source_page ?? "")) {
-                                    handleUpdateItemPage("cards", c.id, e.target.value);
-                                  }
-                                }}
-                                onKeyDown={(e) => {
-                                  if (e.key === "Enter") e.currentTarget.blur();
-                                }}
-                                className="w-12 px-1.5 py-1 rounded-lg bg-[#FFFDF9] border border-[#E4D9C8] text-xs font-bold text-center"
-                              />
-                            </label>
+                  <div className="tactile-card rounded-3xl p-4 sm:p-5 space-y-3">
+                    <button
+                      type="button"
+                      onClick={() => setCardsOpen((v) => !v)}
+                      aria-expanded={cardsOpen}
+                      className="w-full min-h-[44px] flex items-center justify-between gap-2 text-right cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2">
+                        <h4 className="font-extrabold text-sm text-[#1F242B]">
+                          بطاقات المفاهيم
+                        </h4>
+                        <span className="px-2 py-0.5 rounded-full bg-[#F2EADB] text-[#5C6370] text-xs font-bold">
+                          {cards.length}
+                        </span>
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#5C6370]">
+                        <span>{cardsOpen ? "إخفاء" : "عرض"}</span>
+                        {cardsOpen ? (
+                          <ChevronUp className="w-4 h-4" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4" />
+                        )}
+                      </span>
+                    </button>
+
+                    {cardsOpen && (
+                      <div className="space-y-3 pt-2 border-t border-[#E4D9C8]/70">
+                        <div className="space-y-2 max-h-[480px] overflow-y-auto pl-1">
+                          {cards.slice(0, cardsVisibleCount).map((c) => (
+                            <div key={c.id} className="p-3 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] flex items-start justify-between gap-2">
+                              <div>
+                                <div className="text-sm font-bold text-[#1F242B]">{c.front}</div>
+                                <div className="text-xs text-[#146B5E] mt-0.5">{c.back}</div>
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <label className="text-[11px] font-bold text-[#5C6370] inline-flex items-center gap-1">
+                                  <span>ص</span>
+                                  <input
+                                    key={`${c.id}-${c.source_page ?? ""}`}
+                                    type="number"
+                                    min={1}
+                                    max={5000}
+                                    defaultValue={c.source_page ?? ""}
+                                    placeholder="—"
+                                    onBlur={(e) => {
+                                      if (e.target.value !== String(c.source_page ?? "")) {
+                                        handleUpdateItemPage("cards", c.id, e.target.value);
+                                      }
+                                    }}
+                                    onKeyDown={(e) => {
+                                      if (e.key === "Enter") e.currentTarget.blur();
+                                    }}
+                                    className="w-12 px-1.5 py-1 rounded-lg bg-[#FFFDF9] border border-[#E4D9C8] text-xs font-bold text-center"
+                                  />
+                                </label>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteCard(c.id)}
+                                  className="p-1.5 text-[#C93B3B] hover:bg-[#C93B3B]/10 rounded-lg cursor-pointer"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                        {cards.length > cardsVisibleCount && (
+                          <div className="flex justify-center pt-1">
                             <button
                               type="button"
-                              onClick={() => handleDeleteCard(c.id)}
-                              className="p-1.5 text-[#C93B3B] hover:bg-[#C93B3B]/10 rounded-lg cursor-pointer"
+                              onClick={() => setCardsVisibleCount((c) => c + 100)}
+                              className="px-4 py-2 rounded-xl bg-[#FAF6EE] hover:bg-[#F2EADB] border border-[#E4D9C8] text-xs font-bold text-[#1F242B] cursor-pointer"
                             >
-                              <Trash2 className="w-4 h-4" />
+                              عرض المزيد ({cards.length - cardsVisibleCount} متبقية)
                             </button>
                           </div>
-                        </div>
-                      ))}
-                    </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
 
                 {questions.length > 0 && (
-                  <div className="tactile-card rounded-3xl p-5 space-y-3">
-                    <h4 className="font-extrabold text-sm text-[#1F242B]">
-                      بنك الأسئلة ({questions.length})
-                    </h4>
-                    <div className="space-y-2">
-                      {questions.map((q) => (
-                        <div key={q.id} className="p-3 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] flex items-start justify-between gap-2">
-                          <div>
-                            <div className="text-sm font-bold text-[#1F242B]">{q.prompt}</div>
-                            <div className="text-xs text-[#146B5E] font-bold mt-0.5">
-                              الإجابة: {q.correct_answer}
+                  <div className="tactile-card rounded-3xl p-4 sm:p-5 space-y-3">
+                    <button
+                      type="button"
+                      onClick={() => setQuestionsOpen((v) => !v)}
+                      aria-expanded={questionsOpen}
+                      className="w-full min-h-[44px] flex items-center justify-between gap-2 text-right cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2">
+                        <h4 className="font-extrabold text-sm text-[#1F242B]">
+                          بنك الأسئلة
+                        </h4>
+                        <span className="px-2 py-0.5 rounded-full bg-[#F2EADB] text-[#5C6370] text-xs font-bold">
+                          {questions.length}
+                        </span>
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#5C6370]">
+                        <span>{questionsOpen ? "إخفاء" : "عرض"}</span>
+                        {questionsOpen ? (
+                          <ChevronUp className="w-4 h-4" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4" />
+                        )}
+                      </span>
+                    </button>
+
+                    {questionsOpen && (
+                      <div className="space-y-3 pt-2 border-t border-[#E4D9C8]/70">
+                        <div className="space-y-2 max-h-[480px] overflow-y-auto pl-1">
+                          {questions.slice(0, questionsVisibleCount).map((q) => (
+                            <div key={q.id} className="p-3 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] flex items-start justify-between gap-2">
+                              <div>
+                                <div className="text-sm font-bold text-[#1F242B]">{q.prompt}</div>
+                                <div className="text-xs text-[#146B5E] font-bold mt-0.5">
+                                  الإجابة: {q.correct_answer}
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <label className="text-[11px] font-bold text-[#5C6370] inline-flex items-center gap-1">
+                                  <span>ص</span>
+                                  <input
+                                    key={`${q.id}-${q.source_page ?? ""}`}
+                                    type="number"
+                                    min={1}
+                                    max={5000}
+                                    defaultValue={q.source_page ?? ""}
+                                    placeholder="—"
+                                    onBlur={(e) => {
+                                      if (e.target.value !== String(q.source_page ?? "")) {
+                                        handleUpdateItemPage("questions", q.id, e.target.value);
+                                      }
+                                    }}
+                                    onKeyDown={(e) => {
+                                      if (e.key === "Enter") e.currentTarget.blur();
+                                    }}
+                                    className="w-12 px-1.5 py-1 rounded-lg bg-[#FFFDF9] border border-[#E4D9C8] text-xs font-bold text-center"
+                                  />
+                                </label>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteQuestion(q.id)}
+                                  className="p-1.5 text-[#C93B3B] hover:bg-[#C93B3B]/10 rounded-lg cursor-pointer"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
                             </div>
-                          </div>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <label className="text-[11px] font-bold text-[#5C6370] inline-flex items-center gap-1">
-                              <span>ص</span>
-                              <input
-                                key={`${q.id}-${q.source_page ?? ""}`}
-                                type="number"
-                                min={1}
-                                max={5000}
-                                defaultValue={q.source_page ?? ""}
-                                placeholder="—"
-                                onBlur={(e) => {
-                                  if (e.target.value !== String(q.source_page ?? "")) {
-                                    handleUpdateItemPage("questions", q.id, e.target.value);
-                                  }
-                                }}
-                                onKeyDown={(e) => {
-                                  if (e.key === "Enter") e.currentTarget.blur();
-                                }}
-                                className="w-12 px-1.5 py-1 rounded-lg bg-[#FFFDF9] border border-[#E4D9C8] text-xs font-bold text-center"
-                              />
-                            </label>
+                          ))}
+                        </div>
+                        {questions.length > questionsVisibleCount && (
+                          <div className="flex justify-center pt-1">
                             <button
                               type="button"
-                              onClick={() => handleDeleteQuestion(q.id)}
-                              className="p-1.5 text-[#C93B3B] hover:bg-[#C93B3B]/10 rounded-lg cursor-pointer"
+                              onClick={() => setQuestionsVisibleCount((c) => c + 100)}
+                              className="px-4 py-2 rounded-xl bg-[#FAF6EE] hover:bg-[#F2EADB] border border-[#E4D9C8] text-xs font-bold text-[#1F242B] cursor-pointer"
                             >
-                              <Trash2 className="w-4 h-4" />
+                              عرض المزيد ({questions.length - questionsVisibleCount} متبقية)
                             </button>
                           </div>
-                        </div>
-                      ))}
-                    </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
