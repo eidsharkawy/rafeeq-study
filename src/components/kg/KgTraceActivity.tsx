@@ -185,6 +185,8 @@ export function KgTraceActivity({
   const effectiveGlyphRef = useRef<string>("");
   const glyphMaskRef = useRef<Uint8Array | null>(null);
   const dilatedGlyphRef = useRef<Uint8Array | null>(null);
+  const showGuideRef = useRef(showGuide);
+  showGuideRef.current = showGuide;
 
   const current = rounds[index];
 
@@ -338,7 +340,7 @@ export function KgTraceActivity({
       effectiveGlyphRef.current = glyph;
       glyphMaskRef.current = mask;
       dilatedGlyphRef.current = dilateMask(mask, DILATE_RADIUS);
-      drawGuide(glyph, current.lang, false, showGuide);
+      drawGuide(glyph, current.lang, false, showGuideRef.current);
       speakCurrent();
     })();
 
@@ -347,7 +349,7 @@ export function KgTraceActivity({
       if (evalTimerRef.current) clearTimeout(evalTimerRef.current);
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
-  }, [current, clearInk, drawGuide, speakCurrent, advanceRound, showGuide]);
+  }, [current, clearInk, drawGuide, speakCurrent, advanceRound]);
 
   const evaluateDrawing = useCallback(() => {
     if (!current || roundDone || strokesRef.current.length === 0) return;
@@ -416,12 +418,18 @@ export function KgTraceActivity({
   };
 
   const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
     if (roundDone || activePointerId.current !== null) return;
+    e.preventDefault();
     if (evalTimerRef.current) {
       clearTimeout(evalTimerRef.current);
       evalTimerRef.current = null;
     }
-    e.currentTarget.setPointerCapture(e.pointerId);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore synthetic events
+    }
     activePointerId.current = e.pointerId;
     const pt = getLocalCoords(e);
     const width = Math.max(12, Math.round(canvasSize * (wideBrush ? 0.11 : 0.08)));
@@ -433,6 +441,7 @@ export function KgTraceActivity({
 
   const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (roundDone || activePointerId.current !== e.pointerId || !activeStrokeRef.current) return;
+    e.preventDefault();
     const pt = getLocalCoords(e);
     activeStrokeRef.current.points.push(pt);
     if (inkCanvasRef.current) {
@@ -631,8 +640,8 @@ export function KgTraceActivity({
 
       <div className="flex justify-center">
         <div
-          className="relative rounded-3xl bg-[#FFFDF9] border-2 border-[#E4D9C8] shadow-inner overflow-hidden select-none"
-          style={{ width: canvasSize, height: canvasSize }}
+          className="relative rounded-3xl bg-[#FFFDF9] border-2 border-[#E4D9C8] shadow-inner overflow-hidden select-none touch-none"
+          style={{ width: canvasSize, height: canvasSize, touchAction: "none" }}
         >
           <canvas
             ref={demoCanvasRef}
@@ -645,7 +654,7 @@ export function KgTraceActivity({
             onPointerUp={onPointerUpOrCancel}
             onPointerCancel={onPointerUpOrCancel}
             style={{ touchAction: "none" }}
-            className="absolute inset-0 w-full h-full cursor-crosshair"
+            className="absolute inset-0 w-full h-full cursor-crosshair touch-none"
           />
         </div>
       </div>

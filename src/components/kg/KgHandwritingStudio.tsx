@@ -298,6 +298,8 @@ export function KgHandwritingStudio() {
   const rafRef = useRef<number | null>(null);
   const effectiveGlyphRef = useRef<string>("");
   const maskRef = useRef<{ mask: Uint8Array; dilated: Uint8Array; w: number; h: number } | null>(null);
+  const showGuideRef = useRef(showGuide);
+  showGuideRef.current = showGuide;
 
   useEffect(() => {
     if (!authLoaded) return;
@@ -568,7 +570,7 @@ export function KgHandwritingStudio() {
         ones >= 10
           ? { mask, dilated: dilateRect(mask, maskW, maskH, isWideCanvas ? 3 : 4), w: maskW, h: maskH }
           : null;
-      drawGuide(glyph, current.lang, false, showGuide);
+      drawGuide(glyph, current.lang, false, showGuideRef.current);
     })();
 
     return () => {
@@ -576,7 +578,7 @@ export function KgHandwritingStudio() {
       if (evalTimerRef.current) clearTimeout(evalTimerRef.current);
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
-  }, [current, gateStatus, tab, isWideCanvas, clearBoard, drawGuide, showGuide]);
+  }, [current, gateStatus, tab, isWideCanvas, clearBoard, drawGuide]);
 
   const evaluateWriting = useCallback(() => {
     if (tab === "free" || justSolved || !current || strokesRef.current.length === 0) return;
@@ -639,12 +641,18 @@ export function KgHandwritingStudio() {
   };
 
   const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
     if (activePointerId.current !== null) return;
+    e.preventDefault();
     if (evalTimerRef.current) {
       clearTimeout(evalTimerRef.current);
       evalTimerRef.current = null;
     }
-    e.currentTarget.setPointerCapture(e.pointerId);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore synthetic events
+    }
     activePointerId.current = e.pointerId;
     const base = Math.min(boardSize.w, boardSize.h);
     const width = Math.max(10, Math.round(base * (wideBrush ? 0.1 : 0.075)));
@@ -656,6 +664,7 @@ export function KgHandwritingStudio() {
 
   const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (activePointerId.current !== e.pointerId || !activeStrokeRef.current) return;
+    e.preventDefault();
     activeStrokeRef.current.points.push(getPt(e));
     if (inkCanvasRef.current) {
       renderInk(inkCanvasRef.current, boardSize.w, boardSize.h, strokesRef.current, activeStrokeRef.current);
@@ -1036,8 +1045,8 @@ export function KgHandwritingStudio() {
         {/* Drawing Canvas */}
         <div className="flex justify-center">
           <div
-            className="relative rounded-3xl bg-[#FFFDF9] border-2 border-[#E4D9C8] shadow-inner overflow-hidden select-none"
-            style={{ width: boardSize.w, height: boardSize.h }}
+            className="relative rounded-3xl bg-[#FFFDF9] border-2 border-[#E4D9C8] shadow-inner overflow-hidden select-none touch-none"
+            style={{ width: boardSize.w, height: boardSize.h, touchAction: "none" }}
           >
             <canvas
               ref={demoCanvasRef}
@@ -1050,7 +1059,7 @@ export function KgHandwritingStudio() {
               onPointerUp={onPointerUpOrCancel}
               onPointerCancel={onPointerUpOrCancel}
               style={{ touchAction: "none" }}
-              className="absolute inset-0 w-full h-full cursor-crosshair"
+              className="absolute inset-0 w-full h-full cursor-crosshair touch-none"
             />
           </div>
         </div>

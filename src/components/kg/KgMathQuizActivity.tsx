@@ -686,9 +686,13 @@ export function KgMathQuizActivity({
                 <KgIllustration picture={opt.picture} word={opt.label} size="md" />
               )}
               <span
-                className="text-xl sm:text-2xl font-extrabold text-[#1F242B] text-center"
+                className={`${
+                  current.mode === "compare_groups" || current.mode === "compare_nums"
+                    ? "text-3xl sm:text-4xl"
+                    : "text-xl sm:text-2xl"
+                } font-extrabold text-[#1F242B] text-center`}
                 dir={opt.dir || "rtl"}
-                lang="ar"
+                lang={opt.dir === "ltr" ? undefined : "ar"}
               >
                 {opt.label}
               </span>
