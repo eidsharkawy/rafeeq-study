@@ -12,6 +12,8 @@ import {
   validateKgSeed,
   type KgListenTapRound,
   type KgMatchRound,
+  type KgMathMode,
+  type KgMathQuizRound,
   type KgMemoryRound,
   type KgPictureQuizRound,
   type KgSeedFile,
@@ -34,11 +36,11 @@ const kg2Units = addLib(kg2Seed);
 test("seed validator accepts kg1.json and kg2.json with exact counts", () => {
   const r1 = validateKgSeed(kg1Seed, kg1Raw);
   assert.equal(r1.valid, true, `kg1 errors: ${r1.errors.join("; ")}`);
-  assert.equal(r1.summary?.units, 28);
+  assert.equal(r1.summary?.units, 35);
 
   const r2 = validateKgSeed(kg2Seed, kg2Raw);
   assert.equal(r2.valid, true, `kg2 errors: ${r2.errors.join("; ")}`);
-  assert.equal(r2.summary?.units, 35);
+  assert.equal(r2.summary?.units, 45);
 });
 
 test("seed validator rejects doctored seeds with <script>, bad counts, or duplicate emojis", () => {
@@ -185,6 +187,14 @@ test("makeRounds is deterministic per seed and never produces duplicate options"
               assert.ok(!r.options.some((o) => o.label.toUpperCase() === "X"), `X leaked in ${unit.id}`);
             }
           }
+        } else if (round.kind === "math_quiz") {
+          const r = round as KgMathQuizRound;
+          const ids = r.options.map((o) => o.id);
+          const labels = r.options.map((o) => o.label);
+          assert.equal(new Set(ids).size, ids.length, `Duplicate math option IDs in ${unit.id}/${r.id}`);
+          assert.equal(new Set(labels).size, labels.length, `Duplicate math option labels in ${unit.id}/${r.id}`);
+          assert.ok(ids.includes(r.answerId), `Answer missing in ${unit.id}/${r.id}`);
+          assert.ok(r.options.length >= 2 && r.options.length <= 4, `Unexpected option count in ${unit.id}/${r.id}`);
         } else if (round.kind === "build_word") {
           const bankChars = round.bank.map((t) => t.ch);
           for (const ch of round.targetLetters) {
@@ -232,5 +242,61 @@ test("en_book units produce all 4 picture_quiz modes cleanly", () => {
         assert.ok(r.options.every((o) => Boolean(o.picture || o.emoji)));
       }
     }
+  }
+});
+
+test("ar_book units produce valid picture_quiz modes and KG2 build_word rounds", () => {
+  const arBookUnits = [...kg1Units, ...kg2Units].filter((u) => u.track === "ar_book");
+  assert.equal(arBookUnits.length, 9);
+  for (const unit of arBookUnits) {
+    const neighbors = (unit.library_id === "lib:kg1" ? kg1Units : kg2Units).filter(
+      (n) => n.track === unit.track && n.id !== unit.id
+    );
+    const pqRounds = makeRounds(unit, "picture_quiz", { seed: "ar-book-check", neighbors }) as KgPictureQuizRound[];
+    assert.ok(pqRounds.length >= 4);
+    const subkinds = new Set(pqRounds.map((r) => r.subkind));
+    assert.ok(subkinds.has("pic_to_word"), `Missing pic_to_word in ${unit.id}`);
+    assert.ok(subkinds.has("word_to_pic"), `Missing word_to_pic in ${unit.id}`);
+    assert.ok(subkinds.has("pic_tick_cross"), `Missing pic_tick_cross in ${unit.id}`);
+    if (unit.library_id === "lib:kg2") {
+      assert.ok(subkinds.has("pic_haraka"), `Missing pic_haraka in ${unit.id}`);
+      assert.ok(subkinds.has("pic_last_letter"), `Missing pic_last_letter in ${unit.id}`);
+      assert.ok(subkinds.has("letter_form"), `Missing letter_form in ${unit.id}`);
+      const bwRounds = makeRounds(unit, "build_word", { seed: "ar-book-bw", neighbors });
+      assert.ok(bwRounds.length >= 4, `Expected build_word rounds in ${unit.id}`);
+    } else {
+      assert.ok(subkinds.has("pic_first_letter"), `Missing pic_first_letter in ${unit.id}`);
+    }
+  }
+});
+
+test("math_book units cover all 12 visual math modes cleanly", () => {
+  const mathBookUnits = [...kg1Units, ...kg2Units].filter((u) => u.track === "math_book");
+  assert.equal(mathBookUnits.length, 8);
+  const seenModes = new Set<KgMathMode>();
+  for (const unit of mathBookUnits) {
+    const rounds = makeRounds(unit, "math_quiz", { seed: "math-check" }) as KgMathQuizRound[];
+    assert.ok(rounds.length >= 6, `Expected >=6 rounds in ${unit.id}`);
+    for (const r of rounds) {
+      seenModes.add(r.mode);
+      assert.ok(r.options.some((o) => o.id === r.answerId), `Answer missing in ${r.id}`);
+    }
+  }
+  const expectedModes: KgMathMode[] = [
+    "count_pic",
+    "ten_frame",
+    "sequence",
+    "compare_groups",
+    "compare_nums",
+    "number_bond",
+    "pic_add",
+    "ordinal",
+    "tall_short",
+    "heavy_light",
+    "bar_chart",
+    "calendar",
+  ];
+  for (const mode of expectedModes) {
+    assert.ok(seenModes.has(mode), `Missing math mode ${mode}`);
   }
 });

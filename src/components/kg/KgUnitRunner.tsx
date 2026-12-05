@@ -15,6 +15,7 @@ import {
   type KgCountTapRound,
   type KgListenTapRound,
   type KgMatchRound,
+  type KgMathQuizRound,
   type KgMemoryRound,
   type KgPictureQuizRound,
   type KgTraceRound,
@@ -32,6 +33,10 @@ const KgListenTapActivity = dynamic(
 );
 const KgPictureQuizActivity = dynamic(
   () => import("./KgPictureQuizActivity").then((m) => m.KgPictureQuizActivity),
+  { ssr: false }
+);
+const KgMathQuizActivity = dynamic(
+  () => import("./KgMathQuizActivity").then((m) => m.KgMathQuizActivity),
   { ssr: false }
 );
 const KgMatchActivity = dynamic(
@@ -61,6 +66,7 @@ const ACTIVITY_LABELS: Record<KgActivityKind, { label: string; emoji: string }> 
   harakat_tap: { label: "الحركات", emoji: "🎶" },
   first_letter: { label: "أول حرف", emoji: "🔤" },
   picture_quiz: { label: "اختيارات بالصور", emoji: "🖼️" },
+  math_quiz: { label: "تمارين الرياضيات", emoji: "🧮" },
   match: { label: "وصّل", emoji: "🧩" },
   count_tap: { label: "عدّ", emoji: "🔢" },
   build_word: { label: "كوّن الكلمة", emoji: "🧱" },
@@ -470,6 +476,17 @@ export function KgUnitRunner({ unitId }: { unitId: string }) {
               isKg1={isKg1}
               soundMuted={soundMuted}
               ttsAccent={settings.ttsAccent}
+              onNoArabicVoice={handleNoArabicVoice}
+              onComplete={handleActivityComplete}
+            />
+          )}
+
+          {activeActivity === "math_quiz" && (
+            <KgMathQuizActivity
+              key={`${seed}-math_quiz`}
+              rounds={rounds as KgMathQuizRound[]}
+              isKg1={isKg1}
+              soundMuted={soundMuted}
               onNoArabicVoice={handleNoArabicVoice}
               onComplete={handleActivityComplete}
             />

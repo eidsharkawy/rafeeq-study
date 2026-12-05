@@ -3,6 +3,1507 @@
   "grade": "KG2",
   "units": [
     {
+      "id": "kg2-arb-01",
+      "track": "ar_book",
+      "title": "العربي: المجموعة ١ (أ – ب – م)",
+      "subtitle": "منهج KG2 — الحركات والشكل المتصل والدمج",
+      "icon": "🦆",
+      "color": "#146B5E",
+      "sort_order": 1,
+      "activities": [
+        "picture_quiz",
+        "listen_tap",
+        "match",
+        "build_word",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-ab-1-1",
+          "word": "أَسَد",
+          "letter": "أ",
+          "haraka": "أَ",
+          "last_letter": "د",
+          "picture": "lion",
+          "emoji": "🦁",
+          "letters": [
+            "أ",
+            "س",
+            "د"
+          ]
+        },
+        {
+          "id": "kg2-ab-1-2",
+          "word": "أُخْطُبُوط",
+          "letter": "أ",
+          "haraka": "أُ",
+          "last_letter": "ط",
+          "picture": "octopus",
+          "emoji": "🐙",
+          "letters": [
+            "أ",
+            "خ",
+            "ط",
+            "ب",
+            "و",
+            "ط"
+          ]
+        },
+        {
+          "id": "kg2-ab-1-3",
+          "word": "أُم",
+          "letter": "أ",
+          "haraka": "أُ",
+          "last_letter": "م",
+          "picture": "girl",
+          "emoji": "👩",
+          "letters": [
+            "أ",
+            "م"
+          ]
+        },
+        {
+          "id": "kg2-ab-1-4",
+          "word": "بَطَّة",
+          "letter": "ب",
+          "haraka": "بَ",
+          "connected": "بـ",
+          "last_letter": "ة",
+          "picture": "duck",
+          "emoji": "🦆",
+          "letters": [
+            "ب",
+            "ط",
+            "ة"
+          ]
+        },
+        {
+          "id": "kg2-ab-1-5",
+          "word": "بِطِّيخ",
+          "letter": "ب",
+          "haraka": "بِ",
+          "connected": "بـ",
+          "last_letter": "خ",
+          "picture": "watermelon",
+          "emoji": "🍉",
+          "letters": [
+            "ب",
+            "ط",
+            "ي",
+            "خ"
+          ]
+        },
+        {
+          "id": "kg2-ab-1-6",
+          "word": "بُرْتُقَال",
+          "letter": "ب",
+          "haraka": "بُ",
+          "connected": "بـ",
+          "last_letter": "ل",
+          "picture": "orange",
+          "emoji": "🍊",
+          "letters": [
+            "ب",
+            "ر",
+            "ت",
+            "ق",
+            "ا",
+            "ل"
+          ]
+        },
+        {
+          "id": "kg2-ab-1-7",
+          "word": "مَوْز",
+          "letter": "م",
+          "haraka": "مَ",
+          "connected": "مـ",
+          "last_letter": "ز",
+          "picture": "banana",
+          "emoji": "🍌",
+          "letters": [
+            "م",
+            "و",
+            "ز"
+          ]
+        },
+        {
+          "id": "kg2-ab-1-8",
+          "word": "مِفْتَاح",
+          "letter": "م",
+          "haraka": "مِ",
+          "connected": "مـ",
+          "last_letter": "ح",
+          "picture": "key",
+          "emoji": "🔑",
+          "letters": [
+            "م",
+            "ف",
+            "ت",
+            "ا",
+            "ح"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-arb-02",
+      "track": "ar_book",
+      "title": "العربي: المجموعة ٢ (ح – ج – د)",
+      "subtitle": "منهج KG2 — الحركات والشكل المتصل والدمج",
+      "icon": "🐪",
+      "color": "#2457A7",
+      "sort_order": 2,
+      "activities": [
+        "picture_quiz",
+        "listen_tap",
+        "match",
+        "build_word",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-ab-2-1",
+          "word": "حِصَان",
+          "letter": "ح",
+          "haraka": "حِ",
+          "connected": "حـ",
+          "last_letter": "ن",
+          "picture": "horse",
+          "emoji": "🐴",
+          "letters": [
+            "ح",
+            "ص",
+            "ا",
+            "ن"
+          ]
+        },
+        {
+          "id": "kg2-ab-2-2",
+          "word": "حُوت",
+          "letter": "ح",
+          "haraka": "حُ",
+          "connected": "حـ",
+          "last_letter": "ت",
+          "picture": "whale",
+          "emoji": "🐋",
+          "letters": [
+            "ح",
+            "و",
+            "ت"
+          ]
+        },
+        {
+          "id": "kg2-ab-2-3",
+          "word": "حَبْل",
+          "letter": "ح",
+          "haraka": "حَ",
+          "connected": "حـ",
+          "last_letter": "ل",
+          "picture": "rope",
+          "emoji": "🪢",
+          "letters": [
+            "ح",
+            "ب",
+            "ل"
+          ]
+        },
+        {
+          "id": "kg2-ab-2-4",
+          "word": "جَزَر",
+          "letter": "ج",
+          "haraka": "جَ",
+          "connected": "جـ",
+          "last_letter": "ر",
+          "picture": "carrot",
+          "emoji": "🥕",
+          "letters": [
+            "ج",
+            "ز",
+            "ر"
+          ]
+        },
+        {
+          "id": "kg2-ab-2-5",
+          "word": "جُبْن",
+          "letter": "ج",
+          "haraka": "جُ",
+          "connected": "جـ",
+          "last_letter": "ن",
+          "picture": "cheese",
+          "emoji": "🧀",
+          "letters": [
+            "ج",
+            "ب",
+            "ن"
+          ]
+        },
+        {
+          "id": "kg2-ab-2-6",
+          "word": "جَمَل",
+          "letter": "ج",
+          "haraka": "جَ",
+          "connected": "جـ",
+          "last_letter": "ل",
+          "picture": "camel",
+          "emoji": "🐪",
+          "letters": [
+            "ج",
+            "م",
+            "ل"
+          ]
+        },
+        {
+          "id": "kg2-ab-2-7",
+          "word": "دِيك",
+          "letter": "د",
+          "haraka": "دِ",
+          "last_letter": "ك",
+          "picture": "rooster",
+          "emoji": "🐓",
+          "letters": [
+            "د",
+            "ي",
+            "ك"
+          ]
+        },
+        {
+          "id": "kg2-ab-2-8",
+          "word": "دُب",
+          "letter": "د",
+          "haraka": "دُ",
+          "last_letter": "ب",
+          "picture": "bear",
+          "emoji": "🐻",
+          "letters": [
+            "د",
+            "ب"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-arb-03",
+      "track": "ar_book",
+      "title": "العربي: المجموعة ٣ (خ – ت – ل)",
+      "subtitle": "منهج KG2 — الحركات والشكل المتصل والدمج",
+      "icon": "🍎",
+      "color": "#C44A20",
+      "sort_order": 3,
+      "activities": [
+        "picture_quiz",
+        "listen_tap",
+        "match",
+        "build_word",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-ab-3-1",
+          "word": "خَرُوف",
+          "letter": "خ",
+          "haraka": "خَ",
+          "connected": "خـ",
+          "last_letter": "ف",
+          "picture": "sheep",
+          "emoji": "🐑",
+          "letters": [
+            "خ",
+            "ر",
+            "و",
+            "ف"
+          ]
+        },
+        {
+          "id": "kg2-ab-3-2",
+          "word": "خُبْز",
+          "letter": "خ",
+          "haraka": "خُ",
+          "connected": "خـ",
+          "last_letter": "ز",
+          "picture": "bread",
+          "emoji": "🍞",
+          "letters": [
+            "خ",
+            "ب",
+            "ز"
+          ]
+        },
+        {
+          "id": "kg2-ab-3-3",
+          "word": "خِيَار",
+          "letter": "خ",
+          "haraka": "خِ",
+          "connected": "خـ",
+          "last_letter": "ر",
+          "picture": "cucumber",
+          "emoji": "🥒",
+          "letters": [
+            "خ",
+            "ي",
+            "ا",
+            "ر"
+          ]
+        },
+        {
+          "id": "kg2-ab-3-4",
+          "word": "تَاج",
+          "letter": "ت",
+          "haraka": "تَ",
+          "connected": "تـ",
+          "last_letter": "ج",
+          "picture": "crown",
+          "emoji": "👑",
+          "letters": [
+            "ت",
+            "ا",
+            "ج"
+          ]
+        },
+        {
+          "id": "kg2-ab-3-5",
+          "word": "تُفَّاحَة",
+          "letter": "ت",
+          "haraka": "تُ",
+          "connected": "تـ",
+          "last_letter": "ة",
+          "picture": "apple",
+          "emoji": "🍎",
+          "letters": [
+            "ت",
+            "ف",
+            "ا",
+            "ح",
+            "ة"
+          ]
+        },
+        {
+          "id": "kg2-ab-3-6",
+          "word": "تِمْسَاح",
+          "letter": "ت",
+          "haraka": "تِ",
+          "connected": "تـ",
+          "last_letter": "ح",
+          "picture": "crocodile",
+          "emoji": "🐊",
+          "letters": [
+            "ت",
+            "م",
+            "س",
+            "ا",
+            "ح"
+          ]
+        },
+        {
+          "id": "kg2-ab-3-7",
+          "word": "لَيْمُون",
+          "letter": "ل",
+          "haraka": "لَ",
+          "connected": "لـ",
+          "last_letter": "ن",
+          "picture": "lemon",
+          "emoji": "🍋",
+          "letters": [
+            "ل",
+            "ي",
+            "م",
+            "و",
+            "ن"
+          ]
+        },
+        {
+          "id": "kg2-ab-3-8",
+          "word": "لَبَن",
+          "letter": "ل",
+          "haraka": "لَ",
+          "connected": "لـ",
+          "last_letter": "ن",
+          "picture": "milk",
+          "emoji": "🥛",
+          "letters": [
+            "ل",
+            "ب",
+            "ن"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-arb-04",
+      "track": "ar_book",
+      "title": "العربي: المجموعة ٤ (س – ن – ر)",
+      "subtitle": "منهج KG2 — الحركات والشكل المتصل والدمج",
+      "icon": "🐟",
+      "color": "#0E7490",
+      "sort_order": 4,
+      "activities": [
+        "picture_quiz",
+        "listen_tap",
+        "match",
+        "build_word",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-ab-4-1",
+          "word": "سَمَكَة",
+          "letter": "س",
+          "haraka": "سَ",
+          "connected": "سـ",
+          "last_letter": "ة",
+          "picture": "fish",
+          "emoji": "🐟",
+          "letters": [
+            "س",
+            "م",
+            "ك",
+            "ة"
+          ]
+        },
+        {
+          "id": "kg2-ab-4-2",
+          "word": "سُلَحْفَاة",
+          "letter": "س",
+          "haraka": "سُ",
+          "connected": "سـ",
+          "last_letter": "ة",
+          "picture": "turtle",
+          "emoji": "🐢",
+          "letters": [
+            "س",
+            "ل",
+            "ح",
+            "ف",
+            "ا",
+            "ة"
+          ]
+        },
+        {
+          "id": "kg2-ab-4-3",
+          "word": "سُحُب",
+          "letter": "س",
+          "haraka": "سُ",
+          "connected": "سـ",
+          "last_letter": "ب",
+          "picture": "cloud",
+          "emoji": "⛅",
+          "letters": [
+            "س",
+            "ح",
+            "ب"
+          ]
+        },
+        {
+          "id": "kg2-ab-4-4",
+          "word": "نَحْلَة",
+          "letter": "ن",
+          "haraka": "نَ",
+          "connected": "نـ",
+          "last_letter": "ة",
+          "picture": "bee",
+          "emoji": "🐝",
+          "letters": [
+            "ن",
+            "ح",
+            "ل",
+            "ة"
+          ]
+        },
+        {
+          "id": "kg2-ab-4-5",
+          "word": "نَجْمَة",
+          "letter": "ن",
+          "haraka": "نَ",
+          "connected": "نـ",
+          "last_letter": "ة",
+          "picture": "star",
+          "emoji": "⭐",
+          "letters": [
+            "ن",
+            "ج",
+            "م",
+            "ة"
+          ]
+        },
+        {
+          "id": "kg2-ab-4-6",
+          "word": "رِيشَة",
+          "letter": "ر",
+          "haraka": "رِ",
+          "last_letter": "ة",
+          "picture": "feather",
+          "emoji": "🪶",
+          "letters": [
+            "ر",
+            "ي",
+            "ش",
+            "ة"
+          ]
+        },
+        {
+          "id": "kg2-ab-4-7",
+          "word": "رَمْل",
+          "letter": "ر",
+          "haraka": "رَ",
+          "last_letter": "ل",
+          "picture": "sand",
+          "emoji": "🏜️",
+          "letters": [
+            "ر",
+            "م",
+            "ل"
+          ]
+        },
+        {
+          "id": "kg2-ab-4-8",
+          "word": "رَجُل",
+          "letter": "ر",
+          "haraka": "رَ",
+          "last_letter": "ل",
+          "picture": "boy",
+          "emoji": "🧔",
+          "letters": [
+            "ر",
+            "ج",
+            "ل"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-arb-05",
+      "track": "ar_book",
+      "title": "العربي: المجموعة ٥ (ف – ك – ق – ي – ع)",
+      "subtitle": "منهج KG2 — الحركات والشكل المتصل والدمج",
+      "icon": "🍓",
+      "color": "#B8326A",
+      "sort_order": 5,
+      "activities": [
+        "picture_quiz",
+        "listen_tap",
+        "match",
+        "build_word",
+        "memory"
+      ],
+      "items": [
+        {
+          "id": "kg2-ab-5-1",
+          "word": "فَرَاوْلَة",
+          "letter": "ف",
+          "haraka": "فَ",
+          "connected": "فـ",
+          "last_letter": "ة",
+          "picture": "strawberry",
+          "emoji": "🍓",
+          "letters": [
+            "ف",
+            "ر",
+            "ا",
+            "و",
+            "ل",
+            "ة"
+          ]
+        },
+        {
+          "id": "kg2-ab-5-2",
+          "word": "فِيل",
+          "letter": "ف",
+          "haraka": "فِ",
+          "connected": "فـ",
+          "last_letter": "ل",
+          "picture": "elephant",
+          "emoji": "🐘",
+          "letters": [
+            "ف",
+            "ي",
+            "ل"
+          ]
+        },
+        {
+          "id": "kg2-ab-5-3",
+          "word": "كَلْب",
+          "letter": "ك",
+          "haraka": "كَ",
+          "connected": "كـ",
+          "last_letter": "ب",
+          "picture": "dog",
+          "emoji": "🐶",
+          "letters": [
+            "ك",
+            "ل",
+            "ب"
+          ]
+        },
+        {
+          "id": "kg2-ab-5-4",
+          "word": "كُرَة",
+          "letter": "ك",
+          "haraka": "كُ",
+          "connected": "كـ",
+          "last_letter": "ة",
+          "picture": "ball",
+          "emoji": "⚽",
+          "letters": [
+            "ك",
+            "ر",
+            "ة"
+          ]
+        },
+        {
+          "id": "kg2-ab-5-5",
+          "word": "قَلَم",
+          "letter": "ق",
+          "haraka": "قَ",
+          "connected": "قـ",
+          "last_letter": "م",
+          "picture": "pencil",
+          "emoji": "✏️",
+          "letters": [
+            "ق",
+            "ل",
+            "م"
+          ]
+        },
+        {
+          "id": "kg2-ab-5-6",
+          "word": "قِطَّة",
+          "letter": "ق",
+          "haraka": "قِ",
+          "connected": "قـ",
+          "last_letter": "ة",
+          "picture": "cat",
+          "emoji": "🐱",
+          "letters": [
+            "ق",
+            "ط",
+            "ة"
+          ]
+        },
+        {
+          "id": "kg2-ab-5-7",
+          "word": "يَد",
+          "letter": "ي",
+          "haraka": "يَ",
+          "connected": "يـ",
+          "last_letter": "د",
+          "picture": "hand",
+          "emoji": "✋",
+          "letters": [
+            "ي",
+            "د"
+          ]
+        },
+        {
+          "id": "kg2-ab-5-8",
+          "word": "عَيْن",
+          "letter": "ع",
+          "haraka": "عَ",
+          "connected": "عـ",
+          "last_letter": "ن",
+          "picture": "eye",
+          "emoji": "👁️",
+          "letters": [
+            "ع",
+            "ي",
+            "ن"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-mth-01",
+      "track": "math_book",
+      "title": "كراس الرياضيات: الأعداد ١ – ١٠",
+      "subtitle": "عدّ الصور والكلمات ودودة الأعداد",
+      "icon": "🔢",
+      "color": "#E6A817",
+      "sort_order": 1,
+      "activities": [
+        "math_quiz"
+      ],
+      "items": [
+        {
+          "id": "kg2-m-1-1",
+          "mode": "count_pic",
+          "prompt": "عدّ النجوم واختار الرقم",
+          "speak_text": "كم نجمة؟",
+          "picture": "star",
+          "count": 3,
+          "answer": "٣",
+          "choices": [
+            "٢",
+            "٣",
+            "٤",
+            "٥"
+          ]
+        },
+        {
+          "id": "kg2-m-1-2",
+          "mode": "count_pic",
+          "prompt": "عدّ التفاح واختار الرقم والكلمة",
+          "speak_text": "عد التفاح",
+          "picture": "apple",
+          "count": 5,
+          "answer": "٥ خَمْسَة",
+          "choices": [
+            "٣ ثَلَاثَة",
+            "٤ أَرْبَعَة",
+            "٥ خَمْسَة",
+            "٦ سِتَّة"
+          ]
+        },
+        {
+          "id": "kg2-m-1-3",
+          "mode": "count_pic",
+          "prompt": "كم فراولة في الصورة؟",
+          "speak_text": "كم فراولة؟",
+          "picture": "strawberry",
+          "count": 6,
+          "answer": "٦",
+          "choices": [
+            "٥",
+            "٦",
+            "٧",
+            "٨"
+          ]
+        },
+        {
+          "id": "kg2-m-1-4",
+          "mode": "count_pic",
+          "prompt": "عدّ الموز واختار الرقم والكلمة",
+          "speak_text": "عد الموز",
+          "picture": "banana",
+          "count": 8,
+          "answer": "٨ ثَمَانِيَة",
+          "choices": [
+            "٦ سِتَّة",
+            "٧ سَبْعَة",
+            "٨ ثَمَانِيَة",
+            "٩ تِسْعَة"
+          ]
+        },
+        {
+          "id": "kg2-m-1-5",
+          "mode": "count_pic",
+          "prompt": "كم برتقالة أمامك؟",
+          "speak_text": "عد البرتقال",
+          "picture": "orange",
+          "count": 9,
+          "answer": "٩",
+          "choices": [
+            "٧",
+            "٨",
+            "٩",
+            "١٠"
+          ]
+        },
+        {
+          "id": "kg2-m-1-6",
+          "mode": "count_pic",
+          "prompt": "عدّ القلوب واختار الإجابة",
+          "speak_text": "كم قلباً؟",
+          "picture": "heart",
+          "count": 10,
+          "answer": "١٠ عَشَرَة",
+          "choices": [
+            "٧ سَبْعَة",
+            "٨ ثَمَانِيَة",
+            "٩ تِسْعَة",
+            "١٠ عَشَرَة"
+          ]
+        },
+        {
+          "id": "kg2-m-1-7",
+          "mode": "sequence",
+          "prompt": "أكمل خط الأعداد",
+          "speak_text": "أربعة، خمسة، ما العدد التالي؟",
+          "seq": [
+            4,
+            5,
+            null,
+            7,
+            8
+          ],
+          "seq_style": "line",
+          "answer": "٦",
+          "choices": [
+            "٤",
+            "٥",
+            "٦",
+            "٩"
+          ]
+        },
+        {
+          "id": "kg2-m-1-8",
+          "mode": "sequence",
+          "prompt": "أكمل دودة الأعداد",
+          "speak_text": "ستة، سبعة، ثمانية، كم بعدها؟",
+          "seq": [
+            6,
+            7,
+            8,
+            null,
+            10
+          ],
+          "seq_style": "caterpillar",
+          "answer": "٩",
+          "choices": [
+            "٧",
+            "٨",
+            "٩",
+            "١٠"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-mth-02",
+      "track": "math_book",
+      "title": "المقارنة (> < =) والعد التنازلي",
+      "subtitle": "الدروس ١–٢٥ — أكبر من وأصغر من والسابق",
+      "icon": "🐊",
+      "color": "#146B5E",
+      "sort_order": 2,
+      "activities": [
+        "math_quiz"
+      ],
+      "items": [
+        {
+          "id": "kg2-m-2-1",
+          "mode": "compare_groups",
+          "prompt": "قارن بين المجموعتين بالصور",
+          "speak_text": "خمس طماطم وثلاث طماطم، ضع علامة أكبر أو أصغر أو يساوي",
+          "left_count": 5,
+          "right_count": 3,
+          "left_picture": "tomato",
+          "right_picture": "tomato",
+          "answer": ">",
+          "choices": [
+            ">",
+            "<",
+            "="
+          ]
+        },
+        {
+          "id": "kg2-m-2-2",
+          "mode": "compare_groups",
+          "prompt": "اختار العلامة المناسبة (> أم < أم =)",
+          "speak_text": "أربع موزات وسبع موزات",
+          "left_count": 4,
+          "right_count": 7,
+          "left_picture": "banana",
+          "right_picture": "banana",
+          "answer": "<",
+          "choices": [
+            ">",
+            "<",
+            "="
+          ]
+        },
+        {
+          "id": "kg2-m-2-3",
+          "mode": "compare_groups",
+          "prompt": "قارن بين عدد الزهور",
+          "speak_text": "ست زهرات وست زهرات",
+          "left_count": 6,
+          "right_count": 6,
+          "left_picture": "flower",
+          "right_picture": "flower",
+          "answer": "=",
+          "choices": [
+            ">",
+            "<",
+            "="
+          ]
+        },
+        {
+          "id": "kg2-m-2-4",
+          "mode": "compare_nums",
+          "prompt": "قارن بين العددين ٨ و ٤",
+          "speak_text": "ثمانية وأربعة",
+          "left_count": 8,
+          "right_count": 4,
+          "answer": ">",
+          "choices": [
+            ">",
+            "<",
+            "="
+          ]
+        },
+        {
+          "id": "kg2-m-2-5",
+          "mode": "compare_nums",
+          "prompt": "قارن بين العددين ٥ و ٩",
+          "speak_text": "خمسة وتسعة",
+          "left_count": 5,
+          "right_count": 9,
+          "answer": "<",
+          "choices": [
+            ">",
+            "<",
+            "="
+          ]
+        },
+        {
+          "id": "kg2-m-2-6",
+          "mode": "compare_nums",
+          "prompt": "قارن بين العددين ٧ و ٧",
+          "speak_text": "سبعة وسبعة",
+          "left_count": 7,
+          "right_count": 7,
+          "answer": "=",
+          "choices": [
+            ">",
+            "<",
+            "="
+          ]
+        },
+        {
+          "id": "kg2-m-2-7",
+          "mode": "sequence",
+          "prompt": "العدّ التنازلي: ما العدد الناقص؟",
+          "speak_text": "عشرة، تسعة، ما العدد الناقص؟",
+          "seq": [
+            10,
+            9,
+            null,
+            7,
+            6
+          ],
+          "seq_style": "caterpillar",
+          "answer": "٨",
+          "choices": [
+            "٥",
+            "٦",
+            "٨",
+            "١٠"
+          ]
+        },
+        {
+          "id": "kg2-m-2-8",
+          "mode": "sequence",
+          "prompt": "ما العدد السابق مباشرة للعدد ١٢؟",
+          "speak_text": "ما العدد السابق للعدد اثنا عشر؟",
+          "seq": [
+            null,
+            12,
+            13,
+            14
+          ],
+          "seq_style": "line",
+          "answer": "١١",
+          "choices": [
+            "١٠",
+            "١١",
+            "١٢",
+            "١٥"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-mth-03",
+      "track": "math_book",
+      "title": "الإطار العشري ومكونات العدد والجمع",
+      "subtitle": "الدروس ٢٦–٥٠ — الإطارات والجزء والكل حتى ٢٠",
+      "icon": "➕",
+      "color": "#2457A7",
+      "sort_order": 3,
+      "activities": [
+        "math_quiz"
+      ],
+      "items": [
+        {
+          "id": "kg2-m-3-1",
+          "mode": "ten_frame",
+          "prompt": "كم نقطة في إطار العشرة؟",
+          "speak_text": "عد النقاط",
+          "count": 7,
+          "frame_size": 10,
+          "answer": "٧",
+          "choices": [
+            "٥",
+            "٦",
+            "٧",
+            "٨"
+          ]
+        },
+        {
+          "id": "kg2-m-3-2",
+          "mode": "ten_frame",
+          "prompt": "عدّ النقاط في الإطارين (عشرة + زيادة)",
+          "speak_text": "كم كل النقاط؟",
+          "count": 13,
+          "frame_size": 20,
+          "answer": "١٣",
+          "choices": [
+            "١١",
+            "١٢",
+            "١٣",
+            "١٤"
+          ]
+        },
+        {
+          "id": "kg2-m-3-3",
+          "mode": "ten_frame",
+          "prompt": "كم نقطة في الإطارين؟",
+          "speak_text": "عد كل النقاط",
+          "count": 18,
+          "frame_size": 20,
+          "answer": "١٨",
+          "choices": [
+            "١٦",
+            "١٧",
+            "١٨",
+            "١٩"
+          ]
+        },
+        {
+          "id": "kg2-m-3-4",
+          "mode": "number_bond",
+          "prompt": "مكونات العدد ٥: ٢ + ؟ = ٥",
+          "speak_text": "خمسة تساوي اثنان زائد كام؟",
+          "whole": 5,
+          "part_a": 2,
+          "part_b": 3,
+          "missing_part": "b",
+          "answer": "٣",
+          "choices": [
+            "١",
+            "٢",
+            "٣",
+            "٤"
+          ]
+        },
+        {
+          "id": "kg2-m-3-5",
+          "mode": "number_bond",
+          "prompt": "مكونات العدد ٦: ٤ + ؟ = ٦",
+          "speak_text": "ستة تساوي أربعة زائد كام؟",
+          "whole": 6,
+          "part_a": 4,
+          "part_b": 2,
+          "missing_part": "b",
+          "answer": "٢",
+          "choices": [
+            "١",
+            "٢",
+            "٣",
+            "٥"
+          ]
+        },
+        {
+          "id": "kg2-m-3-6",
+          "mode": "number_bond",
+          "prompt": "الجزء والكل: ١٣ = ١٠ + ؟",
+          "speak_text": "ثلاثة عشر تساوي عشرة زائد كام؟",
+          "whole": 13,
+          "part_a": 10,
+          "part_b": 3,
+          "missing_part": "b",
+          "answer": "٣",
+          "choices": [
+            "٢",
+            "٣",
+            "٤",
+            "٦"
+          ]
+        },
+        {
+          "id": "kg2-m-3-7",
+          "mode": "pic_add",
+          "prompt": "اجمع القلوب: ٥ + ٤ = ؟",
+          "speak_text": "خمسة زائد أربعة يساوي كام؟",
+          "left_count": 5,
+          "right_count": 4,
+          "left_picture": "heart",
+          "right_picture": "heart",
+          "answer": "٩",
+          "choices": [
+            "٧",
+            "٨",
+            "٩",
+            "١٠"
+          ]
+        },
+        {
+          "id": "kg2-m-3-8",
+          "mode": "pic_add",
+          "prompt": "اجمع النجوم: ٧ + ٣ = ؟",
+          "speak_text": "سبعة زائد ثلاثة يساوي كام؟",
+          "left_count": 7,
+          "right_count": 3,
+          "left_picture": "star",
+          "right_picture": "star",
+          "answer": "١٠",
+          "choices": [
+            "٨",
+            "٩",
+            "١٠",
+            "١١"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-mth-04",
+      "track": "math_book",
+      "title": "الأعداد الترتيبية والتقويم اليومي",
+      "subtitle": "الأول حتى التاسع وأيام الأسبوع والمثلث",
+      "icon": "📅",
+      "color": "#6D3FA6",
+      "sort_order": 4,
+      "activities": [
+        "math_quiz"
+      ],
+      "items": [
+        {
+          "id": "kg2-m-4-1",
+          "mode": "ordinal",
+          "prompt": "ما العدد الترتيبي للبنت المحددة؟",
+          "speak_text": "ما الترتيب من البداية؟",
+          "picture": "girl",
+          "ordinal_total": 5,
+          "ordinal_index": 1,
+          "answer": "الأول",
+          "choices": [
+            "الأول",
+            "الثاني",
+            "الثالث",
+            "الرابع"
+          ]
+        },
+        {
+          "id": "kg2-m-4-2",
+          "mode": "ordinal",
+          "prompt": "ما العدد الترتيبي للولد المحدد؟",
+          "speak_text": "عد بالترتيب: الأول، الثاني، وما هذا؟",
+          "picture": "boy",
+          "ordinal_total": 5,
+          "ordinal_index": 3,
+          "answer": "الثالث",
+          "choices": [
+            "الثاني",
+            "الثالث",
+            "الرابع",
+            "الخامس"
+          ]
+        },
+        {
+          "id": "kg2-m-4-3",
+          "mode": "ordinal",
+          "prompt": "ما ترتيب الكتكوت المحدد في الصف؟",
+          "speak_text": "ما الترتيب الصحيح للكتكوت؟",
+          "picture": "chick",
+          "ordinal_total": 6,
+          "ordinal_index": 5,
+          "answer": "الخامس",
+          "choices": [
+            "الثالث",
+            "الرابع",
+            "الخامس",
+            "السادس"
+          ]
+        },
+        {
+          "id": "kg2-m-4-4",
+          "mode": "ordinal",
+          "prompt": "ما ترتيب الأرنب الأخير في الصف؟",
+          "speak_text": "ما الترتيب من الأول حتى الأخير؟",
+          "picture": "rabbit",
+          "ordinal_total": 9,
+          "ordinal_index": 9,
+          "answer": "التاسع",
+          "choices": [
+            "السابع",
+            "الثامن",
+            "التاسع",
+            "السادس"
+          ]
+        },
+        {
+          "id": "kg2-m-4-5",
+          "mode": "calendar",
+          "prompt": "التقويم: إذا كان اليوم السبت، ما اسم الغد؟",
+          "speak_text": "اليوم هو السبت، ما اسم الغد؟",
+          "picture": "sun",
+          "badge_text": "اليوم: السبت ⬅ الغد: ؟",
+          "answer": "الأحد",
+          "choices": [
+            "الجمعة",
+            "الأحد",
+            "الاثنين",
+            "الثلاثاء"
+          ]
+        },
+        {
+          "id": "kg2-m-4-6",
+          "mode": "calendar",
+          "prompt": "التقويم: ما اليوم الذي يأتي قبل الثلاثاء (أمس)؟",
+          "speak_text": "ما اليوم الذي يسبق الثلاثاء؟",
+          "picture": "moon",
+          "badge_text": "أمس: ؟ ➡ اليوم: الثلاثاء",
+          "answer": "الاثنين",
+          "choices": [
+            "السبت",
+            "الأحد",
+            "الاثنين",
+            "الأربعاء"
+          ]
+        },
+        {
+          "id": "kg2-m-4-7",
+          "mode": "calendar",
+          "prompt": "كم عدد أيام الأسبوع؟",
+          "speak_text": "كم عدد أيام الأسبوع؟",
+          "picture": "star",
+          "badge_text": "السبت .. الجمعة",
+          "answer": "٧ أيام",
+          "choices": [
+            "٥ أيام",
+            "٦ أيام",
+            "٧ أيام",
+            "١٠ أيام"
+          ]
+        },
+        {
+          "id": "kg2-m-4-8",
+          "mode": "calendar",
+          "prompt": "كم ضلعاً للمثلث؟",
+          "speak_text": "كم ضلعا للمثلث؟",
+          "picture": "flag",
+          "badge_text": "🔺 المثلث",
+          "answer": "٣ أضلاع",
+          "choices": [
+            "٢ ضلعان",
+            "٣ أضلاع",
+            "٤ أضلاع",
+            "٥ أضلاع"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg2-mth-05",
+      "track": "math_book",
+      "title": "الأطول والميزان والتمثيل البياني",
+      "subtitle": "الدروس ٥١–٦٠ — الأطول/الأقصر والأثقل/الأخف والأعمدة",
+      "icon": "📊",
+      "color": "#C44A20",
+      "sort_order": 5,
+      "activities": [
+        "math_quiz"
+      ],
+      "items": [
+        {
+          "id": "kg2-m-5-1",
+          "mode": "tall_short",
+          "prompt": "قارن الطول: أيهما أطول؟",
+          "speak_text": "أيهما أطول: الزرافة أم الأرنب؟",
+          "left_picture": "giraffe",
+          "right_picture": "rabbit",
+          "left_label": "زرافة",
+          "right_label": "أرنب",
+          "tall_side": "left",
+          "answer": "زرافة",
+          "choices": [
+            "زرافة",
+            "أرنب"
+          ],
+          "choice_pictures": [
+            "giraffe",
+            "rabbit"
+          ]
+        },
+        {
+          "id": "kg2-m-5-2",
+          "mode": "tall_short",
+          "prompt": "قارن الطول: أيهما أقصر؟",
+          "speak_text": "أيهما أقصر: الشجرة أم البيت؟",
+          "left_picture": "tree",
+          "right_picture": "house",
+          "left_label": "شجرة",
+          "right_label": "بيت",
+          "tall_side": "left",
+          "answer": "بيت",
+          "choices": [
+            "شجرة",
+            "بيت"
+          ],
+          "choice_pictures": [
+            "tree",
+            "house"
+          ]
+        },
+        {
+          "id": "kg2-m-5-3",
+          "mode": "heavy_light",
+          "prompt": "انظر للميزان: أيهما أثقل؟",
+          "speak_text": "أيهما أثقل في الميزان: الأناناس أم التفاحة؟",
+          "left_picture": "pineapple",
+          "right_picture": "apple",
+          "left_label": "أناناس",
+          "right_label": "تفاحة",
+          "heavy_side": "left",
+          "answer": "أناناس",
+          "choices": [
+            "أناناس",
+            "تفاحة"
+          ],
+          "choice_pictures": [
+            "pineapple",
+            "apple"
+          ]
+        },
+        {
+          "id": "kg2-m-5-4",
+          "mode": "heavy_light",
+          "prompt": "انظر للميزان: أيهما أخف؟",
+          "speak_text": "أيهما أخف: الديك أم الكتكوت؟",
+          "left_picture": "rooster",
+          "right_picture": "chick",
+          "left_label": "ديك",
+          "right_label": "كتكوت",
+          "heavy_side": "left",
+          "answer": "كتكوت",
+          "choices": [
+            "ديك",
+            "كتكوت"
+          ],
+          "choice_pictures": [
+            "rooster",
+            "chick"
+          ]
+        },
+        {
+          "id": "kg2-m-5-5",
+          "mode": "heavy_light",
+          "prompt": "انظر للميزان: أيهما أثقل؟",
+          "speak_text": "أيهما أثقل: الفراولة أم الباذنجان؟",
+          "left_picture": "strawberry",
+          "right_picture": "eggplant",
+          "left_label": "فراولة",
+          "right_label": "باذنجان",
+          "heavy_side": "right",
+          "answer": "باذنجان",
+          "choices": [
+            "فراولة",
+            "باذنجان"
+          ],
+          "choice_pictures": [
+            "strawberry",
+            "eggplant"
+          ]
+        },
+        {
+          "id": "kg2-m-5-6",
+          "mode": "bar_chart",
+          "prompt": "اقرأ الرسم البياني: أي فاكهة عددها أكبر؟",
+          "speak_text": "أي فاكهة عددها أكبر في الرسم البياني؟",
+          "bars": [
+            {
+              "label": "تفاح",
+              "picture": "apple",
+              "value": 5,
+              "color": "#E53935"
+            },
+            {
+              "label": "موز",
+              "picture": "banana",
+              "value": 3,
+              "color": "#FFD600"
+            },
+            {
+              "label": "فراولة",
+              "picture": "strawberry",
+              "value": 7,
+              "color": "#EC407A"
+            }
+          ],
+          "answer": "فراولة",
+          "choices": [
+            "تفاح",
+            "موز",
+            "فراولة"
+          ],
+          "choice_pictures": [
+            "apple",
+            "banana",
+            "strawberry"
+          ]
+        },
+        {
+          "id": "kg2-m-5-7",
+          "mode": "bar_chart",
+          "prompt": "اقرأ الرسم البياني: أي حيوان عدده أقل؟",
+          "speak_text": "أي حيوان عدده أقل في الرسم البياني؟",
+          "bars": [
+            {
+              "label": "قطة",
+              "picture": "cat",
+              "value": 4,
+              "color": "#FF8A00"
+            },
+            {
+              "label": "كلب",
+              "picture": "dog",
+              "value": 6,
+              "color": "#8D5524"
+            },
+            {
+              "label": "سمكة",
+              "picture": "fish",
+              "value": 2,
+              "color": "#1E88E5"
+            }
+          ],
+          "answer": "سمكة",
+          "choices": [
+            "قطة",
+            "كلب",
+            "سمكة"
+          ],
+          "choice_pictures": [
+            "cat",
+            "dog",
+            "fish"
+          ]
+        },
+        {
+          "id": "kg2-m-5-8",
+          "mode": "bar_chart",
+          "prompt": "كم عدد الأشجار في الرسم البياني؟",
+          "speak_text": "كم عدد الأشجار في الرسم؟",
+          "bars": [
+            {
+              "label": "زهرة",
+              "picture": "flower",
+              "value": 8,
+              "color": "#F06292"
+            },
+            {
+              "label": "شجرة",
+              "picture": "tree",
+              "value": 5,
+              "color": "#2EAD4B"
+            },
+            {
+              "label": "نحلة",
+              "picture": "bee",
+              "value": 6,
+              "color": "#E6A817"
+            }
+          ],
+          "answer": "٥",
+          "choices": [
+            "٤",
+            "٥",
+            "٦",
+            "٨"
+          ]
+        }
+      ]
+    },
+    {
       "id": "kg2-book-01",
       "track": "en_book",
       "title": "Unit 1: أجسام صغيرة وحركات كبيرة",

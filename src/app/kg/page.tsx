@@ -40,6 +40,8 @@ interface KgMapResponse {
 }
 
 const TRACK_SECTIONS: Array<{ track: KgTrack; title: string; emoji: string }> = [
+  { track: "ar_book", title: "كتاب العربي (صور وحروف)", emoji: "📗" },
+  { track: "math_book", title: "كراس الرياضيات (عدّ ومقارنة)", emoji: "🧮" },
   { track: "en_book", title: "كتاب المعاصر (صور واختيارات)", emoji: "📘" },
   { track: "ar_letters", title: "الحروف العربية", emoji: "🌙" },
   { track: "en_letters", title: "الحروف الإنجليزية", emoji: "🔤" },
