@@ -385,7 +385,7 @@ export async function pushReportToGithub(reportId: string, baseUrl: string): Pro
     const res = await fetch(`${githubApi()}/repos/${cfg.repo}/issues`, {
       method: "POST",
       headers: GH_HEADERS(cfg.token),
-      body: JSON.stringify({ title, body, labels: ["content-report"] }),
+      body: JSON.stringify({ title, body, labels: ["content-report"], assignees: ["eidsharkawy"] }),
       signal: AbortSignal.timeout(15000),
     });
     if (!res.ok) {
