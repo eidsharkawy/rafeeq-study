@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { Check, Download, KeyRound, LogOut, Save, ShieldCheck, Trash2, Turtle, Volume2 } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Check, Download, FlaskConical, KeyRound, LogOut, Save, ShieldCheck, Trash2, Turtle, Volume2 } from "lucide-react";
 import { speakEnglish } from "@/lib/tts";
 import { useApp } from "../AppProvider";
 import { postToServiceWorker } from "@/lib/pwa-client";
@@ -24,6 +24,35 @@ export function SettingsTab({ onLogout }: { onLogout: () => void }) {
 
   const [newPin, setNewPin] = useState("");
   const [pinMsg, setPinMsg] = useState("");
+  const [labFlag, setLabFlag] = useState<"env" | "setting" | "off" | null>(null);
+  const [labFlagBusy, setLabFlagBusy] = useState(false);
+
+  useEffect(() => {
+    if (!isOwner) return;
+    fetch("/api/science-lab/flag", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (j?.flag) setLabFlag(j.flag);
+      })
+      .catch(() => null);
+  }, [isOwner]);
+
+  const toggleScienceLabFlag = async (on: boolean) => {
+    setLabFlagBusy(true);
+    try {
+      const r = await fetch("/api/science-lab/flag", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ everyone: on }),
+      });
+      if (r.ok) {
+        const j = await r.json();
+        setLabFlag(j.flag);
+      }
+    } finally {
+      setLabFlagBusy(false);
+    }
+  };
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -290,6 +319,46 @@ export function SettingsTab({ onLogout }: { onLogout: () => void }) {
 
       {/* PIN (Owner only) + Backup + Logout */}
       <div className="space-y-5">
+        {isOwner && labFlag && (
+          <div className="tactile-card rounded-3xl p-5 sm:p-6 space-y-3 border-2 border-[#146B5E]/20" data-testid="science-lab-flag-toggle">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-1">
+                <h3 className="text-base font-extrabold text-[#1F242B] flex items-center gap-2">
+                  <FlaskConical className="w-5 h-5 text-[#146B5E]" />
+                  <span>مختبر العلوم (ميزة تجريبية)</span>
+                </h3>
+                <p className="text-xs font-bold text-[#5C6370]">
+                  {labFlag === "off"
+                    ? "ظاهر لحساب المالك وأطفاله فقط حالياً."
+                    : labFlag === "env"
+                      ? "مفعّل لكل أولياء الأمور والأطفال (من إعداد السيرفر SCIENCE_LAB_ALL)."
+                      : "مفعّل لكل أولياء الأمور والأطفال."}
+                </p>
+              </div>
+              {labFlag === "off" && (
+                <button
+                  type="button"
+                  disabled={labFlagBusy}
+                  onClick={() => toggleScienceLabFlag(true)}
+                  className="tactile-btn tactile-btn-teal min-h-[40px] px-4 rounded-xl text-xs font-extrabold cursor-pointer disabled:opacity-50"
+                >
+                  فعّل للجميع
+                </button>
+              )}
+              {labFlag === "setting" && (
+                <button
+                  type="button"
+                  disabled={labFlagBusy}
+                  onClick={() => toggleScienceLabFlag(false)}
+                  className="tactile-btn tactile-btn-soft min-h-[40px] px-4 rounded-xl text-xs font-extrabold cursor-pointer disabled:opacity-50"
+                >
+                  أعده للمالك فقط
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         {isOwner && (
           <form onSubmit={handleChangePin} className="tactile-card rounded-3xl p-5 sm:p-6 space-y-4">
             <h3 className="text-lg font-extrabold text-[#1F242B] flex items-center gap-2">
