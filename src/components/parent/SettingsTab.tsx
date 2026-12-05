@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Check, Download, FlaskConical, KeyRound, LogOut, Save, ShieldCheck, Trash2, Turtle, Volume2 } from "lucide-react";
+import { Check, Download, FlaskConical, KeyRound, LogOut, Save, Shapes, ShieldCheck, Trash2, Turtle, Volume2 } from "lucide-react";
 import { speakEnglish } from "@/lib/tts";
 import { useApp } from "../AppProvider";
 import { postToServiceWorker } from "@/lib/pwa-client";
@@ -26,6 +26,8 @@ export function SettingsTab({ onLogout }: { onLogout: () => void }) {
   const [pinMsg, setPinMsg] = useState("");
   const [labFlag, setLabFlag] = useState<"env" | "setting" | "off" | null>(null);
   const [labFlagBusy, setLabFlagBusy] = useState(false);
+  const [kgFlag, setKgFlag] = useState<"env" | "setting" | "off" | null>(null);
+  const [kgFlagBusy, setKgFlagBusy] = useState(false);
 
   useEffect(() => {
     if (!isOwner) return;
@@ -33,6 +35,12 @@ export function SettingsTab({ onLogout }: { onLogout: () => void }) {
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => {
         if (j?.flag) setLabFlag(j.flag);
+      })
+      .catch(() => null);
+    fetch("/api/kg/flag", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (j?.flag) setKgFlag(j.flag);
       })
       .catch(() => null);
   }, [isOwner]);
@@ -51,6 +59,23 @@ export function SettingsTab({ onLogout }: { onLogout: () => void }) {
       }
     } finally {
       setLabFlagBusy(false);
+    }
+  };
+
+  const toggleKgFlag = async (on: boolean) => {
+    setKgFlagBusy(true);
+    try {
+      const r = await fetch("/api/kg/flag", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ everyone: on }),
+      });
+      if (r.ok) {
+        const j = await r.json();
+        setKgFlag(j.flag);
+      }
+    } finally {
+      setKgFlagBusy(false);
     }
   };
 
@@ -350,6 +375,46 @@ export function SettingsTab({ onLogout }: { onLogout: () => void }) {
                   type="button"
                   disabled={labFlagBusy}
                   onClick={() => toggleScienceLabFlag(false)}
+                  className="tactile-btn tactile-btn-soft min-h-[40px] px-4 rounded-xl text-xs font-extrabold cursor-pointer disabled:opacity-50"
+                >
+                  أعده للمالك فقط
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {isOwner && kgFlag && (
+          <div className="tactile-card rounded-3xl p-5 sm:p-6 space-y-3 border-2 border-[#E6A817]/30" data-testid="kg-flag-toggle">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-1">
+                <h3 className="text-base font-extrabold text-[#1F242B] flex items-center gap-2">
+                  <Shapes className="w-5 h-5 text-[#C44A20]" />
+                  <span>رياض الأطفال لكل الأسر</span>
+                </h3>
+                <p className="text-xs font-bold text-[#5C6370]">
+                  {kgFlag === "off"
+                    ? "ظاهر لحساب المالك وأطفاله (KG1/KG2) فقط حالياً."
+                    : kgFlag === "env"
+                      ? "مفعّل لكل الأسر التي لديها أطفال في KG1 / KG2 (من إعداد السيرفر KG_ALL)."
+                      : "مفعّل لكل الأسر التي لديها أطفال في KG1 / KG2."}
+                </p>
+              </div>
+              {kgFlag === "off" && (
+                <button
+                  type="button"
+                  disabled={kgFlagBusy}
+                  onClick={() => toggleKgFlag(true)}
+                  className="tactile-btn tactile-btn-teal min-h-[40px] px-4 rounded-xl text-xs font-extrabold cursor-pointer disabled:opacity-50"
+                >
+                  فعّل للجميع
+                </button>
+              )}
+              {kgFlag === "setting" && (
+                <button
+                  type="button"
+                  disabled={kgFlagBusy}
+                  onClick={() => toggleKgFlag(false)}
                   className="tactile-btn tactile-btn-soft min-h-[40px] px-4 rounded-xl text-xs font-extrabold cursor-pointer disabled:opacity-50"
                 >
                   أعده للمالك فقط

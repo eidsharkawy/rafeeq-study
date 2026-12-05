@@ -20,6 +20,7 @@ import { ParentQuizzesCard } from "@/components/ParentQuizzesCard";
 import { TodayPlanCard } from "@/components/StudyPlanCard";
 import { ReviewTodayCard } from "@/components/ReviewTodayCard";
 import { GamificationPanel } from "@/components/GamificationPanel";
+import { KgHomeCard } from "@/components/KgHomeCard";
 import { TimesHub } from "@/components/times/TimesHub";
 import { SourceImporter } from "@/components/SourceImporter";
 import { CameraPagesUpload } from "@/components/CameraPagesUpload";
@@ -389,6 +390,9 @@ export default function HomePage() {
           </div>
         </section>
       )}
+
+      {/* KG1 / KG2 interactive area (feature-flagged + KG grades only) */}
+      <KgHomeCard />
 
       {/* XP, daily goal, streak & badges */}
       <GamificationPanel />
