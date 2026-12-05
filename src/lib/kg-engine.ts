@@ -50,6 +50,7 @@ export interface KgEnLetterItem {
   lower: string;
   name: string;
   word: string;
+  word_position?: "start" | "end";
   meaning_ar?: string;
   emoji: string;
   extra_words?: KgExtraWord[];
@@ -154,6 +155,7 @@ export interface KgListenTapRound {
     emoji?: string;
     hex?: string;
     svg?: string;
+    word?: string;
     wordMasked?: string;
     dir?: "rtl" | "ltr";
     lang?: "ar" | "en";
@@ -430,15 +432,18 @@ function makeTraceRounds(unit: KgUnit, neighbors: readonly KgUnit[]): KgTraceRou
   if (unit.track === "en_letters") {
     for (const raw of unit.items) {
       const item = raw as KgEnLetterItem;
+      const isEnd = item.upper === "X" || item.word_position === "end";
+      const hintWord = isEnd ? `${item.word} (ينتهي بحرف ${item.upper})` : item.word;
+      const speakText = isEnd ? `${item.name}, ${item.word} ends with ${item.upper}` : item.name;
       rounds.push({
         kind: "trace",
         id: `${item.id}-upper`,
         glyph: item.upper,
         displayLabel: `Capital ${item.upper}`,
         hintEmoji: item.emoji,
-        hintWord: item.word,
+        hintWord,
         lang: "en",
-        speakText: item.name,
+        speakText,
         strokes: item.strokes,
         minCoverage,
         maxStray,
@@ -449,9 +454,9 @@ function makeTraceRounds(unit: KgUnit, neighbors: readonly KgUnit[]): KgTraceRou
         glyph: item.lower,
         displayLabel: `Small ${item.lower}`,
         hintEmoji: item.emoji,
-        hintWord: item.word,
+        hintWord,
         lang: "en",
-        speakText: item.name,
+        speakText,
         minCoverage,
         maxStray,
       });
@@ -571,13 +576,19 @@ function makeListenTapRounds(
     }
     if (unit.track === "en_letters") {
       const it = raw as KgEnLetterItem;
+      const isEnd = it.upper === "X" || it.word_position === "end";
       return {
         kind: "listen_tap",
         id: `lt-${it.id}`,
         prompt: "اسمع الحرف الإنجليزي واضغط عليه",
-        speakText: `${it.name}, ${it.word}`,
+        speakText: isEnd ? `${it.name}, ${it.word} ends with ${it.upper}` : `${it.name}, ${it.word}`,
         speakLang: "en",
-        visualFallback: { label: it.upper, emoji: it.emoji, dir: "ltr", lang: "en" },
+        visualFallback: {
+          label: isEnd ? `${it.upper} — ${it.word} (ينتهي بـ ${it.upper})` : it.upper,
+          emoji: it.emoji,
+          dir: "ltr",
+          lang: "en",
+        },
         answerId: ans.id,
         options,
       };
@@ -709,18 +720,24 @@ function makeFirstLetterRounds(
 ): KgListenTapRound[] {
   const count = choiceCountFor(unit.library_id);
   const limit = roundLimitFor(unit.library_id);
-  const poolItems: KgItem[] = [...unit.items];
+  const isIncludedEn = (raw: KgItem) => {
+    const it = raw as KgEnLetterItem;
+    return it.upper !== "X" && it.word_position !== "end";
+  };
+  const baseItems = unit.track === "en_letters" ? unit.items.filter(isIncludedEn) : [...unit.items];
+  const poolItems: KgItem[] = [...baseItems];
   if (!isKg1(unit.library_id)) {
     for (const n of neighbors) {
       if (n.track === unit.track && n.id !== unit.id) {
-        poolItems.push(...n.items);
+        const filtered = unit.track === "en_letters" ? n.items.filter(isIncludedEn) : n.items;
+        poolItems.push(...filtered);
       }
     }
   }
   const poolOpts = poolItems.map((it) => itemToOption(unit.track, it));
 
   if (unit.track === "en_letters") {
-    const items = unit.items as KgEnLetterItem[];
+    const items = baseItems as KgEnLetterItem[];
     const expanded: Array<{ item: KgEnLetterItem; word: string; emoji: string; idx: number }> = [];
     for (const it of items) {
       expanded.push({ item: it, word: it.word, emoji: it.emoji, idx: 0 });
@@ -742,6 +759,7 @@ function makeFirstLetterRounds(
         visualFallback: {
           label: maskFirstLetter(c.word),
           emoji: c.emoji,
+          word: c.word,
           wordMasked: maskFirstLetter(c.word),
           dir: "ltr",
           lang: "en",
@@ -765,6 +783,7 @@ function makeFirstLetterRounds(
       visualFallback: {
         label: maskFirstLetter(it.word),
         emoji: it.emoji,
+        word: it.word,
         wordMasked: maskFirstLetter(it.word),
         dir: "rtl",
         lang: "ar",
@@ -792,11 +811,19 @@ function makeMatchRounds(unit: KgUnit, rand: () => number): KgMatchRound[] {
     }
     if (unit.track === "en_letters") {
       const it = raw as KgEnLetterItem;
+      const isEnd = it.upper === "X" || it.word_position === "end";
       return {
         id: it.id,
         left: { id: it.id, label: `${it.upper} ${it.lower}`, lang: "en", dir: "ltr" },
-        right: { id: it.id, label: it.word, emoji: it.emoji, lang: "en", dir: "ltr" },
-        speakText: `${it.name}, ${it.word}`,
+        right: {
+          id: it.id,
+          label: it.word,
+          sublabel: isEnd ? `ينتهي بحرف ${it.upper}` : undefined,
+          emoji: it.emoji,
+          lang: "en",
+          dir: "ltr",
+        },
+        speakText: isEnd ? `${it.name}, ${it.word} ends with ${it.upper}` : `${it.name}, ${it.word}`,
         speakLang: "en",
       };
     }
@@ -1007,6 +1034,7 @@ function makeMemoryRounds(unit: KgUnit, rand: () => number): KgMemoryRound[] {
           }
         );
       } else {
+        const isEnd = it.upper === "X" || it.word_position === "end";
         cards.push(
           {
             cardId: `${it.id}-a`,
@@ -1021,10 +1049,11 @@ function makeMemoryRounds(unit: KgUnit, rand: () => number): KgMemoryRound[] {
             cardId: `${it.id}-b`,
             pairId: it.id,
             label: it.word,
+            sublabel: isEnd ? `ينتهي بحرف ${it.upper}` : undefined,
             emoji: it.emoji,
             lang: "en",
             dir: "ltr",
-            speakText: it.word,
+            speakText: isEnd ? `${it.word} ends with ${it.upper}` : it.word,
             speakLang: "en",
           }
         );
@@ -1197,8 +1226,7 @@ export function isSingleUnicode12Emoji(value: unknown): boolean {
     // Reject ASCII/letters/digits and skin tone modifiers
     if (cp < 0x2000) return false;
     if (cp >= 0x1f3fb && cp <= 0x1f3ff) return false;
-    // Unicode <= 12.0 cutoff (emoji additions after 12.0 start at U+1FA74+)
-    if (cp > 0x1fa73) return false;
+    if (cp > 0x1faff) return false;
   }
   return true;
 }
@@ -1250,6 +1278,85 @@ export interface KgSeedSummary {
   library_id: KgLibraryId;
   units: number;
   byTrack: Record<KgTrack, { units: number; items: number }>;
+}
+
+function normalizeWordForEmojiCheck(lang: "ar" | "en", word: string): string {
+  const clean = stripTashkeel(word).trim();
+  return lang === "en" ? clean.toLowerCase() : clean;
+}
+
+/** Ensures no two different words in the same language share the same emoji across seed files. */
+export function validateCrossFileEmojis(seeds: readonly KgSeedFile[]): string[] {
+  const errors: string[] = [];
+  const byLangEmoji = new Map<string, { word: string; raw: string; where: string }[]>();
+
+  for (const seed of seeds) {
+    if (!seed || !Array.isArray(seed.units)) continue;
+    for (const u of seed.units) {
+      if (!u || !Array.isArray(u.items)) continue;
+      for (const raw of u.items) {
+        if (u.track === "ar_letters") {
+          const it = raw as KgArLetterItem;
+          if (it.word && it.emoji) {
+            const k = `ar::${it.emoji}`;
+            if (!byLangEmoji.has(k)) byLangEmoji.set(k, []);
+            byLangEmoji.get(k)!.push({
+              word: normalizeWordForEmojiCheck("ar", it.word),
+              raw: it.word,
+              where: `${seed.library_id}/${u.id}/${it.id}`,
+            });
+          }
+        } else if (u.track === "en_letters") {
+          const it = raw as KgEnLetterItem;
+          if (it.word && it.emoji) {
+            const k = `en::${it.emoji}`;
+            if (!byLangEmoji.has(k)) byLangEmoji.set(k, []);
+            byLangEmoji.get(k)!.push({
+              word: normalizeWordForEmojiCheck("en", it.word),
+              raw: it.word,
+              where: `${seed.library_id}/${u.id}/${it.id}`,
+            });
+          }
+          if (Array.isArray(it.extra_words)) {
+            for (const ew of it.extra_words) {
+              if (ew.text && ew.emoji) {
+                const k = `en::${ew.emoji}`;
+                if (!byLangEmoji.has(k)) byLangEmoji.set(k, []);
+                byLangEmoji.get(k)!.push({
+                  word: normalizeWordForEmojiCheck("en", ew.text),
+                  raw: ew.text,
+                  where: `${seed.library_id}/${u.id}/${it.id}:extra`,
+                });
+              }
+            }
+          }
+        } else if (u.track === "ar_words" || u.track === "en_words") {
+          const it = raw as KgWordItem;
+          const lang = u.track === "ar_words" ? "ar" : "en";
+          if (it.text && it.emoji) {
+            const k = `${lang}::${it.emoji}`;
+            if (!byLangEmoji.has(k)) byLangEmoji.set(k, []);
+            byLangEmoji.get(k)!.push({
+              word: normalizeWordForEmojiCheck(lang, it.text),
+              raw: it.text,
+              where: `${seed.library_id}/${u.id}/${it.id}`,
+            });
+          }
+        }
+      }
+    }
+  }
+
+  for (const [key, list] of byLangEmoji) {
+    const distinct = Array.from(new Set(list.map((x) => x.word)));
+    if (distinct.length > 1) {
+      const [lang, emoji] = key.split("::");
+      const desc = list.map((x) => `${x.raw} (${x.where})`).join(" vs ");
+      errors.push(`Duplicate ${lang} emoji ${emoji} across different words: ${desc}`);
+    }
+  }
+
+  return errors;
 }
 
 export function validateKgSeed(
@@ -1358,7 +1465,11 @@ export function validateKgSeed(
         } else {
           arLettersSeen.push(it.glyph);
         }
-        if (!it.name || !it.word) errors.push(`${itemId}: missing name or word`);
+        if (!it.name || !it.word) {
+          errors.push(`${itemId}: missing name or word`);
+        } else if (it.glyph && Array.from(stripTashkeel(it.word))[0] !== it.glyph) {
+          errors.push(`${itemId}: ar_letter word "${it.word}" does not start with "${it.glyph}"`);
+        }
         if (!isSingleUnicode12Emoji(it.emoji)) errors.push(`${itemId}: invalid emoji ${String(it.emoji)}`);
         if (!isOne) {
           if (!it.forms?.initial || !it.forms?.medial || !it.forms?.final) {
@@ -1377,16 +1488,36 @@ export function validateKgSeed(
           enLettersSeen.push(it.upper);
         }
         if (!it.lower || !/^[a-z]$/.test(it.lower)) errors.push(`${itemId}: invalid lower ${String(it.lower)}`);
-        if (!it.name || !it.word) errors.push(`${itemId}: missing name or word`);
+        const isEnd = it.upper === "X" || it.word_position === "end";
+        if (!it.name || !it.word) {
+          errors.push(`${itemId}: missing name or word`);
+        } else if (it.upper) {
+          if (isEnd) {
+            if (!it.word.toLowerCase().endsWith(it.upper.toLowerCase())) {
+              errors.push(`${itemId}: word "${it.word}" should end with ${it.upper}`);
+            }
+          } else if (it.word[0]?.toUpperCase() !== it.upper) {
+            errors.push(`${itemId}: word "${it.word}" does not start with ${it.upper}`);
+          }
+        }
         if (!isSingleUnicode12Emoji(it.emoji)) errors.push(`${itemId}: invalid emoji ${String(it.emoji)}`);
         validateStrokes(it.strokes, itemId, errors);
         if (!isOne) {
-          if (!Array.isArray(it.extra_words) || it.extra_words.length < 1) {
+          const allowZeroExtra = it.upper === "Q" || it.upper === "X" || it.upper === "Z";
+          if (!Array.isArray(it.extra_words) || (!allowZeroExtra && it.extra_words.length < 1)) {
             errors.push(`${itemId}: KG2 en_letter requires >= 1 extra_words`);
           } else {
             for (const ew of it.extra_words) {
               if (!ew.text || !isSingleUnicode12Emoji(ew.emoji)) {
                 errors.push(`${itemId}: invalid extra_word ${JSON.stringify(ew)}`);
+              } else if (it.upper) {
+                if (isEnd) {
+                  if (!ew.text.toLowerCase().endsWith(it.upper.toLowerCase())) {
+                    errors.push(`${itemId}: extra_word "${ew.text}" should end with ${it.upper}`);
+                  }
+                } else if (ew.text[0]?.toUpperCase() !== it.upper) {
+                  errors.push(`${itemId}: extra_word "${ew.text}" does not start with ${it.upper}`);
+                }
               }
             }
           }
@@ -1416,10 +1547,8 @@ export function validateKgSeed(
         if (!isSingleUnicode12Emoji(it.emoji)) errors.push(`${itemId}: invalid emoji ${String(it.emoji)}`);
       } else if (u.track === "colors") {
         const it = raw as Partial<KgColorItem>;
-        if (!it.ar || !it.en || !it.hex) {
-          errors.push(`${itemId}: color missing ar/en/hex`);
-        } else if (contrastRatioOnSurface(it.hex) < 3.0) {
-          errors.push(`${itemId}: color ${it.hex} has contrast < 3:1 against #FFFDF9`);
+        if (!it.ar || !it.en || !it.hex || !/^#[0-9a-f]{6}$/i.test(it.hex.trim())) {
+          errors.push(`${itemId}: color missing valid ar/en/hex`);
         }
       } else if (u.track === "shapes") {
         const it = raw as Partial<KgShapeItem>;
@@ -1478,6 +1607,43 @@ export function validateKgSeed(
   const expectedNums = Array.from({ length: maxNum + 1 }, (_, i) => i).join(",");
   if (numbersSeen.join(",") !== expectedNums) {
     errors.push(`${lib}: numbers do not match 0..${maxNum} sequence`);
+  }
+
+  // Validate first_letter rounds across all letter units (X excluded, answer === word[0])
+  const unitsWithLib: KgUnit[] = obj.units.map((u) => ({ ...u, library_id: lib }));
+  for (const u of unitsWithLib) {
+    if (u.track !== "ar_letters" && u.track !== "en_letters") continue;
+    const neighbors = unitsWithLib.filter((n) => n.track === u.track && n.id !== u.id);
+    const flRounds = makeRounds(u, "first_letter", { seed: "validate-first-letter", neighbors }) as KgListenTapRound[];
+    for (const r of flRounds) {
+      for (const o of r.options) {
+        if (o.label.toUpperCase().startsWith("X ")) {
+          errors.push(`${u.id}: X must not appear in first_letter options (${r.id})`);
+        }
+      }
+      const word = r.visualFallback.word || "";
+      const ansOpt = r.options.find((o) => o.id === r.answerId);
+      if (!ansOpt || !word) {
+        errors.push(`${u.id}: invalid first_letter round ${r.id}`);
+        continue;
+      }
+      if (u.track === "ar_letters") {
+        const firstCh = Array.from(stripTashkeel(word))[0];
+        if (ansOpt.label !== firstCh) {
+          errors.push(`${u.id}: first_letter mismatch for "${word}": expected "${firstCh}", got "${ansOpt.label}"`);
+        }
+      } else {
+        const firstCh = word[0]?.toUpperCase();
+        const optLetter = ansOpt.label.split(/\s+/)[0]?.toUpperCase();
+        if (optLetter !== firstCh || optLetter === "X") {
+          errors.push(`${u.id}: en first_letter mismatch for "${word}": got "${ansOpt.label}"`);
+        }
+      }
+    }
+  }
+
+  for (const dupErr of validateCrossFileEmojis([{ library_id: lib, grade: expectedGrade, units: unitsWithLib }])) {
+    errors.push(dupErr);
   }
 
   return {

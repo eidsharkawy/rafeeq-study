@@ -4,7 +4,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 const engineUrl = pathToFileURL(path.resolve(process.cwd(), "src/lib/kg-engine.ts")).href;
-const { validateKgSeed } = await import(engineUrl);
+const { validateKgSeed, validateCrossFileEmojis } = await import(engineUrl);
 
 const KG_DDL = `
   CREATE TABLE IF NOT EXISTS kg_units (
@@ -90,6 +90,12 @@ for (const file of files) {
       globalUnitIds.add(u.id);
     }
     loaded.push({ file, parsed, summary: res.summary });
+  }
+}
+
+if (loaded.length > 1) {
+  for (const dupErr of validateCrossFileEmojis(loaded.map((e) => e.parsed))) {
+    allErrors.push(dupErr);
   }
 }
 
