@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { speakArabic } from "./kg-audio";
 import { playStaticAudio } from "./tts";
 import { factAudioSrc, factSpeech, type Fact } from "./times-content";
 import type { TimesState } from "./times-tables";
@@ -44,31 +45,9 @@ export function useTimesState(enabled: boolean) {
   return { state, setState, error, loading, reload };
 }
 
-/** Arabic browser TTS only. If the device has no Arabic voice, stay silent — never speak English. */
+/** Natural Egyptian Arabic TTS fallback if static clip fails. Never speaks English. */
 function speakArabicFallback(text: string, onEnd: () => void) {
-  try {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      const voices = window.speechSynthesis.getVoices();
-      const ar = voices.find((v) => {
-        const lang = (v.lang || "").toLowerCase().replace("_", "-");
-        return lang === "ar" || lang.startsWith("ar-");
-      });
-      if (ar) {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text);
-        u.voice = ar;
-        u.lang = ar.lang || "ar-EG";
-        u.rate = 0.9;
-        u.onend = onEnd;
-        u.onerror = onEnd;
-        window.speechSynthesis.speak(u);
-        return;
-      }
-    }
-  } catch {
-    // stay silent rather than speaking English
-  }
-  onEnd();
+  void speakArabic(text, { onEnd }).catch(() => onEnd());
 }
 
 /** Play the pre-generated Arabic clip for a fact. Arabic browser TTS is a last resort; never English. */
