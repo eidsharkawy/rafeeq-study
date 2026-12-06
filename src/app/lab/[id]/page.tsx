@@ -18,7 +18,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { ScienceLabSim } from "@/components/ScienceLabSim";
+import { ScienceLabWorkbench } from "@/components/ScienceLabSim";
 import type { ScienceLabClientView } from "@/lib/science-lab";
 
 export default function ScienceLabPage({ params }: { params: Promise<{ id: string }> }) {
@@ -198,6 +198,9 @@ export default function ScienceLabPage({ params }: { params: Promise<{ id: strin
           </div>
         </section>
 
+        {/* Interactive Drag-and-Drop Virtual Science Lab */}
+        <ScienceLabWorkbench lab={lab} />
+
         {/* Safety banner */}
         <section
           className={`rounded-3xl p-4 sm:p-5 border-2 flex items-start gap-3 ${
@@ -264,9 +267,6 @@ export default function ScienceLabPage({ params }: { params: Promise<{ id: strin
             ))}
           </ol>
         </section>
-
-        {/* Optional lightweight simulation */}
-        {lab.sim && <ScienceLabSim sim={lab.sim} />}
 
         {/* Predict then Reveal */}
         <section className="tactile-card rounded-3xl p-5 space-y-4 border-2 border-[#9A6B16]/25" data-testid="lab-predict-section">
