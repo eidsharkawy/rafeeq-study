@@ -24,6 +24,7 @@ import {
   Headphones,
   ClipboardCheck,
 } from "lucide-react";
+import { isKgGrade } from "@/lib/grades";
 import { useApp } from "./AppProvider";
 
 export function AppShell({
@@ -123,7 +124,40 @@ export function AppShell({
   ];
 
   // Kid nav: parent tab only for a signed-in parent; kids get a small lock icon instead.
-  const navItems = authenticated ? allNavItems : allNavItems.filter((i) => i.href !== "/parent");
+  const isKgStudent = Boolean(
+    !isParentShell && !authenticated && studentAuthenticated && isKgGrade(activeChild?.grade_level)
+  );
+  const kgNavItems = [
+    { href: "/", label: "الرئيسية", icon: Home, active: pathname === "/" },
+    {
+      href: "/kg",
+      label: "عالم الألعاب",
+      icon: Sparkles,
+      active: pathname === "/kg" || (pathname.startsWith("/kg/") && !pathname.startsWith("/kg/write")),
+    },
+    {
+      href: "/kg/write",
+      label: "سبورة الكتابة",
+      icon: NotebookPen,
+      active: pathname.startsWith("/kg/write"),
+    },
+    ...(quizCounts.any
+      ? [
+          {
+            href: "/quizzes",
+            label: "اختبارات",
+            icon: ClipboardCheck,
+            badge: quizCounts.pending > 0 ? quizCounts.pending : undefined,
+            active: pathname.startsWith("/quizzes"),
+          },
+        ]
+      : []),
+  ];
+  const navItems = isKgStudent
+    ? kgNavItems
+    : authenticated
+      ? allNavItems
+      : allNavItems.filter((i) => i.href !== "/parent");
 
   const handlePickChild = async (childId: string) => {
     setSwitcherOpen(false);

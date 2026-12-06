@@ -1,6 +1,8 @@
 import { dayKey } from "./dates";
 import { getAllChildren, getChildById, getDb } from "./db";
+import { getKgWeeklyStats, type KgWeeklyStats } from "./kg";
 import { getQuizResultsBetween, type WeeklyQuizResult } from "./parent-quizzes";
+import { getScienceLabWeeklyStats, type ScienceLabWeeklyStats } from "./science-lab";
 import { getWeeklyPlanStats, type WeeklyPlanStats } from "./study-plan";
 import { ensureTimesSchema } from "./times-tables";
 
@@ -150,6 +152,10 @@ export interface ChildWeeklyReport {
   parentQuizzes: WeeklyQuizResult[];
   /** completion of the daily study plan (جدول المذاكرة); null when the child has no plan */
   studyPlan: WeeklyPlanStats | null;
+  /** KG1/KG2 units & activities progress; null for non-KG or unseeded DB */
+  kg: KgWeeklyStats | null;
+  /** Science Lab experiments progress; null when child has no lab activity */
+  scienceLab: ScienceLabWeeklyStats | null;
   digest: string;
 }
 
@@ -412,7 +418,15 @@ export function getChildWeeklyReport(childId: string, week: WeekRange): ChildWee
     .prepare("SELECT COUNT(*) AS n FROM tt_facts WHERE child_id = ? AND next_review_at <> '' AND next_review_at <= ?")
     .get(childId, nowIso) as { n: number };
   if (Number(ttDue.n) > 0) review.push({ type: "times", text: `${ttDue.n} من حقائق جدول الضرب جاء وقت مراجعتها.` });
-  if (sessions.length === 0 && Number(tt.n) === 0 && attempts.length === 0) {
+  const kgStats = getKgWeeklyStats(childId, startIso, endIso);
+  const scienceLabStats = getScienceLabWeeklyStats(childId, startIso, endIso);
+  if (
+    sessions.length === 0 &&
+    Number(tt.n) === 0 &&
+    attempts.length === 0 &&
+    !(kgStats && kgStats.activitiesThisWeek > 0) &&
+    !(scienceLabStats && scienceLabStats.labsCompletedThisWeek > 0)
+  ) {
     review.push({ type: "general", text: "لا توجد مذاكرة مسجلة هذا الأسبوع. جلسة قصيرة يوميًا تكفي للبدء." });
   }
 
@@ -441,6 +455,8 @@ export function getChildWeeklyReport(childId: string, week: WeekRange): ChildWee
     recommendedReview: review.slice(0, 8),
     parentQuizzes: getQuizResultsBetween(childId, startIso, endIso),
     studyPlan: getWeeklyPlanStats(childId, week.from, week.to),
+    kg: kgStats,
+    scienceLab: scienceLabStats,
     digest: "",
   };
   report.digest = buildDigest(report);
@@ -451,17 +467,31 @@ export function getChildWeeklyReport(childId: string, week: WeekRange): ChildWee
 export function buildDigest(r: ChildWeeklyReport): string {
   const lines: string[] = [];
   lines.push(`${r.child.avatar} ${r.child.name}: ${r.week.label}`);
-  if (r.totals.sessions === 0 && r.totals.minutes === 0) {
+  const hasKg = Boolean(r.kg && (r.kg.activitiesThisWeek > 0 || r.kg.unitsCompletedTotal > 0));
+  const hasLab = Boolean(r.scienceLab && (r.scienceLab.labsCompletedThisWeek > 0 || r.scienceLab.totalLabsCompleted > 0));
+  if (r.totals.sessions === 0 && r.totals.minutes === 0 && !hasKg && !hasLab) {
     lines.push("لا توجد مذاكرة مسجلة هذا الأسبوع.");
   } else {
-    const acc = r.totals.accuracy === null ? "" : `، ودقة الإجابات ${r.totals.accuracy}٪`;
-    lines.push(`ذاكر ${r.totals.minutes} دقيقة في ${r.totals.sessions} جلسة على ${r.totals.activeDays} أيام${acc}.`);
+    if (r.totals.sessions > 0 || r.totals.minutes > 0) {
+      const acc = r.totals.accuracy === null ? "" : `، ودقة الإجابات ${r.totals.accuracy}٪`;
+      lines.push(`ذاكر ${r.totals.minutes} دقيقة في ${r.totals.sessions} جلسة على ${r.totals.activeDays} أيام${acc}.`);
+    }
     if (r.subjects.length > 0) {
       lines.push(
         "المواد: " +
           r.subjects
             .map((s) => `${s.name} (${s.minutes} د${s.accuracy === null ? "" : `، ${s.accuracy}٪`})`)
             .join("، ")
+      );
+    }
+    if (r.kg) {
+      lines.push(
+        `رياض الأطفال (KG): ${r.kg.activitiesThisWeek} نشاط هذا الأسبوع (${r.kg.starsThisWeek} نجمة)، وإجمالي ${r.kg.unitsCompletedTotal} من ${r.kg.totalUnits} وحدة.`
+      );
+    }
+    if (r.scienceLab) {
+      lines.push(
+        `مختبر العلوم: أنهى ${r.scienceLab.labsCompletedThisWeek} تجربة هذا الأسبوع (إجمالي ${r.scienceLab.totalLabsCompleted} تجربة).`
       );
     }
     if (r.weakestUnits.length > 0) {

@@ -263,7 +263,7 @@ function renderInk(
 export function KgHandwritingStudio() {
   const searchParams = useSearchParams();
   const requestedLib = searchParams.get("library") || "";
-  const { authLoaded, settings, soundMuted } = useApp();
+  const { authLoaded, activeChild, settings, soundMuted } = useApp();
 
   const [gateStatus, setGateStatus] = useState<"loading" | "ready" | "notfound" | "error">("loading");
   const [grade, setGrade] = useState<"KG1" | "KG2">("KG1");
@@ -280,6 +280,7 @@ export function KgHandwritingStudio() {
   const [showGuide, setShowGuide] = useState(true);
   const [strokeCount, setStrokeCount] = useState(0);
   const [completedKeys, setCompletedKeys] = useState<string[]>([]);
+  const [hydratedStorageKey, setHydratedStorageKey] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState("ارسم بإصبعك على الشاشة أو بالماوس ✍️");
   const [justSolved, setJustSolved] = useState(false);
   const [animating, setAnimating] = useState(false);
@@ -344,6 +345,34 @@ export function KgHandwritingStudio() {
       alive = false;
     };
   }, []);
+
+  const writeStorageKey =
+    gateStatus === "ready"
+      ? `rafeeq:kg-write:${activeChild?.id || (isPreview ? "preview" : "guest")}:${grade}`
+      : null;
+
+  useEffect(() => {
+    if (!writeStorageKey) return;
+    try {
+      const raw = window.localStorage.getItem(writeStorageKey);
+      const parsed = raw ? JSON.parse(raw) : [];
+      setCompletedKeys(
+        Array.isArray(parsed) ? parsed.filter((k): k is string => typeof k === "string") : []
+      );
+    } catch {
+      setCompletedKeys([]);
+    }
+    setHydratedStorageKey(writeStorageKey);
+  }, [writeStorageKey]);
+
+  useEffect(() => {
+    if (!writeStorageKey || hydratedStorageKey !== writeStorageKey) return;
+    try {
+      window.localStorage.setItem(writeStorageKey, JSON.stringify(completedKeys));
+    } catch {
+      // ignore storage quota / private mode
+    }
+  }, [completedKeys, writeStorageKey, hydratedStorageKey]);
 
   const items: StudioItem[] = useMemo(() => {
     if (tab === "ar_letters") {

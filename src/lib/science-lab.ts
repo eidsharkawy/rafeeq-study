@@ -721,3 +721,78 @@ export function recordLabProgress(
   const lab = getLabById(labId, { childId, isStudent: true })!;
   return { lab, progress: lab.progress, xpAwarded };
 }
+
+export interface ScienceLabWeeklyStats {
+  labsCompletedThisWeek: number;
+  totalLabsCompleted: number;
+  checksCorrect: number;
+  checksTotal: number;
+  xpThisWeek: number;
+  titlesThisWeek: string[];
+}
+
+/** Read-only weekly Science Lab summary for parent reports (never creates/alters tables). */
+export function getScienceLabWeeklyStats(
+  childId: string,
+  startIso: string,
+  endIso: string
+): ScienceLabWeeklyStats | null {
+  try {
+    const d = getDb();
+    const tables = new Set(
+      (
+        d
+          .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('science_labs','science_lab_progress')")
+          .all() as Array<{ name: string }>
+      ).map((r) => r.name)
+    );
+    if (!tables.has("science_labs") || !tables.has("science_lab_progress")) return null;
+
+    const tot = d
+      .prepare("SELECT COUNT(CASE WHEN completed = 1 THEN 1 END) AS done_total FROM science_lab_progress WHERE child_id = ?")
+      .get(childId) as { done_total: number };
+
+    const weekRows = d
+      .prepare(
+        `SELECT p.checks_correct, p.checks_total, p.xp, p.completed, l.title
+         FROM science_lab_progress p
+         JOIN science_labs l ON l.id = p.lab_id
+         WHERE p.child_id = ? AND COALESCE(p.completed_at, p.updated_at) >= ? AND COALESCE(p.completed_at, p.updated_at) < ?`
+      )
+      .all(childId, startIso, endIso) as Array<{
+      checks_correct: number;
+      checks_total: number;
+      xp: number;
+      completed: number;
+      title: string;
+    }>;
+
+    const totalLabsCompleted = Number(tot.done_total || 0);
+    const labsCompletedThisWeek = weekRows.filter((r) => Number(r.completed) === 1).length;
+    if (totalLabsCompleted === 0 && labsCompletedThisWeek === 0 && weekRows.length === 0) {
+      return null;
+    }
+
+    let checksCorrect = 0;
+    let checksTotal = 0;
+    let xpThisWeek = 0;
+    const titlesThisWeek: string[] = [];
+    for (const r of weekRows) {
+      checksCorrect += Number(r.checks_correct || 0);
+      checksTotal += Number(r.checks_total || 0);
+      xpThisWeek += Number(r.xp || 0);
+      if (Number(r.completed) === 1 && r.title) titlesThisWeek.push(r.title);
+    }
+
+    return {
+      labsCompletedThisWeek,
+      totalLabsCompleted,
+      checksCorrect,
+      checksTotal,
+      xpThisWeek,
+      titlesThisWeek: titlesThisWeek.slice(0, 6),
+    };
+  } catch {
+    return null;
+  }
+}

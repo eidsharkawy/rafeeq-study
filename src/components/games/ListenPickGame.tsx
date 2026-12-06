@@ -22,6 +22,7 @@ export function ListenPickGame({
   const [activeWords, setActiveWords] = useState<VocabWord[]>(words);
 
   const rounds = useMemo(() => {
+    void seed;
     return [...activeWords]
       .sort(() => Math.random() - 0.5)
       .map((target) => {

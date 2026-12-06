@@ -11,7 +11,6 @@ import {
   batchByPageSpan,
   buildFactPrompt,
   buildUnitTexts,
-  FACT_BATCH,
   FACT_ITEM_TYPES,
   FACT_MIN_PAGE_CHARS,
   FACT_MODELS,

@@ -10,7 +10,7 @@ assert.equal(speakMathExpression("-5 + 2"), "سالب خمسة زائد اتني
 assert.equal(speakMathExpression("3/4"), "تلاتة على اربعة");
 assert.equal(speakMathExpression("x²"), "س تربيع");
 assert.equal(speakMathExpression("√16 = 4"), "الجذر التربيعي لـ ستاشر يساوي اربعة");
-assert.match(speakMathExpression("[2, 5["), /الفترة من اتنين إلى خمسة/);
+assert.match(speakMathExpression("[2, 5["), /من اتنين إلى خمسة.*تشمل اتنين.*من غير خمسة/);
 assert.match(speakMathExpression("3 كجم = 3 × 1000 جم"), /كيلوجرام.*ألف.*جرام/);
 
 const file = process.argv[2];

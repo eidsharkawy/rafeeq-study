@@ -290,13 +290,30 @@ interface QuestionRow {
   explanation_ar: string;
 }
 
-function toQuestionItem(q: QuestionRow, reason: ReviewItem["reason"], names: Map<string, string>): ReviewQuestionItem {
+function toQuestionItem(
+  q: QuestionRow,
+  reason: ReviewItem["reason"],
+  names: Map<string, string>,
+  distractorPool: readonly string[],
+  seed: string
+): ReviewQuestionItem {
+  const choice = ensureChoiceQuestion(
+    {
+      id: q.id,
+      question_type: q.question_type,
+      prompt: q.prompt,
+      options: parseOptions(q.options_json),
+      correct_answer: q.correct_answer,
+    },
+    distractorPool,
+    seed
+  );
   return {
     kind: "question",
     id: q.id,
-    question_type: q.question_type,
+    question_type: choice.question_type,
     prompt: q.prompt,
-    options: q.question_type === "true_false" ? ["صح", "خطأ"] : shuffle(parseOptions(q.options_json)),
+    options: choice.options,
     correct_answer: q.correct_answer,
     explanation_ar: q.explanation_ar,
     reason,
@@ -374,6 +391,26 @@ export function buildDailyReview(childId: string, size = DAILY_REVIEW_SIZE): Rev
       .all(...qIds, ...folderIds) as unknown as QuestionRow[])
       qMap.set(q.id, q);
   }
+  let extraPool: string[] | null = null;
+  const getDistractorPool = (baseRows: QuestionRow[]): string[] => {
+    const base = baseRows.map((r) => r.correct_answer).filter(Boolean);
+    if (!baseRows.some((r) => !isChoiceQuestionRow(r.question_type, parseOptions(r.options_json)))) {
+      return base;
+    }
+    if (extraPool === null) {
+      extraPool = folderIds.length
+        ? (
+            d
+              .prepare(`SELECT correct_answer FROM questions WHERE folder_id IN (${fp}) AND correct_answer != '' LIMIT 60`)
+              .all(...folderIds) as Array<{ correct_answer: string }>
+          ).map((e) => e.correct_answer)
+        : [];
+    }
+    return [...base, ...extraPool];
+  };
+  const duePool = getDistractorPool([...qMap.values()]);
+  const reviewDay = dayKey();
+
   const cMap = new Map<string, { id: string; folder_id: string; front: string; back: string; hint: string }>();
   if (cIds.length) {
     for (const c of d
@@ -385,7 +422,10 @@ export function buildDailyReview(childId: string, size = DAILY_REVIEW_SIZE): Rev
     if (items.length >= size) break;
     if (!fresh(r.item_type, r.item_id)) continue;
     const reason = (reasonOf.get(`${r.item_type}:${r.item_id}`) || "due") as ReviewItem["reason"];
-    if (r.item_type === "question" && qMap.has(r.item_id)) items.push(toQuestionItem(qMap.get(r.item_id)!, reason, names));
+    if (r.item_type === "question" && qMap.has(r.item_id)) {
+      const q = qMap.get(r.item_id)!;
+      items.push(toQuestionItem(q, reason, names, duePool, `${childId}:${reviewDay}:${q.id}`));
+    }
     if (r.item_type === "card" && cMap.has(r.item_id)) {
       const c = cMap.get(r.item_id)!;
       items.push({ kind: "card", id: c.id, front: c.front, back: c.back, hint: c.hint, reason, folder_name: names.get(c.folder_id) || "" });
@@ -417,7 +457,7 @@ export function buildDailyReview(childId: string, size = DAILY_REVIEW_SIZE): Rev
     for (const r of recent) if (names.has(r.folder_id)) for (const id of descendantsOf(r.folder_id, folders)) studied.add(id);
     const pool = studied.size ? [...studied] : [];
     if (pool.length) {
-      const fresh = d
+      const freshRows = d
         .prepare(
           `SELECT id, folder_id, question_type, prompt, options_json, correct_answer, explanation_ar FROM questions q
            WHERE folder_id IN (${placeholders(pool.length)})
@@ -425,7 +465,8 @@ export function buildDailyReview(childId: string, size = DAILY_REVIEW_SIZE): Rev
            ORDER BY RANDOM() LIMIT ?`
         )
         .all(...pool, childId, seedRoom()) as unknown as QuestionRow[];
-      for (const q of fresh) items.push(toQuestionItem(q, "new", names));
+      const freshPool = getDistractorPool(freshRows);
+      for (const q of freshRows) items.push(toQuestionItem(q, "new", names, freshPool, `${childId}:${reviewDay}:${q.id}`));
     }
   }
 
@@ -813,7 +854,17 @@ export function buildExamReview(childId: string, examId: string): ReviewItem[] {
     .all(...ids) as unknown as QuestionRow[];
   const order = JSON.parse(exam.question_ids_json) as Array<{ id: string; unit: string }>;
   const unitOf = new Map(order.map((o) => [o.id, units.get(o.unit) || ""]));
-  return rows.map((q) => ({ ...toQuestionItem(q, "wrong", new Map()), folder_name: unitOf.get(q.id) || "" }));
+  const pool = rows.map((r) => r.correct_answer).filter(Boolean);
+  if (rows.some((r) => !isChoiceQuestionRow(r.question_type, parseOptions(r.options_json))) && exam.subject_folder_id) {
+    const extra = db()
+      .prepare("SELECT correct_answer FROM questions WHERE folder_id IN (SELECT id FROM folders WHERE parent_id = ? OR id = ?) AND correct_answer != '' LIMIT 60")
+      .all(exam.subject_folder_id, exam.subject_folder_id) as Array<{ correct_answer: string }>;
+    for (const e of extra) pool.push(e.correct_answer);
+  }
+  return rows.map((q) => ({
+    ...toQuestionItem(q, "wrong", new Map(), pool, `${examId}:${q.id}`),
+    folder_name: unitOf.get(q.id) || "",
+  }));
 }
 
 // ============================================================================ 3. sibling challenges

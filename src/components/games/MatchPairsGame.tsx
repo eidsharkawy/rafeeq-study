@@ -28,20 +28,21 @@ export function MatchPairsGame({
   const [seed, setSeed] = useState(0);
 
   const rounds = useMemo(() => {
+    void seed;
     const shuffled = [...words].sort(() => Math.random() - 0.5);
     return chunkArray(shuffled, 6);
   }, [words, seed]);
 
   const [roundIdx, setRoundIdx] = useState(0);
-  const currentGroup = rounds[roundIdx] || [];
+  const currentGroup = useMemo(() => rounds[roundIdx] || [], [rounds, roundIdx]);
 
   const leftTiles = useMemo(
     () => [...currentGroup].sort(() => Math.random() - 0.5),
-    [currentGroup, seed, roundIdx]
+    [currentGroup]
   );
   const rightTiles = useMemo(
     () => [...currentGroup].sort(() => Math.random() - 0.5),
-    [currentGroup, seed, roundIdx]
+    [currentGroup]
   );
 
   const [selectedEnId, setSelectedEnId] = useState<string | null>(null);
