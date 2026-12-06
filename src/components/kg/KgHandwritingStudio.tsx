@@ -16,7 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { useApp } from "../AppProvider";
-import { detectArabicVoice, speakArabic, speakEnglishKg, stopKgAudio } from "@/lib/kg-audio";
+import { speakArabic, speakEnglishKg, stopKgAudio } from "@/lib/kg-audio";
 import { toArabicIndic } from "@/lib/kg-engine";
 import { getStrokesForGlyph } from "@/lib/kg-strokes";
 import { playFeedbackSound } from "@/lib/tts";
@@ -335,16 +335,6 @@ export function KgHandwritingStudio() {
       stopKgAudio();
     };
   }, [authLoaded, requestedLib]);
-
-  useEffect(() => {
-    let alive = true;
-    void detectArabicVoice().then((v) => {
-      if (alive && !v) setShowNoVoiceBanner(true);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   const writeStorageKey =
     gateStatus === "ready"

@@ -1,13 +1,25 @@
 "use client";
 
-import { speakEnglish, stopSpeaking } from "./tts";
+import {
+  ensureAudioHardwareWarm,
+  speakArabicAudio,
+  speakEnglish,
+  stopSpeaking,
+} from "./tts";
 
 let activeArabicUtterance: SpeechSynthesisUtterance | null = null;
+let activeArabicTimer: ReturnType<typeof setTimeout> | null = null;
 let cachedArabicVoice: SpeechSynthesisVoice | null | undefined;
+let arabicReqId = 0;
 
 function pickArabicVoiceFromList(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
   if (!voices || voices.length === 0) return null;
-  const arSa = voices.find((v) => /^ar[-_]sa$/i.test(v.lang)) ||
+  const arEg =
+    voices.find((v) => /^ar[-_]eg$/i.test(v.lang)) ||
+    voices.find((v) => /^ar[-_]eg/i.test(v.lang));
+  if (arEg) return arEg;
+  const arSa =
+    voices.find((v) => /^ar[-_]sa$/i.test(v.lang)) ||
     voices.find((v) => /^ar[-_]sa/i.test(v.lang));
   if (arSa) return arSa;
   const anyAr = voices.find((v) => /^ar(?:$|[-_])/i.test(v.lang));
@@ -15,7 +27,7 @@ function pickArabicVoiceFromList(voices: SpeechSynthesisVoice[]): SpeechSynthesi
 }
 
 /**
- * Resolve an installed Arabic SpeechSynthesis voice.
+ * Resolve an installed Arabic SpeechSynthesis voice (used as offline fallback).
  * Waits briefly for `voiceschanged` because Android/Chrome loads voices asynchronously.
  * Never falls back to English.
  */
@@ -60,8 +72,18 @@ export async function detectArabicVoice(): Promise<SpeechSynthesisVoice | null> 
 }
 
 export function stopKgAudio() {
+  arabicReqId += 1;
+  if (activeArabicTimer) {
+    clearTimeout(activeArabicTimer);
+    activeArabicTimer = null;
+  }
   stopSpeaking();
-  activeArabicUtterance = null;
+  if (activeArabicUtterance) {
+    activeArabicUtterance.onstart = null;
+    activeArabicUtterance.onend = null;
+    activeArabicUtterance.onerror = null;
+    activeArabicUtterance = null;
+  }
   if (typeof window !== "undefined" && "speechSynthesis" in window) {
     try {
       window.speechSynthesis.cancel();
@@ -72,8 +94,9 @@ export function stopKgAudio() {
 }
 
 /**
- * Speak Modern Standard Arabic using Web Speech API if and only if an Arabic voice exists.
- * Never falls back to an English voice.
+ * Speak Arabic using natural Egyptian Arabic neural TTS (`/api/tts?accent=ar-EG`)
+ * played through the anti-clipping Web Audio pipeline, falling back to browser Arabic
+ * SpeechSynthesis only if the server endpoint is unavailable. Never falls back to English.
  */
 export async function speakArabic(
   text: string,
@@ -86,41 +109,63 @@ export async function speakArabic(
   }
 
   stopKgAudio();
+  const myReqId = arabicReqId;
+
+  const slow = (options?.rate ?? 0.85) < 0.78;
+  const serverRes = await speakArabicAudio(clean, {
+    slow,
+    onStart: options?.onStart,
+    onEnd: options?.onEnd,
+  });
+
+  if (myReqId !== arabicReqId || serverRes.cancelled) {
+    return { spoken: false, noArabicVoice: false };
+  }
+  if (serverRes.spoken) {
+    return { spoken: true, noArabicVoice: false };
+  }
+
   const voice = await detectArabicVoice();
-  if (!voice) {
+  if (myReqId !== arabicReqId) {
+    return { spoken: false, noArabicVoice: false };
+  }
+  if (!voice || typeof window === "undefined" || !("speechSynthesis" in window)) {
     options?.onEnd?.();
     return { spoken: false, noArabicVoice: true };
   }
 
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-    options?.onEnd?.();
-    return { spoken: false, noArabicVoice: true };
-  }
-
+  ensureAudioHardwareWarm();
   const synth = window.speechSynthesis;
   const utterance = new SpeechSynthesisUtterance(clean);
   utterance.voice = voice;
-  utterance.lang = voice.lang || "ar-SA";
-  utterance.rate = options?.rate ?? 0.82;
-  utterance.pitch = 1.05;
+  utterance.lang = voice.lang || "ar-EG";
+  utterance.rate = options?.rate ?? 0.85;
+  utterance.pitch = 1.02;
 
-  utterance.onstart = () => options?.onStart?.();
+  utterance.onstart = () => {
+    if (myReqId === arabicReqId) options?.onStart?.();
+  };
   utterance.onend = () => {
     if (activeArabicUtterance === utterance) activeArabicUtterance = null;
-    options?.onEnd?.();
+    if (myReqId === arabicReqId) options?.onEnd?.();
   };
   utterance.onerror = () => {
     if (activeArabicUtterance === utterance) activeArabicUtterance = null;
-    options?.onEnd?.();
+    if (myReqId === arabicReqId) options?.onEnd?.();
   };
 
   activeArabicUtterance = utterance;
-  try {
-    synth.resume();
-  } catch {
-    // ignore
-  }
-  synth.speak(utterance);
+  activeArabicTimer = setTimeout(() => {
+    activeArabicTimer = null;
+    if (myReqId !== arabicReqId) return;
+    try {
+      synth.resume();
+    } catch {
+      // ignore
+    }
+    synth.speak(utterance);
+  }, 280);
+
   return { spoken: true, noArabicVoice: false };
 }
 

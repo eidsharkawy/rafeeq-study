@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Play, Sparkles, VolumeX, X } from "lucide-react";
 import { useApp } from "../AppProvider";
-import { detectArabicVoice, stopKgAudio } from "@/lib/kg-audio";
+import { stopKgAudio } from "@/lib/kg-audio";
 import {
   computeStars,
   makeRounds,
@@ -145,19 +145,6 @@ export function KgUnitRunner({ unitId }: { unitId: string }) {
       stopKgAudio();
     };
   }, [unitId]);
-
-  useEffect(() => {
-    let alive = true;
-    void detectArabicVoice().then((v) => {
-      if (!alive) return;
-      const ok = Boolean(v);
-      setArabicVoiceAvailable(ok);
-      if (!ok) setShowNoVoiceBanner(true);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   const handleNoArabicVoice = useCallback(() => {
     setArabicVoiceAvailable(false);

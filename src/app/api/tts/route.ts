@@ -3,14 +3,34 @@ import fs from "node:fs";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import { resolveChildAccess } from "@/lib/auth";
+import { synthesizeWithEdgeTts } from "@/lib/edge-tts";
 import { allowRequest, getClientIp } from "@/lib/rate-limit";
+import {
+  buildTtsCacheKey,
+  edgeRateForAccent,
+  edgeVoiceForAccent,
+  isSpeakableText,
+  normalizeTtsAccent,
+  prepareEgyptianSpeechText,
+  type TtsAccent,
+} from "@/lib/tts-core";
+
+export const runtime = "nodejs";
 
 const CACHE_MAX_BYTES = 500 * 1024 * 1024;
 const CACHE_TARGET_BYTES = 450 * 1024 * 1024;
 const CACHE_CHECK_INTERVAL_MS = 10 * 60 * 1000;
+const MAX_TEXT_LENGTH = 260;
+
+interface SynthOutcome {
+  buffer: Buffer;
+  cacheOnDisk: boolean;
+  source: string;
+}
 
 declare global {
   var __rafeeqTtsCacheCheck: { lastAt: number; writes: number } | undefined;
+  var __rafeeqTtsInflight: Map<string, Promise<SynthOutcome | null>> | undefined;
 }
 
 /** Keep the audio cache under CACHE_MAX_BYTES by evicting least-recently-used files. */
@@ -62,17 +82,91 @@ async function fetchAudioBuffer(url: string): Promise<Buffer | null> {
         "User-Agent":
           "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
       },
-      signal: AbortSignal.timeout(4000),
+      signal: AbortSignal.timeout(4500),
     });
     if (!res.ok) return null;
     const contentType = res.headers.get("content-type") || "";
-    if (contentType && !contentType.includes("audio") && !contentType.includes("octet-stream")) {
+    if (
+      contentType &&
+      !contentType.includes("audio") &&
+      !contentType.includes("octet-stream")
+    ) {
       return null;
     }
     const buf = Buffer.from(await res.arrayBuffer());
-    return buf.length >= 512 ? buf : null;
+    return buf.length >= 400 ? buf : null;
   } catch {
     return null;
+  }
+}
+
+async function synthesize(
+  accent: TtsAccent,
+  text: string,
+  slow: boolean
+): Promise<SynthOutcome | null> {
+  if (accent === "ar-EG") {
+    const edgeBuf = await synthesizeWithEdgeTts({
+      text,
+      voice: edgeVoiceForAccent("ar-EG"),
+      rate: edgeRateForAccent("ar-EG", slow),
+    });
+    if (edgeBuf) {
+      return { buffer: edgeBuf, cacheOnDisk: true, source: "edge-neural" };
+    }
+
+    const googleArUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(
+      text
+    )}&tl=ar&client=tw-ob${slow ? "&ttsspeed=0.24" : ""}`;
+    const googleArBuf = await fetchAudioBuffer(googleArUrl);
+    if (googleArBuf) {
+      return { buffer: googleArBuf, cacheOnDisk: false, source: "google-fallback" };
+    }
+    return null;
+  }
+
+  const googleUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(
+    text
+  )}&tl=${accent}&client=tw-ob${slow ? "&ttsspeed=0.24" : ""}`;
+  const googleBuf = await fetchAudioBuffer(googleUrl);
+  if (googleBuf) {
+    return { buffer: googleBuf, cacheOnDisk: true, source: "google" };
+  }
+
+  if (!slow) {
+    const youdaoUrl = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(
+      text
+    )}&type=${accent === "en-GB" ? 1 : 2}`;
+    const youdaoBuf = await fetchAudioBuffer(youdaoUrl);
+    if (youdaoBuf) {
+      return { buffer: youdaoBuf, cacheOnDisk: true, source: "youdao" };
+    }
+  }
+
+  const edgeEnBuf = await synthesizeWithEdgeTts({
+    text,
+    voice: edgeVoiceForAccent(accent),
+    rate: edgeRateForAccent(accent, slow),
+  });
+  if (edgeEnBuf) {
+    return { buffer: edgeEnBuf, cacheOnDisk: true, source: "edge-neural" };
+  }
+
+  return null;
+}
+
+function writeCacheAtomic(cachePath: string, buffer: Buffer): void {
+  const tmpPath = `${cachePath}.${process.pid}.${crypto.randomBytes(4).toString("hex")}.tmp`;
+  try {
+    fs.writeFileSync(tmpPath, buffer);
+    fs.renameSync(tmpPath, cachePath);
+    enforceCacheCap(path.dirname(cachePath));
+  } catch {
+    try {
+      if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+    } catch {
+      // ignore cleanup failure
+    }
   }
 }
 
@@ -93,58 +187,72 @@ export async function GET(request: Request) {
   const rawText = (searchParams.get("text") || searchParams.get("word") || "")
     .replace(/\s+/g, " ")
     .trim();
-  const accent: "en-US" | "en-GB" =
-    searchParams.get("accent") === "en-GB" ? "en-GB" : "en-US";
+  const accent = normalizeTtsAccent(
+    searchParams.get("accent") || searchParams.get("lang")
+  );
+  const slow =
+    searchParams.get("slow") === "1" || searchParams.get("slow") === "true";
 
-  if (!rawText || rawText.length > 180) {
+  const text = accent === "ar-EG" ? prepareEgyptianSpeechText(rawText) : rawText;
+
+  if (!text || text.length > MAX_TEXT_LENGTH || !isSpeakableText(text)) {
     return NextResponse.json({ error: "Invalid text" }, { status: 400 });
   }
 
+  const cacheKey = buildTtsCacheKey(accent, text, slow);
   const hash = crypto
     .createHash("sha256")
-    .update(`${accent}:${rawText.toLowerCase()}`)
+    .update(cacheKey)
     .digest("hex")
     .slice(0, 32);
   const cachePath = path.join(getCacheDir(), `${hash}.mp3`);
 
   if (fs.existsSync(cachePath)) {
-    const buf = fs.readFileSync(cachePath);
-    const nowDate = new Date();
-    fs.utimes(cachePath, nowDate, nowDate, () => {});
-    return new NextResponse(new Uint8Array(buf), {
-      status: 200,
-      headers: {
-        "Content-Type": "audio/mpeg",
-        "Cache-Control": "private, max-age=31536000, immutable",
-      },
-    });
+    try {
+      const buf = fs.readFileSync(cachePath);
+      if (buf.length >= 400) {
+        const nowDate = new Date();
+        fs.utimes(cachePath, nowDate, nowDate, () => {});
+        return new NextResponse(new Uint8Array(buf), {
+          status: 200,
+          headers: {
+            "Content-Type": "audio/mpeg",
+            "Cache-Control": "private, max-age=31536000, immutable",
+            "X-TTS-Source": "cache",
+          },
+        });
+      }
+    } catch {
+      // fall through to re-synthesize
+    }
   }
 
-  const googleUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(
-    rawText
-  )}&tl=${accent}&client=tw-ob`;
-  const youdaoUrl = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(
-    rawText
-  )}&type=${accent === "en-GB" ? 1 : 2}`;
+  const inflight = (globalThis.__rafeeqTtsInflight ||= new Map());
+  let task = inflight.get(hash);
+  if (!task) {
+    task = synthesize(accent, text, slow).finally(() => {
+      inflight.delete(hash);
+    });
+    inflight.set(hash, task);
+  }
 
-  const buffer = (await fetchAudioBuffer(googleUrl)) || (await fetchAudioBuffer(youdaoUrl));
-
-  if (!buffer) {
+  const outcome = await task;
+  if (!outcome) {
     return NextResponse.json({ error: "Audio unavailable" }, { status: 404 });
   }
 
-  try {
-    fs.writeFileSync(cachePath, buffer);
-    enforceCacheCap(path.dirname(cachePath));
-  } catch {
-    // Non-fatal if cache write fails
+  if (outcome.cacheOnDisk) {
+    writeCacheAtomic(cachePath, outcome.buffer);
   }
 
-  return new NextResponse(new Uint8Array(buffer), {
+  return new NextResponse(new Uint8Array(outcome.buffer), {
     status: 200,
     headers: {
       "Content-Type": "audio/mpeg",
-      "Cache-Control": "private, max-age=31536000, immutable",
+      "Cache-Control": outcome.cacheOnDisk
+        ? "private, max-age=31536000, immutable"
+        : "private, max-age=300",
+      "X-TTS-Source": outcome.source,
     },
   });
 }
