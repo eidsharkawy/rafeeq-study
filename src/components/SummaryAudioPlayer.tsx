@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Headphones, Loader2, Pause, Play } from "lucide-react";
+import { Headphones, Loader2, Pause, Play, RefreshCw } from "lucide-react";
 
 export interface SummaryAudioPayload {
   state: "ready" | "pending" | "failed" | "none";
@@ -23,10 +23,14 @@ export function SummaryAudioPlayer({
   folderId,
   audio,
   onPoll,
+  canRebuild = false,
+  onRebuild,
 }: {
   folderId: string;
   audio: SummaryAudioPayload | null | undefined;
   onPoll: () => void;
+  canRebuild?: boolean;
+  onRebuild?: () => Promise<void> | void;
 }) {
   const ref = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -34,6 +38,7 @@ export function SummaryAudioPlayer({
   const [duration, setDuration] = useState(audio?.durationSec || 0);
   const [speed, setSpeed] = useState(1);
   const [failed, setFailed] = useState(false);
+  const [rebuilding, setRebuilding] = useState(false);
   const state = audio?.state || "none";
 
   // While the spoken version is being made in the background, check again every few seconds.
@@ -50,7 +55,36 @@ export function SummaryAudioPlayer({
     setDuration(audio?.durationSec || 0);
   }, [folderId, audio?.updatedAt, audio?.durationSec]);
 
-  if (state === "none" || state === "failed") return null;
+  const triggerRebuild = async () => {
+    if (!onRebuild || rebuilding) return;
+    setRebuilding(true);
+    try {
+      await onRebuild();
+    } finally {
+      setRebuilding(false);
+    }
+  };
+
+  if (state === "none") return null;
+
+  if (state === "failed") {
+    if (!canRebuild || !onRebuild) return null;
+    return (
+      <div className="sum-audio" data-testid="summary-audio-failed" dir="rtl">
+        <span className="text-sm font-bold text-[#B42318]">تعذر تجهيز الصوت حالياً</span>
+        <button
+          type="button"
+          onClick={triggerRebuild}
+          disabled={rebuilding}
+          data-testid="summary-audio-rebuild"
+          className="tactile-btn tactile-btn-soft min-h-[44px] px-3 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+        >
+          {rebuilding ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+          <span>تحديث الصوت</span>
+        </button>
+      </div>
+    );
+  }
 
   if (state === "pending") {
     return (
@@ -136,6 +170,20 @@ export function SummaryAudioPlayer({
       >
         {speed}x
       </button>
+      {canRebuild && onRebuild && (
+        <button
+          type="button"
+          onClick={triggerRebuild}
+          disabled={rebuilding}
+          data-testid="summary-audio-rebuild"
+          aria-label="تحديث الصوت"
+          title="تحديث الصوت بالنسخة الجديدة"
+          className="tactile-btn tactile-btn-soft min-h-[44px] px-3 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+        >
+          {rebuilding ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+          <span>تحديث الصوت</span>
+        </button>
+      )}
       {failed && (
         <span role="alert" className="w-full text-sm font-bold text-[#B42318]">
           الصوت مش شغال دلوقتي، جرّب تاني بعد شوية.

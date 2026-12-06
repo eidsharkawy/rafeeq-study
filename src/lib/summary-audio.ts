@@ -5,19 +5,32 @@ import os from "node:os";
 import path from "node:path";
 import { getDb, getLessonSummary } from "./db";
 import {
+  getElevenLabsConfigSignature,
+  getElevenLabsLongModel,
+  getElevenLabsVoice,
+  hasElevenLabsKeys,
+  splitTextForElevenLabs,
+  synthesizeBlocksWithElevenLabs,
+} from "./elevenlabs";
+import { synthesizeEgyptianSpeechWithGemini } from "./gemini";
+import { concatAndMasterMp3Clips, transcodeWavToMp3 } from "./media-storage";
+import {
   AR_VOICE,
   EN_VOICE,
-  SPEECH_RATE,
+  NATURAL_SPEECH_VERSION,
   SPEECH_VERSION,
+  buildNaturalSummaryBlocks,
   buildSummarySpeech,
+  type NaturalSpeechBlock,
   type SpeechPiece,
 } from "./summary-speech";
 
 /**
- * Spoken (Arabic) version of every lesson summary, made with the free Edge neural TTS
- * (ar-EG-SalmaNeural, same voice as the times-table clips). English words use an English voice.
- * Files live next to the database (data/summary-audio/<folder>.mp3) and are only served through
- * the authenticated route /api/folders/<id>/summary/audio. No Gemini involved.
+ * Spoken (Egyptian Arabic) version of every lesson summary.
+ * Primary: ElevenLabs (`eleven_v3`) natural human-like narration mastered to 128k 44.1kHz MP3.
+ * Fallback 1: Gemini 2.5 Flash Preview TTS (Egyptian Cairene voice).
+ * Fallback 2: Free Edge neural TTS (`ar-EG-SalmaNeural`).
+ * Files live next to the database (`data/summary-audio/<folder>-<hash>.mp3`).
  */
 
 const SCHEMA_SQL = `
@@ -134,15 +147,35 @@ function folderTitle(folderId: string): string {
   return row?.name || "";
 }
 
-function speechForFolder(folderId: string): { pieces: SpeechPiece[]; hash: string } | null {
+function speechForFolder(folderId: string): {
+  pieces: SpeechPiece[];
+  naturalBlocks: NaturalSpeechBlock[];
+  hash: string;
+} | null {
   const record = getLessonSummary(folderId);
   if (!record) return null;
-  const pieces = buildSummarySpeech({ title: folderTitle(folderId), content: record.content });
-  const hash = crypto
-    .createHash("sha1")
-    .update(JSON.stringify({ v: SPEECH_VERSION, ar: AR_VOICE, en: EN_VOICE, rate: SPEECH_RATE, pieces }))
-    .digest("hex");
-  return { pieces, hash };
+  const title = folderTitle(folderId);
+  const pieces = buildSummarySpeech({ title, content: record.content });
+  const naturalBlocks = buildNaturalSummaryBlocks({ title, content: record.content });
+  const usingElevenLabs = hasElevenLabsKeys();
+  const payload = usingElevenLabs
+    ? {
+        v: NATURAL_SPEECH_VERSION,
+        provider: "elevenlabs",
+        sig: getElevenLabsConfigSignature(),
+        naturalBlocks,
+      }
+    : {
+        v: SPEECH_VERSION,
+        provider: "gemini-edge",
+        ar: AR_VOICE,
+        en: EN_VOICE,
+        rate: "0%",
+        naturalBlocks,
+        pieces,
+      };
+  const hash = crypto.createHash("sha1").update(JSON.stringify(payload)).digest("hex");
+  return { pieces, naturalBlocks, hash };
 }
 
 export type SummaryAudioState = "ready" | "pending" | "failed" | "none";
@@ -256,18 +289,128 @@ async function drain() {
   }
 }
 
+async function persistSummaryAudioFile(
+  folderId: string,
+  hash: string,
+  mp3FilePath: string,
+  voiceLabel: string
+): Promise<void> {
+  let duration = 0;
+  try {
+    const probe = await run(
+      ffmpegBin("ffprobe"),
+      ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", mp3FilePath],
+      30 * 1000
+    );
+    duration = Number(probe.stdout.trim()) || 0;
+  } catch {
+    /* duration is informational */
+  }
+  const size = fs.statSync(mp3FilePath).size;
+  if (size < 2000) throw new Error("audio too small");
+
+  const safeId = folderId.replace(/[^a-zA-Z0-9_-]/g, "");
+  const fileName = `${safeId}-${hash.slice(0, 8)}.mp3`;
+  const dest = summaryAudioPath(fileName);
+  fs.copyFileSync(mp3FilePath, `${dest}.part`);
+  fs.renameSync(`${dest}.part`, dest);
+
+  const previous = getRow(folderId);
+  const now = new Date().toISOString();
+  getDb()
+    .prepare(
+      `INSERT INTO summary_audio (folder_id, file_name, content_hash, duration_sec, size_bytes, voice, status, error, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, 'ready', '', ?, ?)
+       ON CONFLICT(folder_id) DO UPDATE SET file_name = excluded.file_name, content_hash = excluded.content_hash,
+         duration_sec = excluded.duration_sec, size_bytes = excluded.size_bytes, voice = excluded.voice,
+         status = 'ready', error = '', updated_at = excluded.updated_at`
+    )
+    .run(folderId, fileName, hash, duration, size, voiceLabel, now, now);
+  if (previous?.file_name && previous.file_name !== fileName) {
+    try {
+      fs.unlinkSync(summaryAudioPath(previous.file_name));
+    } catch {
+      /* old file already gone */
+    }
+  }
+}
+
 async function generateSummaryAudio(folderId: string): Promise<void> {
   ensureSchema();
   const speech = speechForFolder(folderId);
   if (!speech) return;
   const { hash } = speech;
-  // Punctuation-only pieces (a lone "؟") make Edge TTS return no audio and fail the whole summary: skip them.
-  const speakable = (t: string) => /[A-Za-z0-9\u0621-\u063A\u0641-\u064A\u0671-\u06D3]/.test(t);
-  const pieces = speech.pieces.filter((p) => p.kind !== "speech" || speakable(p.text));
-
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "rafeeq-sumaudio-"));
   try {
-    // unique clips
+    // Tier 1: ElevenLabs human-like neural narration (Egyptian Arabic flow)
+    if (hasElevenLabsKeys() && speech.naturalBlocks.length > 0) {
+      const arVoice = getElevenLabsVoice("ar");
+      const longModel = getElevenLabsLongModel();
+      const elRes = await synthesizeBlocksWithElevenLabs(
+        speech.naturalBlocks.map((b) => ({
+          text: b.text,
+          voiceId: arVoice,
+          pauseAfterMs: b.pauseAfterMs,
+        })),
+        {
+          modelId: longModel,
+          fallbackModels: ["eleven_multilingual_v2", "eleven_flash_v2_5"],
+          languageCode: "ar",
+        }
+      );
+      if (elRes && elRes.buffer.length >= 2000) {
+        const outEl = path.join(work, "final-el.mp3");
+        fs.writeFileSync(outEl, elRes.buffer);
+        await persistSummaryAudioFile(
+          folderId,
+          hash,
+          outEl,
+          `elevenlabs:${elRes.modelId}:${elRes.voiceId}`
+        );
+        return;
+      }
+    }
+
+    // Tier 2: Gemini 2.5 Flash Preview TTS (Egyptian Cairene voice)
+    if (speech.naturalBlocks.length > 0) {
+      try {
+        const joinedNatural = speech.naturalBlocks.map((b) => b.text).join("\n\n");
+        const chunks = splitTextForElevenLabs(joinedNatural, 1800);
+        const clips: Array<{ buffer: Buffer; pauseAfterMs: number }> = [];
+        let geminiOk = chunks.length > 0;
+        for (let i = 0; i < chunks.length; i++) {
+          const wav = await synthesizeEgyptianSpeechWithGemini(chunks[i], {
+            voiceName: "Sulafat",
+            timeoutMs: 60_000,
+          });
+          if (!wav) {
+            geminiOk = false;
+            break;
+          }
+          const mp3 = await transcodeWavToMp3(wav);
+          if (!mp3) {
+            geminiOk = false;
+            break;
+          }
+          clips.push({ buffer: mp3, pauseAfterMs: i < chunks.length - 1 ? 250 : 0 });
+        }
+        if (geminiOk && clips.length > 0) {
+          const mastered = await concatAndMasterMp3Clips(clips);
+          if (mastered.length >= 2000) {
+            const outGem = path.join(work, "final-gemini.mp3");
+            fs.writeFileSync(outGem, mastered);
+            await persistSummaryAudioFile(folderId, hash, outGem, "gemini-tts:Sulafat");
+            return;
+          }
+        }
+      } catch {
+        // Fall through cleanly to Edge TTS emergency fallback
+      }
+    }
+
+    // Tier 3: Edge TTS fallback (punctuation-only pieces skipped)
+    const speakable = (t: string) => /[A-Za-z0-9\u0621-\u063A\u0641-\u064A\u0671-\u06D3]/.test(t);
+    const pieces = speech.pieces.filter((p) => p.kind !== "speech" || speakable(p.text));
     const clipIds = new Map<string, string>();
     const items: Array<{ id: string; text: string; voice: string; out: string }> = [];
     for (const p of pieces) {
@@ -280,11 +423,10 @@ async function generateSummaryAudio(folderId: string): Promise<void> {
     }
     if (items.length === 0) throw new Error("no speech in summary");
     const manifest = path.join(work, "manifest.json");
-    fs.writeFileSync(manifest, JSON.stringify({ rate: SPEECH_RATE, concurrency: 6, items }));
+    fs.writeFileSync(manifest, JSON.stringify({ rate: "0%", concurrency: 6, items }));
     const synth = await run(pythonBin(), ["-c", SYNTH_PY, manifest], 10 * 60 * 1000, pythonEnv());
     if (synth.code !== 0) throw new Error(`tts failed: ${synth.stderr.trim().split("\n").slice(-2).join(" | ") || synth.code}`);
 
-    // silence clips (same format as the speech clips)
     const silenceFiles = new Map<number, string>();
     const silenceFor = async (ms: number) => {
       const rounded = Math.max(100, Math.round(ms / 50) * 50);
@@ -293,7 +435,7 @@ async function generateSummaryAudio(folderId: string): Promise<void> {
         file = path.join(work, `s${rounded}.mp3`);
         const r = await run(
           ffmpegBin("ffmpeg"),
-          ["-y", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", String(rounded / 1000), "-c:a", "libmp3lame", "-b:a", "48k", "-ar", "24000", "-ac", "1", file],
+          ["-y", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", String(rounded / 1000), "-c:a", "libmp3lame", "-b:a", "64k", "-ar", "24000", "-ac", "1", file],
           60 * 1000
         );
         if (r.code !== 0) throw new Error("ffmpeg silence failed");
@@ -312,45 +454,12 @@ async function generateSummaryAudio(folderId: string): Promise<void> {
     const out = path.join(work, "final.mp3");
     const concat = await run(
       ffmpegBin("ffmpeg"),
-      ["-y", "-f", "concat", "-safe", "0", "-i", list, "-c:a", "libmp3lame", "-b:a", "48k", "-ar", "24000", "-ac", "1", out],
+      ["-y", "-f", "concat", "-safe", "0", "-i", list, "-c:a", "libmp3lame", "-b:a", "128k", "-ar", "44100", "-ac", "1", out],
       5 * 60 * 1000
     );
     if (concat.code !== 0 || !fs.existsSync(out)) throw new Error("ffmpeg concat failed");
 
-    let duration = 0;
-    try {
-      const probe = await run(ffmpegBin("ffprobe"), ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", out], 30 * 1000);
-      duration = Number(probe.stdout.trim()) || 0;
-    } catch {
-      /* duration is informational */
-    }
-    const size = fs.statSync(out).size;
-    if (size < 2000) throw new Error("audio too small");
-
-    const safeId = folderId.replace(/[^a-zA-Z0-9_-]/g, "");
-    const fileName = `${safeId}-${hash.slice(0, 8)}.mp3`;
-    const dest = summaryAudioPath(fileName);
-    fs.copyFileSync(out, `${dest}.part`);
-    fs.renameSync(`${dest}.part`, dest);
-
-    const previous = getRow(folderId);
-    const now = new Date().toISOString();
-    getDb()
-      .prepare(
-        `INSERT INTO summary_audio (folder_id, file_name, content_hash, duration_sec, size_bytes, voice, status, error, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, 'ready', '', ?, ?)
-         ON CONFLICT(folder_id) DO UPDATE SET file_name = excluded.file_name, content_hash = excluded.content_hash,
-           duration_sec = excluded.duration_sec, size_bytes = excluded.size_bytes, voice = excluded.voice,
-           status = 'ready', error = '', updated_at = excluded.updated_at`
-      )
-      .run(folderId, fileName, hash, duration, size, `${AR_VOICE}+${EN_VOICE}`, now, now);
-    if (previous?.file_name && previous.file_name !== fileName) {
-      try {
-        fs.unlinkSync(summaryAudioPath(previous.file_name));
-      } catch {
-        /* old file already gone */
-      }
-    }
+    await persistSummaryAudioFile(folderId, hash, out, `${AR_VOICE}+${EN_VOICE}`);
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
   }
@@ -383,9 +492,12 @@ export function removeSummaryAudio(folderId: string): void {
   getDb().prepare("DELETE FROM summary_audio WHERE folder_id = ?").run(folderId);
 }
 
-/** Queues every summary whose audio is missing or out of date. Safe to call repeatedly. */
+/** Queues missing/stale summary audio. Skips boot-time sweeps when ElevenLabs keys are active unless forced. */
 export function sweepSummaryAudio(): number {
   ensureSchema();
+  if (hasElevenLabsKeys() && process.env.SUMMARY_AUDIO_SWEEP !== "force") {
+    return 0;
+  }
   const rows = getDb().prepare("SELECT folder_id FROM lesson_summaries").all() as Array<{ folder_id: string }>;
   let queued = 0;
   for (const r of rows) {

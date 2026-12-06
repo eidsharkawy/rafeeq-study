@@ -4,10 +4,15 @@ import path from "node:path";
 import { NextResponse } from "next/server";
 import { resolveChildAccess } from "@/lib/auth";
 import { synthesizeWithEdgeTts } from "@/lib/edge-tts";
+import {
+  getElevenLabsShortModel,
+  getElevenLabsVoice,
+  hasElevenLabsKeys,
+  synthesizeWithElevenLabs,
+} from "@/lib/elevenlabs";
 import { allowRequest, getClientIp } from "@/lib/rate-limit";
 import {
   buildTtsCacheKey,
-  edgeRateForAccent,
   edgeVoiceForAccent,
   isSpeakableText,
   normalizeTtsAccent,
@@ -100,16 +105,42 @@ async function fetchAudioBuffer(url: string): Promise<Buffer | null> {
   }
 }
 
+function elevenLabsVoiceForAccent(accent: TtsAccent): string {
+  if (accent === "ar-EG") return getElevenLabsVoice("ar");
+  if (accent === "en-GB") return getElevenLabsVoice("en-GB");
+  return getElevenLabsVoice("en-US");
+}
+
 async function synthesize(
   accent: TtsAccent,
   text: string,
   slow: boolean
 ): Promise<SynthOutcome | null> {
+  // Primary (all accents): ElevenLabs Flash v2.5 natural human-like audio
+  if (hasElevenLabsKeys()) {
+    const elRes = await synthesizeWithElevenLabs({
+      text,
+      voiceId: elevenLabsVoiceForAccent(accent),
+      modelId: getElevenLabsShortModel(),
+      fallbackModels: ["eleven_v3", "eleven_multilingual_v2"],
+      languageCode: accent === "ar-EG" ? "ar" : "en",
+      slow,
+      timeoutMs: 8000,
+    });
+    if (elRes) {
+      return {
+        buffer: elRes.buffer,
+        cacheOnDisk: true,
+        source: `elevenlabs:${elRes.modelId}`,
+      };
+    }
+  }
+
   if (accent === "ar-EG") {
     const edgeBuf = await synthesizeWithEdgeTts({
       text,
       voice: edgeVoiceForAccent("ar-EG"),
-      rate: edgeRateForAccent("ar-EG", slow),
+      rate: slow ? "-18%" : "0%",
     });
     if (edgeBuf) {
       return { buffer: edgeBuf, cacheOnDisk: true, source: "edge-neural" };
@@ -125,12 +156,13 @@ async function synthesize(
     return null;
   }
 
-  const googleUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(
-    text
-  )}&tl=${accent}&client=tw-ob${slow ? "&ttsspeed=0.24" : ""}`;
-  const googleBuf = await fetchAudioBuffer(googleUrl);
-  if (googleBuf) {
-    return { buffer: googleBuf, cacheOnDisk: true, source: "google" };
+  const edgeEnBuf = await synthesizeWithEdgeTts({
+    text,
+    voice: edgeVoiceForAccent(accent),
+    rate: slow ? "-22%" : "0%",
+  });
+  if (edgeEnBuf) {
+    return { buffer: edgeEnBuf, cacheOnDisk: true, source: "edge-neural" };
   }
 
   if (!slow) {
@@ -143,13 +175,12 @@ async function synthesize(
     }
   }
 
-  const edgeEnBuf = await synthesizeWithEdgeTts({
-    text,
-    voice: edgeVoiceForAccent(accent),
-    rate: edgeRateForAccent(accent, slow),
-  });
-  if (edgeEnBuf) {
-    return { buffer: edgeEnBuf, cacheOnDisk: true, source: "edge-neural" };
+  const googleUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(
+    text
+  )}&tl=${accent}&client=tw-ob${slow ? "&ttsspeed=0.24" : ""}`;
+  const googleBuf = await fetchAudioBuffer(googleUrl);
+  if (googleBuf) {
+    return { buffer: googleBuf, cacheOnDisk: true, source: "google" };
   }
 
   return null;
@@ -199,7 +230,8 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Invalid text" }, { status: 400 });
   }
 
-  const cacheKey = buildTtsCacheKey(accent, text, slow);
+  const baseKey = buildTtsCacheKey(accent, text, slow);
+  const cacheKey = hasElevenLabsKeys() ? `el-v2:${baseKey}` : baseKey;
   const hash = crypto
     .createHash("sha256")
     .update(cacheKey)

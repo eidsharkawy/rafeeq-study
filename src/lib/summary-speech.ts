@@ -7,6 +7,7 @@
 import type { LessonSummaryContent } from "./lesson-summary-core.ts";
 
 export const SPEECH_VERSION = 1;
+export const NATURAL_SPEECH_VERSION = 2;
 export const AR_VOICE = "ar-EG-SalmaNeural";
 export const EN_VOICE = "en-US-AriaNeural";
 export const SPEECH_RATE = "-10%";
@@ -14,6 +15,11 @@ export const SPEECH_RATE = "-10%";
 export type SpeechPiece =
   | { kind: "speech"; lang: "ar" | "en"; text: string }
   | { kind: "pause"; ms: number };
+
+export interface NaturalSpeechBlock {
+  text: string;
+  pauseAfterMs: number;
+}
 
 // ---------------------------------------------------------------- numbers in Egyptian Arabic
 const ONES = ["صفر", "واحد", "اتنين", "تلاتة", "اربعة", "خمسة", "ستة", "سبعة", "تمانية", "تسعة", "عشرة", "حداشر", "اتناشر"];
@@ -519,4 +525,164 @@ export function speechText(pieces: SpeechPiece[]): string {
     .map((p) => (p.kind === "speech" ? p.text : ""))
     .filter(Boolean)
     .join(" ");
+}
+
+/**
+ * Turns inline summary markup (`code` math segments, **bold** emphasis, arrows, and numerals)
+ * into fluent natural Egyptian Arabic text while keeping English words inline for unified
+ * human-like neural synthesis (ElevenLabs / Gemini 2.5 TTS).
+ */
+function formatNaturalText(raw: string, isMathKind: boolean): string {
+  const withoutStars = westernDigits((raw || "").replace(/\*\*/g, ""));
+  const out: string[] = [];
+
+  for (const seg of withoutStars.split(/(`[^`]*`)/g)) {
+    if (!seg) continue;
+    if (seg.startsWith("`") && seg.endsWith("`") && seg.length >= 2) {
+      const inner = seg.slice(1, -1).trim();
+      if (!inner) continue;
+      if (HAS_ARABIC.test(inner) && !/[0-9=+×÷√²³^]/.test(inner)) {
+        out.push(cleanArabicChunk(inner));
+      } else if (!isMathKind && /[A-Za-z]{2,}/.test(inner) && !/[0-9=+×÷√²³^<>≤≥∈∪∩]/.test(inner)) {
+        out.push(inner.replace(EMOJI_RE, " ").replace(/\s+/g, " ").trim());
+      } else if (isMathKind || /[0-9=+×÷√²³^<>≤≥∈∪∩]/.test(inner)) {
+        out.push(speakMathExpression(inner));
+      } else {
+        out.push(inner.replace(/\s+/g, " ").trim());
+      }
+      continue;
+    }
+
+    // Preserve multi-letter English runs verbatim, convert math tokens/digits in Arabic segments
+    let last = 0;
+    const re = new RegExp(LATIN_RUN.source, "g");
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(seg))) {
+      const run = m[0];
+      const before = seg.slice(last, m.index);
+      last = m.index + run.length;
+      if (before) out.push(cleanArabicChunk(before));
+      const trimmedRun = run.trim();
+      if (isMathKind && trimmedRun.length <= 2 && /^[A-Za-z]+$/.test(trimmedRun)) {
+        out.push(speakMathExpression(trimmedRun));
+      } else {
+        out.push(trimmedRun.replace(/\s+/g, " "));
+      }
+    }
+    const tail = seg.slice(last);
+    if (tail) out.push(cleanArabicChunk(tail));
+  }
+
+  return out
+    .filter(Boolean)
+    .join(" ")
+    .replace(/\s+([،.!؟])/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Builds warm, conversational Egyptian Arabic blocks for human-like neural synthesis
+ * (`eleven_v3` / Gemini TTS). English terms stay inline inside the same flow.
+ */
+export function buildNaturalSummaryBlocks(input: {
+  title: string;
+  content: LessonSummaryContent;
+}): NaturalSpeechBlock[] {
+  const { title, content } = input;
+  const kind = content.kind || "math";
+  const isMath = kind === "math";
+  const blocks: NaturalSpeechBlock[] = [];
+
+  const pushBlock = (rawParts: Array<string | undefined | null>, pauseAfterMs = 400) => {
+    const joined = rawParts
+      .map((p) => (p || "").replace(/\s+/g, " ").trim())
+      .filter(Boolean)
+      .join(" ")
+      .trim();
+    if (!joined) return;
+    if (!/[A-Za-z0-9\u0621-\u063A\u0641-\u064A\u0671-\u06D3]/.test(joined)) return;
+    blocks.push({ text: joined, pauseAfterMs });
+  };
+
+  const cleanTitle = formatNaturalText(title, false);
+  pushBlock(
+    [cleanTitle ? `أهلاً يا بطل! النهارده هنراجع مع بعض ملخص درس: ${cleanTitle}.` : "أهلاً يا بطل! النهارده هنراجع مع بعض ملخص الدرس."],
+    500
+  );
+
+  const ideaText = formatNaturalText(content.idea, isMath);
+  if (ideaText) {
+    pushBlock([`الفكرة ببساطة: ${ideaText}`], 450);
+  }
+
+  if (content.vocab && content.vocab.length > 0) {
+    const vocabLines = content.vocab
+      .map((v) => {
+        const w = formatNaturalText(v.word, false);
+        const meaning = formatNaturalText(v.meaning, false);
+        const ex = v.example ? formatNaturalText(v.example, false) : "";
+        if (!w && !meaning) return "";
+        return `${w}${meaning ? `، ومعناها ${meaning}` : ""}${ex ? `. ومثال عليها: ${ex}` : ""}.`;
+      })
+      .filter(Boolean);
+
+    if (vocabLines.length > 0) {
+      for (let i = 0; i < vocabLines.length; i += 4) {
+        const chunk = vocabLines.slice(i, i + 4);
+        const prefix = i === 0 ? "تعالى نراجع أهم الكلمات ومعناها: " : "";
+        pushBlock([`${prefix}${chunk.join(" ")}`], 450);
+      }
+    }
+  }
+
+  if (content.rules && content.rules.length > 0) {
+    const ruleLines = content.rules
+      .map((r, idx) => {
+        const label = isMath || kind === "english" ? "القاعدة" : "المعلومة";
+        const name = formatNaturalText(r.name, isMath);
+        const stmt = formatNaturalText(r.statement, isMath);
+        return `${label} ${numberToArabicWords(String(idx + 1))}: ${name}${stmt ? `. ${stmt}` : ""}`;
+      })
+      .filter(Boolean);
+
+    if (ruleLines.length > 0) {
+      pushBlock(["أهم النقاط والقواعد اللي لازم نركّز عليها:", ...ruleLines], 450);
+    }
+  }
+
+  if (content.examples && content.examples.length > 0) {
+    content.examples.forEach((ex, idx) => {
+      const label = kind === "english" ? "جملة" : "مثال";
+      const problem = formatNaturalText(ex.problem, isMath);
+      const steps = ex.steps.map((s) => formatNaturalText(s, isMath)).filter(Boolean);
+      const ans = ex.answer
+        ? `${isMath ? "والناتج هو:" : "وخلي بالك:"} ${formatNaturalText(ex.answer, isMath)}`
+        : "";
+      const lead = idx === 0 ? "تعالى نشوف أمثلة مع بعض! " : "";
+      pushBlock([`${lead}${label} ${numberToArabicWords(String(idx + 1))}: ${problem}`, ...steps, ans], 450);
+    });
+  }
+
+  if (content.mistakes && content.mistakes.length > 0) {
+    const mistakeLines = content.mistakes.map((m) => {
+      const wrong = formatNaturalText(m.mistake, isMath);
+      const right = formatNaturalText(m.correction, isMath);
+      return `الغلط الشائع إننا نقول: ${wrong}. والصح هو: ${right}.`;
+    });
+    pushBlock(["خلّي بالك من الأخطاء الشائعة دي:", ...mistakeLines], 450);
+  }
+
+  if (content.check && content.check.length > 0) {
+    pushBlock(["ودلوقتي اختبر نفسك! فكّر شوية قبل ما أقولك الإجابة:"], 350);
+    content.check.forEach((q, idx) => {
+      const qText = formatNaturalText(q.question, isMath);
+      const aText = formatNaturalText(q.answer, isMath);
+      pushBlock([`السؤال ${numberToArabicWords(String(idx + 1))}: ${qText}`], 2500);
+      pushBlock([`الإجابة هي: ${aText}`], 550);
+    });
+  }
+
+  pushBlock(["برافو عليك يا بطل! كده خلّصنا الملخص. بالتوفيق!"], 0);
+  return blocks;
 }
