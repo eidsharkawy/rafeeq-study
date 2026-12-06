@@ -141,8 +141,11 @@ export async function POST(request: Request) {
           style,
         });
 
-        // Compress WAV -> MP3 (~6x smaller); keep WAV if ffmpeg is unavailable
-        const mp3 = await transcodeWavToMp3(generated.audioBuffer);
+        // Compress WAV -> 128k mastered MP3; keep direct MP3 when already synthesized as MP3
+        const mp3 =
+          generated.ext === "mp3"
+            ? generated.audioBuffer
+            : await transcodeWavToMp3(generated.audioBuffer);
         const audioBuffer = mp3 || generated.audioBuffer;
         const ext = mp3 ? "mp3" : generated.ext;
         const mimeType = mp3 ? "audio/mpeg" : generated.mimeType;

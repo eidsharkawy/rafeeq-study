@@ -2,7 +2,15 @@ import { GoogleGenAI, Type, type Part } from "@google/genai";
 import { PDFDocument } from "pdf-lib";
 import crypto from "node:crypto";
 import { getSetting, setSetting } from "./db";
-import { ensureWavBuffer } from "./media-storage";
+import {
+  getElevenLabsLongModel,
+  getElevenLabsVoice,
+  hasElevenLabsKeys,
+  parseDialogueTurns,
+  synthesizeBlocksWithElevenLabs,
+  synthesizeWithElevenLabs,
+} from "./elevenlabs";
+import { ensureWavBuffer, transcodeMp3ToWav } from "./media-storage";
 import {
   buildSummaryPrompt,
   findUngroundedQuotes,
@@ -1639,10 +1647,50 @@ export async function generateLessonSummary(params: {
 }
 
 const TTS_MODELS = [
-  "gemini-3.8-flash-tts",
-  "gemini-3.8-flash-lite-tts",
   "gemini-2.5-flash-preview-tts",
+  "gemini-2.5-pro-preview-tts",
 ];
+
+/**
+ * Gemini 2.5 Flash/Pro TTS with natural Egyptian Cairene style direction.
+ * Returns a WAV buffer or null if no Gemini TTS audio could be generated.
+ */
+export async function synthesizeEgyptianSpeechWithGemini(
+  text: string,
+  opts?: { voiceName?: string; timeoutMs?: number }
+): Promise<Buffer | null> {
+  const clean = text.trim();
+  if (!clean) return null;
+  const voiceName = opts?.voiceName || "Sulafat";
+  const result = await generateContentWithRetry(
+    TTS_MODELS[0],
+    {
+      contents: [
+        {
+          role: "user",
+          parts: [
+            {
+              text: `تحدث بلهجة مصرية قاهرية دافئة وطبيعية جداً كمعلم محبب يشرح لطفل بحماس وابتسامة ووقفات طبيعية، وانطق أي كلمات إنجليزية بنطق إنجليزي سليم وواضح. اقرأ النص التالي فقط دون أي إضافات:\n\n${clean}`,
+            },
+          ],
+        },
+      ],
+      config: {
+        responseModalities: ["AUDIO"],
+        speechConfig: {
+          voiceConfig: { prebuiltVoiceConfig: { voiceName } },
+        },
+      },
+    },
+    opts?.timeoutMs ?? 60_000,
+    TTS_MODELS
+  );
+  if (!result.inlineAudio?.data) return null;
+  return ensureWavBuffer(
+    Buffer.from(result.inlineAudio.data, "base64"),
+    result.inlineAudio.mimeType
+  );
+}
 
 export async function generateLessonAudioOverview(params: {
   title: string;
@@ -1661,30 +1709,32 @@ export async function generateLessonAudioOverview(params: {
   const style: "podcast" | "teacher" = params.style === "teacher" ? "teacher" : "podcast";
   const englishHint =
     params.subjectType === "english"
-      ? "عند وجود كلمات إنجليزية، اذكرها بالإنجليزية ثم اشرح معناها ونطقها ببساطة بالعربية."
-      : "";
+      ? "عند وجود كلمات إنجليزية، اذكرها بالإنجليزية ثم اشرح معناها ونطقها ببساطة بالمصري."
+      : "عند وجود مصطلحات إنجليزية اذكرها بنطقها الصحيح واشرحها ببساطة بالمصري.";
 
   const scriptPrompt =
     style === "podcast"
-      ? `أنت معد برامج تعليمية شيقة للأطفال على طريقة NotebookLM Audio Overview.
-اكتب نص حوار صوتي قصير وممتع باللغة العربية الواضحة (180 إلى 260 كلمة تقريباً، نحو دقيقة ونصف إلى دقيقتين) يشرح درس "${params.title}" في مادة (${subjectName}) ${params.gradeLevel ? `لـ ${params.gradeLevel}` : ""}.
+      ? `أنت معد برامج تعليمية شيقة وطبيعية للأطفال على طريقة NotebookLM Audio Overview.
+اكتب نص حوار صوتي قصير وممتع باللهجة المصرية القاهرية الدافئة والمبسطة للأطفال (190 إلى 270 كلمة تقريباً، نحو دقيقة ونصف إلى دقيقتين) يشرح درس "${params.title}" في مادة (${subjectName}) ${params.gradeLevel ? `لـ ${params.gradeLevel}` : ""}.
 الشخصيتان:
-الأستاذ: معلم دافئ وذكي يبسّط الفكرة بأمثلة حياتية.
-سلمى: طالبة ذكية تطرح أسئلة سريعة مثل ما يفكر فيه الطفل وتلخص الفكرة.
+الأستاذ: معلم مصري دافئ ومرح يبسّط الفكرة بأمثلة من حياتنا اليومية ونبرة حماسية محببة.
+سلمى: طالبة ذكية ومبتهجة تسأل أسئلة طبيعية زي ما الطفل بيفكر وتلخص الفكرة بأسلوب عفوي.
 
 قواعد التنسيق الصوتية الصارمة:
+- اكتب باللهجة المصرية الطبيعية الدافئة المهذبة المناسبة للأطفال (مثال: "أهلاً يا بطل"، "النهارده هنتعلم"، "تخيل معايا") وليست فصحى جامدة.
 - اكتب كل سطر بصيغة "الأستاذ: ..." أو "سلمى: ..." فقط.
-- بدون أي رموز ماركداون (* أو # أو - أو تنسيق قوائم) وبدون مؤثرات أو أقواس وصفية.
+- استخدم علامات الترقيم (، . ؟ !) عشان تعطي وقفات تنفس طبيعية في الصوت.
+- بدون أي رموز ماركداون (* أو # أو - أو تنسيق قوائم) وبدون أقواس وصفية أو مؤثرات مكتوبة.
 - اعتمد فقط على المعلومات الموجودة في محتوى الدرس التالي.
 ${englishHint}
 
 محتوى الدرس:
 ${params.contextText.slice(0, 8000)}`
-      : `أنت معلم محبب للأطفال تشرح درس "${params.title}" في مادة (${subjectName}) ${params.gradeLevel ? `لـ ${params.gradeLevel}` : ""}.
-اكتب نص شرح صوتي مباشر دافئ وواضح باللغة العربية المبسطة (170 إلى 240 كلمة) يشبه قصة أو مراجعة مركزة للطفل قبل المذاكرة.
+      : `أنت معلم مصري محبب ومرح للأطفال تشرح درس "${params.title}" في مادة (${subjectName}) ${params.gradeLevel ? `لـ ${params.gradeLevel}` : ""}.
+اكتب نص شرح صوتي مباشر دافئ باللهجة المصرية القاهرية الواضحة والمبسطة (180 إلى 250 كلمة) كأنك تحكي قصة أو تشرح لصديقك الصغير بحماس وود قبل المذاكرة.
 
 قواعد التنسيق الصوتية الصارمة:
-- اكتب نصاً متدفقاً جاهزاً للقراءة الصوتية مباشرة.
+- استخدم عامية مصرية مهذبة، دافئة وسهلة الفهم للأطفال مع علامات ترقيم طبيعية للوقفات (، . ؟ !).
 - بدون أي رموز ماركداون (* أو # أو قوائم مرقمة أو أقواس وصفية).
 - اعتمد فقط على المعلومات الموجودة في محتوى الدرس التالي.
 ${englishHint}
@@ -1709,6 +1759,45 @@ ${params.contextText.slice(0, 8000)}`;
     throw new Error("تعذر إنشاء نص الشرح الصوتي");
   }
 
+  // Tier 1: ElevenLabs human-like voices (`eleven_v3`)
+  if (hasElevenLabsKeys()) {
+    const longModel = getElevenLabsLongModel();
+    const blocks =
+      style === "podcast"
+        ? parseDialogueTurns(scriptText).map((turn) => ({
+            text: turn.text,
+            voiceId:
+              turn.speaker === "teacher"
+                ? getElevenLabsVoice("teacher")
+                : getElevenLabsVoice("student"),
+            pauseAfterMs: 180,
+          }))
+        : [
+            {
+              text: scriptText,
+              voiceId: getElevenLabsVoice("ar"),
+              pauseAfterMs: 0,
+            },
+          ];
+
+    if (blocks.length > 0) {
+      const elRes = await synthesizeBlocksWithElevenLabs(blocks, {
+        modelId: longModel,
+        fallbackModels: ["eleven_multilingual_v2", "eleven_flash_v2_5"],
+        languageCode: "ar",
+      });
+      if (elRes && elRes.buffer.length >= 2000) {
+        return {
+          scriptText,
+          audioBuffer: elRes.buffer,
+          mimeType: "audio/mpeg",
+          ext: "mp3",
+        };
+      }
+    }
+  }
+
+  // Tier 2: Gemini 2.5 Flash/Pro TTS with Egyptian Cairene direction
   let audioResult: { inlineAudio: { data: string; mimeType: string } | null } | null = null;
 
   if (style === "podcast") {
@@ -1721,7 +1810,7 @@ ${params.contextText.slice(0, 8000)}`;
               role: "user",
               parts: [
                 {
-                  text: `اقرأ الحوار التعليمي التالي بصوتين واضحين معبرين للأطفال:\n\n${scriptText}`,
+                  text: `اقرأ الحوار التعليمي التالي بلهجة مصرية قاهرية دافئة وطبيعية جداً بصوتين معبرين محببين للأطفال، مع نطق سليم لأي كلمات إنجليزية:\n\n${scriptText}`,
                 },
               ],
             },
@@ -1733,11 +1822,11 @@ ${params.contextText.slice(0, 8000)}`;
                 speakerVoiceConfigs: [
                   {
                     speaker: "الأستاذ",
-                    voiceConfig: { prebuiltVoiceConfig: { voiceName: "Puck" } },
+                    voiceConfig: { prebuiltVoiceConfig: { voiceName: "Orus" } },
                   },
                   {
                     speaker: "سلمى",
-                    voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } },
+                    voiceConfig: { prebuiltVoiceConfig: { voiceName: "Sulafat" } },
                   },
                 ],
               },
@@ -1763,7 +1852,7 @@ ${params.contextText.slice(0, 8000)}`;
             role: "user",
             parts: [
               {
-                text: `اقرأ الشرح التعليمي التالي بصوت معلم عربي واضح وودود للأطفال:\n\n${scriptText}`,
+                text: `اقرأ الشرح التعليمي التالي بلهجة مصرية قاهرية دافئة وودودة كمعلم يشرح لطفل بحماس، مع نطق سليم لأي كلمات إنجليزية:\n\n${scriptText}`,
               },
             ],
           },
@@ -1771,7 +1860,7 @@ ${params.contextText.slice(0, 8000)}`;
         config: {
           responseModalities: ["AUDIO"],
           speechConfig: {
-            voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } },
+            voiceConfig: { prebuiltVoiceConfig: { voiceName: "Sulafat" } },
           },
         },
       },
@@ -1882,7 +1971,7 @@ export async function generateVideoScript(params: {
 1. يتكلم فقط عن عنوان هذه الشريحة ونقاطها وكلماتها ومثالها، ولا يذكر أي معلومة أو كلمة غير موجودة على هذه الشريحة.
 2. يتبع نفس ترتيب ظهور العناصر: العنوان، ثم النقاط واحدة واحدة، ثم الكلمات واحدة واحدة${isEnglish ? " (انطق الكلمة الإنجليزية ثم معناها بالعربية)" : ""}، ثم جملة المثال إن وجدت.
 3. لا يشير لشرائح أخرى ولا يقول "في الشريحة القادمة" أو "كما رأينا"، ولا يمهد لما بعدها.
-4. من 25 إلى 55 كلمة، عربية مبسطة دافئة.
+4. من 25 إلى 55 كلمة، بلهجة مصرية قاهرية دافئة ومبسطة ومحببة للأطفال.
 5. الشريحة الأولى غلاف: bullets فارغة ولا يوجد مثال، وتحتوي حتى 4 كلمات رئيسية من الدرس، والـ narration ترحيب قصير يذكر عنوان الدرس وهذه الكلمات فقط.
 6. الشريحة الأخيرة ملخص: نقاطها هي نفسها ما يُقال في الـ narration، مع تشجيع قصير.
 ممنوع الرموز التعبيرية والماركداون. اعتمد فقط على محتوى الدرس التالي.
@@ -1960,29 +2049,27 @@ ${params.contextText.slice(0, 9000)}`;
   return { title: clean(parsed.title, 90) || params.title, slides };
 }
 
-/** Step 2: one TTS call per slide narration. Returns a WAV buffer for that slide only. */
+/** Step 2: one TTS call per slide narration. Uses ElevenLabs first, then Gemini 2.5 TTS. Returns a WAV buffer. */
 export async function generateSlideNarration(text: string): Promise<Buffer> {
-  const result = await generateContentWithRetry(
-    TTS_MODELS[0],
-    {
-      contents: [
-        {
-          role: "user",
-          parts: [
-            {
-              text: `اقرأ النص التالي بصوت معلم عربي واضح وودود للأطفال، وانطق الكلمات الإنجليزية بنطق إنجليزي صحيح. اقرأ النص فقط دون أي إضافة:\n\n${text}`,
-            },
-          ],
-        },
-      ],
-      config: {
-        responseModalities: ["AUDIO"],
-        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } } },
-      },
-    },
-    90000,
-    TTS_MODELS
-  );
-  if (!result.inlineAudio?.data) throw new Error("لم يُرجع نموذج الصوت بيانات صوتية صالحة");
-  return ensureWavBuffer(Buffer.from(result.inlineAudio.data, "base64"), result.inlineAudio.mimeType);
+  if (hasElevenLabsKeys()) {
+    const elRes = await synthesizeWithElevenLabs({
+      text,
+      voiceId: getElevenLabsVoice("ar"),
+      modelId: getElevenLabsLongModel(),
+      fallbackModels: ["eleven_multilingual_v2", "eleven_flash_v2_5"],
+      languageCode: "ar",
+      timeoutMs: 45_000,
+    });
+    if (elRes) {
+      const wav = await transcodeMp3ToWav(elRes.buffer, 60_000);
+      if (wav && wav.length > 100) return wav;
+    }
+  }
+
+  const wav = await synthesizeEgyptianSpeechWithGemini(text, {
+    voiceName: "Sulafat",
+    timeoutMs: 90_000,
+  });
+  if (!wav) throw new Error("لم يُرجع نموذج الصوت بيانات صوتية صالحة");
+  return wav;
 }

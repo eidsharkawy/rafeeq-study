@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -163,11 +164,11 @@ export function ensureWavBuffer(buffer: Buffer, mimeType: string): Buffer {
   return Buffer.concat([header, buffer]);
 }
 
-/**
- * Compress a WAV buffer to MP3 (64 kbps mono, ~6x smaller) using ffmpeg when available.
- * Returns null when ffmpeg is missing or fails, so callers can fall back to WAV.
- */
-export function transcodeWavToMp3(wav: Buffer, timeoutMs = 60000): Promise<Buffer | null> {
+function runFfmpegBuffer(
+  args: string[],
+  input: Buffer,
+  timeoutMs: number
+): Promise<Buffer | null> {
   return new Promise((resolve) => {
     let settled = false;
     const done = (v: Buffer | null) => {
@@ -180,7 +181,7 @@ export function transcodeWavToMp3(wav: Buffer, timeoutMs = 60000): Promise<Buffe
     try {
       proc = spawn(
         process.env.FFMPEG_PATH || "ffmpeg",
-        ["-hide_banner", "-loglevel", "error", "-i", "pipe:0", "-ac", "1", "-codec:a", "libmp3lame", "-b:a", "64k", "-f", "mp3", "pipe:1"],
+        args,
         { stdio: ["pipe", "pipe", "ignore"], windowsHide: true }
       );
     } catch {
@@ -205,6 +206,253 @@ export function transcodeWavToMp3(wav: Buffer, timeoutMs = 60000): Promise<Buffe
     proc.stdin.on("error", () => {
       // ignore EPIPE when ffmpeg exits early
     });
-    proc.stdin.end(wav);
+    proc.stdin.end(input);
   });
+}
+
+function runFfmpegCommand(
+  args: string[],
+  opts: { cwd?: string; timeoutMs: number }
+): Promise<boolean> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = (ok: boolean) => {
+      if (!settled) {
+        settled = true;
+        resolve(ok);
+      }
+    };
+    let proc;
+    try {
+      proc = spawn(
+        process.env.FFMPEG_PATH || "ffmpeg",
+        args,
+        { stdio: ["ignore", "ignore", "ignore"], cwd: opts.cwd, windowsHide: true }
+      );
+    } catch {
+      done(false);
+      return;
+    }
+    const timer = setTimeout(() => {
+      try {
+        proc.kill("SIGKILL");
+      } catch {
+        // ignore
+      }
+      done(false);
+    }, opts.timeoutMs);
+    proc.on("error", () => {
+      clearTimeout(timer);
+      done(false);
+    });
+    proc.on("close", (code) => {
+      clearTimeout(timer);
+      done(code === 0);
+    });
+  });
+}
+
+/**
+ * Compress and master a WAV buffer to 128 kbps 44.1kHz mono MP3 using ffmpeg when available.
+ * Falls back cleanly without loudnorm if needed, or returns null when ffmpeg is missing.
+ */
+export async function transcodeWavToMp3(wav: Buffer, timeoutMs = 60000): Promise<Buffer | null> {
+  const mastered = await runFfmpegBuffer(
+    [
+      "-hide_banner",
+      "-loglevel",
+      "error",
+      "-i",
+      "pipe:0",
+      "-vn",
+      "-af",
+      "loudnorm=I=-16:TP=-1.5:LRA=11",
+      "-ac",
+      "1",
+      "-ar",
+      "44100",
+      "-codec:a",
+      "libmp3lame",
+      "-b:a",
+      "128k",
+      "-f",
+      "mp3",
+      "pipe:1",
+    ],
+    wav,
+    timeoutMs
+  );
+  if (mastered) return mastered;
+
+  return runFfmpegBuffer(
+    ["-hide_banner", "-loglevel", "error", "-i", "pipe:0", "-vn", "-ac", "1", "-ar", "44100", "-codec:a", "libmp3lame", "-b:a", "128k", "-f", "mp3", "pipe:1"],
+    wav,
+    timeoutMs
+  );
+}
+
+/**
+ * Decode an MP3 buffer into 24 kHz mono PCM WAV for downstream tools such as video composition.
+ */
+export function transcodeMp3ToWav(mp3: Buffer, timeoutMs = 60000): Promise<Buffer | null> {
+  return runFfmpegBuffer(
+    [
+      "-hide_banner",
+      "-loglevel",
+      "error",
+      "-i",
+      "pipe:0",
+      "-vn",
+      "-ac",
+      "1",
+      "-ar",
+      "24000",
+      "-c:a",
+      "pcm_s16le",
+      "-f",
+      "wav",
+      "pipe:1",
+    ],
+    mp3,
+    timeoutMs
+  );
+}
+
+/**
+ * Stitch MP3 speech clips with clean silences and master to studio 44.1 kHz mono 128 kbps MP3.
+ * Uses relative paths in `list.txt` inside a temp directory so Windows paths never fail.
+ */
+export async function concatAndMasterMp3Clips(
+  clips: Array<{ buffer: Buffer; pauseAfterMs?: number }>,
+  timeoutMs = 180000
+): Promise<Buffer> {
+  if (clips.length === 0) {
+    throw new Error("لا توجد مقاطع صوتية للدمج");
+  }
+
+  const singleNoPause = clips.length === 1 && (!clips[0].pauseAfterMs || clips[0].pauseAfterMs < 80);
+  const workDir = fs.mkdtempSync(path.join(os.tmpdir(), "rafeeq-master-"));
+  try {
+    const lines: string[] = [];
+    const silenceCache = new Map<number, string>();
+
+    for (let i = 0; i < clips.length; i++) {
+      const clipName = `clip-${String(i).padStart(4, "0")}.mp3`;
+      fs.writeFileSync(path.join(workDir, clipName), clips[i].buffer);
+      lines.push(`file '${clipName}'`);
+
+      const pauseMs = clips[i].pauseAfterMs ?? 0;
+      if (pauseMs >= 80 && i < clips.length - 1) {
+        const rounded = Math.max(100, Math.round(pauseMs / 50) * 50);
+        let silName = silenceCache.get(rounded);
+        if (!silName) {
+          silName = `sil-${rounded}.mp3`;
+          const okSil = await runFfmpegCommand(
+            [
+              "-hide_banner",
+              "-loglevel",
+              "error",
+              "-y",
+              "-f",
+              "lavfi",
+              "-i",
+              "anullsrc=r=44100:cl=mono",
+              "-t",
+              (rounded / 1000).toFixed(3),
+              "-c:a",
+              "libmp3lame",
+              "-b:a",
+              "128k",
+              "-ar",
+              "44100",
+              "-ac",
+              "1",
+              silName,
+            ],
+            { cwd: workDir, timeoutMs: 30000 }
+          );
+          if (!okSil) {
+            if (singleNoPause) return clips[0].buffer;
+            throw new Error("تعذر تجهيز فواصل الصمت الصوتية");
+          }
+          silenceCache.set(rounded, silName);
+        }
+        lines.push(`file '${silName}'`);
+      }
+    }
+
+    const listPath = path.join(workDir, "list.txt");
+    fs.writeFileSync(listPath, lines.join("\n"));
+
+    const outName = "mastered.mp3";
+    const okMaster = await runFfmpegCommand(
+      [
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-y",
+        "-f",
+        "concat",
+        "-safe",
+        "0",
+        "-i",
+        "list.txt",
+        "-af",
+        "loudnorm=I=-16:TP=-1.5:LRA=11",
+        "-c:a",
+        "libmp3lame",
+        "-b:a",
+        "128k",
+        "-ar",
+        "44100",
+        "-ac",
+        "1",
+        outName,
+      ],
+      { cwd: workDir, timeoutMs }
+    );
+
+    if (okMaster && fs.existsSync(path.join(workDir, outName))) {
+      const buf = fs.readFileSync(path.join(workDir, outName));
+      if (buf.length >= 400) return buf;
+    }
+
+    // Fallback without loudnorm filter
+    const okPlain = await runFfmpegCommand(
+      [
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-y",
+        "-f",
+        "concat",
+        "-safe",
+        "0",
+        "-i",
+        "list.txt",
+        "-c:a",
+        "libmp3lame",
+        "-b:a",
+        "128k",
+        "-ar",
+        "44100",
+        "-ac",
+        "1",
+        outName,
+      ],
+      { cwd: workDir, timeoutMs }
+    );
+
+    if (okPlain && fs.existsSync(path.join(workDir, outName))) {
+      const buf = fs.readFileSync(path.join(workDir, outName));
+      if (buf.length >= 400) return buf;
+    }
+
+    if (singleNoPause) {
+      return clips[0].buffer;
+    }
+    return Buffer.concat(clips.map((c) => c.buffer));
+  } finally {
+    fs.rmSync(workDir, { recursive: true, force: true });
+  }
 }

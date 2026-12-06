@@ -505,6 +505,18 @@ export function LessonSummaryPanel({ folderId }: { folderId: string }) {
     }
   };
 
+  const rebuildAudio = async () => {
+    setError("");
+    try {
+      const res = await fetch(`/api/folders/${folderId}/summary/audio`, { method: "POST" });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "تعذر تحديث الصوت");
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "تعذر تحديث الصوت");
+    }
+  };
+
   if (!data || !data.supported) return null;
   const has = Boolean(data.summary);
   const pending = Boolean(data.pending);
@@ -546,7 +558,13 @@ export function LessonSummaryPanel({ folderId }: { folderId: string }) {
         </p>
       )}
       {has && (
-        <SummaryAudioPlayer folderId={folderId} audio={data.audio} onPoll={() => void load()} />
+        <SummaryAudioPlayer
+          folderId={folderId}
+          audio={data.audio}
+          onPoll={() => void load()}
+          canRebuild={data.canRegenerate}
+          onRebuild={rebuildAudio}
+        />
       )}
       {has && open && data.summary && <SummaryBody content={data.summary.content} />}
     </section>
