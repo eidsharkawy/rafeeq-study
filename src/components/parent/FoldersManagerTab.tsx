@@ -29,6 +29,7 @@ import type {
 import { useApp } from "../AppProvider";
 import { LessonMediaPlayer } from "../LessonMediaPlayer";
 import { SUBJECT_META } from "../SubjectBadge";
+import { SubjectSummaryBulkCard } from "../SubjectSummaryBulkCard";
 
 export function FoldersManagerTab({
   folders,
@@ -483,7 +484,9 @@ export function FoldersManagerTab({
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <div className="space-y-5">
+      <SubjectSummaryBulkCard childId={activeChild?.id} />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
       {/* Left Sidebar: Folder Tree */}
       <div className="lg:col-span-4 tactile-card rounded-3xl p-4 sm:p-5 space-y-3 h-fit">
         <div className="flex items-center justify-between gap-2">
@@ -1185,6 +1188,7 @@ export function FoldersManagerTab({
             )}
           </>
         )}
+      </div>
       </div>
     </div>
   );

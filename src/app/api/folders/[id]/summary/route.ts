@@ -11,6 +11,7 @@ import type { Folder } from "@/lib/types";
 import { scheduleVerification } from "@/lib/content-verify";
 import { enqueueFactCheck } from "@/lib/fact-check";
 import { recordLessonView } from "@/lib/study-plan";
+import { isSummaryPending } from "@/lib/summary-queue";
 
 export const runtime = "nodejs";
 export const maxDuration = 150;
@@ -41,12 +42,20 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   const folder = loadFolder(id);
   if (!folder) return NextResponse.json({ error: "المجلد غير موجود" }, { status: 404 });
   const supported = folderSupportsSummary(folder);
+  const kind = supported ? summaryKindForFolder(folder) : null;
   const record = supported ? getLessonSummary(id) : null;
+  const pending = supported ? isSummaryPending(id) : false;
+  const hasEnoughContext = supported && kind
+    ? Boolean(record) || buildFolderSummaryContext(id).chars >= minContextChars(kind)
+    : false;
   const mayGenerate = supported && accessMayGenerateAi(access);
   // study plan: a signed-in child who loads a lesson's summary has "opened" it (parents browsing as the child don't count)
   if (record && access.isStudent && access.childId) recordLessonView(access.childId, id);
   return NextResponse.json({
     supported,
+    kind,
+    pending,
+    hasEnoughContext,
     summary: record ? { content: record.content, updatedAt: record.updated_at } : null,
     audio: record ? audioPayload(id) : null,
     canGenerate: mayGenerate && (access.isParent || !record),

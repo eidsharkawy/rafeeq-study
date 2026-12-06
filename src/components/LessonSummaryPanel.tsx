@@ -25,6 +25,9 @@ import { SUMMARY_KIND_LABELS, type LessonSummaryContent, type SummaryKind } from
 
 interface SummaryPayload {
   supported: boolean;
+  kind?: SummaryKind | null;
+  pending?: boolean;
+  hasEnoughContext?: boolean;
   summary: { content: LessonSummaryContent; updatedAt: string } | null;
   audio?: SummaryAudioPayload | null;
   canGenerate: boolean;
@@ -392,6 +395,8 @@ export function SummaryBody({ content }: { content: LessonSummaryContent }) {
 export function SummaryHeader({
   folderId,
   has,
+  pending,
+  lacksContext,
   open,
   busy,
   canGenerate,
@@ -401,6 +406,8 @@ export function SummaryHeader({
 }: {
   folderId: string;
   has: boolean;
+  pending: boolean;
+  lacksContext: boolean;
   open: boolean;
   busy: boolean;
   canGenerate: boolean;
@@ -422,11 +429,11 @@ export function SummaryHeader({
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {(canRegen || (!has && canGenerate)) && (
+        {!pending && (canRegen || (!has && canGenerate)) && (
           <button
             type="button"
             onClick={onGenerate}
-            disabled={busy}
+            disabled={busy || lacksContext}
             data-testid="summary-generate"
             className="tactile-btn tactile-btn-primary min-h-[44px] px-4 rounded-xl text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
           >
@@ -473,6 +480,14 @@ export function LessonSummaryPanel({ folderId }: { folderId: string }) {
     void load();
   }, [load]);
 
+  useEffect(() => {
+    if (!data?.pending || data?.summary) return;
+    const t = setInterval(() => {
+      void load();
+    }, 6000);
+    return () => clearInterval(t);
+  }, [data?.pending, data?.summary, load]);
+
   const generate = async () => {
     if (data?.summary && !window.confirm("هتتولّد نسخة جديدة وتحل محل الملخص الحالي. تكمل؟")) return;
     setBusy(true);
@@ -492,15 +507,19 @@ export function LessonSummaryPanel({ folderId }: { folderId: string }) {
 
   if (!data || !data.supported) return null;
   const has = Boolean(data.summary);
-  if (!has && !data.canGenerate) return null;
+  const pending = Boolean(data.pending);
+  const lacksContext = !has && !pending && data.canGenerate && data.hasEnoughContext === false;
+  if (!has && !pending && !data.canGenerate) return null;
   const canRegen = has && data.canRegenerate;
-  const kind: SummaryKind = data.summary?.content.kind || "math";
+  const kind: SummaryKind = data.summary?.content.kind || data.kind || "math";
 
   return (
     <section className="sum-panel mb-8" data-testid="lesson-summary" data-kind={kind}>
       <SummaryHeader
         folderId={folderId}
         has={has}
+        pending={pending}
+        lacksContext={lacksContext}
         open={open}
         busy={busy}
         canGenerate={data.canGenerate}
@@ -512,6 +531,19 @@ export function LessonSummaryPanel({ folderId }: { folderId: string }) {
         <div role="alert" className="rounded-xl bg-[#F8E9E8] border border-[#B42318]/30 p-3 text-[15px] font-bold text-[#B42318]">
           {error}
         </div>
+      )}
+      {pending && !has && (
+        <div className="sum-audio" role="status" data-testid="summary-pending">
+          <Loader2 className="w-5 h-5 animate-spin shrink-0" aria-hidden="true" />
+          <span className="font-bold text-sm">
+            جاري تجهيز شرح الدرس الآن... هيظهر هنا تلقائياً أول ما يخلص
+          </span>
+        </div>
+      )}
+      {lacksContext && (
+        <p className="text-sm font-bold text-[#5C6370]">
+          ضيف بطاقات أو أسئلة أو مصدر للدرس الأول علشان نقدر نولّد الشرح.
+        </p>
       )}
       {has && (
         <SummaryAudioPlayer folderId={folderId} audio={data.audio} onPoll={() => void load()} />

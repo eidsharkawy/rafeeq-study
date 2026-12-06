@@ -15,6 +15,22 @@ export function folderSupportsSummary(folder: Pick<Folder, "kind" | "subject_typ
   return folder.kind === "unit" && (SUMMARY_SUBJECTS as readonly string[]).includes(folder.subject_type);
 }
 
+/** True when a folder has direct cards, questions, vocabulary, or non-empty source text. */
+export function folderHasDirectStudyItems(folderId: string): boolean {
+  const db = getDb();
+  const row = db
+    .prepare(
+      `SELECT (
+        EXISTS(SELECT 1 FROM study_cards WHERE folder_id = ?) OR
+        EXISTS(SELECT 1 FROM questions WHERE folder_id = ?) OR
+        EXISTS(SELECT 1 FROM vocab_words WHERE folder_id = ?) OR
+        EXISTS(SELECT 1 FROM lesson_sources WHERE folder_id = ? AND TRIM(COALESCE(summary_text, '')) != '')
+      ) AS has_items`
+    )
+    .get(folderId, folderId, folderId, folderId) as { has_items: number } | undefined;
+  return Boolean(row?.has_items);
+}
+
 /** Summary kind of a folder: its subject type, with religion told apart by the subject folder's name. */
 export function summaryKindForFolder(folder: Pick<Folder, "id" | "name" | "subject_type" | "parent_id">): SummaryKind {
   const db = getDb();
