@@ -36,6 +36,7 @@ import { LessonMediaPlayer } from "@/components/LessonMediaPlayer";
 import { LessonSummaryPanel } from "@/components/LessonSummaryPanel";
 import { ScienceLabCard } from "@/components/ScienceLabCard";
 import { ScienceLabPanel } from "@/components/ScienceLabPanel";
+import { SubjectSummaryBulkCard } from "@/components/SubjectSummaryBulkCard";
 import { FolderLectures } from "@/components/FolderLectures";
 import { FolderSources } from "@/components/FolderSources";
 import { FolderYoutube } from "@/components/FolderYoutube";
@@ -504,12 +505,18 @@ function FolderDetailInner() {
       </section>
 
       {/* AI explanatory summary of the lesson (every subject), above cards and questions */}
-      {folder.kind === "unit" && children.length === 0 && <LessonSummaryPanel folderId={folder.id} />}
+      {folder.kind === "unit" &&
+        (children.length === 0 || words.length > 0 || cards.length > 0 || questions.length > 0) && (
+          <LessonSummaryPanel folderId={folder.id} />
+        )}
       {folder.kind === "unit" && children.length === 0 && folder.subject_type === "science" && (
         <ScienceLabPanel folderId={folder.id} />
       )}
       {folder.kind === "subject" && folder.subject_type === "science" && (
         <ScienceLabCard folderId={folder.id} />
+      )}
+      {folder.kind === "subject" && authenticated && (
+        <SubjectSummaryBulkCard folderId={folder.id} />
       )}
 
       {/* Quick Word/Concept Search inside Folder (shows unit & page number) */}

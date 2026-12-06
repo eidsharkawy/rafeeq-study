@@ -5,6 +5,7 @@ import {
   buildSummaryPrompt,
   findArithmeticErrors,
   findUngroundedQuotes,
+  isUnitEligibleForSummary,
   minContextChars,
   normalizeSummary,
   resolveSummaryKind,
@@ -61,7 +62,34 @@ test("summary kind comes from subject type, with religion told apart by the subj
   assert.equal(resolveSummaryKind("math", "الرياضيات"), "math");
   assert.equal(resolveSummaryKind("social", "x"), "social");
   assert.equal(resolveSummaryKind("other", "x"), "other");
+  assert.equal(minContextChars("math"), 200);
+  assert.equal(minContextChars("science"), 260);
   assert.ok(minContextChars("science") > minContextChars("math"));
+});
+
+test("isUnitEligibleForSummary accepts all subjects and container units with direct items", () => {
+  for (const subject_type of ["math", "english", "arabic", "science", "social", "other"]) {
+    assert.equal(
+      isUnitEligibleForSummary({ kind: "unit", subject_type, hasChildren: false, directItems: 0 }),
+      true
+    );
+  }
+  assert.equal(
+    isUnitEligibleForSummary({ kind: "unit", subject_type: "science", hasChildren: true, directItems: 5 }),
+    true
+  );
+  assert.equal(
+    isUnitEligibleForSummary({ kind: "unit", subject_type: "social", hasChildren: true, directItems: 0 }),
+    false
+  );
+  assert.equal(
+    isUnitEligibleForSummary({ kind: "subject", subject_type: "arabic", hasChildren: false, directItems: 10 }),
+    false
+  );
+  assert.equal(
+    isUnitEligibleForSummary({ kind: "grade", subject_type: "other", hasChildren: false, directItems: 10 }),
+    false
+  );
 });
 
 test("non-math summaries need fewer examples, keep vocab, and are tagged with their kind", () => {

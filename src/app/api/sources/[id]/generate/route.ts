@@ -1,13 +1,15 @@
 import { NextResponse } from "next/server";
-import { addQuestions, addStudyCards, addVocabWords, getDb } from "@/lib/db";
+import { addQuestions, addStudyCards, addVocabWords, getDb, getLessonSummary } from "@/lib/db";
 import { generateThrottleError, requireMayGenerateInFolder } from "@/lib/generate-access";
 import {
   extractEnglishContent,
   extractSubjectContent,
   GeminiQuotaError,
 } from "@/lib/gemini";
+import { folderSupportsSummary } from "@/lib/lesson-summary";
 import { reserveAiCall } from "@/lib/quotas";
 import { requireSourceAccess } from "@/lib/source-access";
+import { queueFolderSummaries } from "@/lib/summary-queue";
 import type { Folder } from "@/lib/types";
 import { enqueueForVerification } from "@/lib/content-verify";
 import { scienceLabEnabledFor } from "@/lib/science-lab";
@@ -100,6 +102,19 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
           console.error("[science-lab] background generate failed:", err);
         }
       })();
+    }
+
+    if (folderSupportsSummary(folder) && !getLessonSummary(folder.id)) {
+      try {
+        queueFolderSummaries([folder.id], {
+          generatedBy: gate.access.isParent
+            ? `parent:${gate.parent.id}`
+            : `student:${gate.access.childId}`,
+          parentId: gate.parent.id,
+        });
+      } catch (err) {
+        console.error("[summary-queue] auto-queue failed:", err);
+      }
     }
 
     return NextResponse.json({

@@ -21,7 +21,23 @@ export function resolveSummaryKind(subjectType: string, subjectName: string): Su
 
 /** Minimum amount of lesson material (characters) needed before a summary is worth generating. */
 export function minContextChars(kind: SummaryKind): number {
-  return kind === "math" ? 200 : 450;
+  return kind === "math" ? 200 : 260;
+}
+
+/**
+ * Units are eligible when they are leaf units OR container units that also hold direct study items.
+ */
+export function isUnitEligibleForSummary(input: {
+  kind: string;
+  subject_type: string;
+  hasChildren: boolean;
+  directItems: number;
+}): boolean {
+  return (
+    input.kind === "unit" &&
+    (SUMMARY_SUBJECTS as readonly string[]).includes(input.subject_type) &&
+    (!input.hasChildren || input.directItems > 0)
+  );
 }
 
 export const SUMMARY_KIND_LABELS: Record<

@@ -20,6 +20,7 @@ import {
   findUngroundedQuotes,
   LESSON_SUMMARIES_DDL,
   minContextChars,
+  isUnitEligibleForSummary,
   normalizeSummary,
   parseSourceChunks,
   pickSourceChunks,
@@ -105,8 +106,26 @@ function kindOf(f) {
   const subject = chain.find((x) => x.kind === "subject");
   return resolveSummaryKind(f.subject_type, subject ? subject.name : f.name);
 }
+const directCountStmt = db.prepare(`
+  SELECT (
+    (SELECT COUNT(*) FROM study_cards WHERE folder_id = ?) +
+    (SELECT COUNT(*) FROM questions WHERE folder_id = ?) +
+    (SELECT COUNT(*) FROM vocab_words WHERE folder_id = ?) +
+    (SELECT COUNT(*) FROM lesson_sources WHERE folder_id = ? AND TRIM(COALESCE(summary_text, '')) != '')
+  ) AS n
+`);
 const lessons = all.filter((f) => {
-  if (f.kind !== "unit" || hasKids.has(f.id)) return false;
+  const directItems = f.kind === "unit" ? (directCountStmt.get(f.id, f.id, f.id, f.id)?.n || 0) : 0;
+  if (
+    !isUnitEligibleForSummary({
+      kind: f.kind,
+      subject_type: f.subject_type,
+      hasChildren: hasKids.has(f.id),
+      directItems,
+    })
+  ) {
+    return false;
+  }
   if (ONLY.size && !ONLY.has(f.id)) return false;
   if (ancestry(f).some((x) => EXCLUDE.has(x.id))) return false;
   if (SUBJECTS.size && !SUBJECTS.has(kindOf(f))) return false;
