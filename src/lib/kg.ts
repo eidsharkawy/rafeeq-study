@@ -501,3 +501,103 @@ export function recordKgProgress(
     bonusXp,
   };
 }
+
+export interface KgWeeklyStats {
+  libraryId: "lib:kg1" | "lib:kg2";
+  activitiesThisWeek: number;
+  starsThisWeek: number;
+  unitsCompletedTotal: number;
+  totalUnits: number;
+  totalStars: number;
+  maxStars: number;
+  xpThisWeek: number;
+}
+
+/** Read-only weekly KG progress summary for parent reports (never creates/alters tables). */
+export function getKgWeeklyStats(
+  childId: string,
+  startIso: string,
+  endIso: string
+): KgWeeklyStats | null {
+  try {
+    const d = getDb();
+    const tables = new Set(
+      (
+        d
+          .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('kg_units','kg_progress')")
+          .all() as Array<{ name: string }>
+      ).map((r) => r.name)
+    );
+    if (!tables.has("kg_units") || !tables.has("kg_progress")) return null;
+
+    const childLib = libraryIdForChild(childId);
+    const hasProgress = Number(
+      (
+        d
+          .prepare("SELECT COUNT(*) AS n FROM kg_progress WHERE child_id = ?")
+          .get(childId) as { n: number }
+      ).n || 0
+    );
+    if (!isKgLibrary(childLib) && hasProgress === 0) return null;
+
+    let libraryId: "lib:kg1" | "lib:kg2" = isKgLibrary(childLib) ? childLib : "lib:kg1";
+    if (!isKgLibrary(childLib)) {
+      const inferred = d
+        .prepare(
+          `SELECT u.library_id FROM kg_progress p JOIN kg_units u ON u.id = p.unit_id
+           WHERE p.child_id = ? LIMIT 1`
+        )
+        .get(childId) as { library_id?: string } | undefined;
+      if (inferred?.library_id && isKgLibrary(inferred.library_id)) {
+        libraryId = inferred.library_id;
+      }
+    }
+
+    const unitsRows = d
+      .prepare("SELECT id, activities_json FROM kg_units WHERE library_id = ?")
+      .all(libraryId) as Array<{ id: string; activities_json: string }>;
+    const totalUnits = unitsRows.length;
+    if (totalUnits === 0 && hasProgress === 0) return null;
+
+    let maxStars = 0;
+    for (const u of unitsRows) {
+      maxStars += parseActivities(u.activities_json).length * 3;
+    }
+
+    const tot = d
+      .prepare(
+        `SELECT COALESCE(SUM(CASE WHEN activity != '__unit__' THEN stars ELSE 0 END), 0) AS stars,
+                COUNT(DISTINCT CASE WHEN activity = '__unit__' THEN unit_id END) AS units_done
+         FROM kg_progress WHERE child_id = ?`
+      )
+      .get(childId) as { stars: number; units_done: number };
+
+    const week = d
+      .prepare(
+        `SELECT COUNT(CASE WHEN activity != '__unit__' THEN 1 END) AS acts,
+                COALESCE(SUM(CASE WHEN activity != '__unit__' THEN stars ELSE 0 END), 0) AS stars,
+                COALESCE(SUM(xp), 0) AS xp
+         FROM kg_progress
+         WHERE child_id = ? AND updated_at >= ? AND updated_at < ?`
+      )
+      .get(childId, startIso, endIso) as { acts: number; stars: number; xp: number };
+
+    const activitiesThisWeek = Number(week.acts || 0);
+    if (totalUnits === 0 && activitiesThisWeek === 0 && Number(tot.units_done || 0) === 0) {
+      return null;
+    }
+
+    return {
+      libraryId,
+      activitiesThisWeek,
+      starsThisWeek: Number(week.stars || 0),
+      unitsCompletedTotal: Number(tot.units_done || 0),
+      totalUnits,
+      totalStars: Number(tot.stars || 0),
+      maxStars,
+      xpThisWeek: Number(week.xp || 0),
+    };
+  } catch {
+    return null;
+  }
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import {
@@ -80,6 +80,7 @@ function FolderDetailInner() {
   const initialPagesParam = (searchParams.get("pages") || "").trim();
 
   const [data, setData] = useState<FolderPayload | null>(null);
+  const loadedFolderIdRef = useRef<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [wordFilter, setWordFilter] = useState<"all" | "weak" | "mastered">("all");
@@ -127,7 +128,7 @@ function FolderDetailInner() {
 
   useEffect(() => {
     let active = true;
-    const fullLoad = !data || data.folder?.id !== folderId;
+    const fullLoad = loadedFolderIdRef.current !== folderId;
     if (fullLoad) setLoading(true);
     fetch(`/api/folders/${folderId}`, { cache: "no-store" })
       .then(async (res) => {
@@ -135,7 +136,10 @@ function FolderDetailInner() {
         return res.json();
       })
       .then((json) => {
-        if (active) setData(json);
+        if (active) {
+          loadedFolderIdRef.current = folderId;
+          setData(json);
+        }
       })
       .catch((err) => {
         if (active) setError(err instanceof Error ? err.message : "حدث خطأ");

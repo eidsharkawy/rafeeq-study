@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { ArrowLeft, CheckCircle2, HelpCircle, XCircle } from "lucide-react";
+import { ensureChoiceQuestion } from "@/lib/quiz-choice-helper";
 import { playFeedbackSound } from "@/lib/tts";
 import type { QuizQuestion } from "@/lib/types";
 import { useApp } from "../AppProvider";
@@ -30,9 +31,9 @@ export function SubjectQuizGame({
 }) {
   const { soundMuted, refreshState } = useApp();
   const [activeQs, setActiveQs] = useState<QuizQuestion[]>(questions);
+  const [attemptSeed, setAttemptSeed] = useState(1);
   const [index, setIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<string>("");
-  const [fillInput, setFillInput] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [isCorrect, setIsCorrect] = useState(false);
   const [score, setScore] = useState(0);
@@ -40,6 +41,19 @@ export function SubjectQuizGame({
   const [finished, setFinished] = useState(false);
   const [starsEarned, setStarsEarned] = useState(0);
   const [startedAt] = useState(() => Date.now());
+
+  const distractorPool = useMemo(() => {
+    const pool: string[] = [];
+    for (const q of questions) {
+      if (q.correct_answer) pool.push(q.correct_answer);
+      if (Array.isArray(q.options)) {
+        for (const o of q.options) {
+          if (o) pool.push(o);
+        }
+      }
+    }
+    return pool;
+  }, [questions]);
 
   const current = activeQs[index];
 
@@ -56,18 +70,6 @@ export function SubjectQuizGame({
     if (submitted || !current) return;
     setSelectedOption(opt);
     const right = normalizeAnswer(opt) === normalizeAnswer(current.correct_answer);
-    setIsCorrect(right);
-    setSubmitted(true);
-    playFeedbackSound(right ? "correct" : "wrong", !soundMuted);
-    logAnswer(current.id, right);
-    if (right) setScore((s) => s + 1);
-    else setWrongQs((prev) => [...prev, current]);
-  };
-
-  const handleSubmitFill = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (submitted || !current || !fillInput.trim()) return;
-    const right = normalizeAnswer(fillInput) === normalizeAnswer(current.correct_answer);
     setIsCorrect(right);
     setSubmitted(true);
     playFeedbackSound(right ? "correct" : "wrong", !soundMuted);
@@ -98,7 +100,6 @@ export function SubjectQuizGame({
       }
     } else {
       setSelectedOption("");
-      setFillInput("");
       setSubmitted(false);
       setIsCorrect(false);
       setIndex((i) => i + 1);
@@ -107,9 +108,9 @@ export function SubjectQuizGame({
 
   const restart = (list: QuizQuestion[]) => {
     setActiveQs(list);
+    setAttemptSeed((n) => n + 1);
     setIndex(0);
     setSelectedOption("");
-    setFillInput("");
     setSubmitted(false);
     setIsCorrect(false);
     setScore(0);
@@ -133,17 +134,20 @@ export function SubjectQuizGame({
 
   if (!current) return null;
 
-  const typeLabel =
-    current.question_type === "true_false"
-      ? "صح أم خطأ"
-      : current.question_type === "fill_blank"
-        ? "أكمل الفراغ"
-        : "اختيار من متعدد";
+  const choice = ensureChoiceQuestion(
+    {
+      id: current.id,
+      question_type: current.question_type,
+      prompt: current.prompt,
+      options: current.options,
+      correct_answer: current.correct_answer,
+    },
+    distractorPool,
+    `${folderId || "quiz"}:${current.id}:${attemptSeed}`
+  );
 
-  const options =
-    current.question_type === "true_false"
-      ? ["صح", "خطأ"]
-      : current.options;
+  const typeLabel = choice.question_type === "true_false" ? "صح أم خطأ" : "اختيار من متعدد";
+  const options = choice.options;
 
   return (
     <div className="max-w-2xl mx-auto space-y-5">
@@ -170,56 +174,34 @@ export function SubjectQuizGame({
         </h2>
       </div>
 
-      {/* Options or Fill-in-Blank */}
-      {current.question_type === "fill_blank" ? (
-        <form onSubmit={handleSubmitFill} className="space-y-3">
-          <input
-            type="text"
-            value={fillInput}
-            onChange={(e) => setFillInput(e.target.value)}
-            disabled={submitted}
-            placeholder="اكتب إجابتك هنا..."
-            className="w-full p-4 rounded-2xl bg-[#FFFDF9] border-2 border-[#E4D9C8] focus:border-[#2457A7] outline-none text-lg font-bold text-[#1F242B]"
-          />
-          {!submitted && (
+      {/* Choice Options */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {options.map((opt, idx) => {
+          const picked = selectedOption === opt;
+          const right = normalizeAnswer(opt) === normalizeAnswer(current.correct_answer);
+          let style = "bg-[#FFFDF9] border-[#E4D9C8] text-[#1F242B] hover:border-[#2457A7]";
+
+          if (submitted) {
+            if (right) style = "bg-[#146B5E]/15 border-[#146B5E] text-[#146B5E]";
+            else if (picked) style = "bg-[#C93B3B]/12 border-[#C93B3B] text-[#C93B3B] animate-shake";
+            else style = "bg-[#FFFDF9] border-[#E4D9C8] opacity-55";
+          }
+
+          return (
             <button
-              type="submit"
-              disabled={!fillInput.trim()}
-              className="tactile-btn tactile-btn-teal px-6 py-3 rounded-2xl font-bold disabled:opacity-45 cursor-pointer"
+              key={idx}
+              type="button"
+              disabled={submitted}
+              onClick={() => handlePickOption(opt)}
+              className={`p-4 sm:p-5 rounded-2xl border-2 font-bold text-base sm:text-lg text-right flex items-center justify-between gap-2 transition-all cursor-pointer disabled:cursor-default ${style}`}
             >
-              تأكيد الإجابة
+              <span>{opt}</span>
+              {submitted && right && <CheckCircle2 className="w-5 h-5 text-[#146B5E] shrink-0" />}
+              {submitted && picked && !right && <XCircle className="w-5 h-5 text-[#C93B3B] shrink-0" />}
             </button>
-          )}
-        </form>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {options.map((opt, idx) => {
-            const picked = selectedOption === opt;
-            const right = normalizeAnswer(opt) === normalizeAnswer(current.correct_answer);
-            let style = "bg-[#FFFDF9] border-[#E4D9C8] text-[#1F242B] hover:border-[#2457A7]";
-
-            if (submitted) {
-              if (right) style = "bg-[#146B5E]/15 border-[#146B5E] text-[#146B5E]";
-              else if (picked) style = "bg-[#C93B3B]/12 border-[#C93B3B] text-[#C93B3B] animate-shake";
-              else style = "bg-[#FFFDF9] border-[#E4D9C8] opacity-55";
-            }
-
-            return (
-              <button
-                key={idx}
-                type="button"
-                disabled={submitted}
-                onClick={() => handlePickOption(opt)}
-                className={`p-4 sm:p-5 rounded-2xl border-2 font-bold text-base sm:text-lg text-right flex items-center justify-between gap-2 transition-all cursor-pointer disabled:cursor-default ${style}`}
-              >
-                <span>{opt}</span>
-                {submitted && right && <CheckCircle2 className="w-5 h-5 text-[#146B5E] shrink-0" />}
-                {submitted && picked && !right && <XCircle className="w-5 h-5 text-[#C93B3B] shrink-0" />}
-              </button>
-            );
-          })}
-        </div>
-      )}
+          );
+        })}
+      </div>
 
       {/* Explanation Feedback */}
       {submitted && (

@@ -27,6 +27,7 @@ import { CameraPagesUpload } from "@/components/CameraPagesUpload";
 import { HideBookButton, ShowHiddenToggle } from "@/components/HideBookButton";
 import { useApp } from "@/components/AppProvider";
 import { FolderIcon, SUBJECT_META } from "@/components/SubjectBadge";
+import { isKgGrade } from "@/lib/grades";
 import { speakEnglish } from "@/lib/tts";
 import type { FolderWithStats, StudyCard, SubjectType, VocabWord } from "@/lib/types";
 
@@ -43,7 +44,7 @@ interface GlobalCardHit extends StudyCard {
 }
 
 export default function HomePage() {
-  const { settings, authenticated, stats, childrenList, activeChild, selectChild } = useApp();
+  const { settings, authenticated, studentAuthenticated, stats, childrenList, activeChild, selectChild } = useApp();
   const [folders, setFolders] = useState<FolderWithStats[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedGradeId, setSelectedGradeId] = useState<string | null>(null);
@@ -193,8 +194,45 @@ export default function HomePage() {
     });
   };
 
+  const isKgStudent = Boolean(!authenticated && studentAuthenticated && isKgGrade(activeChild?.grade_level));
+
   const masteryPercent =
     stats.totalWords > 0 ? Math.round((stats.masteredWords / stats.totalWords) * 100) : 0;
+
+  if (isKgStudent) {
+    return (
+      <AppShell>
+        <section className="tactile-card rounded-3xl p-5 sm:p-7 mb-6 bg-gradient-to-l from-[#FFFDF9] to-[#FAF1DC] border-2 border-[#E6A817]/35 flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#146B5E]/12 text-xs font-extrabold text-[#146B5E]">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{activeChild?.grade_level || "KG"}</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B] flex items-center gap-2.5">
+              {activeChild?.avatar && <span className="text-3xl sm:text-4xl">{activeChild.avatar}</span>}
+              <span>أهلاً يا {activeChild?.name || settings.childName}!</span>
+            </h1>
+            <p className="text-sm font-bold text-[#5C6370]">
+              اختار عالم الألعاب أو افتح سبورة الكتابة واجمع النجوم كل يوم!
+            </p>
+          </div>
+          <div className="px-5 py-3.5 rounded-2xl bg-[#FFFDF9] border-2 border-[#E4D9C8] flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-[#E6A817]/15 text-[#B87D00] flex items-center justify-center">
+              <Trophy className="w-6 h-6" />
+            </div>
+            <div>
+              <div className="text-2xl font-extrabold text-[#1F242B]">{stats.totalStars}</div>
+              <div className="text-xs font-bold text-[#5C6370]">مجموع النجوم</div>
+            </div>
+          </div>
+        </section>
+
+        <KgHomeCard />
+        <GamificationPanel />
+        <ParentQuizzesCard />
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell>

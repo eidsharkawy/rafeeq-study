@@ -164,3 +164,7 @@ export function gradeLibraryId(raw: string | null | undefined): string {
 export function isLibraryOwnerId(id: string | null | undefined): boolean {
   return typeof id === "string" && id.startsWith("lib:");
 }
+
+export function isKgGrade(grade: string | null | undefined): boolean {
+  return parseGrade(grade).option?.stage === "kg";
+}

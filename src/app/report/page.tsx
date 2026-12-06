@@ -18,6 +18,8 @@ const MODE_NAMES: Record<string, string> = {
   "concept-cards": "بطاقات المفاهيم",
   dictation: "الإملاء",
   pronounce: "انطق الكلمة",
+  "parent-quiz": "اختبار ولي الأمر",
+  "daily-review": "مراجعة اليوم",
 };
 
 const weekdayFmt = new Intl.DateTimeFormat("ar-EG", { weekday: "short", timeZone: "UTC" });
@@ -150,6 +152,30 @@ function ReportInner() {
           </div>
         </div>
       </section>
+
+      {report.kg && (
+        <section className="report-box tactile-card rounded-3xl p-5 space-y-2">
+          <h2 className="text-base font-extrabold text-[#1F242B]">
+            عالم رياض الأطفال — {report.kg.libraryId === "lib:kg1" ? "KG1" : "KG2"}
+          </h2>
+          <div className="flex flex-wrap gap-3 text-sm font-bold text-[#1F242B]">
+            <span className="px-3 py-1.5 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8]">أنشطة الأسبوع: {report.kg.activitiesThisWeek}</span>
+            <span className="px-3 py-1.5 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8]">نجوم الأسبوع: {report.kg.starsThisWeek}</span>
+            <span className="px-3 py-1.5 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8]">وحدات مكتملة: {report.kg.unitsCompletedTotal}/{report.kg.totalUnits}</span>
+          </div>
+        </section>
+      )}
+
+      {report.scienceLab && (
+        <section className="report-box tactile-card rounded-3xl p-5 space-y-2">
+          <h2 className="text-base font-extrabold text-[#1F242B]">مختبر العلوم</h2>
+          <div className="flex flex-wrap gap-3 text-sm font-bold text-[#1F242B]">
+            <span className="px-3 py-1.5 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8]">تجارب الأسبوع: {report.scienceLab.labsCompletedThisWeek}</span>
+            <span className="px-3 py-1.5 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8]">إجمالي التجارب: {report.scienceLab.totalLabsCompleted}</span>
+            <span className="px-3 py-1.5 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8]">تحقق الأسبوع: {report.scienceLab.checksCorrect}/{report.scienceLab.checksTotal}</span>
+          </div>
+        </section>
+      )}
 
       <section className="report-box tactile-card rounded-3xl p-5 space-y-3">
         <h2 className="text-base font-extrabold text-[#1F242B]">المذاكرة يوم بيوم (دقائق)</h2>

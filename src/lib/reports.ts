@@ -1,6 +1,8 @@
 import { computeStreak, getDb, getRecentMistakes, getWeakWords } from "./db";
 import { dayKey, dayKeyDaysAgo } from "./dates";
 import { BADGES } from "./gamification";
+import { getKgWeeklyStats } from "./kg";
+import { getScienceLabWeeklyStats } from "./science-lab";
 
 interface PeriodStats {
   from: string;
@@ -137,6 +139,9 @@ export function getWeeklyReport(childId: string) {
     wrong_count: w.wrong_count,
   }));
 
+  const startIso = dayStartIso(thisFrom);
+  const endIso = dayStartIso(nextDay(thisTo));
+
   return {
     generatedAt: new Date().toISOString(),
     current: periodStats(childId, thisFrom, thisTo),
@@ -156,6 +161,8 @@ export function getWeeklyReport(childId: string) {
       .filter((b): b is (typeof BADGES)[number] => Boolean(b)),
     mistakes,
     weakWords: weak,
+    kg: getKgWeeklyStats(childId, startIso, endIso),
+    scienceLab: getScienceLabWeeklyStats(childId, startIso, endIso),
   };
 }
 

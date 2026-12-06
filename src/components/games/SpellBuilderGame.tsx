@@ -44,6 +44,7 @@ export function SpellBuilderGame({
   }, [current]);
 
   const scrambledTiles: LetterTile[] = useMemo(() => {
+    void index;
     const chars = targetLetters.split("").map((char, idx) => ({ id: idx, char }));
     return chars.sort(() => Math.random() - 0.5);
   }, [targetLetters, index]);

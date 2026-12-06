@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Award, CalendarCheck, CalendarDays, ClipboardCheck, ChevronLeft, ChevronRight, Clock, ListChecks, Printer, Target, TrendingDown } from "lucide-react";
+import { Award, CalendarCheck, CalendarDays, ClipboardCheck, ChevronLeft, ChevronRight, Clock, FlaskConical, ListChecks, Printer, Sparkles, Target, TrendingDown } from "lucide-react";
 import type { ChildWeeklyReport } from "@/lib/weekly-parent-report";
 import { useApp } from "../AppProvider";
 
@@ -159,6 +159,38 @@ export function WeeklyParentReport() {
           </ul>
         )}
       </section>
+
+      {r.kg && (
+        <section className="tactile-card rounded-2xl p-4 space-y-3" data-testid="weekly-kg">
+          <h3 className="font-extrabold text-[#1F242B] flex items-center gap-2">
+            <Sparkles className="w-5 h-5 text-[#E6A817]" />
+            <span>عالم رياض الأطفال — {r.kg.libraryId === "lib:kg1" ? "KG1" : "KG2"}</span>
+          </h3>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+            <div className="rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] p-2"><p className="text-lg font-extrabold text-[#2457A7]">{r.kg.activitiesThisWeek}</p><p className="text-[11px] font-bold text-[#5C6370]">أنشطة هذا الأسبوع</p></div>
+            <div className="rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] p-2"><p className="text-lg font-extrabold text-[#B87D00]">{r.kg.starsThisWeek}</p><p className="text-[11px] font-bold text-[#5C6370]">نجوم الأسبوع</p></div>
+            <div className="rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] p-2"><p dir="ltr" className="text-lg font-extrabold text-[#146B5E]">{r.kg.unitsCompletedTotal} / {r.kg.totalUnits}</p><p className="text-[11px] font-bold text-[#5C6370]">وحدات مكتملة</p></div>
+            <div className="rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] p-2"><p dir="ltr" className="text-lg font-extrabold text-[#1F242B]">{r.kg.totalStars} / {r.kg.maxStars}</p><p className="text-[11px] font-bold text-[#5C6370]">إجمالي النجوم</p></div>
+          </div>
+        </section>
+      )}
+
+      {r.scienceLab && (
+        <section className="tactile-card rounded-2xl p-4 space-y-3" data-testid="weekly-science-lab">
+          <h3 className="font-extrabold text-[#1F242B] flex items-center gap-2">
+            <FlaskConical className="w-5 h-5 text-[#146B5E]" />
+            <span>مختبر العلوم</span>
+          </h3>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] p-2"><p className="text-lg font-extrabold text-[#146B5E]">{r.scienceLab.labsCompletedThisWeek}</p><p className="text-[11px] font-bold text-[#5C6370]">تجارب هذا الأسبوع</p></div>
+            <div className="rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] p-2"><p className="text-lg font-extrabold text-[#2457A7]">{r.scienceLab.totalLabsCompleted}</p><p className="text-[11px] font-bold text-[#5C6370]">إجمالي المكتملة</p></div>
+            <div className="rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] p-2"><p dir="ltr" className="text-lg font-extrabold text-[#B87D00]">{r.scienceLab.checksCorrect} / {r.scienceLab.checksTotal}</p><p className="text-[11px] font-bold text-[#5C6370]">تحقق الأسبوع</p></div>
+          </div>
+          {r.scienceLab.titlesThisWeek.length > 0 && (
+            <p className="text-xs font-bold text-[#5C6370]">التجارب المنجزة: {r.scienceLab.titlesThisWeek.join(" • ")}</p>
+          )}
+        </section>
+      )}
 
       {r.studyPlan && (r.studyPlan.planned > 0 || r.studyPlan.overdueNow > 0) && (
         <section className="tactile-card rounded-2xl p-4 space-y-3" data-testid="weekly-study-plan">

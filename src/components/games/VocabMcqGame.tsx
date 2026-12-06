@@ -14,7 +14,8 @@ interface McqRoundItem {
   options: Array<{ id: string; label: string; isEn: boolean }>;
 }
 
-function buildRounds(sourceWords: VocabWord[], poolWords: VocabWord[]): McqRoundItem[] {
+function buildRounds(sourceWords: VocabWord[], poolWords: VocabWord[], seed: number): McqRoundItem[] {
+  void seed;
   const shuffled = [...sourceWords].sort(() => Math.random() - 0.5);
   return shuffled.map((word, idx) => {
     const direction: "en_to_ar" | "ar_to_en" = idx % 2 === 0 ? "en_to_ar" : "ar_to_en";
@@ -47,7 +48,7 @@ export function VocabMcqGame({
   const { settings, soundMuted, refreshState } = useApp();
   const [seed, setSeed] = useState(0);
   const [activeWords, setActiveWords] = useState<VocabWord[]>(words);
-  const rounds = useMemo(() => buildRounds(activeWords, words), [activeWords, words, seed]);
+  const rounds = useMemo(() => buildRounds(activeWords, words, seed), [activeWords, words, seed]);
 
   const [index, setIndex] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
