@@ -87,6 +87,31 @@ export function isChoiceQuestionRow(questionType: string, options: readonly stri
   return false;
 }
 
+/**
+ * True when a stored question is corrupt: it has at least two distinct
+ * options, but the correct answer is not among them, so it can never be
+ * answered. true/false questions are never corrupt — their options are
+ * fixed to صح / خطأ. This is the single check behind ensureChoiceQuestion's
+ * null, reused by grading so a skipped question is never counted either.
+ */
+export function isCorruptChoiceQuestion(q: {
+  question_type: string;
+  options: readonly string[];
+  correct_answer: string;
+}): boolean {
+  if (q.question_type === "true_false") return false;
+  const cleanCorrect = String(q.correct_answer || "").trim();
+  const cleanOpts = q.options.map((o) => String(o || "").trim()).filter(Boolean);
+  const seen = new Set<string>();
+  for (const o of cleanOpts) {
+    const k = normalizeKey(o);
+    if (!k || seen.has(k)) continue;
+    seen.add(k);
+  }
+  const ck = normalizeKey(cleanCorrect);
+  return seen.size >= 2 && Boolean(cleanCorrect && ck) && !seen.has(ck);
+}
+
 export function ensureChoiceQuestion(
   q: {
     id: string;
@@ -97,7 +122,7 @@ export function ensureChoiceQuestion(
   },
   distractorPool: readonly string[],
   seed: string
-): { question_type: "mcq" | "true_false"; options: string[] } {
+): { question_type: "mcq" | "true_false"; options: string[] } | null {
   const rand = seededRand(seed);
 
   if (q.question_type === "true_false") {
@@ -118,9 +143,16 @@ export function ensureChoiceQuestion(
   }
 
   if (uniqOpts.length >= 2) {
-    const ck = normalizeKey(cleanCorrect);
-    if (cleanCorrect && ck && !seen.has(ck)) {
-      uniqOpts[uniqOpts.length - 1] = cleanCorrect;
+    if (isCorruptChoiceQuestion(q)) {
+      // Stored content is corrupt: the correct answer is not among the
+      // options. Never silently rewrite the options — warn and skip the
+      // question so the child never sees an unanswerable one. This runs
+      // during a live session (quiz, review, exam), so throwing here would
+      // break the session.
+      console.warn(
+        `[quiz-choice-helper] skipping question ${q.id}: correct answer missing from options`,
+      );
+      return null;
     }
     return {
       question_type: "mcq",
