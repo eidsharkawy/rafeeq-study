@@ -713,7 +713,7 @@ export function getChildAssignment(childId: string, aid: string) {
       attempt_no: attemptNo,
       seconds_left: secondsLeft(quiz, a),
       answers,
-      questions: questions.map((q) => {
+      questions: questions.flatMap((q) => {
         const rawOpts = parseOptions(q.options_json);
         const choice = ensureChoiceQuestion(
           {
@@ -726,13 +726,18 @@ export function getChildAssignment(childId: string, aid: string) {
           distractorPool,
           `${a.id}:${q.id}:${attemptNo}`
         );
-        return {
-          id: q.id,
-          question_type: choice.question_type,
-          prompt: q.prompt,
-          options: choice.options,
-          unit_name: q.unit_name,
-        };
+        // ensureChoiceQuestion returns null for corrupt stored questions
+        // (correct answer missing from the options) — skip them.
+        if (!choice) return [];
+        return [
+          {
+            id: q.id,
+            question_type: choice.question_type,
+            prompt: q.prompt,
+            options: choice.options,
+            unit_name: q.unit_name,
+          },
+        ];
       }),
     };
   }

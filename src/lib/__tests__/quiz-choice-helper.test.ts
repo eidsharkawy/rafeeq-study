@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   CHOICE_ONLY_SQL,
   ensureChoiceQuestion,
@@ -54,7 +54,7 @@ describe("ensureChoiceQuestion", () => {
   });
 
   it("keeps a valid mcq's options and includes the correct answer", () => {
-    const out = ensureChoiceQuestion(base, [], "seed-1");
+    const out = ensureChoiceQuestion(base, [], "seed-1")!;
     expect(out.question_type).toBe("mcq");
     expect(out.options).toHaveLength(3);
     expect([...out.options].sort()).toEqual(["برتقالة", "تفاحة", "موز"]);
@@ -66,14 +66,39 @@ describe("ensureChoiceQuestion", () => {
     expect(a).toEqual(b);
   });
 
-  it("adds a missing correct answer by replacing the last option", () => {
-    const out = ensureChoiceQuestion(
-      { ...base, options: ["تفاحة", "برتقالة"], correct_answer: "موز" },
-      [],
-      "seed-1",
-    );
-    expect(out.options).toHaveLength(2);
-    expect(out.options).toContain("موز");
+  it("returns null and warns when the correct answer is missing from the options", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const out = ensureChoiceQuestion(
+        { ...base, options: ["تفاحة", "برتقالة"], correct_answer: "موز" },
+        [],
+        "seed-1",
+      );
+      expect(out).toBeNull();
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0][0]).toContain("q1");
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("returns null and warns when the correct answer is missing from four options", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const out = ensureChoiceQuestion(
+        {
+          ...base,
+          options: ["تفاحة", "برتقالة", "عنب", "فراولة"],
+          correct_answer: "موز",
+        },
+        [],
+        "seed-1",
+      );
+      expect(out).toBeNull();
+      expect(warn).toHaveBeenCalledTimes(1);
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it("deduplicates options after Arabic normalization", () => {
@@ -81,7 +106,7 @@ describe("ensureChoiceQuestion", () => {
       { ...base, options: ["أحمد", "احمد", "موز"], correct_answer: "موز" },
       [],
       "seed-1",
-    );
+    )!;
     expect(out.options).toHaveLength(2);
     expect(out.options).toContain("أحمد");
     expect(out.options).toContain("موز");
@@ -92,7 +117,7 @@ describe("ensureChoiceQuestion", () => {
       { ...base, question_type: "fill_blank", options: [], correct_answer: "apple" },
       ["banana", "cherry", "date", "elderberry", "fig"],
       "seed-1",
-    );
+    )!;
     expect(out.question_type).toBe("mcq");
     expect(out.options).toHaveLength(4);
     expect(out.options).toContain("apple");
@@ -105,7 +130,7 @@ describe("ensureChoiceQuestion", () => {
       { ...base, question_type: "fill_blank", options: [], correct_answer: "تفاحة" },
       [],
       "seed-1",
-    );
+    )!;
     expect(out.question_type).toBe("mcq");
     expect(out.options).toHaveLength(4);
     expect(out.options).toContain("تفاحة");
@@ -117,7 +142,7 @@ describe("ensureChoiceQuestion", () => {
       { ...base, question_type: "fill_blank", options: [], correct_answer: "apple" },
       [],
       "seed-1",
-    );
+    )!;
     expect(out.options).toHaveLength(4);
     expect(out.options).toContain("apple");
   });
@@ -127,7 +152,7 @@ describe("ensureChoiceQuestion", () => {
       { ...base, question_type: "fill_blank", options: [], correct_answer: "on" },
       [],
       "seed-1",
-    );
+    )!;
     expect(out.options).toHaveLength(4);
     expect(out.options).toContain("on");
     const prepositions = ["on", "in", "at", "to", "for", "with", "by", "from", "of", "under", "over"];

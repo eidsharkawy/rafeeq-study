@@ -97,7 +97,7 @@ export function ensureChoiceQuestion(
   },
   distractorPool: readonly string[],
   seed: string
-): { question_type: "mcq" | "true_false"; options: string[] } {
+): { question_type: "mcq" | "true_false"; options: string[] } | null {
   const rand = seededRand(seed);
 
   if (q.question_type === "true_false") {
@@ -120,7 +120,15 @@ export function ensureChoiceQuestion(
   if (uniqOpts.length >= 2) {
     const ck = normalizeKey(cleanCorrect);
     if (cleanCorrect && ck && !seen.has(ck)) {
-      uniqOpts[uniqOpts.length - 1] = cleanCorrect;
+      // Stored content is corrupt: the correct answer is not among the
+      // options. Never silently rewrite the options — warn and skip the
+      // question so the child never sees an unanswerable one. This runs
+      // during a live session (quiz, review, exam), so throwing here would
+      // break the session.
+      console.warn(
+        `[quiz-choice-helper] skipping question ${q.id}: correct answer missing from options`,
+      );
+      return null;
     }
     return {
       question_type: "mcq",
