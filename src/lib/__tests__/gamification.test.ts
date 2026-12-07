@@ -1,0 +1,227 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+// Fresh throwaway database for this file. getDb() is lazy, so setting the
+// path here (before any gamification call) is enough.
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "rafeeq-gamification-test-"));
+process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
+
+import { afterAll, describe, expect, it } from "vitest";
+import { getDb } from "../db";
+import {
+  awardActivityXp,
+  awardSessionXp,
+  awardWordXp,
+  BADGES,
+  DEFAULT_DAILY_GOAL_XP,
+  getDailyGoal,
+  getGamificationSummary,
+  getUnseenRewards,
+  markRewardsSeen,
+  setDailyGoal,
+} from "../gamification";
+
+afterAll(() => {
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+});
+
+function xpTotal(childId: string, kind?: string): number {
+  const row = getDb()
+    .prepare(
+      `SELECT COALESCE(SUM(xp), 0) AS n FROM xp_events WHERE child_id = ?${kind ? " AND kind = ?" : ""}`,
+    )
+    .get(childId, ...(kind ? [kind] : [])) as { n: number };
+  return Number(row.n || 0);
+}
+
+function hasBadge(childId: string, code: string): boolean {
+  const row = getDb()
+    .prepare(
+      "SELECT COUNT(*) AS n FROM child_rewards WHERE child_id = ? AND kind = 'badge' AND code = ?",
+    )
+    .get(childId, code) as { n: number };
+  return Number(row.n || 0) > 0;
+}
+
+function insertChild(id: string) {
+  getDb()
+    .prepare(
+      "INSERT INTO children (id, parent_id, name, grade_level, avatar, color, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    )
+    .run(id, "parent-1", "Test", "", "🦁", "#E05A2B", 0, new Date().toISOString());
+}
+
+describe("BADGES", () => {
+  it("defines 14 badges with unique codes", () => {
+    expect(BADGES).toHaveLength(14);
+    expect(new Set(BADGES.map((b) => b.code)).size).toBe(14);
+  });
+});
+
+describe("awardWordXp", () => {
+  it("awards 2 XP for a correct normal answer, 3 for dictation/pronunciation, 1 for a wrong answer", () => {
+    const childId = "word-xp";
+    awardWordXp(childId, "w1", true, "normal");
+    awardWordXp(childId, "w2", true, "dictation");
+    awardWordXp(childId, "w3", true, "pronunciation");
+    awardWordXp(childId, "w4", false, "normal");
+    expect(xpTotal(childId, "word")).toBe(2 + 3 + 3 + 1);
+  });
+
+  it("caps word XP at 300 per day so points cannot be farmed", () => {
+    const childId = "cap-word";
+    for (let i = 0; i < 200; i++) {
+      awardWordXp(childId, `w${i}`, true, "normal");
+    }
+    expect(xpTotal(childId, "word")).toBe(300);
+  });
+});
+
+describe("awardSessionXp", () => {
+  it("awards 10 XP for a finished session and 15 for a 90%+ score", () => {
+    const childId = "session-xp";
+    expect(awardSessionXp(childId, "s1", 8, 10)).toBe(10);
+    expect(awardSessionXp(childId, "s2", 9, 10)).toBe(15);
+    expect(awardSessionXp(childId, "s3", 10, 10)).toBe(15);
+    expect(xpTotal(childId, "session")).toBe(40);
+  });
+
+  it("awards the base 10 XP when there are no questions (no division by zero)", () => {
+    const childId = "session-empty";
+    expect(awardSessionXp(childId, "s1", 0, 0)).toBe(10);
+  });
+
+  it("caps session XP at 300 per day and grants 0 afterwards", () => {
+    const childId = "cap-session";
+    let granted = 0;
+    let last = -1;
+    for (let i = 0; i < 35; i++) {
+      last = awardSessionXp(childId, `s${i}`, 0, 10);
+      granted += last;
+    }
+    expect(granted).toBe(300);
+    expect(last).toBe(0);
+    expect(xpTotal(childId, "session")).toBe(300);
+  });
+
+  it("grants the perfect_quiz badge only for a perfect score on 5+ questions", () => {
+    const perfect = "badge-perfect";
+    awardSessionXp(perfect, "s1", 5, 5);
+    expect(hasBadge(perfect, "perfect_quiz")).toBe(true);
+
+    const tooShort = "badge-short";
+    awardSessionXp(tooShort, "s1", 4, 4);
+    expect(hasBadge(tooShort, "perfect_quiz")).toBe(false);
+
+    const imperfect = "badge-imperfect";
+    awardSessionXp(imperfect, "s1", 4, 5);
+    expect(hasBadge(imperfect, "perfect_quiz")).toBe(false);
+  });
+});
+
+describe("awardActivityXp", () => {
+  it("grants the requested XP and rounds to whole points", () => {
+    const childId = "activity-xp";
+    expect(awardActivityXp(childId, "review", 10.6, "r1")).toBe(11);
+    expect(xpTotal(childId, "review")).toBe(11);
+  });
+
+  it("caps XP per kind per day at 150 by default", () => {
+    const childId = "activity-cap";
+    expect(awardActivityXp(childId, "review", 100, "r1")).toBe(100);
+    expect(awardActivityXp(childId, "review", 100, "r2")).toBe(50);
+    expect(awardActivityXp(childId, "review", 100, "r3")).toBe(0);
+    expect(xpTotal(childId, "review")).toBe(150);
+  });
+
+  it("respects a custom daily cap and grants nothing for zero or negative XP", () => {
+    const childId = "activity-custom";
+    expect(awardActivityXp(childId, "exam", 200, "e1", 50)).toBe(50);
+    expect(awardActivityXp(childId, "exam", 0, "e2")).toBe(0);
+    expect(awardActivityXp(childId, "exam", -5, "e3")).toBe(0);
+    expect(xpTotal(childId, "exam")).toBe(50);
+  });
+});
+
+describe("daily goal", () => {
+  it("defaults to 40 XP for a child without a saved goal", () => {
+    expect(DEFAULT_DAILY_GOAL_XP).toBe(40);
+    expect(getDailyGoal("no-such-child")).toBe(40);
+  });
+
+  it("clamps the goal to 10..300 and rounds it", () => {
+    insertChild("goal-child");
+    expect(setDailyGoal("goal-child", 5)).toBe(10);
+    expect(getDailyGoal("goal-child")).toBe(10);
+    expect(setDailyGoal("goal-child", 500)).toBe(300);
+    expect(getDailyGoal("goal-child")).toBe(300);
+    expect(setDailyGoal("goal-child", 123.6)).toBe(124);
+    expect(getDailyGoal("goal-child")).toBe(124);
+  });
+});
+
+describe("rewards", () => {
+  it("grants first_steps on the first XP and xp_500 at 500 total XP", () => {
+    const childId = "rewards-badges";
+    awardActivityXp(childId, "a", 150, "r1");
+    expect(hasBadge(childId, "first_steps")).toBe(true);
+    expect(hasBadge(childId, "xp_500")).toBe(false);
+
+    awardActivityXp(childId, "b", 150, "r2");
+    awardActivityXp(childId, "c", 150, "r3");
+    awardActivityXp(childId, "d", 50, "r4");
+    expect(xpTotal(childId)).toBe(500);
+    expect(hasBadge(childId, "xp_500")).toBe(true);
+  });
+
+  it("lists unseen rewards and clears them once seen", () => {
+    const childId = "rewards-seen";
+    awardActivityXp(childId, "a", 10, "r1");
+    const unseen = getUnseenRewards(childId);
+    expect(unseen.some((r) => r.code === "first_steps")).toBe(true);
+    markRewardsSeen(childId);
+    expect(getUnseenRewards(childId)).toEqual([]);
+  });
+});
+
+describe("getGamificationSummary", () => {
+  it("reports zeros and level 1 for a fresh child", () => {
+    const s = getGamificationSummary("fresh-child");
+    expect(s.xpTotal).toBe(0);
+    expect(s.xpToday).toBe(0);
+    expect(s.level).toBe(1);
+    expect(s.levelProgress).toBe(0);
+    expect(s.dailyGoal).toBe(40);
+    expect(s.goalReachedToday).toBe(false);
+    expect(s.streak).toBe(0);
+    expect(s.badges).toHaveLength(13); // times_master is hidden for unknown grades
+    expect(s.badges.every((b) => b.earned === false)).toBe(true);
+  });
+
+  it("computes level and progress from total XP and marks the daily goal reached", () => {
+    const childId = "summary-child";
+    awardActivityXp(childId, "a", 150, "r1");
+    awardActivityXp(childId, "b", 100, "r2");
+    const s = getGamificationSummary(childId);
+    expect(s.xpTotal).toBe(250);
+    expect(s.xpToday).toBe(250);
+    expect(s.level).toBe(3); // floor(250 / 100) + 1
+    expect(s.levelProgress).toBe(50);
+    expect(s.goalReachedToday).toBe(true);
+    expect(s.badges.find((b) => b.code === "xp_500")?.earned).toBe(false);
+  });
+
+  it("marks the xp_500 badge earned after 500 XP", () => {
+    const childId = "summary-500";
+    awardActivityXp(childId, "a", 150, "r1");
+    awardActivityXp(childId, "b", 150, "r2");
+    awardActivityXp(childId, "c", 150, "r3");
+    awardActivityXp(childId, "d", 50, "r4");
+    const s = getGamificationSummary(childId);
+    expect(s.level).toBe(6);
+    expect(s.levelProgress).toBe(0);
+    expect(s.badges.find((b) => b.code === "xp_500")?.earned).toBe(true);
+    expect(s.badges.find((b) => b.code === "first_steps")?.earned).toBe(true);
+  });
+});
