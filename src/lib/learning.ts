@@ -15,7 +15,7 @@ import { awardActivityXp, awardSessionXp, awardWordXp, grantBadge } from "./gami
 import { isTimesTablesGrade } from "./grades";
 import { factAnswer } from "./times-content";
 import { normalizeAnswer } from "./learn-shared";
-import { CHOICE_ONLY_SQL, ensureChoiceQuestion, isChoiceQuestionRow } from "./quiz-choice-helper";
+import { CHOICE_ONLY_SQL, ensureChoiceQuestion, isChoiceQuestionRow, isCorruptChoiceQuestion } from "./quiz-choice-helper";
 
 export { normalizeAnswer };
 
@@ -758,7 +758,8 @@ export function getMockExam(childId: string, examId: string) {
       ];
     });
   const elapsed = Math.round((Date.now() - new Date(exam.started_at).getTime()) / 1000);
-  return { ...base, questions, seconds_left: Math.max(0, exam.time_limit_sec - elapsed) };
+  // Total counts only the questions actually shown (corrupt ones are skipped).
+  return { ...base, total: questions.length, questions, seconds_left: Math.max(0, exam.time_limit_sec - elapsed) };
 }
 
 export interface ExamReport {
@@ -784,8 +785,8 @@ export function submitMockExam(childId: string, examId: string, answersRaw: unkn
   const unitName = new Map(units.map((u) => [u.id, u.name]));
   const ids = order.map((o) => o.id);
   const rows = ids.length
-    ? (d.prepare(`SELECT id, prompt, correct_answer, explanation_ar FROM questions WHERE id IN (${placeholders(ids.length)})`).all(...ids) as Array<{
-        id: string; prompt: string; correct_answer: string; explanation_ar: string;
+    ? (d.prepare(`SELECT id, question_type, options_json, prompt, correct_answer, explanation_ar FROM questions WHERE id IN (${placeholders(ids.length)})`).all(...ids) as Array<{
+        id: string; question_type: string; options_json: string; prompt: string; correct_answer: string; explanation_ar: string;
       }>)
     : [];
   const map = new Map(rows.map((r) => [r.id, r]));
@@ -796,6 +797,17 @@ export function submitMockExam(childId: string, examId: string, answersRaw: unkn
   for (const o of order) {
     const q = map.get(o.id);
     if (!q) continue; // question removed (quarantined) since the exam started
+    if (
+      isCorruptChoiceQuestion({
+        question_type: q.question_type,
+        options: parseOptions(q.options_json),
+        correct_answer: q.correct_answer,
+      })
+    ) {
+      // Skipped at display (getMockExam) too — never count it in the total.
+      console.warn(`[learning] skipping corrupt question ${q.id} at grading`);
+      continue;
+    }
     total++;
     const given = answers[o.id] || "";
     const ok = given !== "" && normalizeAnswer(given) === normalizeAnswer(q.correct_answer);

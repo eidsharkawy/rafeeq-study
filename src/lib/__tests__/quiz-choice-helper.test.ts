@@ -3,6 +3,7 @@ import {
   CHOICE_ONLY_SQL,
   ensureChoiceQuestion,
   isChoiceQuestionRow,
+  isCorruptChoiceQuestion,
 } from "../quiz-choice-helper";
 
 describe("CHOICE_ONLY_SQL", () => {
@@ -32,6 +33,67 @@ describe("isChoiceQuestionRow", () => {
   it("rejects fill-in-the-blank and unknown question types", () => {
     expect(isChoiceQuestionRow("fill_blank", ["تفاحة", "موز"])).toBe(false);
     expect(isChoiceQuestionRow("essay", ["a", "b"])).toBe(false);
+  });
+});
+
+describe("isCorruptChoiceQuestion", () => {
+  it("is true when the correct answer is missing from two or more options", () => {
+    expect(
+      isCorruptChoiceQuestion({
+        question_type: "mcq",
+        options: ["تفاحة", "برتقالة"],
+        correct_answer: "موز",
+      }),
+    ).toBe(true);
+  });
+
+  it("is false when the correct answer is among the options", () => {
+    expect(
+      isCorruptChoiceQuestion({
+        question_type: "mcq",
+        options: ["تفاحة", "موز", "برتقالة"],
+        correct_answer: "موز",
+      }),
+    ).toBe(false);
+  });
+
+  it("is false for true/false questions", () => {
+    expect(
+      isCorruptChoiceQuestion({
+        question_type: "true_false",
+        options: [],
+        correct_answer: "موز",
+      }),
+    ).toBe(false);
+  });
+
+  it("is false when there are fewer than two options (synthesis path)", () => {
+    expect(
+      isCorruptChoiceQuestion({
+        question_type: "fill_blank",
+        options: [],
+        correct_answer: "موز",
+      }),
+    ).toBe(false);
+    expect(
+      isCorruptChoiceQuestion({
+        question_type: "mcq",
+        options: ["تفاحة"],
+        correct_answer: "موز",
+      }),
+    ).toBe(false);
+  });
+
+  it("agrees with ensureChoiceQuestion's null on corrupt questions", () => {
+    const q = {
+      id: "q9",
+      question_type: "mcq",
+      prompt: "؟",
+      options: ["تفاحة", "برتقالة"],
+      correct_answer: "موز",
+    };
+    expect(isCorruptChoiceQuestion(q)).toBe(true);
+    expect(ensureChoiceQuestion(q, [], "seed-1")).toBeNull();
   });
 });
 

@@ -12,10 +12,12 @@ import { dayKey } from "../dates";
 import { getDb } from "../db";
 import {
   descendantsOf,
+  ensureLearningSchema,
   parseOptions,
   recordItemReview,
   seededRandom,
   shuffle,
+  submitMockExam,
   placeholders,
   type FolderRow,
 } from "../learning";
@@ -142,6 +144,96 @@ describe("placeholders", () => {
     expect(placeholders(0)).toBe("");
     expect(placeholders(1)).toBe("?");
     expect(placeholders(3)).toBe("?,?,?");
+  });
+});
+
+describe("submitMockExam skips corrupt questions at grading", () => {
+  const childId = "child-exam";
+  ensureLearningSchema();
+  const db = getDb();
+
+  db.prepare(
+    "INSERT INTO children (id, parent_id, name, grade_level, created_at) VALUES (?, 'parent-1', 'Kid', '4', ?)",
+  ).run(childId, new Date().toISOString());
+  db.prepare(
+    "INSERT INTO folders (id, child_id, name, kind, subject_type, created_at) VALUES ('folder-1', ?, 'Math', 'subject', 'math', ?)",
+  ).run(childId, new Date().toISOString());
+
+  const seedQuestion = (
+    id: string,
+    options: string[],
+    correct: string,
+  ) => {
+    db.prepare(
+      `INSERT INTO questions (id, folder_id, question_type, prompt, options_json, correct_answer, created_at)
+       VALUES (?, 'folder-1', 'mcq', ?, ?, ?, ?)`,
+    ).run(id, `Q ${id}`, JSON.stringify(options), correct, new Date().toISOString());
+  };
+  seedQuestion("mq-q1", ["أ", "ب"], "أ");
+  // Corrupt: correct answer "ج" is not among the options — never shown.
+  seedQuestion("mq-q2", ["أ", "ب"], "ج");
+  seedQuestion("mq-q3", ["س", "ص"], "ص");
+
+  db.prepare(
+    `INSERT INTO mock_exams
+       (id, child_id, subject_folder_id, title, unit_ids_json, question_ids_json, time_limit_sec, status, started_at)
+     VALUES ('exam-1', ?, 'folder-1', 'Exam',
+       '[{"id":"u1","name":"الوحدة ١"}]',
+       '[{"id":"mq-q1","unit":"u1"},{"id":"mq-q2","unit":"u1"},{"id":"mq-q3","unit":"u1"}]',
+       600, 'active', ?)`,
+  ).run(childId, new Date(Date.now() - 60_000).toISOString());
+
+  const hasReview = (itemId: string): boolean => {
+    const row = db
+      .prepare(
+        "SELECT 1 AS x FROM item_reviews WHERE child_id = ? AND item_type = 'question' AND item_id = ?",
+      )
+      .get(childId, itemId) as { x: number } | undefined;
+    return Boolean(row);
+  };
+
+  it("scores only the questions the child saw (1 of 2, not 1 of 3)", () => {
+    const warn = console.warn;
+    console.warn = () => {};
+    let res: ReturnType<typeof submitMockExam>;
+    try {
+      res = submitMockExam(childId, "exam-1", {
+        "mq-q1": "أ",
+        "mq-q2": "أ",
+        "mq-q3": "خطأ",
+      });
+    } finally {
+      console.warn = warn;
+    }
+    expect("exam" in res && res.exam).toBeTruthy();
+    const done = (res as { exam: {
+      score: number;
+      total: number;
+      report: {
+        pct: number;
+        wrong: Array<{ id: string }>;
+        units: Array<{ id: string; name: string; correct: number; total: number; pct: number; weak: boolean }>;
+      };
+    } }).exam;
+    expect(done.score).toBe(1);
+    expect(done.total).toBe(2);
+    expect(done.report.pct).toBe(50);
+    expect(done.report.wrong.map((w) => w.id)).toEqual(["mq-q3"]);
+    expect(done.report.units).toEqual([
+      { id: "u1", name: "الوحدة ١", correct: 1, total: 2, pct: 50, weak: true },
+    ]);
+    const stored = db
+      .prepare("SELECT score, total, status FROM mock_exams WHERE id = 'exam-1'")
+      .get() as { score: number; total: number; status: string };
+    expect(stored.status).toBe("done");
+    expect(stored.score).toBe(1);
+    expect(stored.total).toBe(2);
+  });
+
+  it("records reviews only for the graded questions", () => {
+    expect(hasReview("mq-q1")).toBe(true);
+    expect(hasReview("mq-q3")).toBe(true);
+    expect(hasReview("mq-q2")).toBe(false);
   });
 });
 
