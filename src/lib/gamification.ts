@@ -72,7 +72,7 @@ export function awardWordXp(childId: string, wordId: string, correct: boolean, m
   const earned = sumXp(childId, "AND day = ? AND kind = 'word'", today);
   if (earned >= WORD_XP_DAILY_CAP) return;
   const strongMode = mode === "dictation" || mode === "pronunciation";
-  const xp = correct ? (strongMode ? 3 : 2) : 1;
+  const xp = correct ? (strongMode ? 3 : 2) : 0;
   insertXp(childId, "word", Math.min(xp, WORD_XP_DAILY_CAP - earned), wordId);
   evaluateRewards(childId);
 }
@@ -81,7 +81,7 @@ export function awardWordXp(childId: string, wordId: string, correct: boolean, m
 export function awardSessionXp(childId: string, sessionId: string, score: number, total: number): number {
   const today = dayKey();
   const earned = sumXp(childId, "AND day = ? AND kind = 'session'", today);
-  let xp = 10;
+  let xp = total > 0 ? 10 : 0;
   if (total > 0 && score / total >= 0.9) xp += 5;
   xp = Math.min(xp, Math.max(0, SESSION_XP_DAILY_CAP - earned));
   insertXp(childId, "session", xp, sessionId);

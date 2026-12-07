@@ -60,13 +60,20 @@ describe("BADGES", () => {
 });
 
 describe("awardWordXp", () => {
-  it("awards 2 XP for a correct normal answer, 3 for dictation/pronunciation, 1 for a wrong answer", () => {
+  it("awards 2 XP for a correct normal answer, 3 for dictation/pronunciation, and 0 for a wrong answer", () => {
     const childId = "word-xp";
     awardWordXp(childId, "w1", true, "normal");
     awardWordXp(childId, "w2", true, "dictation");
     awardWordXp(childId, "w3", true, "pronunciation");
     awardWordXp(childId, "w4", false, "normal");
-    expect(xpTotal(childId, "word")).toBe(2 + 3 + 3 + 1);
+    expect(xpTotal(childId, "word")).toBe(2 + 3 + 3 + 0);
+  });
+
+  it("awards 0 XP for a wrong answer and records no XP event", () => {
+    const childId = "word-xp-wrong";
+    awardWordXp(childId, "w1", false, "normal");
+    awardWordXp(childId, "w2", false, "dictation");
+    expect(xpTotal(childId, "word")).toBe(0);
   });
 
   it("caps word XP at 300 per day so points cannot be farmed", () => {
@@ -87,9 +94,10 @@ describe("awardSessionXp", () => {
     expect(xpTotal(childId, "session")).toBe(40);
   });
 
-  it("awards the base 10 XP when there are no questions (no division by zero)", () => {
+  it("awards 0 XP when there are no questions (no division by zero)", () => {
     const childId = "session-empty";
-    expect(awardSessionXp(childId, "s1", 0, 0)).toBe(10);
+    expect(awardSessionXp(childId, "s1", 0, 0)).toBe(0);
+    expect(xpTotal(childId, "session")).toBe(0);
   });
 
   it("caps session XP at 300 per day and grants 0 afterwards", () => {
