@@ -15,7 +15,7 @@ import { awardActivityXp, awardSessionXp, awardWordXp, grantBadge } from "./gami
 import { isTimesTablesGrade } from "./grades";
 import { factAnswer } from "./times-content";
 import { normalizeAnswer } from "./learn-shared";
-import { CHOICE_ONLY_SQL, ensureChoiceQuestion, isChoiceQuestionRow } from "./quiz-choice-helper";
+import { CHOICE_ONLY_SQL, ensureChoiceQuestion, isChoiceQuestionRow, isCorruptChoiceQuestion } from "./quiz-choice-helper";
 
 export { normalizeAnswer };
 
@@ -296,7 +296,7 @@ function toQuestionItem(
   names: Map<string, string>,
   distractorPool: readonly string[],
   seed: string
-): ReviewQuestionItem {
+): ReviewQuestionItem | null {
   const choice = ensureChoiceQuestion(
     {
       id: q.id,
@@ -308,6 +308,9 @@ function toQuestionItem(
     distractorPool,
     seed
   );
+  // ensureChoiceQuestion returns null for corrupt stored questions
+  // (correct answer missing from the options) — skip them.
+  if (!choice) return null;
   return {
     kind: "question",
     id: q.id,
@@ -424,7 +427,8 @@ export function buildDailyReview(childId: string, size = DAILY_REVIEW_SIZE): Rev
     const reason = (reasonOf.get(`${r.item_type}:${r.item_id}`) || "due") as ReviewItem["reason"];
     if (r.item_type === "question" && qMap.has(r.item_id)) {
       const q = qMap.get(r.item_id)!;
-      items.push(toQuestionItem(q, reason, names, duePool, `${childId}:${reviewDay}:${q.id}`));
+      const item = toQuestionItem(q, reason, names, duePool, `${childId}:${reviewDay}:${q.id}`);
+      if (item) items.push(item);
     }
     if (r.item_type === "card" && cMap.has(r.item_id)) {
       const c = cMap.get(r.item_id)!;
@@ -466,7 +470,10 @@ export function buildDailyReview(childId: string, size = DAILY_REVIEW_SIZE): Rev
         )
         .all(...pool, childId, seedRoom()) as unknown as QuestionRow[];
       const freshPool = getDistractorPool(freshRows);
-      for (const q of freshRows) items.push(toQuestionItem(q, "new", names, freshPool, `${childId}:${reviewDay}:${q.id}`));
+      for (const q of freshRows) {
+        const item = toQuestionItem(q, "new", names, freshPool, `${childId}:${reviewDay}:${q.id}`);
+        if (item) items.push(item);
+      }
     }
   }
 
@@ -724,7 +731,7 @@ export function getMockExam(childId: string, examId: string) {
   }
   const questions: PublicExamQuestion[] = order
     .filter((o) => map.has(o.id))
-    .map((o) => {
+    .flatMap((o) => {
       const r = map.get(o.id)!;
       const choice = ensureChoiceQuestion(
         {
@@ -737,16 +744,22 @@ export function getMockExam(childId: string, examId: string) {
         pool,
         exam.id + r.id
       );
-      return {
-        id: r.id,
-        question_type: choice.question_type,
-        prompt: r.prompt,
-        options: choice.options,
-        unit_id: o.unit,
-      };
+      // ensureChoiceQuestion returns null for corrupt stored questions
+      // (correct answer missing from the options) — skip them.
+      if (!choice) return [];
+      return [
+        {
+          id: r.id,
+          question_type: choice.question_type,
+          prompt: r.prompt,
+          options: choice.options,
+          unit_id: o.unit,
+        },
+      ];
     });
   const elapsed = Math.round((Date.now() - new Date(exam.started_at).getTime()) / 1000);
-  return { ...base, questions, seconds_left: Math.max(0, exam.time_limit_sec - elapsed) };
+  // Total counts only the questions actually shown (corrupt ones are skipped).
+  return { ...base, total: questions.length, questions, seconds_left: Math.max(0, exam.time_limit_sec - elapsed) };
 }
 
 export interface ExamReport {
@@ -772,8 +785,8 @@ export function submitMockExam(childId: string, examId: string, answersRaw: unkn
   const unitName = new Map(units.map((u) => [u.id, u.name]));
   const ids = order.map((o) => o.id);
   const rows = ids.length
-    ? (d.prepare(`SELECT id, prompt, correct_answer, explanation_ar FROM questions WHERE id IN (${placeholders(ids.length)})`).all(...ids) as Array<{
-        id: string; prompt: string; correct_answer: string; explanation_ar: string;
+    ? (d.prepare(`SELECT id, question_type, options_json, prompt, correct_answer, explanation_ar FROM questions WHERE id IN (${placeholders(ids.length)})`).all(...ids) as Array<{
+        id: string; question_type: string; options_json: string; prompt: string; correct_answer: string; explanation_ar: string;
       }>)
     : [];
   const map = new Map(rows.map((r) => [r.id, r]));
@@ -784,6 +797,17 @@ export function submitMockExam(childId: string, examId: string, answersRaw: unkn
   for (const o of order) {
     const q = map.get(o.id);
     if (!q) continue; // question removed (quarantined) since the exam started
+    if (
+      isCorruptChoiceQuestion({
+        question_type: q.question_type,
+        options: parseOptions(q.options_json),
+        correct_answer: q.correct_answer,
+      })
+    ) {
+      // Skipped at display (getMockExam) too — never count it in the total.
+      console.warn(`[learning] skipping corrupt question ${q.id} at grading`);
+      continue;
+    }
     total++;
     const given = answers[o.id] || "";
     const ok = given !== "" && normalizeAnswer(given) === normalizeAnswer(q.correct_answer);
@@ -861,10 +885,11 @@ export function buildExamReview(childId: string, examId: string): ReviewItem[] {
       .all(exam.subject_folder_id, exam.subject_folder_id) as Array<{ correct_answer: string }>;
     for (const e of extra) pool.push(e.correct_answer);
   }
-  return rows.map((q) => ({
-    ...toQuestionItem(q, "wrong", new Map(), pool, `${examId}:${q.id}`),
-    folder_name: unitOf.get(q.id) || "",
-  }));
+  return rows.flatMap((q) => {
+    const item = toQuestionItem(q, "wrong", new Map(), pool, `${examId}:${q.id}`);
+    if (!item) return [];
+    return [{ ...item, folder_name: unitOf.get(q.id) || "" }];
+  });
 }
 
 // ============================================================================ 3. sibling challenges
