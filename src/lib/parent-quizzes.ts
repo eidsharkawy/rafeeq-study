@@ -684,6 +684,20 @@ function secondsLeft(quiz: QuizRow, a: AssignmentRow): number | null {
   return Math.max(0, quiz.time_limit_sec - elapsed);
 }
 
+/**
+ * A stored question the child actually sees. Corrupt questions (correct
+ * answer missing from the options) are skipped everywhere — before the quiz
+ * starts, while solving, at grading, and in the review list — so the total
+ * is always the count of shown questions.
+ */
+function isShownQuestion(q: QuestionRow): boolean {
+  return !isCorruptChoiceQuestion({
+    question_type: q.question_type,
+    options: parseOptions(q.options_json),
+    correct_answer: q.correct_answer,
+  });
+}
+
 export function getChildAssignment(childId: string, aid: string) {
   const loaded = loadAssignment(childId, aid);
   if (!loaded) return null;
@@ -695,7 +709,10 @@ export function getChildAssignment(childId: string, aid: string) {
     title: quiz.title,
     subject_name: quiz.subject_name,
     status: a.status,
-    total: questions.length,
+    // Total counts only the questions that will actually be shown (corrupt
+    // ones are skipped). Started/done override this below with the shown or
+    // graded total, so this only matters while pending.
+    total: questions.filter(isShownQuestion).length,
     time_limit_sec: quiz.time_limit_sec,
     due_at: quiz.due_at,
     overdue: a.status !== "done" && quiz.due_at !== null && Date.now() > Date.parse(quiz.due_at),
@@ -744,8 +761,9 @@ export function getChildAssignment(childId: string, aid: string) {
       questions: shownQuestions,
     };
   }
-  // done: show every question with the right answer, explanation, and attempt history
-  const review = questions.map((q) => {
+  // done: show every shown question with the right answer, explanation, and attempt history.
+  // Corrupt questions were never displayed, so they stay out of the review too.
+  const review = questions.filter(isShownQuestion).map((q) => {
     const given = answers[q.id] || "";
     return {
       id: q.id,
