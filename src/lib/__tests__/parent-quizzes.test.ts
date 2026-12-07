@@ -9,7 +9,7 @@ process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
 
 import { afterAll, describe, expect, it } from "vitest";
 import { getDb } from "../db";
-import { ensureParentQuizzesSchema, submitChildAssignment } from "../parent-quizzes";
+import { ensureParentQuizzesSchema, getChildAssignment, submitChildAssignment } from "../parent-quizzes";
 
 afterAll(() => {
   fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -57,6 +57,14 @@ function seedAssignment(aid: string, quizId: string) {
       "INSERT INTO parent_quiz_assignments (id, quiz_id, child_id, status, assigned_at, started_at) VALUES (?, ?, 'child-1', 'started', ?, ?)",
     )
     .run(aid, quizId, NOW, STARTED);
+}
+
+function seedPendingAssignment(aid: string, quizId: string) {
+  getDb()
+    .prepare(
+      "INSERT INTO parent_quiz_assignments (id, quiz_id, child_id, status, assigned_at, started_at) VALUES (?, ?, 'child-1', 'pending', ?, NULL)",
+    )
+    .run(aid, quizId, NOW);
 }
 
 function readAssignment(aid: string): { score: number; total: number; status: string } {
@@ -115,6 +123,17 @@ describe("submitChildAssignment skips corrupt questions at grading", () => {
     expect(hasReview("bank-q3")).toBe(true);
     expect(hasReview("bank-q2")).toBe(false);
   });
+
+  it("review after finishing lists only the shown questions", () => {
+    const assignment = getChildAssignment("child-1", "asg-1") as unknown as {
+      status: string;
+      review: Array<{ id: string; given: string; ok: boolean }>;
+    };
+    expect(assignment.status).toBe("done");
+    expect(assignment.review.map((r) => r.id).sort()).toEqual(["pq-q1", "pq-q3"]);
+    // The corrupt question never appears — not even with an empty answer marked wrong.
+    expect(assignment.review.some((r) => r.id === "pq-q2")).toBe(false);
+  });
 });
 
 describe("submitChildAssignment with only corrupt questions", () => {
@@ -142,5 +161,39 @@ describe("submitChildAssignment with only corrupt questions", () => {
     expect(row.score).toBe(0);
     expect(row.total).toBe(0);
     expect(hasReview("bank2-q1")).toBe(false);
+  });
+});
+
+describe("getChildAssignment pending total counts only shown questions", () => {
+  seedQuiz("quiz-3", [
+    { id: "pq3-q1", bankId: "bank3-q1", options: ["أ", "ب", "ج"], correct: "أ" },
+    // Corrupt: correct answer "د" is not among the options — never shown.
+    { id: "pq3-q2", bankId: "bank3-q2", options: ["أ", "ب", "ج"], correct: "د" },
+    { id: "pq3-q3", bankId: "bank3-q3", options: ["س", "ص"], correct: "ص" },
+  ]);
+  seedPendingAssignment("asg-3", "quiz-3");
+
+  it("shows total 2 of 3 before the quiz starts", () => {
+    const assignment = getChildAssignment("child-1", "asg-3") as unknown as {
+      status: string;
+      total: number;
+    };
+    expect(assignment).not.toBeNull();
+    expect(assignment.status).toBe("pending");
+    expect(assignment.total).toBe(2);
+  });
+
+  it("shows total 0 when every question is corrupt", () => {
+    seedQuiz("quiz-4", [
+      { id: "pq4-q1", bankId: "bank4-q1", options: ["أ", "ب"], correct: "ج" },
+    ]);
+    seedPendingAssignment("asg-4", "quiz-4");
+    const assignment = getChildAssignment("child-1", "asg-4") as unknown as {
+      status: string;
+      total: number;
+    };
+    expect(assignment).not.toBeNull();
+    expect(assignment.status).toBe("pending");
+    expect(assignment.total).toBe(0);
   });
 });
