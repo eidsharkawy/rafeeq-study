@@ -11,7 +11,7 @@ import {
   shuffle,
   visibleFolders,
 } from "./learning";
-import { CHOICE_ONLY_SQL, ensureChoiceQuestion, isChoiceQuestionRow } from "./quiz-choice-helper";
+import { CHOICE_ONLY_SQL, ensureChoiceQuestion, isChoiceQuestionRow, isCorruptChoiceQuestion } from "./quiz-choice-helper";
 
 /**
  * Parent-made quizzes. A parent builds a quiz (questions drawn from the shared grade library + optional
@@ -708,37 +708,40 @@ export function getChildAssignment(childId: string, aid: string) {
       (q) => !isChoiceQuestionRow(q.question_type, parseOptions(q.options_json))
     );
     const distractorPool = needsSynthesis ? loadDistractorPoolForQuiz(quiz, questions) : [];
+    // Total counts only the questions actually shown (corrupt ones are skipped).
+    const shownQuestions = questions.flatMap((q) => {
+      const rawOpts = parseOptions(q.options_json);
+      const choice = ensureChoiceQuestion(
+        {
+          id: q.id,
+          question_type: q.question_type,
+          prompt: q.prompt,
+          options: rawOpts,
+          correct_answer: q.correct_answer,
+        },
+        distractorPool,
+        `${a.id}:${q.id}:${attemptNo}`
+      );
+      // ensureChoiceQuestion returns null for corrupt stored questions
+      // (correct answer missing from the options) — skip them.
+      if (!choice) return [];
+      return [
+        {
+          id: q.id,
+          question_type: choice.question_type,
+          prompt: q.prompt,
+          options: choice.options,
+          unit_name: q.unit_name,
+        },
+      ];
+    });
     return {
       ...base,
+      total: shownQuestions.length,
       attempt_no: attemptNo,
       seconds_left: secondsLeft(quiz, a),
       answers,
-      questions: questions.flatMap((q) => {
-        const rawOpts = parseOptions(q.options_json);
-        const choice = ensureChoiceQuestion(
-          {
-            id: q.id,
-            question_type: q.question_type,
-            prompt: q.prompt,
-            options: rawOpts,
-            correct_answer: q.correct_answer,
-          },
-          distractorPool,
-          `${a.id}:${q.id}:${attemptNo}`
-        );
-        // ensureChoiceQuestion returns null for corrupt stored questions
-        // (correct answer missing from the options) — skip them.
-        if (!choice) return [];
-        return [
-          {
-            id: q.id,
-            question_type: choice.question_type,
-            prompt: q.prompt,
-            options: choice.options,
-            unit_name: q.unit_name,
-          },
-        ];
-      }),
+      questions: shownQuestions,
     };
   }
   // done: show every question with the right answer, explanation, and attempt history
@@ -757,6 +760,8 @@ export function getChildAssignment(childId: string, aid: string) {
   const bestScore = attemptsHistory.length > 0 ? Math.max(...attemptsHistory.map((x) => x.score)) : a.score;
   return {
     ...base,
+    // Total is the stored graded total (only the questions that were shown).
+    total: a.total,
     score: a.score,
     pct: pctOf(a.score, a.total),
     duration_sec: a.duration_sec,
@@ -850,11 +855,23 @@ export function submitChildAssignment(childId: string, aid: string, answersRaw: 
   if (a.status === "pending") return { error: "ابدأ الاختبار الأول" as const };
 
   const answers = sanitizeAnswers(answersRaw ?? parseAnswers(a.answers_json), new Set(questions.map((q) => q.id)));
+  // Corrupt stored questions (correct answer missing from the options) are
+  // never shown by getChildAssignment, so they must not count here either:
+  // the score is over the questions the child actually saw.
+  const gradeable = questions.filter((q) => {
+    const corrupt = isCorruptChoiceQuestion({
+      question_type: q.question_type,
+      options: parseOptions(q.options_json),
+      correct_answer: q.correct_answer,
+    });
+    if (corrupt) console.warn(`[parent-quizzes] skipping corrupt question ${q.id} at grading`);
+    return !corrupt;
+  });
   let score = 0;
-  for (const q of questions) {
+  for (const q of gradeable) {
     if (isRight(answers[q.id] || "", q.correct_answer)) score++;
   }
-  const total = questions.length;
+  const total = gradeable.length;
   const finished = new Date();
   const elapsed = Math.max(1, Math.round((finished.getTime() - Date.parse(a.started_at || finished.toISOString())) / 1000));
   const limit = quiz.time_limit_sec;
@@ -927,7 +944,7 @@ export function submitChildAssignment(childId: string, aid: string, answersRaw: 
     return { assignment: getChildAssignment(childId, aid) };
   }
 
-  for (const q of questions) {
+  for (const q of gradeable) {
     const ok = isRight(answers[q.id] || "", q.correct_answer);
     if (q.bank_question_id) recordItemReview(childId, "question", q.bank_question_id, ok, "parent-quiz");
   }
