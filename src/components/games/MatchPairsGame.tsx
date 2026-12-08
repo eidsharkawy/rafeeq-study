@@ -6,6 +6,7 @@ import { playFeedbackSound, speakEnglish } from "@/lib/tts";
 import type { VocabWord } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
+import { RafiqFace } from "../learn/RafiqFace";
 
 function chunkArray<T>(arr: T[], size: number): T[][] {
   const res: T[][] = [];
@@ -49,6 +50,7 @@ export function MatchPairsGame({
   const [selectedArId, setSelectedArId] = useState<string | null>(null);
   const [matchedIds, setMatchedIds] = useState<Set<string>>(new Set());
   const [mismatchIds, setMismatchIds] = useState<{ en?: string; ar?: string }>({});
+  const [lastPair, setLastPair] = useState<"correct" | "wrong" | null>(null);
   const [mistakes, setMistakes] = useState(0);
   const [finished, setFinished] = useState(false);
   const [starsEarned, setStarsEarned] = useState(0);
@@ -60,6 +62,7 @@ export function MatchPairsGame({
       const nextMatched = new Set(matchedIds);
       nextMatched.add(enId);
       setMatchedIds(nextMatched);
+      setLastPair("correct");
       setSelectedEnId(null);
       setSelectedArId(null);
 
@@ -74,6 +77,7 @@ export function MatchPairsGame({
           if (roundIdx + 1 < rounds.length) {
             setRoundIdx((r) => r + 1);
             setMatchedIds(new Set());
+            setLastPair(null);
           } else {
             setFinished(true);
             playFeedbackSound("complete", !soundMuted);
@@ -101,8 +105,10 @@ export function MatchPairsGame({
       playFeedbackSound("wrong", !soundMuted);
       setMistakes((m) => m + 1);
       setMismatchIds({ en: enId, ar: arId });
+      setLastPair("wrong");
       setTimeout(() => {
         setMismatchIds({});
+        setLastPair(null);
         setSelectedEnId(null);
         setSelectedArId(null);
       }, 450);
@@ -130,6 +136,7 @@ export function MatchPairsGame({
 
   const restart = () => {
     setSeed((s) => s + 1);
+    setLastPair(null);
     setRoundIdx(0);
     setSelectedEnId(null);
     setSelectedArId(null);
@@ -158,8 +165,9 @@ export function MatchPairsGame({
         <span>تم التوصيل: {matchedIds.size} / {currentGroup.length}</span>
       </div>
 
-      <div className="tactile-card rounded-2xl p-3.5 text-center text-xs sm:text-sm font-semibold text-[#5C6370]">
-        اضغط على الكلمة الإنجليزية ثم اضغط على معناها العربي المقابل
+      <div className="tactile-card rounded-2xl p-3.5 flex items-center gap-3 text-xs sm:text-sm font-semibold text-[#5C6370]">
+        <RafiqFace mood={mismatchIds.en ? "sad" : lastPair === "correct" ? "happy" : lastPair === "wrong" ? "sad" : "thinking"} className="w-14 shrink-0 sm:w-16" />
+        <span>اضغط على الكلمة الإنجليزية ثم اضغط على معناها العربي المقابل</span>
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:gap-5">

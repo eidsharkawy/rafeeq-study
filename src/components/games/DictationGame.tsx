@@ -8,6 +8,7 @@ import type { VocabWord } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
 import { ReportButton } from "@/components/ReportButton";
+import { RafiqFace } from "../learn/RafiqFace";
 
 /** Dictation: hear the word (existing TTS), type it, get instant feedback. */
 export function DictationGame({
@@ -127,6 +128,7 @@ export function DictationGame({
       <div className="tactile-card rounded-3xl p-6 text-center space-y-4">
         <div className="text-sm font-bold text-[#5C6370]">اسمع الكلمة واكتبها بالإنجليزي ✍️</div>
         <div className="flex items-center justify-center gap-2">
+          <RafiqFace mood={checked === "correct" ? "happy" : checked === "wrong" ? "sad" : "thinking"} />
           <button
             type="button"
             onClick={() => speakEnglish(current.word, { accent: settings.ttsAccent })}
