@@ -20,6 +20,7 @@ import { ParentQuizzesCard } from "@/components/ParentQuizzesCard";
 import { TodayPlanCard } from "@/components/StudyPlanCard";
 import { ReviewTodayCard } from "@/components/ReviewTodayCard";
 import { GamificationPanel } from "@/components/GamificationPanel";
+import { LevelsMapCard } from "@/components/LevelsMapCard";
 import { KgHomeCard } from "@/components/KgHomeCard";
 import { TimesHub } from "@/components/times/TimesHub";
 import { SourceImporter } from "@/components/SourceImporter";
@@ -228,6 +229,7 @@ export default function HomePage() {
         </section>
 
         <KgHomeCard />
+        <LevelsMapCard />
         <GamificationPanel />
         <ParentQuizzesCard />
       </AppShell>
@@ -362,6 +364,9 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* خريطة المستويات: stations unlock with real XP, Rafiq stands on the current one */}
+      <LevelsMapCard />
 
       <TimesHub compact />
 

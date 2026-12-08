@@ -1,6 +1,11 @@
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
 import thinkingFace from "../../../assets/رفيق بيفكر.png";
 import happyFace from "../../../assets/رفيق فرحان بالإجابة الصح.png";
 import sadFace from "../../../assets/رفيق حزين بالإجابة الغلط.png";
+import { useApp } from "../AppProvider";
+import { playFeedbackSound } from "@/lib/tts";
 
 export type RafiqMood = "thinking" | "happy" | "sad";
 
@@ -10,12 +15,80 @@ const FACES: Record<RafiqMood, typeof thinkingFace> = {
   sad: sadFace,
 };
 
+// Small confetti bursts are throttled globally so rapid correct answers
+// (match pairs, KG tapping) celebrate without flooding the screen.
+let lastConfettiAt = 0;
+
+function smallConfettiBurst() {
+  const now = Date.now();
+  if (now - lastConfettiAt < 900) return;
+  lastConfettiAt = now;
+  import("canvas-confetti")
+    .then((mod) =>
+      mod.default({
+        particleCount: 26,
+        spread: 55,
+        startVelocity: 24,
+        scalar: 0.8,
+        origin: { y: 0.55 },
+        colors: ["#E05A2B", "#E6A817", "#146B5E", "#2457A7"],
+        disableForReducedMotion: true,
+      })
+    )
+    .catch(() => {});
+}
+
 /**
  * Rafiq's face next to a question: thinking while answering,
- * happy on a correct answer, sad on a wrong one.
- * Same images and size as ChoiceQuestion / SubjectQuizGame.
+ * happy on a correct answer, sad on a wrong one (phase 4: he now moves,
+ * makes a soft WebAudio sound, and throws a little confetti on correct).
+ *
+ * Feedback fires only on a mood *transition* after mount, so result lists
+ * that render many happy/sad faces at once stay quiet, and nothing plays
+ * before the child has interacted with the page. The sound respects the
+ * existing mute toggle (AppProvider soundMuted / settings.soundEnabled);
+ * playFeedbackSound de-duplicates against games that already play the
+ * same sound themselves, so it is never heard twice.
  */
-export function RafiqFace({ mood, className }: { mood: RafiqMood; className?: string }) {
+export function RafiqFace({
+  mood,
+  className,
+  feedback = true,
+}: {
+  mood: RafiqMood;
+  className?: string;
+  /** Set false for decorative/static uses (e.g. standing on the levels map). */
+  feedback?: boolean;
+}) {
+  const { soundMuted } = useApp();
+  const prevMood = useRef<RafiqMood | null>(null);
+  const [animKey, setAnimKey] = useState(0);
+
+  useEffect(() => {
+    const prev = prevMood.current;
+    prevMood.current = mood;
+    if (!feedback || prev === null || prev === mood) return;
+    if (mood !== "happy" && mood !== "sad") return;
+    setAnimKey((k) => k + 1);
+    const interacted =
+      typeof navigator === "undefined" ||
+      !("userActivation" in navigator) ||
+      navigator.userActivation.hasBeenActive;
+    if (!interacted) return;
+    playFeedbackSound(mood === "happy" ? "correct" : "wrong", !soundMuted);
+    if (mood === "happy") smallConfettiBurst();
+  }, [mood, feedback, soundMuted]);
+
   const face = FACES[mood];
-  return <img src={face.src} alt="" className={className ?? "w-20 shrink-0 sm:w-24"} />;
+  const animClass =
+    animKey === 0 ? "" : mood === "happy" ? "rafiq-pop" : mood === "sad" ? "rafiq-wiggle" : "";
+  return (
+    <img
+      key={animKey}
+      src={face.src}
+      alt=""
+      aria-hidden="true"
+      className={`${className ?? "w-20 shrink-0 sm:w-24"} ${animClass}`.trim()}
+    />
+  );
 }
