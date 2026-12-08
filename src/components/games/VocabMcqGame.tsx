@@ -8,6 +8,7 @@ import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
 import { ReportButton } from "@/components/ReportButton";
 import { RafiqFace } from "../learn/RafiqFace";
+import { MistakeExplanation } from "../learn/MistakeExplanation";
 
 interface McqRoundItem {
   word: VocabWord;
@@ -215,6 +216,17 @@ export function VocabMcqGame({
           );
         })}
       </div>
+
+      {selectedId && selectedId !== current.word.id && (
+        <MistakeExplanation
+          key={`${current.word.id}:${selectedId}:${current.direction}`}
+          kind="word"
+          id={current.word.id}
+          chosen={current.options.find((o) => o.id === selectedId)?.label || selectedId}
+          direction={current.direction}
+          fallbackCorrect={current.direction === "en_to_ar" ? current.word.meaning_ar : current.word.word}
+        />
+      )}
 
       {selectedId && (
         <div className="flex justify-end">
