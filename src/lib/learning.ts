@@ -13,6 +13,7 @@ import {
 import { dayKey, endOfTodayIso } from "./dates";
 import { awardActivityXp, awardSessionXp, awardWordXp, grantBadge } from "./gamification";
 import { isTimesTablesGrade } from "./grades";
+import { clampSecondsPerQuestion, mockExamDefaultsForGrade, mockExamSecondsLeft, type MockExamDefaults } from "./mock-exam-core";
 import { factAnswer } from "./times-content";
 import { normalizeAnswer } from "./learn-shared";
 import { nextIntervalDays } from "./spaced-repetition";
@@ -773,8 +774,14 @@ interface ExamRow {
 
 export const EXAM_SECONDS_PER_QUESTION = 60;
 
+/** Grade-based defaults (question count + time per question) for this child. */
+export function mockExamDefaultsForChild(childId: string): MockExamDefaults & { gradeLevel: string } {
+  const gradeLevel = getChildById(childId)?.grade_level || "";
+  return { ...mockExamDefaultsForGrade(gradeLevel), gradeLevel };
+}
+
 /** Create a timed exam with questions spread evenly over the chosen units (round-robin, shuffled). */
-export function createMockExam(childId: string, subjectId: string, unitIds: string[], count: number) {
+export function createMockExam(childId: string, subjectId: string, unitIds: string[], count: number, secondsPerQuestion?: number) {
   const d = db();
   const folders = visibleFolders(childId);
   const subject = folders.find((f) => f.id === subjectId && f.kind === "subject");
@@ -830,7 +837,7 @@ export function createMockExam(childId: string, subjectId: string, unitIds: stri
     title.slice(0, 160),
     JSON.stringify(buckets.map((b) => ({ id: b.unit.id, name: b.unit.name }))),
     JSON.stringify(order),
-    order.length * EXAM_SECONDS_PER_QUESTION,
+    order.length * clampSecondsPerQuestion(secondsPerQuestion, EXAM_SECONDS_PER_QUESTION),
     order.length,
     nowIso()
   );
@@ -857,7 +864,14 @@ export function getMockExam(childId: string, examId: string) {
     finished_at: exam.finished_at,
     units,
   };
-  if (exam.status === "done") return { ...base, score: exam.score, duration_sec: exam.duration_sec, report: JSON.parse(exam.report_json) };
+  if (exam.status === "done") {
+    const report = JSON.parse(exam.report_json) as ExamReport;
+    // Exams finished before the full per-question review existed only stored
+    // the wrong answers; rebuild the review from the saved answers so old
+    // results review exactly like new ones. Read-only: nothing is rewritten.
+    if (!Array.isArray(report.review)) report.review = buildStoredExamReview(exam, order, units);
+    return { ...base, score: exam.score, duration_sec: exam.duration_sec, report };
+  }
   const ids = order.map((o) => o.id);
   const rows = ids.length
     ? (db().prepare(`SELECT id, question_type, prompt, options_json, correct_answer FROM questions WHERE id IN (${placeholders(ids.length)})`).all(...ids) as Array<{
@@ -902,18 +916,69 @@ export function getMockExam(childId: string, examId: string) {
         },
       ];
     });
-  const elapsed = Math.round((Date.now() - new Date(exam.started_at).getTime()) / 1000);
   // Total counts only the questions actually shown (corrupt ones are skipped).
-  return { ...base, total: questions.length, questions, seconds_left: Math.max(0, exam.time_limit_sec - elapsed) };
+  return { ...base, total: questions.length, questions, seconds_left: mockExamSecondsLeft(exam.started_at, exam.time_limit_sec) };
+}
+
+export interface ExamReviewItem {
+  id: string;
+  prompt: string;
+  given: string;
+  correct_answer: string;
+  explanation_ar: string;
+  unit_name: string;
+  correct: boolean;
 }
 
 export interface ExamReport {
   units: Array<{ id: string; name: string; correct: number; total: number; pct: number; weak: boolean }>;
   weakUnits: Array<{ id: string; name: string; pct: number }>;
   wrong: Array<{ id: string; prompt: string; given: string; correct_answer: string; explanation_ar: string; unit_name: string }>;
+  /** Every graded question in exam order (correct and wrong) for the review. */
+  review: ExamReviewItem[];
   pct: number;
   timedOut: boolean;
   xp: number;
+}
+
+/** Rebuild the per-question review of a finished exam from its saved answers. */
+function buildStoredExamReview(
+  exam: ExamRow,
+  order: Array<{ id: string; unit: string }>,
+  units: Array<{ id: string; name: string }>
+): ExamReviewItem[] {
+  let answers: Record<string, string> = {};
+  try {
+    const parsed = JSON.parse(exam.answers_json) as unknown;
+    if (parsed && typeof parsed === "object") answers = parsed as Record<string, string>;
+  } catch {
+    answers = {};
+  }
+  const unitName = new Map(units.map((u) => [u.id, u.name]));
+  const ids = order.map((o) => o.id);
+  const rows = ids.length
+    ? (db().prepare(`SELECT id, question_type, options_json, prompt, correct_answer, explanation_ar FROM questions WHERE id IN (${placeholders(ids.length)})`).all(...ids) as Array<{
+        id: string; question_type: string; options_json: string; prompt: string; correct_answer: string; explanation_ar: string;
+      }>)
+    : [];
+  const map = new Map(rows.map((r) => [r.id, r]));
+  const review: ExamReviewItem[] = [];
+  for (const o of order) {
+    const q = map.get(o.id);
+    if (!q) continue;
+    if (isCorruptChoiceQuestion({ question_type: q.question_type, options: parseOptions(q.options_json), correct_answer: q.correct_answer })) continue;
+    const given = typeof answers[o.id] === "string" ? answers[o.id] : "";
+    review.push({
+      id: q.id,
+      prompt: q.prompt,
+      given,
+      correct_answer: q.correct_answer,
+      explanation_ar: q.explanation_ar,
+      unit_name: unitName.get(o.unit) || "",
+      correct: given !== "" && normalizeAnswer(given) === normalizeAnswer(q.correct_answer),
+    });
+  }
+  return review;
 }
 
 export function submitMockExam(childId: string, examId: string, answersRaw: unknown) {
@@ -937,6 +1002,7 @@ export function submitMockExam(childId: string, examId: string, answersRaw: unkn
   const map = new Map(rows.map((r) => [r.id, r]));
   const perUnit = new Map<string, { correct: number; total: number }>();
   const wrong: ExamReport["wrong"] = [];
+  const review: ExamReviewItem[] = [];
   let score = 0;
   let total = 0;
   for (const o of order) {
@@ -961,6 +1027,7 @@ export function submitMockExam(childId: string, examId: string, answersRaw: unkn
     u.total++;
     if (ok) u.correct++;
     perUnit.set(o.unit, u);
+    review.push({ id: q.id, prompt: q.prompt, given, correct_answer: q.correct_answer, explanation_ar: q.explanation_ar, unit_name: unitName.get(o.unit) || "", correct: ok });
     if (!ok) wrong.push({ id: q.id, prompt: q.prompt, given, correct_answer: q.correct_answer, explanation_ar: q.explanation_ar, unit_name: unitName.get(o.unit) || "" });
     recordItemReview(childId, "question", q.id, ok, "exam");
   }
@@ -988,6 +1055,7 @@ export function submitMockExam(childId: string, examId: string, answersRaw: unkn
     units: unitRows,
     weakUnits: unitRows.filter((u) => u.weak).map((u) => ({ id: u.id, name: u.name, pct: u.pct })),
     wrong,
+    review,
     pct,
     timedOut: duration > exam.time_limit_sec + 5,
     xp,
@@ -998,15 +1066,60 @@ export function submitMockExam(childId: string, examId: string, answersRaw: unkn
   return { exam: getMockExam(childId, examId) };
 }
 
-export function listMockExams(childId: string, limit = 10) {
+export interface MockExamSummaryRow {
+  id: string;
+  title: string;
+  subject_name: string;
+  status: string;
+  score: number;
+  total: number;
+  pct: number;
+  time_limit_sec: number;
+  duration_sec: number;
+  started_at: string;
+  finished_at: string | null;
+}
+
+export function listMockExams(childId: string, limit = 10): MockExamSummaryRow[] {
   return (db()
     .prepare(
-      `SELECT id, title, status, score, total, time_limit_sec, duration_sec, started_at, finished_at FROM mock_exams
-       WHERE child_id = ? ORDER BY started_at DESC LIMIT ?`
+      `SELECT m.id, m.title, COALESCE(f.name, '') AS subject_name, m.status, m.score, m.total,
+              m.time_limit_sec, m.duration_sec, m.started_at, m.finished_at
+       FROM mock_exams m LEFT JOIN folders f ON f.id = m.subject_folder_id
+       WHERE m.child_id = ? ORDER BY m.started_at DESC LIMIT ?`
     )
     .all(childId, limit) as Array<Record<string, unknown>>).map((r) => ({
-    ...r,
+    id: String(r.id),
+    title: String(r.title),
+    subject_name: String(r.subject_name || ""),
+    status: String(r.status),
+    score: Number(r.score || 0),
+    total: Number(r.total || 0),
     pct: Number(r.total) ? Math.round((Number(r.score) / Number(r.total)) * 100) : 0,
+    time_limit_sec: Number(r.time_limit_sec || 0),
+    duration_sec: Number(r.duration_sec || 0),
+    started_at: String(r.started_at),
+    finished_at: r.finished_at ? String(r.finished_at) : null,
+  }));
+}
+
+export interface ParentMockExamChild {
+  child: { id: string; name: string; avatar: string; gradeLevel: string };
+  exams: MockExamSummaryRow[];
+}
+
+/**
+ * Recent mock exams grouped per child, for the parent dashboard.
+ * Scoped strictly to the parent's own children — another family's
+ * results can never appear here.
+ */
+export function listParentMockExams(parentId: string, perChild = 5): ParentMockExamChild[] {
+  const kids = db()
+    .prepare("SELECT id, name, avatar, grade_level FROM children WHERE parent_id = ? ORDER BY sort_order ASC, created_at ASC")
+    .all(parentId) as Array<{ id: string; name: string; avatar: string; grade_level: string }>;
+  return kids.map((k) => ({
+    child: { id: k.id, name: k.name, avatar: k.avatar || "", gradeLevel: k.grade_level || "" },
+    exams: listMockExams(k.id, Math.max(1, Math.min(20, perChild))),
   }));
 }
 
