@@ -18,6 +18,7 @@ import { ProgressReportTab } from "@/components/parent/ProgressReportTab";
 import { SettingsTab } from "@/components/parent/SettingsTab";
 import { WeeklyParentReport } from "@/components/parent/WeeklyParentReport";
 import { SmartDashboard } from "@/components/parent/SmartDashboard";
+import { MockExamsCard } from "@/components/parent/MockExamsCard";
 import type { FolderWithStats } from "@/lib/types";
 import { postToServiceWorker } from "@/lib/pwa-client";
 import { isParentTab, parentNavGroups, type ParentTab } from "@/lib/parent-nav";
@@ -235,6 +236,7 @@ function ParentContent() {
       {tab === "weekly" && (
         <div className="space-y-8">
           <SmartDashboard />
+          <MockExamsCard />
           <WeeklyParentReport key={activeChild?.id || "default"} />
         </div>
       )}
