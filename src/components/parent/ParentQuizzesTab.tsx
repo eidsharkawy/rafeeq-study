@@ -2,9 +2,10 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, CheckSquare, ChevronDown, ChevronUp, ClipboardList, Clock, Eye, EyeOff, Plus, Printer, Send, Square, Trash2, XCircle } from "lucide-react";
+import { Camera, CheckCircle2, CheckSquare, ChevronDown, ChevronUp, ClipboardList, Clock, Eye, EyeOff, Plus, Printer, Send, Square, Trash2, XCircle } from "lucide-react";
 import { formatClock } from "@/lib/learn-shared";
 import { useApp } from "../AppProvider";
+import { HomeworkPhotoQuestions } from "./HomeworkPhotoQuestions";
 
 interface ChildOpt {
   id: string;
@@ -497,6 +498,7 @@ export function ParentQuizzesTab() {
   const [data, setData] = useState<{ quizzes: QuizListItem[]; children: ChildOpt[]; isOwner: boolean; flag?: string } | null>(null);
   const [failed, setFailed] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [homeworkPhoto, setHomeworkPhoto] = useState(false);
   const [openId, setOpenId] = useState("");
   const [notice, setNotice] = useState("");
   const [flagBusy, setFlagBusy] = useState(false);
@@ -528,6 +530,21 @@ export function ParentQuizzesTab() {
   if (failed) return <div className="tactile-card rounded-3xl p-6 text-center text-sm font-bold text-[#5C6370]">تعذر تحميل الاختبارات.</div>;
   if (!data) return <div className="h-64 rounded-3xl bg-[#F2EADB] animate-pulse" />;
 
+  if (homeworkPhoto) {
+    return (
+      <HomeworkPhotoQuestions
+        kids={data.children}
+        defaultChildId={data.children.find((c) => c.id === activeChild?.id)?.id || ""}
+        onCancel={() => setHomeworkPhoto(false)}
+        onCreated={(msg) => {
+          setNotice(msg);
+          setHomeworkPhoto(false);
+          load();
+        }}
+      />
+    );
+  }
+
   if (creating) {
     return (
       <CreateForm
@@ -554,9 +571,14 @@ export function ParentQuizzesTab() {
           <h2 className="text-xl font-extrabold text-[#1F242B]">اختبر أطفالك بأسئلة من مكتبة الصف أو من تأليفك</h2>
           <p className="text-sm text-[#5C6370]">يصل الاختبار إلى حساب الطفل، ويُصحَّح تلقائيًا، وتظهر لك النتيجة والأسئلة التي أخطأ فيها.</p>
         </div>
-        <button type="button" onClick={() => setCreating(true)} data-testid="quiz-new" className="tactile-btn tactile-btn-primary min-h-[48px] px-5 rounded-2xl text-sm font-bold inline-flex items-center gap-2 cursor-pointer">
-          <Plus className="w-4 h-4" /> اختبار جديد
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => setHomeworkPhoto(true)} data-testid="quiz-homework-photo" className="tactile-btn tactile-btn-soft min-h-[48px] px-5 rounded-2xl text-sm font-bold inline-flex items-center gap-2 cursor-pointer">
+            <Camera className="w-4 h-4" /> أسئلة من صورة الواجب
+          </button>
+          <button type="button" onClick={() => setCreating(true)} data-testid="quiz-new" className="tactile-btn tactile-btn-primary min-h-[48px] px-5 rounded-2xl text-sm font-bold inline-flex items-center gap-2 cursor-pointer">
+            <Plus className="w-4 h-4" /> اختبار جديد
+          </button>
+        </div>
       </section>
 
       {data.isOwner && (
