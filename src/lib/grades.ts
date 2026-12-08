@@ -165,6 +165,16 @@ export function isLibraryOwnerId(id: string | null | undefined): boolean {
   return typeof id === "string" && id.startsWith("lib:");
 }
 
+/**
+ * Shared foundation library ("التأسيس"): foundation English + foundation math,
+ * visible to every child regardless of grade (unlike the per-grade libraries).
+ */
+export const FOUNDATION_LIBRARY_ID = "lib:foundation";
+
+export function isFoundationLibraryId(id: string | null | undefined): boolean {
+  return id === FOUNDATION_LIBRARY_ID;
+}
+
 export function isKgGrade(grade: string | null | undefined): boolean {
   return parseGrade(grade).option?.stage === "kg";
 }

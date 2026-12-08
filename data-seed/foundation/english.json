@@ -1,0 +1,1940 @@
+{
+  "subjectAr": "تأسيس اللغة الإنجليزية",
+  "subjectEn": "English Foundation",
+  "audienceAr": "كل الأطفال (ابتدائي وإعدادي)",
+  "languageAr": "عربي مصري بسيط",
+  "units": [
+    {
+      "id": "prepositions",
+      "titleAr": "حروف الجر",
+      "titleEn": "Prepositions of Place",
+      "explanation": "حروف الجر بتقولنا الحاجة مكانها فين.\n• in = في / داخل، زي: in the box (داخل الصندوق).\n• on = على، زي: on the table (على الترابيزة).\n• under = تحت، وbehind = خلف / ورا، وin front of = أمام / قدام.\n• next to = بجوار / جنب، وbetween = بين حاجتين، وnear = قريب من، وabove = فوق (من غير ما يلمس).",
+      "examples": [
+        {
+          "en": "The cat is in the box.",
+          "ar": "القطة داخل الصندوق."
+        },
+        {
+          "en": "The book is on the table.",
+          "ar": "الكتاب على الترابيزة."
+        },
+        {
+          "en": "The ball is under the chair.",
+          "ar": "الكورة تحت الكرسي."
+        },
+        {
+          "en": "Ali sits next to Omar.",
+          "ar": "علي قاعد جنب عمر."
+        },
+        {
+          "en": "The school is between the bank and the park.",
+          "ar": "المدرسة بين البنك والحديقة."
+        },
+        {
+          "en": "The tree is in front of the house.",
+          "ar": "الشجرة قدام البيت."
+        }
+      ],
+      "flashcards": [
+        {
+          "front": "in",
+          "back": "في / داخل",
+          "example": "The cat is in the box. = القطة داخل الصندوق."
+        },
+        {
+          "front": "on",
+          "back": "على",
+          "example": "The book is on the table. = الكتاب على الترابيزة."
+        },
+        {
+          "front": "under",
+          "back": "تحت",
+          "example": "The ball is under the chair. = الكورة تحت الكرسي."
+        },
+        {
+          "front": "behind",
+          "back": "خلف / ورا",
+          "example": "The dog is behind the door. = الكلب ورا الباب."
+        },
+        {
+          "front": "in front of",
+          "back": "أمام / قدام",
+          "example": "She stands in front of me. = هي واقفة قدامي."
+        },
+        {
+          "front": "next to",
+          "back": "بجوار / جنب",
+          "example": "Ali sits next to Omar. = علي قاعد جنب عمر."
+        },
+        {
+          "front": "between",
+          "back": "بين",
+          "example": "The school is between the bank and the park. = المدرسة بين البنك والحديقة."
+        },
+        {
+          "front": "near",
+          "back": "قريب من",
+          "example": "My house is near the school. = بيتي قريب من المدرسة."
+        },
+        {
+          "front": "above",
+          "back": "فوق",
+          "example": "The picture is above the desk. = الصورة فوق المكتب."
+        },
+        {
+          "front": "Where is the cat?",
+          "back": "القطة فين؟",
+          "example": "The cat is under the table. = القطة تحت الترابيزة."
+        }
+      ],
+      "questions": [
+        {
+          "type": "mcq",
+          "prompt": "القطة داخل الصندوق: The cat is ___ the box.",
+          "options": [
+            "in",
+            "on",
+            "under",
+            "behind"
+          ],
+          "answer": "in",
+          "explanation": "in معناها داخل."
+        },
+        {
+          "type": "mcq",
+          "prompt": "الكتاب على الترابيزة: The book is ___ the table.",
+          "options": [
+            "in",
+            "on",
+            "between",
+            "near"
+          ],
+          "answer": "on",
+          "explanation": "on معناها على."
+        },
+        {
+          "type": "mcq",
+          "prompt": "الكورة تحت الكرسي: The ball is ___ the chair.",
+          "options": [
+            "above",
+            "next to",
+            "under",
+            "in front of"
+          ],
+          "answer": "under",
+          "explanation": "under معناها تحت."
+        },
+        {
+          "type": "mcq",
+          "prompt": "علي قاعد جنب عمر: Ali sits ___ Omar.",
+          "options": [
+            "between",
+            "next to",
+            "behind",
+            "in"
+          ],
+          "answer": "next to",
+          "explanation": "next to معناها بجوار / جنب."
+        },
+        {
+          "type": "mcq",
+          "prompt": "المدرسة بين البنك والحديقة: The school is ___ the bank and the park.",
+          "options": [
+            "on",
+            "under",
+            "between",
+            "above"
+          ],
+          "answer": "between",
+          "explanation": "between معناها بين حاجتين."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"behind\" means \"خلف / ورا\".",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "True",
+          "explanation": "صح، behind معناها خلف."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"in front of\" means \"خلف\".",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "False",
+          "explanation": "غلط، in front of معناها أمام / قدام."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"near\" means \"بعيد عن\".",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "False",
+          "explanation": "غلط، near معناها قريب من."
+        },
+        {
+          "type": "fill",
+          "prompt": "الكلب ورا الباب: The dog is ___ the door.",
+          "answer": "behind",
+          "explanation": "behind معناها ورا / خلف."
+        },
+        {
+          "type": "fill",
+          "prompt": "شنطتي على المكتب: My bag is ___ the desk.",
+          "answer": "on",
+          "explanation": "on معناها على."
+        },
+        {
+          "type": "fill",
+          "prompt": "السمكة في المية: The fish is ___ the water.",
+          "answer": "in",
+          "explanation": "in معناها في / داخل."
+        },
+        {
+          "type": "fill",
+          "prompt": "هي واقفة قدامي: She stands ___ me.",
+          "answer": "in front of",
+          "explanation": "in front of معناها أمام / قدام."
+        }
+      ],
+      "quiz": [
+        {
+          "type": "mcq",
+          "prompt": "القطة داخل الصندوق: The cat is ___ the box.",
+          "options": [
+            "in",
+            "on",
+            "under",
+            "behind"
+          ],
+          "answer": "in",
+          "explanation": "in معناها داخل."
+        },
+        {
+          "type": "mcq",
+          "prompt": "الكتاب على الترابيزة: The book is ___ the table.",
+          "options": [
+            "in",
+            "on",
+            "between",
+            "near"
+          ],
+          "answer": "on",
+          "explanation": "on معناها على."
+        },
+        {
+          "type": "mcq",
+          "prompt": "علي قاعد جنب عمر: Ali sits ___ Omar.",
+          "options": [
+            "between",
+            "next to",
+            "behind",
+            "in"
+          ],
+          "answer": "next to",
+          "explanation": "next to معناها بجوار / جنب."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"behind\" means \"خلف / ورا\".",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "True",
+          "explanation": "صح، behind معناها خلف."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"in front of\" means \"خلف\".",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "False",
+          "explanation": "غلط، in front of معناها أمام / قدام."
+        },
+        {
+          "type": "fill",
+          "prompt": "الكلب ورا الباب: The dog is ___ the door.",
+          "answer": "behind",
+          "explanation": "behind معناها ورا / خلف."
+        },
+        {
+          "type": "fill",
+          "prompt": "شنطتي على المكتب: My bag is ___ the desk.",
+          "answer": "on",
+          "explanation": "on معناها على."
+        },
+        {
+          "type": "fill",
+          "prompt": "هي واقفة قدامي: She stands ___ me.",
+          "answer": "in front of",
+          "explanation": "in front of معناها أمام / قدام."
+        }
+      ]
+    },
+    {
+      "id": "question-words",
+      "titleAr": "أدوات الأسئلة",
+      "titleEn": "Question Words",
+      "explanation": "أدوات الأسئلة بنبدأ بيها السؤال عشان نعرف معلومة معينة.\n• What = إيه؟ (للحاجة) • Where = فين؟ (للمكان) • When = إمتى؟ (للوقت)\n• Who = مين؟ (للشخص) • Why = ليه؟ (للسبب) • How = إزاي؟ (للحال أو الطريقة)\n• How many = كام؟ (للعدد) • How old = عندك كام سنة؟ • Which = أيّ واحد؟ (للاختيار) • Whose = بتاع مين؟ (للملكية)",
+      "examples": [
+        {
+          "en": "What is your name?",
+          "ar": "اسمك إيه؟"
+        },
+        {
+          "en": "Where do you live?",
+          "ar": "إنت ساكن فين؟"
+        },
+        {
+          "en": "When is your birthday?",
+          "ar": "عيد ميلادك إمتى؟"
+        },
+        {
+          "en": "Who is your teacher?",
+          "ar": "مين مدرسك؟"
+        },
+        {
+          "en": "Why are you happy?",
+          "ar": "إنت مبسوط ليه؟"
+        },
+        {
+          "en": "How many books do you have?",
+          "ar": "عندك كام كتاب؟"
+        }
+      ],
+      "flashcards": [
+        {
+          "front": "What",
+          "back": "إيه؟ / ماذا؟",
+          "example": "What is this? = إيه ده؟"
+        },
+        {
+          "front": "Where",
+          "back": "فين؟ / أين؟",
+          "example": "Where is my bag? = شنطتي فين؟"
+        },
+        {
+          "front": "When",
+          "back": "إمتى؟ / متى؟",
+          "example": "When is the lesson? = الدرس إمتى؟"
+        },
+        {
+          "front": "Who",
+          "back": "مين؟ / مَن؟",
+          "example": "Who is he? = مين ده؟"
+        },
+        {
+          "front": "Why",
+          "back": "ليه؟ / لماذا؟",
+          "example": "Why are you sad? = إنت زعلان ليه؟"
+        },
+        {
+          "front": "How",
+          "back": "إزاي؟ / كيف؟",
+          "example": "How are you? = عامل إيه؟"
+        },
+        {
+          "front": "How many",
+          "back": "كام؟ (للعدد)",
+          "example": "How many pens do you have? = عندك كام قلم؟"
+        },
+        {
+          "front": "How old",
+          "back": "عندك كام سنة؟",
+          "example": "How old are you? = عندك كام سنة؟"
+        },
+        {
+          "front": "Which",
+          "back": "أيّ واحد؟",
+          "example": "Which colour do you like? = بتحب أي لون؟"
+        },
+        {
+          "front": "Whose",
+          "back": "بتاع مين؟",
+          "example": "Whose book is this? = الكتاب ده بتاع مين؟"
+        }
+      ],
+      "questions": [
+        {
+          "type": "mcq",
+          "prompt": "___ is your name? (اسمك إيه؟)",
+          "options": [
+            "Where",
+            "What",
+            "When",
+            "Who"
+          ],
+          "answer": "What",
+          "explanation": "بنسأل عن الاسم بـ What."
+        },
+        {
+          "type": "mcq",
+          "prompt": "___ do you live? (إنت ساكن فين؟)",
+          "options": [
+            "Why",
+            "How",
+            "Where",
+            "What"
+          ],
+          "answer": "Where",
+          "explanation": "بنسأل عن المكان بـ Where."
+        },
+        {
+          "type": "mcq",
+          "prompt": "___ is your birthday? (عيد ميلادك إمتى؟)",
+          "options": [
+            "When",
+            "Who",
+            "Where",
+            "Which"
+          ],
+          "answer": "When",
+          "explanation": "بنسأل عن الوقت بـ When."
+        },
+        {
+          "type": "mcq",
+          "prompt": "___ is your teacher? (مين مدرسك؟)",
+          "options": [
+            "What",
+            "When",
+            "Who",
+            "Why"
+          ],
+          "answer": "Who",
+          "explanation": "بنسأل عن الشخص بـ Who."
+        },
+        {
+          "type": "mcq",
+          "prompt": "___ books do you have? (عندك كام كتاب؟)",
+          "options": [
+            "How old",
+            "How many",
+            "Whose",
+            "Where"
+          ],
+          "answer": "How many",
+          "explanation": "بنسأل عن العدد بـ How many."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"Why\" is used to ask about a reason (السبب).",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "True",
+          "explanation": "صح، Why معناها ليه وبنسأل بيها عن السبب."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"Where\" is used to ask about time (الوقت).",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "False",
+          "explanation": "غلط، Where للمكان، والوقت بنسأل عنه بـ When."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"How old are you?\" asks about age (السن).",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "True",
+          "explanation": "صح، How old بنسأل بيها عن السن."
+        },
+        {
+          "type": "fill",
+          "prompt": "عامل إيه؟: ___ are you?",
+          "answer": "How",
+          "explanation": "How are you? معناها عامل إيه؟"
+        },
+        {
+          "type": "fill",
+          "prompt": "إنت مبسوط ليه؟: ___ are you happy?",
+          "answer": "Why",
+          "explanation": "Why معناها ليه."
+        },
+        {
+          "type": "fill",
+          "prompt": "الكتاب ده بتاع مين؟: ___ book is this?",
+          "answer": "Whose",
+          "explanation": "Whose معناها بتاع مين."
+        },
+        {
+          "type": "fill",
+          "prompt": "بتحب أي لون؟: ___ colour do you like?",
+          "answer": "Which",
+          "explanation": "Which بنستخدمها للاختيار: أيّ واحد؟"
+        }
+      ],
+      "quiz": [
+        {
+          "type": "mcq",
+          "prompt": "___ is your name? (اسمك إيه؟)",
+          "options": [
+            "Where",
+            "What",
+            "When",
+            "Who"
+          ],
+          "answer": "What",
+          "explanation": "بنسأل عن الاسم بـ What."
+        },
+        {
+          "type": "mcq",
+          "prompt": "___ do you live? (إنت ساكن فين؟)",
+          "options": [
+            "Why",
+            "How",
+            "Where",
+            "What"
+          ],
+          "answer": "Where",
+          "explanation": "بنسأل عن المكان بـ Where."
+        },
+        {
+          "type": "mcq",
+          "prompt": "___ is your teacher? (مين مدرسك؟)",
+          "options": [
+            "What",
+            "When",
+            "Who",
+            "Why"
+          ],
+          "answer": "Who",
+          "explanation": "بنسأل عن الشخص بـ Who."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"Why\" is used to ask about a reason (السبب).",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "True",
+          "explanation": "صح، Why معناها ليه وبنسأل بيها عن السبب."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"Where\" is used to ask about time (الوقت).",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "False",
+          "explanation": "غلط، Where للمكان، والوقت بنسأل عنه بـ When."
+        },
+        {
+          "type": "fill",
+          "prompt": "عامل إيه؟: ___ are you?",
+          "answer": "How",
+          "explanation": "How are you? معناها عامل إيه؟"
+        },
+        {
+          "type": "fill",
+          "prompt": "إنت مبسوط ليه؟: ___ are you happy?",
+          "answer": "Why",
+          "explanation": "Why معناها ليه."
+        },
+        {
+          "type": "fill",
+          "prompt": "بتحب أي لون؟: ___ colour do you like?",
+          "answer": "Which",
+          "explanation": "Which بنستخدمها للاختيار: أيّ واحد؟"
+        }
+      ]
+    },
+    {
+      "id": "pronouns",
+      "titleAr": "الضمائر",
+      "titleEn": "Pronouns",
+      "explanation": "الضمير بييجي مكان الاسم عشان ما نكررش الاسم كل مرة.\n• I = أنا • you = إنت / إنتي / إنتو • he = هو • she = هي • it = هو/هي لغير العاقل (حاجة أو حيوان) • we = إحنا • they = هم\n• ضمائر الملكية البسيطة قبل الاسم: my = بتاعي، your = بتاعك، his = بتاعه، her = بتاعها، its = بتاعه (لغير العاقل)، our = بتاعنا، their = بتاعهم.\n• مثال: This is my book. = ده كتابي.",
+      "examples": [
+        {
+          "en": "I am a student.",
+          "ar": "أنا طالب."
+        },
+        {
+          "en": "He is my friend.",
+          "ar": "هو صاحبي."
+        },
+        {
+          "en": "She is a teacher.",
+          "ar": "هي مدرسة."
+        },
+        {
+          "en": "It is a cat.",
+          "ar": "دي قطة."
+        },
+        {
+          "en": "We are happy.",
+          "ar": "إحنا مبسوطين."
+        },
+        {
+          "en": "This is her bag.",
+          "ar": "دي شنطتها."
+        }
+      ],
+      "flashcards": [
+        {
+          "front": "I",
+          "back": "أنا",
+          "example": "I am happy. = أنا مبسوط."
+        },
+        {
+          "front": "you",
+          "back": "إنت / إنتي / إنتو",
+          "example": "You are my friend. = إنت صاحبي."
+        },
+        {
+          "front": "he",
+          "back": "هو",
+          "example": "He is a doctor. = هو دكتور."
+        },
+        {
+          "front": "she",
+          "back": "هي",
+          "example": "She is a teacher. = هي مدرسة."
+        },
+        {
+          "front": "it",
+          "back": "هو / هي لغير العاقل",
+          "example": "It is a dog. = ده كلب."
+        },
+        {
+          "front": "we",
+          "back": "إحنا / نحن",
+          "example": "We are students. = إحنا طلاب."
+        },
+        {
+          "front": "they",
+          "back": "هم",
+          "example": "They are friends. = هم أصحاب."
+        },
+        {
+          "front": "my / your",
+          "back": "بتاعي / بتاعك",
+          "example": "This is my book. = ده كتابي."
+        },
+        {
+          "front": "his / her",
+          "back": "بتاعه / بتاعها",
+          "example": "This is her bag. = دي شنطتها."
+        },
+        {
+          "front": "our / their",
+          "back": "بتاعنا / بتاعهم",
+          "example": "Our school is big. = مدرستنا كبيرة."
+        }
+      ],
+      "questions": [
+        {
+          "type": "mcq",
+          "prompt": "___ am a student. (أنا طالب)",
+          "options": [
+            "He",
+            "I",
+            "They",
+            "She"
+          ],
+          "answer": "I",
+          "explanation": "I معناها أنا، وبتيجي مع am."
+        },
+        {
+          "type": "mcq",
+          "prompt": "Ali is my friend. ___ is kind. (هو طيب)",
+          "options": [
+            "She",
+            "It",
+            "He",
+            "We"
+          ],
+          "answer": "He",
+          "explanation": "he للولد / الرجل."
+        },
+        {
+          "type": "mcq",
+          "prompt": "Sara is a teacher. ___ is kind. (هي طيبة)",
+          "options": [
+            "He",
+            "She",
+            "It",
+            "They"
+          ],
+          "answer": "She",
+          "explanation": "she للبنت / الست."
+        },
+        {
+          "type": "mcq",
+          "prompt": "The cat is small. ___ is cute. (هي لطيفة - قطة)",
+          "options": [
+            "He",
+            "She",
+            "It",
+            "I"
+          ],
+          "answer": "It",
+          "explanation": "it للحيوان أو الحاجة."
+        },
+        {
+          "type": "mcq",
+          "prompt": "This is ___ book. (ده كتابي)",
+          "options": [
+            "my",
+            "me",
+            "I",
+            "mine book"
+          ],
+          "answer": "my",
+          "explanation": "my بتيجي قبل الاسم: my book."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"They\" means \"هم\".",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "True",
+          "explanation": "صح، they معناها هم."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"We\" means \"أنا\".",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "False",
+          "explanation": "غلط، we معناها إحنا، وأنا هي I."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"Her bag\" means \"شنطتها\".",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "True",
+          "explanation": "صح، her قبل الاسم معناها بتاعها."
+        },
+        {
+          "type": "fill",
+          "prompt": "إحنا مبسوطين: ___ are happy.",
+          "answer": "We",
+          "explanation": "We معناها إحنا."
+        },
+        {
+          "type": "fill",
+          "prompt": "هم أصحاب: ___ are friends.",
+          "answer": "They",
+          "explanation": "They معناها هم."
+        },
+        {
+          "type": "fill",
+          "prompt": "دي شنطتها: This is ___ bag.",
+          "answer": "her",
+          "explanation": "her معناها بتاعها قبل الاسم."
+        },
+        {
+          "type": "fill",
+          "prompt": "مدرستنا كبيرة: ___ school is big.",
+          "answer": "Our",
+          "explanation": "Our معناها بتاعنا قبل الاسم."
+        }
+      ],
+      "quiz": [
+        {
+          "type": "mcq",
+          "prompt": "___ am a student. (أنا طالب)",
+          "options": [
+            "He",
+            "I",
+            "They",
+            "She"
+          ],
+          "answer": "I",
+          "explanation": "I معناها أنا، وبتيجي مع am."
+        },
+        {
+          "type": "mcq",
+          "prompt": "Ali is my friend. ___ is kind. (هو طيب)",
+          "options": [
+            "She",
+            "It",
+            "He",
+            "We"
+          ],
+          "answer": "He",
+          "explanation": "he للولد / الرجل."
+        },
+        {
+          "type": "mcq",
+          "prompt": "The cat is small. ___ is cute. (هي لطيفة - قطة)",
+          "options": [
+            "He",
+            "She",
+            "It",
+            "I"
+          ],
+          "answer": "It",
+          "explanation": "it للحيوان أو الحاجة."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"They\" means \"هم\".",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "True",
+          "explanation": "صح، they معناها هم."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"We\" means \"أنا\".",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "False",
+          "explanation": "غلط، we معناها إحنا، وأنا هي I."
+        },
+        {
+          "type": "fill",
+          "prompt": "إحنا مبسوطين: ___ are happy.",
+          "answer": "We",
+          "explanation": "We معناها إحنا."
+        },
+        {
+          "type": "fill",
+          "prompt": "هم أصحاب: ___ are friends.",
+          "answer": "They",
+          "explanation": "They معناها هم."
+        },
+        {
+          "type": "fill",
+          "prompt": "مدرستنا كبيرة: ___ school is big.",
+          "answer": "Our",
+          "explanation": "Our معناها بتاعنا قبل الاسم."
+        }
+      ]
+    },
+    {
+      "id": "verb-to-be",
+      "titleAr": "فعل يكون",
+      "titleEn": "Verb to Be (am / is / are)",
+      "explanation": "فعل to be معناه «يكون»، وشكله بيختلف حسب الفاعل:\n• I am = أنا أكون • He / She / It is = هو/هي يكون • You / We / They are = إنت/إحنا/هم يكونوا\n• النفي: am not / is not (isn't) / are not (aren't). مثال: He isn't sad. = هو مش زعلان.\n• السؤال: بنقدم am/is/are على الفاعل. مثال: Is she happy? = هي مبسوطة؟ والإجابة القصيرة: Yes, she is. / No, she isn't.",
+      "examples": [
+        {
+          "en": "I am a student.",
+          "ar": "أنا طالب."
+        },
+        {
+          "en": "She is happy.",
+          "ar": "هي مبسوطة."
+        },
+        {
+          "en": "They are friends.",
+          "ar": "هم أصحاب."
+        },
+        {
+          "en": "He isn't sad.",
+          "ar": "هو مش زعلان."
+        },
+        {
+          "en": "Are you ready?",
+          "ar": "إنت جاهز؟"
+        },
+        {
+          "en": "Is the cat small? Yes, it is.",
+          "ar": "القطة صغيرة؟ أيوه، هي صغيرة."
+        }
+      ],
+      "flashcards": [
+        {
+          "front": "I am",
+          "back": "أنا أكون",
+          "example": "I am a student. = أنا طالب."
+        },
+        {
+          "front": "He / She / It is",
+          "back": "هو / هي يكون",
+          "example": "She is happy. = هي مبسوطة."
+        },
+        {
+          "front": "You / We / They are",
+          "back": "إنت / إحنا / هم يكونوا",
+          "example": "They are friends. = هم أصحاب."
+        },
+        {
+          "front": "am not",
+          "back": "لستُ (نفي مع I)",
+          "example": "I am not sad. = أنا مش زعلان."
+        },
+        {
+          "front": "isn't = is not",
+          "back": "ليس / ليست",
+          "example": "He isn't sad. = هو مش زعلان."
+        },
+        {
+          "front": "aren't = are not",
+          "back": "ليسوا / لستم",
+          "example": "They aren't late. = هم مش متأخرين."
+        },
+        {
+          "front": "Is she happy?",
+          "back": "هي مبسوطة؟",
+          "example": "Yes, she is. = أيوه، هي مبسوطة."
+        },
+        {
+          "front": "Are you ready?",
+          "back": "إنت جاهز؟",
+          "example": "Yes, I am. = أيوه، أنا جاهز."
+        },
+        {
+          "front": "Am I late?",
+          "back": "أنا متأخر؟",
+          "example": "No, you aren't. = لأ، إنت مش متأخر."
+        },
+        {
+          "front": "It is a cat.",
+          "back": "دي قطة.",
+          "example": "It is small. = هي صغيرة."
+        }
+      ],
+      "questions": [
+        {
+          "type": "mcq",
+          "prompt": "I ___ a student.",
+          "options": [
+            "is",
+            "am",
+            "are",
+            "be"
+          ],
+          "answer": "am",
+          "explanation": "مع I بنستخدم am."
+        },
+        {
+          "type": "mcq",
+          "prompt": "She ___ happy.",
+          "options": [
+            "am",
+            "are",
+            "is",
+            "be"
+          ],
+          "answer": "is",
+          "explanation": "مع she بنستخدم is."
+        },
+        {
+          "type": "mcq",
+          "prompt": "They ___ friends.",
+          "options": [
+            "is",
+            "am",
+            "are",
+            "be"
+          ],
+          "answer": "are",
+          "explanation": "مع they بنستخدم are."
+        },
+        {
+          "type": "mcq",
+          "prompt": "He ___ sad. (هو مش زعلان)",
+          "options": [
+            "isn't",
+            "aren't",
+            "am not",
+            "not is"
+          ],
+          "answer": "isn't",
+          "explanation": "نفي is هو isn't."
+        },
+        {
+          "type": "mcq",
+          "prompt": "___ you ready? (إنت جاهز؟)",
+          "options": [
+            "Is",
+            "Am",
+            "Are",
+            "Be"
+          ],
+          "answer": "Are",
+          "explanation": "السؤال مع you بيبدأ بـ Are."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"We are happy\" is correct.",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "True",
+          "explanation": "صح، مع we بنستخدم are."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"I is a student\" is correct.",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "False",
+          "explanation": "غلط، الصح: I am a student."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"Isn't\" means \"is not\".",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "True",
+          "explanation": "صح، isn't اختصار is not."
+        },
+        {
+          "type": "fill",
+          "prompt": "هو دكتور: He ___ a doctor.",
+          "answer": "is",
+          "explanation": "مع he بنستخدم is."
+        },
+        {
+          "type": "fill",
+          "prompt": "إحنا طلاب: We ___ students.",
+          "answer": "are",
+          "explanation": "مع we بنستخدم are."
+        },
+        {
+          "type": "fill",
+          "prompt": "هم مش متأخرين: They ___ late.",
+          "answer": "aren't",
+          "explanation": "نفي are هو aren't."
+        },
+        {
+          "type": "fill",
+          "prompt": "هي مبسوطة؟: ___ she happy?",
+          "answer": "Is",
+          "explanation": "السؤال مع she بيبدأ بـ Is."
+        }
+      ],
+      "quiz": [
+        {
+          "type": "mcq",
+          "prompt": "I ___ a student.",
+          "options": [
+            "is",
+            "am",
+            "are",
+            "be"
+          ],
+          "answer": "am",
+          "explanation": "مع I بنستخدم am."
+        },
+        {
+          "type": "mcq",
+          "prompt": "She ___ happy.",
+          "options": [
+            "am",
+            "are",
+            "is",
+            "be"
+          ],
+          "answer": "is",
+          "explanation": "مع she بنستخدم is."
+        },
+        {
+          "type": "mcq",
+          "prompt": "He ___ sad. (هو مش زعلان)",
+          "options": [
+            "isn't",
+            "aren't",
+            "am not",
+            "not is"
+          ],
+          "answer": "isn't",
+          "explanation": "نفي is هو isn't."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"We are happy\" is correct.",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "True",
+          "explanation": "صح، مع we بنستخدم are."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"I is a student\" is correct.",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "False",
+          "explanation": "غلط، الصح: I am a student."
+        },
+        {
+          "type": "fill",
+          "prompt": "هو دكتور: He ___ a doctor.",
+          "answer": "is",
+          "explanation": "مع he بنستخدم is."
+        },
+        {
+          "type": "fill",
+          "prompt": "إحنا طلاب: We ___ students.",
+          "answer": "are",
+          "explanation": "مع we بنستخدم are."
+        },
+        {
+          "type": "fill",
+          "prompt": "هي مبسوطة؟: ___ she happy?",
+          "answer": "Is",
+          "explanation": "السؤال مع she بيبدأ بـ Is."
+        }
+      ]
+    },
+    {
+      "id": "a-an-the",
+      "titleAr": "أدوات التعريف والتنكير",
+      "titleEn": "A / An / The",
+      "explanation": "• a و an معناهم «واحد / واحدة» لحاجة مش معروفة أو بنذكرها لأول مرة، وبتيجي قبل اسم مفرد.\n• a قبل صوت ساكن: a book, a cat, a school.\n• an قبل صوت متحرك (a, e, i, o, u): an apple, an egg, an orange, an umbrella.\n• the معناها «الـ» لحاجة معروفة أو محددة، أو حاجة واحدة بس في الدنيا: the sun (الشمس), the door (الباب المعروف)، وبتستخدم مع المفرد والجمع.",
+      "examples": [
+        {
+          "en": "I have a book.",
+          "ar": "عندي كتاب."
+        },
+        {
+          "en": "She eats an apple.",
+          "ar": "هي بتاكل تفاحة."
+        },
+        {
+          "en": "It is an egg.",
+          "ar": "دي بيضة."
+        },
+        {
+          "en": "The sun is hot.",
+          "ar": "الشمس حارة."
+        },
+        {
+          "en": "Open the door, please.",
+          "ar": "افتح الباب، من فضلك."
+        },
+        {
+          "en": "He is a teacher.",
+          "ar": "هو مدرس."
+        }
+      ],
+      "flashcards": [
+        {
+          "front": "a book",
+          "back": "كتاب (واحد)",
+          "example": "I have a book. = عندي كتاب."
+        },
+        {
+          "front": "a cat",
+          "back": "قطة (واحدة)",
+          "example": "I see a cat. = أنا شايف قطة."
+        },
+        {
+          "front": "an apple",
+          "back": "تفاحة (واحدة)",
+          "example": "She eats an apple. = هي بتاكل تفاحة."
+        },
+        {
+          "front": "an egg",
+          "back": "بيضة (واحدة)",
+          "example": "It is an egg. = دي بيضة."
+        },
+        {
+          "front": "an orange",
+          "back": "برتقالة (واحدة)",
+          "example": "I want an orange. = أنا عايز برتقالة."
+        },
+        {
+          "front": "an umbrella",
+          "back": "شمسية / مظلة (واحدة)",
+          "example": "I have an umbrella. = عندي مظلة."
+        },
+        {
+          "front": "the sun",
+          "back": "الشمس",
+          "example": "The sun is hot. = الشمس حارة."
+        },
+        {
+          "front": "the door",
+          "back": "الباب (المعروف)",
+          "example": "Open the door. = افتح الباب."
+        },
+        {
+          "front": "a teacher",
+          "back": "مدرس (واحد)",
+          "example": "He is a teacher. = هو مدرس."
+        },
+        {
+          "front": "an elephant",
+          "back": "فيل (واحد)",
+          "example": "It is an elephant. = ده فيل."
+        }
+      ],
+      "questions": [
+        {
+          "type": "mcq",
+          "prompt": "I have ___ book.",
+          "options": [
+            "a",
+            "an",
+            "the books",
+            "some book"
+          ],
+          "answer": "a",
+          "explanation": "book بتبدأ بصوت ساكن، فبنستخدم a."
+        },
+        {
+          "type": "mcq",
+          "prompt": "She eats ___ apple.",
+          "options": [
+            "a",
+            "an",
+            "the apples",
+            "some apple"
+          ],
+          "answer": "an",
+          "explanation": "apple بتبدأ بصوت متحرك، فبنستخدم an."
+        },
+        {
+          "type": "mcq",
+          "prompt": "It is ___ egg.",
+          "options": [
+            "a",
+            "an",
+            "the eggs",
+            "some egg"
+          ],
+          "answer": "an",
+          "explanation": "egg بتبدأ بصوت متحرك، فبنستخدم an."
+        },
+        {
+          "type": "mcq",
+          "prompt": "___ sun is hot. (الشمس حارة)",
+          "options": [
+            "A",
+            "An",
+            "The",
+            "Some"
+          ],
+          "answer": "The",
+          "explanation": "الشمس حاجة واحدة معروفة، فبنستخدم the."
+        },
+        {
+          "type": "mcq",
+          "prompt": "He is ___ teacher.",
+          "options": [
+            "a",
+            "an",
+            "the teachers",
+            "some teacher"
+          ],
+          "answer": "a",
+          "explanation": "teacher بتبدأ بصوت ساكن، فبنستخدم a."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"An orange\" is correct.",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "True",
+          "explanation": "صح، orange بتبدأ بصوت متحرك."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"A apple\" is correct.",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "False",
+          "explanation": "غلط، الصح: an apple."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"The\" is used for a known thing (حاجة معروفة).",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "True",
+          "explanation": "صح، the لحاجة معروفة أو محددة."
+        },
+        {
+          "type": "fill",
+          "prompt": "أنا عايز برتقالة: I want ___ orange.",
+          "answer": "an",
+          "explanation": "orange بتبدأ بصوت متحرك، فبنستخدم an."
+        },
+        {
+          "type": "fill",
+          "prompt": "افتح الباب: Open ___ door, please.",
+          "answer": "the",
+          "explanation": "الباب معروف، فبنستخدم the."
+        },
+        {
+          "type": "fill",
+          "prompt": "عندي مظلة: I have ___ umbrella.",
+          "answer": "an",
+          "explanation": "umbrella بتبدأ بصوت متحرك، فبنستخدم an."
+        },
+        {
+          "type": "fill",
+          "prompt": "أنا شايف قطة: I see ___ cat.",
+          "answer": "a",
+          "explanation": "cat بتبدأ بصوت ساكن، فبنستخدم a."
+        }
+      ],
+      "quiz": [
+        {
+          "type": "mcq",
+          "prompt": "I have ___ book.",
+          "options": [
+            "a",
+            "an",
+            "the books",
+            "some book"
+          ],
+          "answer": "a",
+          "explanation": "book بتبدأ بصوت ساكن، فبنستخدم a."
+        },
+        {
+          "type": "mcq",
+          "prompt": "She eats ___ apple.",
+          "options": [
+            "a",
+            "an",
+            "the apples",
+            "some apple"
+          ],
+          "answer": "an",
+          "explanation": "apple بتبدأ بصوت متحرك، فبنستخدم an."
+        },
+        {
+          "type": "mcq",
+          "prompt": "___ sun is hot. (الشمس حارة)",
+          "options": [
+            "A",
+            "An",
+            "The",
+            "Some"
+          ],
+          "answer": "The",
+          "explanation": "الشمس حاجة واحدة معروفة، فبنستخدم the."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"An orange\" is correct.",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "True",
+          "explanation": "صح، orange بتبدأ بصوت متحرك."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"A apple\" is correct.",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "False",
+          "explanation": "غلط، الصح: an apple."
+        },
+        {
+          "type": "fill",
+          "prompt": "أنا عايز برتقالة: I want ___ orange.",
+          "answer": "an",
+          "explanation": "orange بتبدأ بصوت متحرك، فبنستخدم an."
+        },
+        {
+          "type": "fill",
+          "prompt": "افتح الباب: Open ___ door, please.",
+          "answer": "the",
+          "explanation": "الباب معروف، فبنستخدم the."
+        },
+        {
+          "type": "fill",
+          "prompt": "أنا شايف قطة: I see ___ cat.",
+          "answer": "a",
+          "explanation": "cat بتبدأ بصوت ساكن، فبنستخدم a."
+        }
+      ]
+    },
+    {
+      "id": "plurals",
+      "titleAr": "الجمع",
+      "titleEn": "Plurals",
+      "explanation": "الجمع يعني أكتر من واحد.\n• غالباً بنزود s: book → books, cat → cats.\n• لو الكلمة آخرها s, x, ch, sh بنزود es: box → boxes, watch → watches, bus → buses.\n• لو آخرها حرف ساكن + y، بنقلب y إلى ies: baby → babies, city → cities. لكن لو قبل y حرف متحرك بنزود s بس: boy → boys, day → days.\n• كلمات شاذة لازم تتحفظ: child → children, man → men, woman → women, tooth → teeth, foot → feet, mouse → mice. وكلمات ما بتتغيرش: fish → fish, sheep → sheep.",
+      "examples": [
+        {
+          "en": "one book, two books",
+          "ar": "كتاب واحد، كتابين"
+        },
+        {
+          "en": "one box, two boxes",
+          "ar": "صندوق واحد، صندوقين"
+        },
+        {
+          "en": "one baby, two babies",
+          "ar": "طفل واحد، طفلين"
+        },
+        {
+          "en": "one child, two children",
+          "ar": "طفل واحد، طفلين"
+        },
+        {
+          "en": "one tooth, two teeth",
+          "ar": "سنة واحدة، سنتين"
+        },
+        {
+          "en": "one sheep, two sheep",
+          "ar": "خروف واحد، خروفين"
+        }
+      ],
+      "flashcards": [
+        {
+          "front": "book → books",
+          "back": "كتاب → كتب",
+          "example": "I have two books. = عندي كتابين."
+        },
+        {
+          "front": "box → boxes",
+          "back": "صندوق → صناديق",
+          "example": "Two boxes are here. = فيه صندوقين هنا."
+        },
+        {
+          "front": "watch → watches",
+          "back": "ساعة يد → ساعات",
+          "example": "She has two watches. = عندها ساعتين."
+        },
+        {
+          "front": "baby → babies",
+          "back": "طفل رضيع → أطفال",
+          "example": "The babies are happy. = الأطفال مبسوطين."
+        },
+        {
+          "front": "boy → boys",
+          "back": "ولد → أولاد",
+          "example": "The boys play football. = الأولاد بيلعبوا كورة."
+        },
+        {
+          "front": "child → children",
+          "back": "طفل → أطفال (شاذ)",
+          "example": "The children are at school. = الأطفال في المدرسة."
+        },
+        {
+          "front": "man → men",
+          "back": "رجل → رجال (شاذ)",
+          "example": "Two men are here. = فيه رجلين هنا."
+        },
+        {
+          "front": "woman → women",
+          "back": "ست → ستات (شاذ)",
+          "example": "The women are teachers. = الستات مدرسات."
+        },
+        {
+          "front": "tooth → teeth",
+          "back": "سنة → أسنان (شاذ)",
+          "example": "Brush your teeth. = اغسل أسنانك."
+        },
+        {
+          "front": "foot → feet",
+          "back": "قدم → أقدام (شاذ)",
+          "example": "My feet are small. = رجليّ صغيرين."
+        }
+      ],
+      "questions": [
+        {
+          "type": "mcq",
+          "prompt": "one cat, two ___",
+          "options": [
+            "cat",
+            "cats",
+            "cates",
+            "caties"
+          ],
+          "answer": "cats",
+          "explanation": "غالباً بنزود s في الجمع."
+        },
+        {
+          "type": "mcq",
+          "prompt": "one box, two ___",
+          "options": [
+            "boxs",
+            "boxes",
+            "boxies",
+            "box"
+          ],
+          "answer": "boxes",
+          "explanation": "الكلمة آخرها x، فبنزود es."
+        },
+        {
+          "type": "mcq",
+          "prompt": "one baby, two ___",
+          "options": [
+            "babys",
+            "babies",
+            "babyes",
+            "baby"
+          ],
+          "answer": "babies",
+          "explanation": "ساكن + y بتتقلب ies."
+        },
+        {
+          "type": "mcq",
+          "prompt": "one child, two ___",
+          "options": [
+            "childs",
+            "childes",
+            "children",
+            "child"
+          ],
+          "answer": "children",
+          "explanation": "child جمعها شاذ: children."
+        },
+        {
+          "type": "mcq",
+          "prompt": "one tooth, two ___",
+          "options": [
+            "tooths",
+            "teeth",
+            "toothes",
+            "tooth"
+          ],
+          "answer": "teeth",
+          "explanation": "tooth جمعها شاذ: teeth."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"Boy → boys\" is correct.",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "True",
+          "explanation": "صح، قبل y حرف متحرك o، فبنزود s بس."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"Man → mans\" is correct.",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "False",
+          "explanation": "غلط، الصح: man → men."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"Fish → fish\" (the word does not change).",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "True",
+          "explanation": "صح، fish ما بتتغيرش في الجمع."
+        },
+        {
+          "type": "fill",
+          "prompt": "ساعة واحدة، ساعتين: one watch, two ___",
+          "answer": "watches",
+          "explanation": "الكلمة آخرها ch، فبنزود es."
+        },
+        {
+          "type": "fill",
+          "prompt": "ست واحدة، ستات: one woman, two ___",
+          "answer": "women",
+          "explanation": "woman جمعها شاذ: women."
+        },
+        {
+          "type": "fill",
+          "prompt": "قدم واحدة، أقدام: one foot, two ___",
+          "answer": "feet",
+          "explanation": "foot جمعها شاذ: feet."
+        },
+        {
+          "type": "fill",
+          "prompt": "مدينة واحدة، مدن: one city, two ___",
+          "answer": "cities",
+          "explanation": "ساكن + y بتتقلب ies."
+        }
+      ],
+      "quiz": [
+        {
+          "type": "mcq",
+          "prompt": "one cat, two ___",
+          "options": [
+            "cat",
+            "cats",
+            "cates",
+            "caties"
+          ],
+          "answer": "cats",
+          "explanation": "غالباً بنزود s في الجمع."
+        },
+        {
+          "type": "mcq",
+          "prompt": "one box, two ___",
+          "options": [
+            "boxs",
+            "boxes",
+            "boxies",
+            "box"
+          ],
+          "answer": "boxes",
+          "explanation": "الكلمة آخرها x، فبنزود es."
+        },
+        {
+          "type": "mcq",
+          "prompt": "one child, two ___",
+          "options": [
+            "childs",
+            "childes",
+            "children",
+            "child"
+          ],
+          "answer": "children",
+          "explanation": "child جمعها شاذ: children."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"Boy → boys\" is correct.",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "True",
+          "explanation": "صح، قبل y حرف متحرك o، فبنزود s بس."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"Man → mans\" is correct.",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "False",
+          "explanation": "غلط، الصح: man → men."
+        },
+        {
+          "type": "fill",
+          "prompt": "ساعة واحدة، ساعتين: one watch, two ___",
+          "answer": "watches",
+          "explanation": "الكلمة آخرها ch، فبنزود es."
+        },
+        {
+          "type": "fill",
+          "prompt": "ست واحدة، ستات: one woman, two ___",
+          "answer": "women",
+          "explanation": "woman جمعها شاذ: women."
+        },
+        {
+          "type": "fill",
+          "prompt": "مدينة واحدة، مدن: one city, two ___",
+          "answer": "cities",
+          "explanation": "ساكن + y بتتقلب ies."
+        }
+      ]
+    },
+    {
+      "id": "present-simple",
+      "titleAr": "المضارع البسيط",
+      "titleEn": "Present Simple",
+      "explanation": "المضارع البسيط بنستخدمه للعادات والحاجات اللي بتحصل كل يوم: I play every day. = أنا بلعب كل يوم.\n• مع I / you / we / they الفعل زي ما هو: They play.\n• مع he / she / it بنزود s للفعل: He plays. ولو الفعل آخره s, x, ch, sh بنزود es: She watches TV.\n• النفي: don't / doesn't + الفعل من غير s: I don't play. / He doesn't play.\n• السؤال: Do you play? / Does he play? وبعد Does الفعل من غير s.\n• كلمات بتساعدنا: always (دايماً)، usually (عادةً)، every day (كل يوم).",
+      "examples": [
+        {
+          "en": "I play football every day.",
+          "ar": "أنا بلعب كورة كل يوم."
+        },
+        {
+          "en": "He plays football every day.",
+          "ar": "هو بيلعب كورة كل يوم."
+        },
+        {
+          "en": "She watches TV at night.",
+          "ar": "هي بتتفرج على التلفزيون بالليل."
+        },
+        {
+          "en": "They don't go to school on Friday.",
+          "ar": "هم مش بيروحوا المدرسة يوم الجمعة."
+        },
+        {
+          "en": "He doesn't like milk.",
+          "ar": "هو مش بيحب اللبن."
+        },
+        {
+          "en": "Does she speak English?",
+          "ar": "هي بتتكلم إنجليزي؟"
+        }
+      ],
+      "flashcards": [
+        {
+          "front": "I play",
+          "back": "أنا بلعب",
+          "example": "I play every day. = أنا بلعب كل يوم."
+        },
+        {
+          "front": "He plays",
+          "back": "هو بيلعب (زودنا s)",
+          "example": "He plays football. = هو بيلعب كورة."
+        },
+        {
+          "front": "She watches",
+          "back": "هي بتتفرج (زودنا es)",
+          "example": "She watches TV. = هي بتتفرج على التلفزيون."
+        },
+        {
+          "front": "They go",
+          "back": "هم بيروحوا",
+          "example": "They go to school. = هم بيروحوا المدرسة."
+        },
+        {
+          "front": "I don't play",
+          "back": "أنا مش بلعب",
+          "example": "I don't play today. = أنا مش بلعب النهاردة."
+        },
+        {
+          "front": "He doesn't play",
+          "back": "هو مش بيلعب",
+          "example": "He doesn't play today. = هو مش بيلعب النهاردة."
+        },
+        {
+          "front": "Do you play?",
+          "back": "إنت بتلعب؟",
+          "example": "Yes, I do. = أيوه، بلعب."
+        },
+        {
+          "front": "Does he play?",
+          "back": "هو بيلعب؟",
+          "example": "Yes, he does. = أيوه، بيلعب."
+        },
+        {
+          "front": "always / usually",
+          "back": "دايماً / عادةً",
+          "example": "I always brush my teeth. = أنا دايماً بغسل أسناني."
+        },
+        {
+          "front": "every day",
+          "back": "كل يوم",
+          "example": "She reads every day. = هي بتقرأ كل يوم."
+        }
+      ],
+      "questions": [
+        {
+          "type": "mcq",
+          "prompt": "I ___ football every day.",
+          "options": [
+            "play",
+            "plays",
+            "playing",
+            "played"
+          ],
+          "answer": "play",
+          "explanation": "مع I الفعل زي ما هو من غير s."
+        },
+        {
+          "type": "mcq",
+          "prompt": "He ___ football every day.",
+          "options": [
+            "play",
+            "plays",
+            "playing",
+            "played"
+          ],
+          "answer": "plays",
+          "explanation": "مع he بنزود s للفعل."
+        },
+        {
+          "type": "mcq",
+          "prompt": "She ___ TV at night.",
+          "options": [
+            "watch",
+            "watchs",
+            "watches",
+            "watching"
+          ],
+          "answer": "watches",
+          "explanation": "الفعل آخره ch، فبنزود es مع she."
+        },
+        {
+          "type": "mcq",
+          "prompt": "He ___ like milk. (هو مش بيحب اللبن)",
+          "options": [
+            "don't",
+            "doesn't",
+            "isn't",
+            "not"
+          ],
+          "answer": "doesn't",
+          "explanation": "النفي مع he بـ doesn't."
+        },
+        {
+          "type": "mcq",
+          "prompt": "___ she speak English? (هي بتتكلم إنجليزي؟)",
+          "options": [
+            "Do",
+            "Does",
+            "Is",
+            "Are"
+          ],
+          "answer": "Does",
+          "explanation": "السؤال مع she بيبدأ بـ Does."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"They plays football\" is correct.",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "False",
+          "explanation": "غلط، الصح: They play football."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"He doesn't play\" is correct (الفعل من غير s بعد doesn't).",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "True",
+          "explanation": "صح، بعد doesn't الفعل من غير s."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"Do you like apples?\" is a correct question.",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "True",
+          "explanation": "صح، السؤال مع you بيبدأ بـ Do."
+        },
+        {
+          "type": "fill",
+          "prompt": "هم بيروحوا المدرسة: They ___ to school.",
+          "answer": "go",
+          "explanation": "مع they الفعل زي ما هو."
+        },
+        {
+          "type": "fill",
+          "prompt": "هي بتقرأ كل يوم: She ___ every day. (read)",
+          "answer": "reads",
+          "explanation": "مع she بنزود s للفعل."
+        },
+        {
+          "type": "fill",
+          "prompt": "أنا مش بلعب النهاردة: I ___ play today.",
+          "answer": "don't",
+          "explanation": "النفي مع I بـ don't."
+        },
+        {
+          "type": "fill",
+          "prompt": "إنت بتحب التفاح؟: ___ you like apples?",
+          "answer": "Do",
+          "explanation": "السؤال مع you بيبدأ بـ Do."
+        }
+      ],
+      "quiz": [
+        {
+          "type": "mcq",
+          "prompt": "I ___ football every day.",
+          "options": [
+            "play",
+            "plays",
+            "playing",
+            "played"
+          ],
+          "answer": "play",
+          "explanation": "مع I الفعل زي ما هو من غير s."
+        },
+        {
+          "type": "mcq",
+          "prompt": "He ___ football every day.",
+          "options": [
+            "play",
+            "plays",
+            "playing",
+            "played"
+          ],
+          "answer": "plays",
+          "explanation": "مع he بنزود s للفعل."
+        },
+        {
+          "type": "mcq",
+          "prompt": "He ___ like milk. (هو مش بيحب اللبن)",
+          "options": [
+            "don't",
+            "doesn't",
+            "isn't",
+            "not"
+          ],
+          "answer": "doesn't",
+          "explanation": "النفي مع he بـ doesn't."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"They plays football\" is correct.",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "False",
+          "explanation": "غلط، الصح: They play football."
+        },
+        {
+          "type": "true_false",
+          "prompt": "\"He doesn't play\" is correct (الفعل من غير s بعد doesn't).",
+          "options": [
+            "True",
+            "False"
+          ],
+          "answer": "True",
+          "explanation": "صح، بعد doesn't الفعل من غير s."
+        },
+        {
+          "type": "fill",
+          "prompt": "هم بيروحوا المدرسة: They ___ to school.",
+          "answer": "go",
+          "explanation": "مع they الفعل زي ما هو."
+        },
+        {
+          "type": "fill",
+          "prompt": "هي بتقرأ كل يوم: She ___ every day. (read)",
+          "answer": "reads",
+          "explanation": "مع she بنزود s للفعل."
+        },
+        {
+          "type": "fill",
+          "prompt": "إنت بتحب التفاح؟: ___ you like apples?",
+          "answer": "Do",
+          "explanation": "السؤال مع you بيبدأ بـ Do."
+        }
+      ]
+    }
+  ]
+}
