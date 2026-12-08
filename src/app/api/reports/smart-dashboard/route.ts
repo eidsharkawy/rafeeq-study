@@ -19,7 +19,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ dashboards: [dashboard] });
   }
   const { parent, error } = await requireParentSession();
-  if (error || !parent) return error;
+  if (error || !parent) return error ?? NextResponse.json({ error: "يجب تسجيل دخول ولي الأمر أولاً" }, { status: 401 });
   const dashboards = getAllChildren(parent.id)
     .map((c) => getSmartDashboard(c.id))
     .filter(Boolean);
