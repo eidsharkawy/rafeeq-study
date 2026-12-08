@@ -68,6 +68,12 @@ function ChildCard({ d }: { d: SmartDashboardData }) {
       <p className="text-[11px] font-bold text-[#5C6370]">
         الاختبارات: جدول ضرب {a.timesTests} • اختبارات ولي الأمر {a.parentQuizzes} • امتحانات تجريبية {a.mockExams}
       </p>
+      {d.reviewOutlook && (
+        <p className="text-xs font-bold text-[#2457A7]" data-testid="review-outlook">
+          المراجعة المتباعدة: مستحق النهاردة {d.reviewOutlook.dueToday} • بكرة {d.reviewOutlook.dueTomorrow} • الأسبوع
+          الجاي {d.reviewOutlook.dueThisWeek} (كلمات وأسئلة وجدول ضرب)
+        </p>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="space-y-2">

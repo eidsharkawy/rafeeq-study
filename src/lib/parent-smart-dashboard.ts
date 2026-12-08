@@ -4,6 +4,7 @@ import { awardSessionXp, awardWordXp } from "./gamification";
 import {
   descendantsOf,
   ensureLearningSchema,
+  getSpacedReviewOutlook,
   parseOptions,
   placeholders,
   recordItemReview,
@@ -211,6 +212,8 @@ export interface SmartDashboard {
     dueFacts: number;
   };
   focus: { words: number; questions: number; times: number; total: number };
+  /** Spaced-repetition load: due today, tomorrow, and within the next 7 days. */
+  reviewOutlook: { dueToday: number; dueTomorrow: number; dueThisWeek: number };
 }
 
 interface SessionRow {
@@ -444,6 +447,10 @@ export function getSmartDashboard(childId: string, now: Date = new Date()): Smar
       dueFacts: Number(dueFacts),
     },
     focus: focusPlan.counts,
+    reviewOutlook: (() => {
+      const o = getSpacedReviewOutlook(childId);
+      return { dueToday: o.dueToday, dueTomorrow: o.dueTomorrow, dueThisWeek: o.dueThisWeek };
+    })(),
   };
 }
 
@@ -644,7 +651,9 @@ export function recordFocusAnswer(
   if (input.kind === "times") {
     const graded = gradeAnswers([{ a: input.a, b: input.b, given: input.given ?? null, ms: 3000 }], 1);
     if (!graded) return { ok: false, error: "عملية ضرب غير صالحة" };
-    recordAnswers(childId, graded, { review: true });
+    // Deliberate: the parent picked these weak facts, so a correct answer
+    // advances the spaced schedule even if the fact was not due yet.
+    recordAnswers(childId, graded, { review: true, deliberate: true });
     return { ok: true };
   }
   return { ok: false, error: "طلب غير صالح" };
