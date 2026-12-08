@@ -230,6 +230,66 @@
   }
 }
 
+/* ---------- Printable achievement certificate (stage 7) ----------
+   Named page so only the certificate prints A4 landscape; worksheets and
+   reports keep the portrait @page above. Browser print / save-as-PDF keeps
+   Arabic shaped RTL with the app fonts (no server PDF shaping needed). */
+.certificate-sheet {
+  page: certificate;
+  border: 6px double #c44a20;
+  border-radius: 24px;
+  padding: 10px;
+}
+.certificate-inner {
+  border: 2px solid #e6a817;
+  border-radius: 16px;
+  padding: 28px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.certificate-title {
+  font-size: clamp(28px, 5vw, 44px);
+  line-height: 1.25;
+}
+.certificate-name {
+  font-size: clamp(30px, 6vw, 52px);
+  line-height: 1.3;
+  border-bottom: 3px dotted #e6a817;
+  padding: 0 24px 6px;
+}
+.certificate-footer {
+  width: 100%;
+  max-width: 720px;
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 24px;
+  margin-top: 18px;
+}
+.certificate-signature {
+  width: 200px;
+  max-width: 40vw;
+  height: 34px;
+  border-bottom: 2px solid #8b8172;
+  margin-bottom: 6px;
+}
+@page certificate {
+  size: A4 landscape;
+  margin: 10mm;
+}
+@media print {
+  .certificate-sheet {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+  .certificate-inner {
+    min-height: 168mm;
+    justify-content: center;
+  }
+}
+
 /* ---------- Lesson summary ("اشرح لي الدرس") ----------
    Block palette (WCAG AA, no purple). --fg is the text/icon color, --t the light tint, --bar the accent bar.
    definition cobalt | rule teal | example amber | mistake red | check ink. Every block also has an icon + Arabic label. */
