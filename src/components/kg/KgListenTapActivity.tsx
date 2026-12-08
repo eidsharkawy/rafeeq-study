@@ -6,6 +6,7 @@ import { speakArabic, speakEnglishKg } from "@/lib/kg-audio";
 import type { KgListenTapRound } from "@/lib/kg-engine";
 import { playFeedbackSound } from "@/lib/tts";
 import { KgIllustration } from "./KgIllustration";
+import { RafiqFace } from "../learn/RafiqFace";
 
 export function KgListenTapActivity({
   rounds,
@@ -99,8 +100,9 @@ export function KgListenTapActivity({
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-base sm:text-lg font-extrabold text-[#1F242B]">{current.prompt}</p>
+      <div className="flex items-center gap-3">
+        <RafiqFace mood={solved ? "happy" : shakingId ? "sad" : "thinking"} className="w-14 shrink-0 sm:w-16" />
+        <p className="flex-1 text-base sm:text-lg font-extrabold text-[#1F242B]">{current.prompt}</p>
         <span className="px-3 py-1 rounded-full bg-[#F2EADB] text-xs font-extrabold text-[#5C6370] shrink-0">
           {index + 1} / {rounds.length}
         </span>

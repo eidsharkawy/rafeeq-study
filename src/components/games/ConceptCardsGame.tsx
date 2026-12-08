@@ -7,6 +7,7 @@ import type { StudyCard } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
 import { ReportButton } from "@/components/ReportButton";
+import { RafiqFace } from "../learn/RafiqFace";
 
 export function ConceptCardsGame({
   cards,
@@ -109,6 +110,7 @@ export function ConceptCardsGame({
             <span className="px-3 py-1 rounded-full bg-[#146B5E]/10 text-xs font-bold text-[#146B5E]">
               السؤال / المفهوم
             </span>
+            <RafiqFace mood="thinking" />
             <h2 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B] leading-snug">
               {current.front}
             </h2>

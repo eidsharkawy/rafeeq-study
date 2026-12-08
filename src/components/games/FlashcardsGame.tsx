@@ -7,6 +7,7 @@ import type { VocabWord } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
 import { ReportButton } from "@/components/ReportButton";
+import { RafiqFace } from "../learn/RafiqFace";
 
 export function FlashcardsGame({
   words,
@@ -159,7 +160,7 @@ export function FlashcardsGame({
             </div>
 
             <div className="space-y-3" dir="ltr">
-              <div className="text-5xl select-none">{current.emoji || "📝"}</div>
+              <div className="flex items-center justify-center gap-3"><RafiqFace mood="thinking" /><span className="text-5xl select-none">{current.emoji || "📝"}</span></div>
               <div className="font-english font-extrabold text-4xl sm:text-5xl text-[#1F242B]">
                 {current.word}
               </div>

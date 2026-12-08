@@ -7,6 +7,7 @@ import type { VocabWord } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
 import { ReportButton } from "@/components/ReportButton";
+import { RafiqFace } from "../learn/RafiqFace";
 
 interface McqRoundItem {
   word: VocabWord;
@@ -156,7 +157,7 @@ export function VocabMcqGame({
             : "اختر الكلمة الإنجليزية الصحيحة للمعنى:"}
         </div>
 
-        <div className="text-4xl select-none">{current.word.emoji || "📝"}</div>
+        <div className="flex items-center justify-center gap-3"><RafiqFace mood={!selectedId ? "thinking" : selectedId === current.word.id ? "happy" : "sad"} /><span className="text-4xl select-none">{current.word.emoji || "📝"}</span></div>
 
         {current.direction === "en_to_ar" ? (
           <div className="flex items-center justify-center gap-3" dir="ltr">
