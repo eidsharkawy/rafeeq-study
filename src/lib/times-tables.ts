@@ -1,11 +1,11 @@
 import { getDb, getChildById } from "./db";
+import { scheduleTimesFact } from "./spaced-repetition";
 import { grantBadge } from "./gamification";
 import { isTimesTablesGrade } from "./grades";
 import {
   FINAL_TEST_SIZE,
   MASTERY_ACCURACY,
   MASTERY_AVG_MS,
-  REVIEW_DAYS,
   SPEED_SECONDS,
   TABLES,
   TABLE_MAX,
@@ -330,8 +330,18 @@ export function gradeAnswers(raw: unknown, max: number): AnswerResult[] | null {
   return out;
 }
 
-/** Record each answer. A wrong answer anywhere queues the fact for review after 1, 3 and 7 days. */
-export function recordAnswers(childId: string, answers: AnswerResult[], opts: { review: boolean }) {
+/**
+ * Record each answer. A wrong answer anywhere queues the fact for spaced
+ * review: tomorrow, then 3 days, a week, 14 and 30 (see spaced-repetition.ts).
+ * Correct answers only advance that schedule inside a review session
+ * (opts.review) once the fact is due — or in a deliberate focus review
+ * (opts.deliberate) where the parent picked the weak facts on purpose.
+ */
+export function recordAnswers(
+  childId: string,
+  answers: AnswerResult[],
+  opts: { review: boolean; deliberate?: boolean }
+) {
   const now = Date.now();
   const nowIso = new Date(now).toISOString();
   const d = db();
@@ -351,17 +361,15 @@ export function recordAnswers(childId: string, answers: AnswerResult[], opts: { 
     const wrong = Number(row?.wrong || 0) + (ans.correct ? 0 : 1);
     let stage = Number(row?.review_stage || 0);
     let next = row?.next_review_at || "";
-    if (!ans.correct) {
-      stage = 1;
-      next = new Date(now + REVIEW_DAYS[0] * DAY_MS).toISOString();
-    } else if (opts.review && stage > 0 && next && next <= nowIso) {
-      if (stage >= REVIEW_DAYS.length) {
-        stage = 0;
-        next = "";
-      } else {
-        stage += 1;
-        next = new Date(now + REVIEW_DAYS[stage - 1] * DAY_MS).toISOString();
-      }
+    const isDue = Boolean(next && next <= nowIso);
+    const scheduled = scheduleTimesFact(stage, ans.correct, isDue, Boolean(opts.deliberate));
+    if (!ans.correct || opts.review) {
+      stage = scheduled.stage;
+      next = scheduled.cleared
+        ? ""
+        : scheduled.intervalDays === null
+          ? next
+          : new Date(now + scheduled.intervalDays * DAY_MS).toISOString();
     }
     upsert.run(childId, ans.a, ans.b, attempts, wrong, stage, next, nowIso);
   }

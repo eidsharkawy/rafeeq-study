@@ -10,7 +10,9 @@ process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "../db";
 import {
+  gradeAnswers,
   getDueFacts,
+  recordAnswers,
   getTimesFocus,
   getTimesState,
   resetTimesProgress,
@@ -174,5 +176,68 @@ describe("resetTimesProgress (parent reset)", () => {
     if (!r.ok) return;
     expect(r.summary.clearedTables).toBe(0);
     expect(r.summary.clearedFinal).toBe(false);
+  });
+});
+
+describe("times spaced review ladder (1/3/7/14/30)", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  function factRow(a: number, b: number) {
+    return getDb()
+      .prepare("SELECT review_stage, next_review_at FROM tt_facts WHERE child_id = ? AND a = ? AND b = ?")
+      .get(CHILD, a, b) as { review_stage: number; next_review_at: string };
+  }
+  function dueInDays(a: number, b: number) {
+    return (Date.parse(factRow(a, b).next_review_at) - Date.now()) / DAY;
+  }
+  function makeDue(a: number, b: number) {
+    getDb()
+      .prepare("UPDATE tt_facts SET next_review_at = ? WHERE child_id = ? AND a = ? AND b = ?")
+      .run(new Date(Date.now() - 60 * 1000).toISOString(), CHILD, a, b);
+  }
+  const answer = (a: number, b: number, correct: boolean, review: boolean) =>
+    recordAnswers(CHILD, gradeAnswers([{ a, b, given: correct ? a * b : a * b + 1, ms: 2000 }], 1)!, { review });
+
+  it("wrong -> tomorrow, correct -> 3 days, correct -> a week, then 14, 30, and clears", () => {
+    seedChild();
+    answer(7, 8, false, false);
+    expect(factRow(7, 8).review_stage).toBe(1);
+    expect(dueInDays(7, 8)).toBeGreaterThan(0.9);
+    expect(dueInDays(7, 8)).toBeLessThan(1.1);
+
+    for (const [stage, days] of [[2, 3], [3, 7], [4, 14], [5, 30]] as const) {
+      makeDue(7, 8);
+      answer(7, 8, true, true);
+      expect(factRow(7, 8).review_stage).toBe(stage);
+      expect(dueInDays(7, 8)).toBeGreaterThan(days - 0.1);
+      expect(dueInDays(7, 8)).toBeLessThan(days + 0.1);
+    }
+
+    makeDue(7, 8);
+    answer(7, 8, true, true);
+    expect(factRow(7, 8).review_stage).toBe(0);
+    expect(factRow(7, 8).next_review_at).toBe("");
+  });
+
+  it("wrong after progress restarts at stage 1 / tomorrow", () => {
+    seedChild();
+    answer(6, 7, false, false);
+    makeDue(6, 7);
+    answer(6, 7, true, true);
+    makeDue(6, 7);
+    answer(6, 7, true, true);
+    expect(factRow(6, 7).review_stage).toBe(3);
+
+    answer(6, 7, false, false);
+    expect(factRow(6, 7).review_stage).toBe(1);
+    expect(dueInDays(6, 7)).toBeGreaterThan(0.9);
+    expect(dueInDays(6, 7)).toBeLessThan(1.1);
+  });
+
+  it("a correct answer outside a review does not advance the schedule", () => {
+    seedChild();
+    answer(9, 6, false, false);
+    makeDue(9, 6);
+    answer(9, 6, true, false);
+    expect(factRow(9, 6).review_stage).toBe(1);
   });
 });
