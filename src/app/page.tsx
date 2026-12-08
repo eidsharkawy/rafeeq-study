@@ -21,6 +21,7 @@ import { TodayPlanCard } from "@/components/StudyPlanCard";
 import { FinalsRevisionCard } from "@/components/FinalsRevisionCard";
 import { WordsOfTheDayCard } from "@/components/WordsOfTheDayCard";
 import { MidyearBreakCard } from "@/components/MidyearBreakCard";
+import { CertificatesCard } from "@/components/CertificatesCard";
 import { ReviewTodayCard } from "@/components/ReviewTodayCard";
 import { DailyReminderCard } from "@/components/DailyReminderCard";
 import { GamificationPanel } from "@/components/GamificationPanel";
@@ -232,6 +233,7 @@ export default function HomePage() {
         </section>
 
         <KgHomeCard />
+        <CertificatesCard />
         <LevelsMapCard />
         <GamificationPanel />
         <ParentQuizzesCard />
@@ -270,6 +272,7 @@ export default function HomePage() {
       <TodayPlanCard />
       <FinalsRevisionCard />
       <MidyearBreakCard />
+      <CertificatesCard />
       <WordsOfTheDayCard />
 
       {/* Asymmetric Hero Banner */}
