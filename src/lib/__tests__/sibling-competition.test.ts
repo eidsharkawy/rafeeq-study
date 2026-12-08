@@ -172,6 +172,13 @@ describe("server computation from real activity (temp DB)", () => {
     );
     kid.run("ch-4b858222", "parent-sib", "حازم", PREP, 1, now);
     kid.run("child-default", "parent-sib", "حذيفة", PRIMARY, 2, now);
+    // Fresh DBs seed child-default under parent-owner; move him to the test family.
+    db.prepare("UPDATE children SET parent_id = ?, name = ?, grade_level = ?, sort_order = 2 WHERE id = ?").run(
+      "parent-sib",
+      "حذيفة",
+      PRIMARY,
+      "child-default"
+    );
     kid.run("kid-other", "parent-other", "غريب", PRIMARY, 1, now);
 
     // Activity in a finished past week relative to whenever tests run:
