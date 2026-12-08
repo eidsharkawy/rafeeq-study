@@ -23,6 +23,9 @@ interface Challenge {
   board: Array<Player & { done: boolean; score: number; total: number; points: number; duration_sec: number }>;
 }
 interface Hub {
+  day: string | null;
+  is_friday: boolean;
+  next_day: string;
   week: string;
   ends_at: string;
   me: string;
@@ -32,9 +35,10 @@ interface Hub {
 
 const MEDALS = ["🥇", "🥈", "🥉"];
 
-function daysLeft(iso: string): string {
-  const d = Math.ceil((new Date(iso).getTime() - Date.now()) / 86400000);
-  return d <= 1 ? "آخر يوم في التحدي" : `باقي ${d} أيام`;
+function dayLabel(isoDay: string): string {
+  return new Intl.DateTimeFormat("ar-EG", { weekday: "long", timeZone: "Asia/Riyadh" }).format(
+    new Date(`${isoDay}T12:00:00+03:00`)
+  );
 }
 
 export default function ChallengesPage() {
@@ -55,12 +59,12 @@ export default function ChallengesPage() {
         <div className="space-y-1">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#9A6B16]/12 text-[#9A6B16] text-xs font-bold">
             <Swords className="w-3.5 h-3.5" />
-            <span>تحدي الأسبوع</span>
+            <span>تحدي اليوم</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B]">مين هيكسب الأسبوع ده؟</h1>
-          <p className="text-sm text-[#5C6370]">كل أسبوع تحدي جديد، نفس الأسئلة لكل الإخوات اللي في نفس الصف، ومحاولة واحدة بس. الأول ياخد وسام بطل الأسبوع.</p>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B]">مين هيكسب تحدي النهارده؟</h1>
+          <p className="text-sm text-[#5C6370]">كل يوم من السبت للخميس تحدي جديد، نفس الأسئلة لكل الإخوات اللي في نفس الصف، ومحاولة واحدة بس في اليوم. الجمعة إجازة، ولو فاتك يوم عادي، تحدي اليوم اللي بعده مستنيك. الأول ياخد وسام بطل التحدي.</p>
         </div>
-        {hub && <span className="px-3 py-1.5 rounded-xl bg-[#F2EADB] text-xs font-bold text-[#5C6370]">{daysLeft(hub.ends_at)}</span>}
+        {hub && <span className="px-3 py-1.5 rounded-xl bg-[#F2EADB] text-xs font-bold text-[#5C6370]">{hub.is_friday ? `التحدي الجاي ${dayLabel(hub.next_day)}` : "بيخلص آخر النهارده"}</span>}
       </section>
 
       {failed ? (
@@ -70,11 +74,15 @@ export default function ChallengesPage() {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           <div className="lg:col-span-2 space-y-4">
-            {hub.challenges.filter((c) => c.eligible).length === 0 && (
-              <div className="tactile-card rounded-3xl p-6 text-sm font-bold text-[#5C6370]">
-                مفيش تحدي لصفك الأسبوع ده. التحدي بيشتغل لما يكون فيه أخ أو أخت معاك في نفس الصف.
+            {hub.is_friday ? (
+              <div className="tactile-card rounded-3xl p-6 text-sm font-bold text-[#5C6370]" data-testid="challenge-friday">
+                النهارده الجمعة إجازة 🎉 مفيش تحدي جديد النهارده، ونقطك وترتيبك محفوظين زي ما هما. التحدي الجاي يوم {dayLabel(hub.next_day)}.
               </div>
-            )}
+            ) : hub.challenges.filter((c) => c.eligible).length === 0 ? (
+              <div className="tactile-card rounded-3xl p-6 text-sm font-bold text-[#5C6370]">
+                مفيش تحدي لصفك النهارده. التحدي بيشتغل لما يكون فيه أخ أو أخت معاك في نفس الصف.
+              </div>
+            ) : null}
             {hub.challenges
               .filter((c) => c.eligible)
               .map((c) => (
@@ -150,7 +158,7 @@ export default function ChallengesPage() {
               ))
             )}
             <p className="text-[11px] text-[#5C6370] flex items-start gap-1.5 pt-1">
-              <Users className="w-3.5 h-3.5 mt-0.5 shrink-0" /> النتيجة بتتحسب يوم الجمعة آخر اليوم، والأول بياخد وسام 👑 و٢٥ XP.
+              <Users className="w-3.5 h-3.5 mt-0.5 shrink-0" /> نتيجة كل يوم بتتحسب تاني يوم، والأول بياخد وسام 👑 و٢٥ XP. نقط الأسبوع كله بتتجمع في الترتيب ده.
             </p>
           </aside>
         </div>

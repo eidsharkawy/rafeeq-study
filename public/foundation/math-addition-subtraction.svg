@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="تفاح بيتجمع في سلة مع علامتي الجمع والطرح">
+<title>تفاح بيتجمع في سلة مع علامتي الجمع والطرح</title><rect width="400" height="300" rx="28" fill="#FAF3E3"/>
+<circle cx="342" cy="52" r="34" fill="#E6A817" opacity=".35"/><circle cx="342" cy="52" r="22" fill="#E6A817"/>
+<path d="M0 252 Q110 214 220 244 T400 238 V300 H0 Z" fill="#C44A20" opacity=".18"/>
+<path d="M0 272 Q130 240 260 266 T400 262 V300 H0 Z" fill="#C44A20" opacity=".22"/><circle cx="36" cy="42" r="6" fill="#E6A817" opacity=".55"/><circle cx="78" cy="28" r="6" fill="#C44A20" opacity=".55"/><circle cx="330" cy="36" r="6" fill="#146B5E" opacity=".55"/><circle cx="366" cy="78" r="6" fill="#E6A817" opacity=".55"/><circle cx="52" cy="96" r="6" fill="#2457A7" opacity=".55"/><circle cx="352" cy="150" r="6" fill="#7A4FB5" opacity=".55"/><circle cx="30" cy="190" r="6" fill="#146B5E" opacity=".55"/><circle cx="374" cy="214" r="6" fill="#C44A20" opacity=".55"/>
+<path d="M92 97.1 q4 -20.900000000000002 20.900000000000002 -22.8 q2 19.0 -19.0 23.56" fill="#3E9B6B"/>
+<path d="M92 99.0 C 54 78.1 48.300000000000004 135.1 74.9 152.96 C 86.3 160.56 97.7 160.56 109.1 152.96 C 135.7 135.1 130 78.1 92 99.0Z" fill="#C93B3B" stroke="#1F242B" stroke-width="4" stroke-linejoin="round"/>
+<ellipse cx="76.04" cy="118" rx="7.6000000000000005" ry="14.44" fill="#fff" opacity=".45" transform="rotate(-18 76.04 118)"/><path d="M92 193.3 q4 -18.700000000000003 18.700000000000003 -20.4 q2 17.0 -17.0 21.08" fill="#3E9B6B"/>
+<path d="M92 195.0 C 58 176.3 52.900000000000006 227.3 76.7 243.28 C 86.9 250.08 97.1 250.08 107.3 243.28 C 131.1 227.3 126 176.3 92 195.0Z" fill="#3E9B6B" stroke="#1F242B" stroke-width="4" stroke-linejoin="round"/>
+<ellipse cx="77.72" cy="212" rx="6.800000000000001" ry="12.92" fill="#fff" opacity=".45" transform="rotate(-18 77.72 212)"/><path d="M159.6 128 H176.4 V149.6 H198 V166.4 H176.4 V188 H159.6 V166.4 H138 V149.6 H159.6Z" fill="#146B5E" stroke="#1F242B" stroke-width="4" stroke-linejoin="round"/>
+<path d="M224 150 H340 L322 248 H242Z" fill="#D99A55" stroke="#1F242B" stroke-width="5" stroke-linejoin="round"/>
+<path d="M224 182 H334 M252 150 L262 248 M312 150 L302 248" stroke="#1F242B" stroke-width="4"/>
+<path d="M258 114.4 q4 -17.6 17.6 -19.2 q2 16.0 -16.0 19.84" fill="#3E9B6B"/>
+<path d="M258 116.0 C 226 98.4 221.2 146.4 243.6 161.44 C 253.2 167.84 262.8 167.84 272.4 161.44 C 294.8 146.4 290 98.4 258 116.0Z" fill="#C93B3B" stroke="#1F242B" stroke-width="4" stroke-linejoin="round"/>
+<ellipse cx="244.56" cy="132" rx="6.4" ry="12.16" fill="#fff" opacity=".45" transform="rotate(-18 244.56 132)"/><path d="M316 114.4 q4 -17.6 17.6 -19.2 q2 16.0 -16.0 19.84" fill="#3E9B6B"/>
+<path d="M316 116.0 C 284 98.4 279.2 146.4 301.6 161.44 C 311.2 167.84 320.8 167.84 330.4 161.44 C 352.8 146.4 348 98.4 316 116.0Z" fill="#E6A817" stroke="#1F242B" stroke-width="4" stroke-linejoin="round"/>
+<ellipse cx="302.56" cy="132" rx="6.4" ry="12.16" fill="#fff" opacity=".45" transform="rotate(-18 302.56 132)"/><rect x="36" y="52.4" width="40" height="11.200000000000001" rx="5.6000000000000005" fill="#C93B3B" stroke="#1F242B" stroke-width="4"/></svg>

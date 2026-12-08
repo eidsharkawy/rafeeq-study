@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="صاروخ جدول الضرب طاير بين النجوم">
+<title>صاروخ جدول الضرب طاير بين النجوم</title><rect width="400" height="300" rx="28" fill="#FAF3E3"/>
+<circle cx="342" cy="52" r="34" fill="#E6A817" opacity=".35"/><circle cx="342" cy="52" r="22" fill="#E6A817"/>
+<path d="M0 252 Q110 214 220 244 T400 238 V300 H0 Z" fill="#C44A20" opacity=".18"/>
+<path d="M0 272 Q130 240 260 266 T400 262 V300 H0 Z" fill="#C44A20" opacity=".22"/><circle cx="36" cy="42" r="6" fill="#E6A817" opacity=".55"/><circle cx="78" cy="28" r="6" fill="#C44A20" opacity=".55"/><circle cx="330" cy="36" r="6" fill="#146B5E" opacity=".55"/><circle cx="366" cy="78" r="6" fill="#E6A817" opacity=".55"/><circle cx="52" cy="96" r="6" fill="#2457A7" opacity=".55"/><circle cx="352" cy="150" r="6" fill="#7A4FB5" opacity=".55"/><circle cx="30" cy="190" r="6" fill="#146B5E" opacity=".55"/><circle cx="374" cy="214" r="6" fill="#C44A20" opacity=".55"/>
+<path d="M200 34 Q252 92 244 176 L200 146 L156 176 Q148 92 200 34Z" fill="#FFFDF9" stroke="#1F242B" stroke-width="5" stroke-linejoin="round"/>
+<circle cx="200" cy="104" r="27" fill="#BFE0F2" stroke="#2457A7" stroke-width="6"/>
+<path d="M156 176 L112 224 L164 216 M244 176 L288 224 L236 216" fill="#C93B3B" stroke="#1F242B" stroke-width="5" stroke-linejoin="round"/>
+<path d="M182 196 Q200 258 218 196 Q200 214 182 196Z" fill="#E6A817" stroke="#1F242B" stroke-width="4" stroke-linejoin="round"/>
+<path d="M72 72 L120 120 M120 72 L72 120" stroke="#C44A20" stroke-width="13.200000000000001" stroke-linecap="round"/><path d="M290 64 L330 104 M330 64 L290 104" stroke="#146B5E" stroke-width="11.0" stroke-linecap="round"/>
+<polygon points="82.0,170.0 87.3,182.7 101.0,183.8 90.6,192.8 93.8,206.2 82.0,199.0 70.2,206.2 73.4,192.8 63.0,183.8 76.7,182.7" fill="#E6A817" stroke="#1F242B" stroke-width="3" stroke-linejoin="round"/><polygon points="326.0,168.0 331.8,182.0 346.9,183.2 335.4,193.1 338.9,207.8 326.0,199.9 313.1,207.8 316.6,193.1 305.1,183.2 320.2,182.0" fill="#7A4FB5" stroke="#1F242B" stroke-width="3" stroke-linejoin="round"/><polygon points="120.0,36.0 124.2,46.2 135.2,47.1 126.8,54.2 129.4,64.9 120.0,59.2 110.6,64.9 113.2,54.2 104.8,47.1 115.8,46.2" fill="#146B5E" stroke="#1F242B" stroke-width="3" stroke-linejoin="round"/></svg>

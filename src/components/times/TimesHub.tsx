@@ -7,6 +7,8 @@ import { useApp } from "@/components/AppProvider";
 import { isTimesTablesGrade } from "@/lib/grades";
 import { TABLES } from "@/lib/times-content";
 import { useTimesState } from "@/lib/times-client";
+import { TIMES_TABLES_ART } from "@/lib/foundation";
+import { FoundationArt } from "@/components/FoundationArt";
 
 export function useTimesEligible(): boolean {
   const { activeChild } = useApp();
@@ -39,7 +41,12 @@ export function TimesHub({ compact = false }: { compact?: boolean }) {
     <section id="times-tables" className="mb-8 scroll-mt-28" data-testid="times-section">
       <div className="tactile-card rounded-3xl p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
+          <div className="flex items-start gap-3 min-w-0">
+            <FoundationArt
+              art={TIMES_TABLES_ART}
+              className="w-28 h-[5.25rem] object-cover rounded-2xl border border-[#E4D9C8] shrink-0 hidden sm:block"
+            />
+            <div>
             <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B] flex items-center gap-2">
               <span className="text-2xl">✖️</span>
               <span>جدول الضرب</span>
@@ -47,6 +54,7 @@ export function TimesHub({ compact = false }: { compact?: boolean }) {
             <p className="text-xs sm:text-sm text-[#5C6370] mt-1">
               {activeChild?.name}، أتقنت {state.masteredCount} من {TABLES.length} جداول. كل جدول بيفتح لما تتقن اللي قبله.
             </p>
+            </div>
           </div>
           {ctaTable ? (
             <Link

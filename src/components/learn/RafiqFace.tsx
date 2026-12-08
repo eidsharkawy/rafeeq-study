@@ -54,13 +54,21 @@ export function RafiqFace({
   mood,
   className,
   feedback = true,
+  showChild = true,
 }: {
   mood: RafiqMood;
   className?: string;
   /** Set false for decorative/static uses (e.g. standing on the levels map). */
   feedback?: boolean;
+  /**
+   * Show the active child's own avatar (emoji from their profile) as a
+   * small badge next to Rafiq, so the child sees themselves with him
+   * while answering. Applies everywhere RafiqFace is used (foundation
+   * cards/quiz included); set false to hide it.
+   */
+  showChild?: boolean;
 }) {
-  const { soundMuted } = useApp();
+  const { soundMuted, activeChild } = useApp();
   const prevMood = useRef<RafiqMood | null>(null);
   const [animKey, setAnimKey] = useState(0);
 
@@ -82,13 +90,29 @@ export function RafiqFace({
   const face = FACES[mood];
   const animClass =
     animKey === 0 ? "" : mood === "happy" ? "rafiq-pop" : mood === "sad" ? "rafiq-wiggle" : "";
+  const childAvatar = showChild ? activeChild?.avatar?.trim() : "";
+  const centered = (className ?? "").includes("mx-auto");
   return (
-    <img
-      key={animKey}
-      src={face.src}
-      alt=""
-      aria-hidden="true"
-      className={`${className ?? "w-20 shrink-0 sm:w-24"} ${animClass}`.trim()}
-    />
+    <span
+      className={`relative inline-flex shrink-0 ${centered ? "mx-auto w-fit" : ""}`.trim()}
+    >
+      <img
+        key={animKey}
+        src={face.src}
+        alt=""
+        aria-hidden="true"
+        className={`${className ?? "w-20 shrink-0 sm:w-24"} ${animClass}`.trim()}
+      />
+      {childAvatar ? (
+        <span
+          role="img"
+          aria-label={`صورة ${activeChild?.name || "الطفل"}`}
+          title={activeChild?.name || undefined}
+          className="absolute -bottom-1 -left-1 flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#E4D9C8] bg-[#FFFDF9] text-lg shadow-sm select-none"
+        >
+          {childAvatar}
+        </span>
+      ) : null}
+    </span>
   );
 }
