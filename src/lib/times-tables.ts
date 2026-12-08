@@ -72,6 +72,11 @@ export function ensureTimesSchema() {
       child_id TEXT PRIMARY KEY,
       earned_at TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS tt_focus (
+      child_id TEXT PRIMARY KEY,
+      table_n INTEGER NOT NULL DEFAULT 0,
+      updated_at TEXT NOT NULL
+    );
   `);
   schemaReady = true;
 }
@@ -104,7 +109,129 @@ export interface TimesState {
   speedBest: number;
   speedRuns: number;
   reviewDue: number;
+  /** Parent-chosen practice focus: 0 = all tables, otherwise one table (2..12). */
+  focus: number;
   certificate: { earned: boolean; earnedAt: string | null };
+}
+
+/** 0 = all tables; otherwise the single table the parent picked for repetition. */
+export function getTimesFocus(childId: string): number {
+  const row = db()
+    .prepare("SELECT table_n FROM tt_focus WHERE child_id = ?")
+    .get(childId) as { table_n: number } | undefined;
+  const n = Number(row?.table_n || 0);
+  return n >= TABLE_MIN && n <= TABLE_MAX ? n : 0;
+}
+
+export function setTimesFocus(
+  childId: string,
+  tableN: number
+): { ok: true; focus: number } | { ok: false; error: string } {
+  const n = Number(tableN);
+  if (!Number.isInteger(n) || (n !== 0 && (n < TABLE_MIN || n > TABLE_MAX))) {
+    return { ok: false, error: "اختار كل الجداول أو جدول من ٢ لـ ١٢" };
+  }
+  db()
+    .prepare(
+      `INSERT INTO tt_focus (child_id, table_n, updated_at) VALUES (?, ?, ?)
+       ON CONFLICT(child_id) DO UPDATE SET table_n = excluded.table_n, updated_at = excluded.updated_at`
+    )
+    .run(childId, n, new Date().toISOString());
+  return { ok: true, focus: n };
+}
+
+export interface TimesResetSummary {
+  scope: number;
+  clearedTables: number;
+  clearedFacts: number;
+  clearedTests: number;
+  clearedSpeedRuns: number;
+  clearedFinal: boolean;
+  clearedCertificate: boolean;
+}
+
+/**
+ * Parent reset of times-tables progress for one child, in one transaction.
+ * scope 0 = all tables, otherwise one table (2..12). Only this child's
+ * times-tables rows are touched; nothing else (words, quizzes, XP) is affected.
+ * A reset also drops the final test + certificate (+ times_master badge),
+ * because they are only valid while every table is mastered; speed runs are
+ * historical and are only cleared on an all-tables reset.
+ */
+export function resetTimesProgress(
+  childId: string,
+  scope: number
+): { ok: true; summary: TimesResetSummary } | { ok: false; error: string } {
+  const n = Number(scope);
+  if (!Number.isInteger(n) || (n !== 0 && (n < TABLE_MIN || n > TABLE_MAX))) {
+    return { ok: false, error: "اختار كل الجداول أو جدول من ٢ لـ ١٢" };
+  }
+  const d = db();
+  const summary: TimesResetSummary = {
+    scope: n,
+    clearedTables: 0,
+    clearedFacts: 0,
+    clearedTests: 0,
+    clearedSpeedRuns: 0,
+    clearedFinal: false,
+    clearedCertificate: false,
+  };
+  // .changes is number | bigint in this node:sqlite build.
+  const deleted = (sql: string, ...args: Array<string | number>) =>
+    Number(d.prepare(sql).run(...args).changes);
+  // Explicit BEGIN/COMMIT like the rest of the codebase (node:sqlite here
+  // has no .transaction helper).
+  d.exec("BEGIN");
+  try {
+    // Count the final test / certificate first: the all-tables delete below
+    // would remove them before they could be counted.
+    const hadFinal = (
+      d.prepare("SELECT COUNT(*) AS n FROM tt_tests WHERE child_id = ? AND kind = 'final'").get(childId) as {
+        n: number;
+      }
+    ).n;
+    const hadCert = (
+      d.prepare("SELECT COUNT(*) AS n FROM tt_certificates WHERE child_id = ?").get(childId) as { n: number }
+    ).n;
+    if (n === 0) {
+      summary.clearedTables = deleted("DELETE FROM tt_progress WHERE child_id = ?", childId);
+      summary.clearedFacts = deleted("DELETE FROM tt_facts WHERE child_id = ?", childId);
+      summary.clearedTests = deleted("DELETE FROM tt_tests WHERE child_id = ?", childId);
+      summary.clearedSpeedRuns = deleted("DELETE FROM tt_speed WHERE child_id = ?", childId);
+      summary.clearedFinal = Number(hadFinal) > 0;
+      summary.clearedCertificate = deleted("DELETE FROM tt_certificates WHERE child_id = ?", childId) > 0;
+    } else {
+      summary.clearedTables = deleted(
+        "DELETE FROM tt_progress WHERE child_id = ? AND table_n = ?",
+        childId,
+        n
+      );
+      summary.clearedFacts = deleted("DELETE FROM tt_facts WHERE child_id = ? AND a = ?", childId, n);
+      summary.clearedTests = deleted(
+        "DELETE FROM tt_tests WHERE child_id = ? AND kind = 'table' AND table_n = ?",
+        childId,
+        n
+      );
+      // The final test + certificate are only valid with every table mastered.
+      summary.clearedFinal = deleted("DELETE FROM tt_tests WHERE child_id = ? AND kind = 'final'", childId) > 0;
+      summary.clearedCertificate =
+        deleted("DELETE FROM tt_certificates WHERE child_id = ?", childId) > 0;
+    }
+    if (summary.clearedCertificate) {
+      d.prepare("DELETE FROM child_rewards WHERE child_id = ? AND kind = 'badge' AND code = ?").run(
+        childId,
+        TIMES_BADGE_CODE
+      );
+    }
+    if (n === 0) {
+      d.prepare("DELETE FROM tt_focus WHERE child_id = ?").run(childId);
+    }
+    d.exec("COMMIT");
+  } catch (e) {
+    d.exec("ROLLBACK");
+    throw e;
+  }
+  return { ok: true, summary };
 }
 
 export function getTimesState(childId: string): TimesState {
@@ -151,6 +278,7 @@ export function getTimesState(childId: string): TimesState {
     speedBest: Number(speed.best || 0),
     speedRuns: Number(speed.runs || 0),
     reviewDue: countDueFacts(childId),
+    focus: getTimesFocus(childId),
     certificate: { earned: Boolean(cert), earnedAt: cert?.earned_at || null },
   };
 }
@@ -240,20 +368,31 @@ export function recordAnswers(childId: string, answers: AnswerResult[], opts: { 
 }
 
 export function countDueFacts(childId: string): number {
+  const focus = getTimesFocus(childId);
   const row = db()
-    .prepare("SELECT COUNT(*) AS n FROM tt_facts WHERE child_id = ? AND review_stage > 0 AND next_review_at != '' AND next_review_at <= ?")
-    .get(childId, new Date().toISOString()) as { n: number };
+    .prepare(
+      `SELECT COUNT(*) AS n FROM tt_facts
+       WHERE child_id = ? AND review_stage > 0 AND next_review_at != '' AND next_review_at <= ?
+       ${focus ? "AND a = ?" : ""}`
+    )
+    .get(childId, new Date().toISOString(), ...(focus ? [focus] : [])) as { n: number };
   return Number(row.n || 0);
 }
 
 export function getDueFacts(childId: string, limit = 10): Array<Fact & { stage: number }> {
+  const focus = getTimesFocus(childId);
   const rows = db()
     .prepare(
       `SELECT a, b, review_stage FROM tt_facts
        WHERE child_id = ? AND review_stage > 0 AND next_review_at != '' AND next_review_at <= ?
+       ${focus ? "AND a = ?" : ""}
        ORDER BY next_review_at ASC LIMIT ?`
     )
-    .all(childId, new Date().toISOString(), limit) as unknown as Array<{ a: number; b: number; review_stage: number }>;
+    .all(childId, new Date().toISOString(), ...(focus ? [focus] : []), limit) as unknown as Array<{
+    a: number;
+    b: number;
+    review_stage: number;
+  }>;
   return rows.map((r) => ({ a: r.a, b: r.b, stage: r.review_stage }));
 }
 
@@ -400,6 +539,7 @@ export function getTimesReport(childId: string) {
     tables: state.tables,
     speedBest: state.speedBest,
     reviewDue: state.reviewDue,
+    focus: state.focus,
     certificate: state.certificate,
     mostMissed: missed.map((m) => ({ a: m.a, b: m.b, attempts: m.attempts, wrong: m.wrong })),
   };
