@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Baby, Volume2, VolumeX } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { LevelsMapCard } from "@/components/LevelsMapCard";
+import { GamificationPanel } from "@/components/GamificationPanel";
 import { useApp } from "@/components/AppProvider";
 
 /**
@@ -35,6 +36,8 @@ export default function LevelsPage() {
       </div>
 
       <LevelsMapCard variant="full" />
+
+      <GamificationPanel />
 
       <section className="mb-7 tactile-card rounded-3xl p-5 sm:p-6 space-y-4">
         <h2 className="text-base sm:text-lg font-extrabold text-[#1F242B]">شكل التطبيق والصوت</h2>

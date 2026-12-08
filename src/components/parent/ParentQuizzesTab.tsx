@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CheckCircle2, CheckSquare, ChevronDown, ChevronUp, ClipboardList, Clock, Eye, EyeOff, Plus, Send, Square, Trash2, XCircle } from "lucide-react";
+import Link from "next/link";
+import { CheckCircle2, CheckSquare, ChevronDown, ChevronUp, ClipboardList, Clock, Eye, EyeOff, Plus, Printer, Send, Square, Trash2, XCircle } from "lucide-react";
 import { formatClock } from "@/lib/learn-shared";
 import { useApp } from "../AppProvider";
 
@@ -467,7 +468,14 @@ function QuizResults({ quizId, onArchived }: { quizId: string; onArchived: () =>
           )}
         </div>
       ))}
-      <div className="flex justify-end">
+      <div className="flex flex-wrap justify-between items-center gap-2">
+        <Link
+          href={`/quizzes/print/${quizId}`}
+          className="tactile-btn tactile-btn-soft min-h-[44px] px-4 rounded-2xl text-xs font-extrabold inline-flex items-center gap-1.5"
+          data-testid="quiz-print-link"
+        >
+          <Printer className="w-4 h-4" /> اطبع ورقة الاختبار / احفظ PDF
+        </Link>
         <button
           type="button"
           onClick={async () => {
