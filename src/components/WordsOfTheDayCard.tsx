@@ -38,18 +38,20 @@ interface WordsOfDay {
  */
 export function WordsOfTheDayCard() {
   const { activeChild } = useApp();
-  const [data, setData] = useState<WordsOfDay | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState<{ childId: string | undefined; data: WordsOfDay } | null>(null);
+  const [failedFor, setFailedFor] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const data = loaded && loaded.childId === activeChild?.id ? loaded.data : null;
+  const failed = failedFor !== null && failedFor === (activeChild?.id ?? "");
+  const setData = (next: WordsOfDay) => setLoaded({ childId: activeChild?.id, data: next });
 
   useEffect(() => {
     let alive = true;
-    setData(null);
-    setFailed(false);
+    const childId = activeChild?.id;
     fetch("/api/learn/words-of-the-day", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((j) => alive && setData(j))
-      .catch(() => alive && setFailed(true));
+      .then((j) => alive && setLoaded({ childId, data: j }))
+      .catch(() => alive && setFailedFor(childId ?? ""));
     return () => {
       alive = false;
     };
