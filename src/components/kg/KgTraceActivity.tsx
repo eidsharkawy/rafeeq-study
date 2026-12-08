@@ -6,6 +6,7 @@ import { speakArabic, speakEnglishKg } from "@/lib/kg-audio";
 import type { KgTraceRound } from "@/lib/kg-engine";
 import { getStrokesForGlyph } from "@/lib/kg-strokes";
 import { playFeedbackSound } from "@/lib/tts";
+import { RafiqFace } from "../learn/RafiqFace";
 
 const MASK_SIZE = 64;
 const DILATE_RADIUS = 4; // ~6% of 64
@@ -577,6 +578,7 @@ export function KgTraceActivity({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
+          <RafiqFace mood="thinking" feedback={false} className="w-14 shrink-0 sm:w-16" />
           {current.hintEmoji && <span className="text-3xl leading-none">{current.hintEmoji}</span>}
           <div>
             <div className="text-base sm:text-lg font-extrabold text-[#1F242B]">

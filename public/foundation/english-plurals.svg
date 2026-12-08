@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="تفاحة واحدة بتتحول لتفاحات كتير">
+<title>تفاحة واحدة بتتحول لتفاحات كتير</title><rect width="400" height="300" rx="28" fill="#FAF3E3"/>
+<circle cx="342" cy="52" r="34" fill="#E6A817" opacity=".35"/><circle cx="342" cy="52" r="22" fill="#E6A817"/>
+<path d="M0 252 Q110 214 220 244 T400 238 V300 H0 Z" fill="#3E9B6B" opacity=".18"/>
+<path d="M0 272 Q130 240 260 266 T400 262 V300 H0 Z" fill="#3E9B6B" opacity=".22"/><circle cx="36" cy="42" r="6" fill="#E6A817" opacity=".55"/><circle cx="78" cy="28" r="6" fill="#C44A20" opacity=".55"/><circle cx="330" cy="36" r="6" fill="#146B5E" opacity=".55"/><circle cx="366" cy="78" r="6" fill="#E6A817" opacity=".55"/><circle cx="52" cy="96" r="6" fill="#2457A7" opacity=".55"/><circle cx="352" cy="150" r="6" fill="#7A4FB5" opacity=".55"/><circle cx="30" cy="190" r="6" fill="#146B5E" opacity=".55"/><circle cx="374" cy="214" r="6" fill="#C44A20" opacity=".55"/>
+<path d="M86 130.0 q4 -22.0 22.0 -24.0 q2 20.0 -20.0 24.8" fill="#3E9B6B"/>
+<path d="M86 132.0 C 46 110.0 40.0 170.0 68.0 188.8 C 80.0 196.8 92.0 196.8 104.0 188.8 C 132.0 170.0 126 110.0 86 132.0Z" fill="#C93B3B" stroke="#1F242B" stroke-width="4" stroke-linejoin="round"/>
+<ellipse cx="69.2" cy="152" rx="8.0" ry="15.2" fill="#fff" opacity=".45" transform="rotate(-18 69.2 152)"/>
+<path d="M142 152 H196 M178 128 L202 152 L178 176" fill="none" stroke="#146B5E" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M252 85.3 q4 -18.700000000000003 18.700000000000003 -20.4 q2 17.0 -17.0 21.08" fill="#3E9B6B"/>
+<path d="M252 87.0 C 218 68.3 212.9 119.3 236.7 135.28 C 246.9 142.08 257.1 142.08 267.3 135.28 C 291.1 119.3 286 68.3 252 87.0Z" fill="#C93B3B" stroke="#1F242B" stroke-width="4" stroke-linejoin="round"/>
+<ellipse cx="237.72" cy="104" rx="6.800000000000001" ry="12.92" fill="#fff" opacity=".45" transform="rotate(-18 237.72 104)"/><path d="M322 85.3 q4 -18.700000000000003 18.700000000000003 -20.4 q2 17.0 -17.0 21.08" fill="#3E9B6B"/>
+<path d="M322 87.0 C 288 68.3 282.9 119.3 306.7 135.28 C 316.9 142.08 327.1 142.08 337.3 135.28 C 361.1 119.3 356 68.3 322 87.0Z" fill="#3E9B6B" stroke="#1F242B" stroke-width="4" stroke-linejoin="round"/>
+<ellipse cx="307.72" cy="104" rx="6.800000000000001" ry="12.92" fill="#fff" opacity=".45" transform="rotate(-18 307.72 104)"/><path d="M252 177.3 q4 -18.700000000000003 18.700000000000003 -20.4 q2 17.0 -17.0 21.08" fill="#3E9B6B"/>
+<path d="M252 179.0 C 218 160.3 212.9 211.3 236.7 227.28 C 246.9 234.08 257.1 234.08 267.3 227.28 C 291.1 211.3 286 160.3 252 179.0Z" fill="#E6A817" stroke="#1F242B" stroke-width="4" stroke-linejoin="round"/>
+<ellipse cx="237.72" cy="196" rx="6.800000000000001" ry="12.92" fill="#fff" opacity=".45" transform="rotate(-18 237.72 196)"/><path d="M322 177.3 q4 -18.700000000000003 18.700000000000003 -20.4 q2 17.0 -17.0 21.08" fill="#3E9B6B"/>
+<path d="M322 179.0 C 288 160.3 282.9 211.3 306.7 227.28 C 316.9 234.08 327.1 234.08 337.3 227.28 C 361.1 211.3 356 160.3 322 179.0Z" fill="#7A4FB5" stroke="#1F242B" stroke-width="4" stroke-linejoin="round"/>
+<ellipse cx="307.72" cy="196" rx="6.800000000000001" ry="12.92" fill="#fff" opacity=".45" transform="rotate(-18 307.72 196)"/>
+<polygon points="86.0,48.0 90.8,59.4 103.1,60.4 93.7,68.5 96.6,80.6 86.0,74.1 75.4,80.6 78.3,68.5 68.9,60.4 81.2,59.4" fill="#E6A817" stroke="#1F242B" stroke-width="3" stroke-linejoin="round"/></svg>

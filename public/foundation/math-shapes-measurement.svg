@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="مثلث ومربع ودائرة ومسطرة للقياس">
+<title>مثلث ومربع ودائرة ومسطرة للقياس</title><rect width="400" height="300" rx="28" fill="#FAF3E3"/>
+<circle cx="342" cy="52" r="34" fill="#E6A817" opacity=".35"/><circle cx="342" cy="52" r="22" fill="#E6A817"/>
+<path d="M0 252 Q110 214 220 244 T400 238 V300 H0 Z" fill="#7A4FB5" opacity=".18"/>
+<path d="M0 272 Q130 240 260 266 T400 262 V300 H0 Z" fill="#7A4FB5" opacity=".22"/><circle cx="36" cy="42" r="6" fill="#E6A817" opacity=".55"/><circle cx="78" cy="28" r="6" fill="#C44A20" opacity=".55"/><circle cx="330" cy="36" r="6" fill="#146B5E" opacity=".55"/><circle cx="366" cy="78" r="6" fill="#E6A817" opacity=".55"/><circle cx="52" cy="96" r="6" fill="#2457A7" opacity=".55"/><circle cx="352" cy="150" r="6" fill="#7A4FB5" opacity=".55"/><circle cx="30" cy="190" r="6" fill="#146B5E" opacity=".55"/><circle cx="374" cy="214" r="6" fill="#C44A20" opacity=".55"/>
+<polygon points="104,74 160,186 48,186" fill="#146B5E" stroke="#1F242B" stroke-width="5" stroke-linejoin="round"/>
+<rect x="188" y="92" width="94" height="94" rx="12" fill="#C44A20" stroke="#1F242B" stroke-width="5"/>
+<circle cx="322" cy="128" r="44" fill="#E6A817" stroke="#1F242B" stroke-width="5"/>
+<circle cx="306" cy="118" r="5" fill="#1F242B"/><circle cx="338" cy="118" r="5" fill="#1F242B"/><path d="M306 140 Q322 154 338 140" fill="none" stroke="#1F242B" stroke-width="4" stroke-linecap="round"/>
+<g transform="rotate(-7 200 238)"><rect x="66" y="220" width="268" height="38" rx="9" fill="#BFE0F2" stroke="#1F242B" stroke-width="5"/>
+<path d="M92 220 v18" stroke="#1F242B" stroke-width="4"/><path d="M124 220 v12" stroke="#1F242B" stroke-width="4"/><path d="M156 220 v18" stroke="#1F242B" stroke-width="4"/><path d="M188 220 v12" stroke="#1F242B" stroke-width="4"/><path d="M220 220 v18" stroke="#1F242B" stroke-width="4"/><path d="M252 220 v12" stroke="#1F242B" stroke-width="4"/><path d="M284 220 v18" stroke="#1F242B" stroke-width="4"/><path d="M316 220 v12" stroke="#1F242B" stroke-width="4"/></g></svg>

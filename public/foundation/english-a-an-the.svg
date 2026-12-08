@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="تفاحة وشمسية وشمس وكل واحدة عليها بطاقة تعريف">
+<title>تفاحة وشمسية وشمس وكل واحدة عليها بطاقة تعريف</title><rect width="400" height="300" rx="28" fill="#FAF3E3"/>
+<circle cx="342" cy="52" r="34" fill="#E6A817" opacity=".35"/><circle cx="342" cy="52" r="22" fill="#E6A817"/>
+<path d="M0 252 Q110 214 220 244 T400 238 V300 H0 Z" fill="#C44A20" opacity=".18"/>
+<path d="M0 272 Q130 240 260 266 T400 262 V300 H0 Z" fill="#C44A20" opacity=".22"/><circle cx="36" cy="42" r="6" fill="#E6A817" opacity=".55"/><circle cx="78" cy="28" r="6" fill="#C44A20" opacity=".55"/><circle cx="330" cy="36" r="6" fill="#146B5E" opacity=".55"/><circle cx="366" cy="78" r="6" fill="#E6A817" opacity=".55"/><circle cx="52" cy="96" r="6" fill="#2457A7" opacity=".55"/><circle cx="352" cy="150" r="6" fill="#7A4FB5" opacity=".55"/><circle cx="30" cy="190" r="6" fill="#146B5E" opacity=".55"/><circle cx="374" cy="214" r="6" fill="#C44A20" opacity=".55"/>
+<path d="M104 123.6 q4 -26.400000000000002 26.400000000000002 -28.799999999999997 q2 24.0 -24.0 29.759999999999998" fill="#3E9B6B"/>
+<path d="M104 126.0 C 56 99.6 48.800000000000004 171.6 82.4 194.16 C 96.8 203.76 111.2 203.76 125.6 194.16 C 159.2 171.6 152 99.6 104 126.0Z" fill="#C93B3B" stroke="#1F242B" stroke-width="4" stroke-linejoin="round"/>
+<ellipse cx="83.84" cy="150" rx="9.600000000000001" ry="18.240000000000002" fill="#fff" opacity=".45" transform="rotate(-18 83.84 150)"/><path d="M70 220 H126 L144 238 L126 256 H70Z" fill="#2457A7" stroke="#1F242B" stroke-width="4" stroke-linejoin="round"/><circle cx="84" cy="238" r="6" fill="#FFFDF9" stroke="#1F242B" stroke-width="3"/>
+<path d="M200 82 Q262 82 268 150 Q236 128 204 150 Q172 128 140 150 Q146 82 200 82Z" fill="#7A4FB5" stroke="#1F242B" stroke-width="5" stroke-linejoin="round"/>
+<path d="M204 82 V208 Q204 232 182 232 Q164 232 164 214" fill="none" stroke="#1F242B" stroke-width="8" stroke-linecap="round"/><path d="M170 244 H226 L244 262 L226 280 H170Z" fill="#146B5E" stroke="#1F242B" stroke-width="4" stroke-linejoin="round"/><circle cx="184" cy="262" r="6" fill="#FFFDF9" stroke="#1F242B" stroke-width="3"/>
+<circle cx="316" cy="142" r="42" fill="#E6A817" stroke="#1F242B" stroke-width="5"/>
+<circle cx="300" cy="132" r="5" fill="#1F242B"/><circle cx="332" cy="132" r="5" fill="#1F242B"/><path d="M300 154 Q316 168 332 154" fill="none" stroke="#1F242B" stroke-width="4" stroke-linecap="round"/>
+<path d="M282 204 H338 L356 222 L338 240 H282Z" fill="#C44A20" stroke="#1F242B" stroke-width="4" stroke-linejoin="round"/><circle cx="296" cy="222" r="6" fill="#FFFDF9" stroke="#1F242B" stroke-width="3"/></svg>
