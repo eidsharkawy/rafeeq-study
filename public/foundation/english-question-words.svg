@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="فقاعة كلام فيها علامات استفهام وعدسة مكبرة">
+<title>فقاعة كلام فيها علامات استفهام وعدسة مكبرة</title><rect width="400" height="300" rx="28" fill="#FAF3E3"/>
+<circle cx="342" cy="52" r="34" fill="#E6A817" opacity=".35"/><circle cx="342" cy="52" r="22" fill="#E6A817"/>
+<path d="M0 252 Q110 214 220 244 T400 238 V300 H0 Z" fill="#7A4FB5" opacity=".18"/>
+<path d="M0 272 Q130 240 260 266 T400 262 V300 H0 Z" fill="#7A4FB5" opacity=".22"/><circle cx="36" cy="42" r="6" fill="#E6A817" opacity=".55"/><circle cx="78" cy="28" r="6" fill="#C44A20" opacity=".55"/><circle cx="330" cy="36" r="6" fill="#146B5E" opacity=".55"/><circle cx="366" cy="78" r="6" fill="#E6A817" opacity=".55"/><circle cx="52" cy="96" r="6" fill="#2457A7" opacity=".55"/><circle cx="352" cy="150" r="6" fill="#7A4FB5" opacity=".55"/><circle cx="30" cy="190" r="6" fill="#146B5E" opacity=".55"/><circle cx="374" cy="214" r="6" fill="#C44A20" opacity=".55"/>
+<path d="M92 62 H308 Q332 62 332 90 V196 Q332 224 308 224 H196 L142 268 V224 H92 Q68 224 68 196 V90 Q68 62 92 62Z" fill="#FFFDF9" stroke="#1F242B" stroke-width="5" stroke-linejoin="round"/>
+<path d="M135.76 111.4 Q136.8 75.0 168 75.0 Q205.44 75.0 202.32 114.0 Q199.2 142.6 168 154.56 V172.24" fill="none" stroke="#7A4FB5" stroke-width="21.84" stroke-linecap="round"/>
+<circle cx="168" cy="194.6" r="12.48" fill="#7A4FB5"/><path d="M230.92000000000002 109.3 Q231.6 85.5 252 85.5 Q276.48 85.5 274.44 111.0 Q272.4 129.7 252 137.52 V149.07999999999998" fill="none" stroke="#C44A20" stroke-width="14.28" stroke-linecap="round"/>
+<circle cx="252" cy="163.7" r="8.16" fill="#C44A20"/>
+<circle cx="292" cy="196" r="30" fill="#BFE0F2" opacity=".75" stroke="#2457A7" stroke-width="8"/><path d="M314 218 L344 248" stroke="#2457A7" stroke-width="13" stroke-linecap="round"/>
+<polygon points="66.0,232.0 70.8,243.4 83.1,244.4 73.7,252.5 76.6,264.6 66.0,258.1 55.4,264.6 58.3,252.5 48.9,244.4 61.2,243.4" fill="#E6A817" stroke="#1F242B" stroke-width="3" stroke-linejoin="round"/></svg>
