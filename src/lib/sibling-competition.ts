@@ -135,7 +135,7 @@ function publicKid(k: Kid, s: ChildWeekScore) {
   };
 }
 
-function computeWeek(parentId: string, pair: [Kid, Kid], weekKey: string) {
+function computeWeek(pair: [Kid, Kid], weekKey: string) {
   const days = competitionDays(weekKey);
   const from = days[0];
   const to = days[days.length - 1];
@@ -152,9 +152,6 @@ function computeWeek(parentId: string, pair: [Kid, Kid], weekKey: string) {
     leader_id: outcome.kind === "leader" ? outcome.child_id : null,
     tie: outcome.kind === "tie",
     winner_id: finished && outcome.kind === "leader" ? outcome.child_id : null,
-    parentId,
-    _sa: sa,
-    _sb: sb,
   };
 }
 
@@ -181,8 +178,15 @@ function settleWeek(parentId: string, week: ReturnType<typeof computeWeek>) {
 }
 
 function stripInternal(week: ReturnType<typeof computeWeek>) {
-  const { parentId: _p, _sa: _a, _sb: _b, ...pub } = week;
-  return pub;
+  return {
+    week_key: week.week_key,
+    days: week.days,
+    finished: week.finished,
+    players: week.players,
+    leader_id: week.leader_id,
+    tie: week.tie,
+    winner_id: week.winner_id,
+  };
 }
 
 function buildCompetition(parentId: string, meId: string | null) {
@@ -190,12 +194,12 @@ function buildCompetition(parentId: string, meId: string | null) {
   const pair = pickPair(kids);
   if (!pair) return null;
   const status = weekStatus();
-  const current = computeWeek(parentId, pair, status.week_key);
+  const current = computeWeek(pair, status.week_key);
   settleWeek(parentId, current);
   // Past weeks: recomputed deterministically from activity (and snapshotted
   // once finished), newest first, so history is viewable immediately.
   const history = [1, 2, 3, 4].map((n) => {
-    const wk = computeWeek(parentId, pair, addDays(status.week_key, -7 * n));
+    const wk = computeWeek(pair, addDays(status.week_key, -7 * n));
     settleWeek(parentId, wk);
     return stripInternal(wk);
   });
