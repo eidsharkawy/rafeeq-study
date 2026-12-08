@@ -8,6 +8,7 @@ import type { VocabWord } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
 import { ReportButton } from "@/components/ReportButton";
+import { RafiqFace } from "../learn/RafiqFace";
 
 // Minimal typings for the (prefixed) Web Speech API.
 interface SpeechAlt {
@@ -370,7 +371,7 @@ export function PronunciationGame({
       </div>
 
       <div className="tactile-card rounded-3xl p-6 text-center space-y-3">
-        <div className="text-4xl select-none">{current.emoji || "🗣️"}</div>
+        <div className="flex items-center justify-center gap-3"><RafiqFace mood={!attempt ? "thinking" : attempt.stars >= 2 ? "happy" : "sad"} /><span className="text-4xl select-none">{current.emoji || "🗣️"}</span></div>
         <div className="font-english text-4xl sm:text-5xl font-extrabold text-[#1F242B]" dir="ltr">
           {current.word}
         </div>

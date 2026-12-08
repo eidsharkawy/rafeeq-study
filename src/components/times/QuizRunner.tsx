@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Delete } from "lucide-react";
 import { factAnswer, type Fact } from "@/lib/times-content";
+import { RafiqFace } from "../learn/RafiqFace";
 
 export interface RunnerAnswer {
   a: number;
@@ -135,6 +136,7 @@ export function QuizRunner({ facts, timeLimitSec, showCorrection = true, onFinis
           flash === "ok" ? "bg-[#146B5E]/15" : flash === "bad" ? "bg-[#C93B3B]/10" : ""
         }`}
       >
+        <RafiqFace mood={flash === "ok" ? "happy" : flash === "bad" ? "sad" : "thinking"} className="mx-auto block w-16 sm:w-20" />
         <div dir="ltr" className="text-5xl sm:text-6xl font-extrabold text-[#1F242B] tabular-nums" data-testid="times-question">
           {current.a} × {current.b} = {flash === "bad" && showCorrection ? (
             <span className="text-[#146B5E]">{factAnswer(current)}</span>
