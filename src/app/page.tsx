@@ -23,7 +23,6 @@ import { DailyReminderCard } from "@/components/DailyReminderCard";
 import { GamificationPanel } from "@/components/GamificationPanel";
 import { LevelsMapCard } from "@/components/LevelsMapCard";
 import { KgHomeCard } from "@/components/KgHomeCard";
-import { TimesHub } from "@/components/times/TimesHub";
 import { SourceImporter } from "@/components/SourceImporter";
 import { CameraPagesUpload } from "@/components/CameraPagesUpload";
 import { HideBookButton, ShowHiddenToggle } from "@/components/HideBookButton";
@@ -369,7 +368,7 @@ export default function HomePage() {
       {/* خريطة المستويات: stations unlock with real XP, Rafiq stands on the current one */}
       <LevelsMapCard />
 
-      <TimesHub compact />
+      {/* Times tables now lives inside the foundation math subject (folder page). */}
 
       {showAddSources && canAddSources && (
         <section id="add-sources-panel" className="mb-8 scroll-mt-28">

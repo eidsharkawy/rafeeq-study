@@ -57,6 +57,8 @@ import type {
   VocabWord,
 } from "@/lib/types";
 import { ReportButton } from "@/components/ReportButton";
+import { TimesHub } from "@/components/times/TimesHub";
+import { isFoundationMathSubjectId } from "@/lib/foundation";
 
 interface FolderPayload {
   folder: FolderWithStats;
@@ -518,6 +520,10 @@ function FolderDetailInner() {
       {folder.kind === "subject" && authenticated && (
         <SubjectSummaryBulkCard folderId={folder.id} />
       )}
+
+      {/* Times tables entry point moved here from the home page; routes, API
+          and tt_* progress are unchanged, eligibility stays primary/prep. */}
+      {isFoundationMathSubjectId(folder.id) && <TimesHub />}
 
       {/* Quick Word/Concept Search inside Folder (shows unit & page number) */}
       {(words.length > 0 || cards.length > 0) && (
