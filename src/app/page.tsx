@@ -20,6 +20,7 @@ import { ParentQuizzesCard } from "@/components/ParentQuizzesCard";
 import { TodayPlanCard } from "@/components/StudyPlanCard";
 import { FinalsRevisionCard } from "@/components/FinalsRevisionCard";
 import { WordsOfTheDayCard } from "@/components/WordsOfTheDayCard";
+import { MidyearBreakCard } from "@/components/MidyearBreakCard";
 import { ReviewTodayCard } from "@/components/ReviewTodayCard";
 import { DailyReminderCard } from "@/components/DailyReminderCard";
 import { GamificationPanel } from "@/components/GamificationPanel";
@@ -268,6 +269,7 @@ export default function HomePage() {
       {/* خطة النهارده: on top of the child's home */}
       <TodayPlanCard />
       <FinalsRevisionCard />
+      <MidyearBreakCard />
       <WordsOfTheDayCard />
 
       {/* Asymmetric Hero Banner */}

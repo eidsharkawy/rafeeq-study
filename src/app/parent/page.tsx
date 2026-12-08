@@ -21,6 +21,7 @@ import { SmartDashboard } from "@/components/parent/SmartDashboard";
 import { MockExamsCard } from "@/components/parent/MockExamsCard";
 import { SiblingCompetitionCard } from "@/components/SiblingCompetitionCard";
 import { WordsOfTheDayParentCard } from "@/components/parent/WordsOfTheDayParentCard";
+import { MidyearBreakParentCard } from "@/components/parent/MidyearBreakParentCard";
 import type { FolderWithStats } from "@/lib/types";
 import { postToServiceWorker } from "@/lib/pwa-client";
 import { isParentTab, parentNavGroups, type ParentTab } from "@/lib/parent-nav";
@@ -239,6 +240,7 @@ function ParentContent() {
         <div className="space-y-8">
           <SmartDashboard />
           <WordsOfTheDayParentCard />
+          <MidyearBreakParentCard />
           <SiblingCompetitionCard variant="parent" />
           <MockExamsCard />
           <WeeklyParentReport key={activeChild?.id || "default"} />
