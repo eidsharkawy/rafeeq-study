@@ -7,7 +7,7 @@
  * - Never touched: media streaming (/api/media), auth/OAuth, backups, Range requests, non-GET
  *   (except offline queueing of progress/practice POSTs, replayed only for the same user).
  */
-const VERSION = "v3";
+const VERSION = "v4"; // phase 5: install prompt + local reminder
 const SHELL_CACHE = `rafeeq-shell-${VERSION}`;
 const STATIC_CACHE = "rafeeq-static";
 const PAGES_CACHE = "rafeeq-pages";
@@ -308,3 +308,20 @@ async function flushOutbox(user) {
     flushing = false;
   }
 }
+
+/* Phase 5: local daily reminder — clicking it opens today's review. */
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "/daily-review";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ("focus" in client) {
+          client.navigate(url).catch(() => {});
+          return client.focus();
+        }
+      }
+      return self.clients.openWindow(url);
+    })
+  );
+});

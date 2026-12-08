@@ -610,6 +610,40 @@ export function getParentQuizDetail(parentId: string, quizId: string) {
   };
 }
 
+/**
+ * Printable paper version of a parent quiz (phase 5): the same shown questions
+ * the child sees (corrupt stored ones excluded), with options and the answer
+ * key. Parent-only — the route checks ownership via requireQuizParent.
+ */
+export function getParentQuizPrint(parentId: string, quizId: string) {
+  const d = db();
+  const q = d.prepare("SELECT * FROM parent_quizzes WHERE id = ? AND parent_id = ?").get(quizId, parentId) as unknown as QuizRow | undefined;
+  if (!q) return null;
+  const questions = d
+    .prepare("SELECT * FROM parent_quiz_questions WHERE quiz_id = ? ORDER BY position")
+    .all(q.id) as unknown as QuestionRow[];
+  const assignments = d
+    .prepare("SELECT child_id FROM parent_quiz_assignments WHERE quiz_id = ? ORDER BY assigned_at ASC")
+    .all(q.id) as unknown as Array<{ child_id: string }>;
+  return {
+    id: q.id,
+    title: q.title,
+    subject_name: q.subject_name,
+    time_limit_sec: q.time_limit_sec,
+    created_at: q.created_at,
+    children: assignments.map((a) => getChildById(a.child_id)?.name || "").filter(Boolean),
+    questions: questions.filter(isShownQuestion).map((qq) => ({
+      id: qq.id,
+      question_type: qq.question_type,
+      prompt: qq.prompt,
+      options: qq.question_type === "true_false" ? ["صح", "خطأ"] : parseOptions(qq.options_json),
+      correct_answer: qq.correct_answer,
+      explanation_ar: qq.explanation_ar,
+      unit_name: qq.unit_name,
+    })),
+  };
+}
+
 export function archiveParentQuiz(parentId: string, quizId: string): boolean {
   const r = db().prepare("UPDATE parent_quizzes SET status = 'archived' WHERE id = ? AND parent_id = ?").run(quizId, parentId);
   return Number(r.changes) > 0;

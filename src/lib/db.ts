@@ -399,6 +399,13 @@ function createSchema(db: DatabaseSync) {
   if (!childrenCols.some((c) => c.name === "daily_goal_xp")) {
     db.exec("ALTER TABLE children ADD COLUMN daily_goal_xp INTEGER NOT NULL DEFAULT 40");
   }
+  // Phase 5: daily goal can be XP points or a question count (additive only).
+  if (!childrenCols.some((c) => c.name === "daily_goal_type")) {
+    db.exec("ALTER TABLE children ADD COLUMN daily_goal_type TEXT NOT NULL DEFAULT 'xp'");
+  }
+  if (!childrenCols.some((c) => c.name === "daily_goal_questions")) {
+    db.exec("ALTER TABLE children ADD COLUMN daily_goal_questions INTEGER NOT NULL DEFAULT 20");
+  }
   if (!childrenCols.some((c) => c.name === "can_upload_lectures")) {
     db.exec("ALTER TABLE children ADD COLUMN can_upload_lectures INTEGER NOT NULL DEFAULT 0");
   }

@@ -47,20 +47,23 @@ export function GamificationPanel({ childId, compact = false, celebrate = true }
     );
   }
   if (!summary) return <CardSkeleton className={spacing} height="h-40" />;
-  const goalPct = Math.min(100, Math.round((summary.xpToday / Math.max(1, summary.dailyGoal)) * 100));
+  const goalPct = summary.goalPct ?? Math.min(100, Math.round((summary.xpToday / Math.max(1, summary.dailyGoal)) * 100));
+  const goalCurrent = summary.goalCurrent ?? summary.xpToday;
+  const goalTarget = summary.goalTarget ?? summary.dailyGoal;
+  const goalUnit = summary.dailyGoalType === "questions" ? "سؤال" : "XP";
   const earnedCount = summary.badges.filter((b) => b.earned).length;
 
   return (
     <section className={`${compact ? "" : "mb-7"} tactile-card rounded-3xl p-5 sm:p-6 space-y-4`}>
       {celebrate && <RewardsCelebration onSeen={load} />}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="p-4 rounded-2xl bg-[#146B5E]/8 border border-[#146B5E]/25 space-y-2 sm:col-span-1">
+        <div className={`p-4 rounded-2xl border space-y-2 sm:col-span-1 ${summary.goalReachedToday ? "bg-[#E6A817]/15 border-[#E6A817]/50" : "bg-[#146B5E]/8 border-[#146B5E]/25"}`}>
           <div className="flex items-center justify-between">
             <span className="text-sm font-extrabold text-[#146B5E] flex items-center gap-1.5">
               <Target className="w-4 h-4" /> هدف النهارده
             </span>
             <span className="text-xs font-bold text-[#5C6370]">
-              {summary.xpToday}/{summary.dailyGoal} XP
+              {goalCurrent}/{goalTarget} {goalUnit}
             </span>
           </div>
           <div className="h-3 rounded-full bg-[#E4D9C8] overflow-hidden">
@@ -70,7 +73,9 @@ export function GamificationPanel({ childId, compact = false, celebrate = true }
             />
           </div>
           <div className="text-xs font-bold text-[#5C6370]">
-            {summary.goalReachedToday ? "تم تحقيق الهدف 🎯" : `باقي ${summary.dailyGoal - summary.xpToday} نقطة`}
+            {summary.goalReachedToday
+              ? "🎉 برافو! خلصت هدف النهارده يا بطل"
+              : `باقي ${summary.goalRemaining ?? goalTarget - goalCurrent} ${summary.goalUnitLabel || goalUnit} على هدف النهارده`}
           </div>
         </div>
         <div className="p-4 rounded-2xl bg-[#C44A20]/8 border border-[#E05A2B]/25 flex items-center gap-3">
