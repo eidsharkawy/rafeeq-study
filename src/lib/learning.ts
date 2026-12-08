@@ -1050,6 +1050,33 @@ export function weekEndsAt(key: string): string {
   return new Date(new Date(`${key}T00:00:00+03:00`).getTime() + 7 * DAY_MS).toISOString();
 }
 
+/**
+ * Daily sibling challenges, Saturday..Thursday (Riyadh). Friday is a
+ * holiday: no new challenge is created and none can be started/submitted.
+ * Returns today's challenge day key, or null on Friday.
+ * The day key is stored in the existing week_key column (no schema
+ * change): legacy weekly rows keep their Saturday week_key, so their
+ * entries/points stay in the family leaderboard untouched.
+ */
+export function challengeDayKey(ms = Date.now()): string | null {
+  const today = dayKey(ms);
+  const dow = new Date(`${today}T12:00:00+03:00`).getUTCDay(); // 0 Sun … 5 Fri … 6 Sat
+  return dow === 5 ? null : today;
+}
+
+/** Next day that gets a fresh challenge (skips Friday). */
+export function nextChallengeDayKey(ms = Date.now()): string {
+  for (let i = 1; i <= 7; i++) {
+    const key = challengeDayKey(ms + i * DAY_MS);
+    if (key) return key;
+  }
+  return dayKey(ms + DAY_MS);
+}
+
+export function challengeDayEndsAt(day: string): string {
+  return new Date(new Date(`${day}T00:00:00+03:00`).getTime() + DAY_MS).toISOString();
+}
+
 const GRADE_CHALLENGE_SIZE = 10;
 const TIMES_CHALLENGE_SIZE = 30;
 export const TIMES_CHALLENGE_SECONDS = 90;
@@ -1089,8 +1116,8 @@ function gradeLabel(kids: FamilyKid[], lib: string): string {
   return kids.find((k) => k.lib === lib)?.grade_level || "";
 }
 
-/** Create this week's challenges for the family if missing (idempotent: UNIQUE per family/week/kind/library). */
-function ensureWeekChallenges(parentId: string, kids: FamilyKid[], week: string) {
+/** Create today's challenges for the family if missing (idempotent: UNIQUE per family/day/kind/library). */
+function ensureDayChallenges(parentId: string, kids: FamilyKid[], week: string) {
   const d = db();
   const insert = d.prepare(
     `INSERT OR IGNORE INTO family_challenges (id, parent_id, week_key, kind, library_id, title, payload_json, created_at)
@@ -1112,7 +1139,7 @@ function ensureWeekChallenges(parentId: string, kids: FamilyKid[], week: string)
     const picked = shuffle(ids, seededRandom(`${parentId}|${week}|${lib}`)).slice(0, GRADE_CHALLENGE_SIZE);
     insert.run(
       `chl-${crypto.randomUUID().slice(0, 12)}`, parentId, week, "grade", lib,
-      `تحدي ${gradeLabel(kids, lib)}`.trim(), JSON.stringify({ question_ids: picked }), nowIso()
+      `تحدي اليوم ${gradeLabel(kids, lib)}`.trim(), JSON.stringify({ question_ids: picked }), nowIso()
     );
   }
   if (kids.some((k) => isTimesTablesGrade(k.grade_level))) {
@@ -1126,7 +1153,7 @@ function ensureWeekChallenges(parentId: string, kids: FamilyKid[], week: string)
     }
     insert.run(
       `chl-${crypto.randomUUID().slice(0, 12)}`, parentId, week, "times", "",
-      "تحدي جدول الضرب", JSON.stringify({ facts, seconds: TIMES_CHALLENGE_SECONDS }), nowIso()
+      "تحدي اليوم: جدول الضرب", JSON.stringify({ facts, seconds: TIMES_CHALLENGE_SECONDS }), nowIso()
     );
   }
 }
@@ -1135,12 +1162,12 @@ function eligible(ch: ChallengeRow, kid: FamilyKid): boolean {
   return ch.kind === "grade" ? kid.lib === ch.library_id : isTimesTablesGrade(kid.grade_level);
 }
 
-/** Close finished weeks: the top score (ties share) wins a badge + 25 XP. Needs at least two players. */
-function settlePastChallenges(parentId: string, currentWeek: string) {
+/** Close finished days (and any legacy weekly challenge): top score (ties share) wins a badge + 25 XP. Needs at least two players. */
+function settlePastChallenges(parentId: string, currentDay: string) {
   const d = db();
   const open = d
     .prepare("SELECT * FROM family_challenges WHERE parent_id = ? AND week_key < ? AND settled_at IS NULL")
-    .all(parentId, currentWeek) as unknown as ChallengeRow[];
+    .all(parentId, currentDay) as unknown as ChallengeRow[];
   for (const ch of open) {
     const entries = d
       .prepare("SELECT child_id, points, duration_sec FROM challenge_entries WHERE challenge_id = ? AND completed_at IS NOT NULL")
@@ -1162,13 +1189,17 @@ export function getChallengesHub(childId: string) {
   const fam = familyOf(childId);
   if (!fam) return null;
   const d = db();
+  const today = dayKey();
   const week = weekKey();
-  settlePastChallenges(fam.parentId, week);
-  ensureWeekChallenges(fam.parentId, fam.kids, week);
+  const day = challengeDayKey(); // null on Friday (holiday, no new challenge)
+  settlePastChallenges(fam.parentId, today);
+  if (day) ensureDayChallenges(fam.parentId, fam.kids, day);
   const me = fam.kids.find((k) => k.id === childId)!;
-  const rows = d
-    .prepare("SELECT * FROM family_challenges WHERE parent_id = ? AND week_key = ? ORDER BY kind ASC")
-    .all(fam.parentId, week) as unknown as ChallengeRow[];
+  const rows = day
+    ? (d
+        .prepare("SELECT * FROM family_challenges WHERE parent_id = ? AND week_key = ? ORDER BY kind ASC")
+        .all(fam.parentId, day) as unknown as ChallengeRow[])
+    : [];
   const entryStmt = d.prepare("SELECT child_id, score, total, points, duration_sec, completed_at FROM challenge_entries WHERE challenge_id = ?");
   const pub = (k: FamilyKid) => ({ id: k.id, name: k.name, avatar: k.avatar, color: k.color });
   const challenges = rows.map((ch) => {
@@ -1211,13 +1242,27 @@ export function getChallengesHub(childId: string) {
       const mine = entries.filter((e) => e.child_id === k.id);
       return {
         ...pub(k),
-        week_points: mine.filter((e) => weekOf.get(e.challenge_id) === week).reduce((s, e) => s + e.points, 0),
+        week_points: mine
+          .filter((e) => {
+            const k = weekOf.get(e.challenge_id) || "";
+            return k >= week && k < dayKey(new Date(`${week}T12:00:00+03:00`).getTime() + 7 * DAY_MS);
+          })
+          .reduce((s, e) => s + e.points, 0),
         total_points: mine.reduce((s, e) => s + e.points, 0),
         wins: wins.get(k.id) || 0,
       };
     })
     .sort((a, b) => b.week_points - a.week_points || b.wins - a.wins || b.total_points - a.total_points);
-  return { week, ends_at: weekEndsAt(week), me: childId, challenges, leaderboard };
+  return {
+    day,
+    is_friday: day === null,
+    next_day: nextChallengeDayKey(),
+    week,
+    ends_at: day ? challengeDayEndsAt(day) : challengeDayEndsAt(nextChallengeDayKey()),
+    me: childId,
+    challenges,
+    leaderboard,
+  };
 }
 
 function loadChallengeFor(childId: string, challengeId: string): { ch: ChallengeRow; me: FamilyKid } | { error: string; status: number } {
@@ -1227,11 +1272,13 @@ function loadChallengeFor(childId: string, challengeId: string): { ch: Challenge
   if (!ch) return { error: "التحدي مش موجود", status: 404 };
   const me = fam.kids.find((k) => k.id === childId)!;
   if (!eligible(ch, me)) return { error: "التحدي ده مش لصفك", status: 403 };
-  if (ch.week_key !== weekKey()) return { error: "التحدي ده خلص", status: 410 };
+  const day = challengeDayKey();
+  if (!day) return { error: "النهارده الجمعة إجازة، مفيش تحدي جديد. التحدي الجاي يوم السبت", status: 410 };
+  if (ch.week_key !== day) return { error: "التحدي ده خلص، شوف تحدي النهارده", status: 410 };
   return { ch, me };
 }
 
-/** Start (or resume) a challenge. The server clock times it; one try per child per week. */
+/** Start (or resume) today's challenge. The server clock times it; one try per child per day. */
 export function startChallenge(childId: string, challengeId: string) {
   const r = loadChallengeFor(childId, challengeId);
   if ("error" in r) return r;
@@ -1239,7 +1286,7 @@ export function startChallenge(childId: string, challengeId: string) {
   const entry = d.prepare("SELECT * FROM challenge_entries WHERE challenge_id = ? AND child_id = ?").get(challengeId, childId) as
     | { completed_at: string | null; started_at: string }
     | undefined;
-  if (entry?.completed_at) return { error: "خلصت التحدي ده الأسبوع ده، استنى الأسبوع الجاي", status: 409 };
+  if (entry?.completed_at) return { error: "خلصت تحدي النهارده، استنى تحدي بكره", status: 409 };
   if (!entry) d.prepare("INSERT INTO challenge_entries (challenge_id, child_id, started_at) VALUES (?, ?, ?)").run(challengeId, childId, nowIso());
   const payload = JSON.parse(r.ch.payload_json);
   if (r.ch.kind === "times") return { id: r.ch.id, kind: "times" as const, title: r.ch.title, facts: payload.facts, seconds: payload.seconds };
