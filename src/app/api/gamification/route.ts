@@ -5,7 +5,7 @@ import {
   getGamificationSummary,
   getUnseenRewards,
   markRewardsSeen,
-  setDailyGoal,
+  setDailyGoalConfig,
 } from "@/lib/gamification";
 
 export async function GET(request: Request) {
@@ -19,9 +19,9 @@ export async function GET(request: Request) {
   return NextResponse.json({ summary: getGamificationSummary(childId), unseen });
 }
 
-/** POST {action:"seen"} marks celebrations as shown; {action:"goal", childId, dailyGoal} lets a parent set the goal. */
+/** POST {action:"seen"} marks celebrations as shown; {action:"goal", childId, dailyGoal, goalType} lets a parent set the goal (XP or questions). */
 export async function POST(request: Request) {
-  let body: { action?: string; childId?: string; dailyGoal?: number } = {};
+  let body: { action?: string; childId?: string; dailyGoal?: number; goalType?: string } = {};
   try {
     body = await request.json();
   } catch {
@@ -36,7 +36,13 @@ export async function POST(request: Request) {
     if (!Number.isFinite(goal)) {
       return NextResponse.json({ error: "قيمة الهدف غير صحيحة" }, { status: 400 });
     }
-    return NextResponse.json({ dailyGoal: setDailyGoal(childId, goal) });
+    const cfg = setDailyGoalConfig(childId, body.goalType === "questions" ? "questions" : "xp", goal);
+    return NextResponse.json({
+      dailyGoal: cfg.type === "questions" ? cfg.questionsGoal : cfg.xpGoal,
+      goalType: cfg.type,
+      dailyGoalXp: cfg.xpGoal,
+      dailyGoalQuestions: cfg.questionsGoal,
+    });
   }
 
   if (body.action === "seen") {

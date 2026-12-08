@@ -30,11 +30,26 @@ function ReasonTag({ item }: { item: ReviewItem }) {
   );
 }
 
+function DueSummary({ summary }: { summary: { dueToday: number; dueTomorrow: number; dueThisWeek: number } | null }) {
+  if (!summary) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-2" data-testid="due-summary">
+      <span className="px-3 py-1.5 rounded-full bg-[#2457A7]/10 border border-[#2457A7]/25 text-[#2457A7] text-sm font-extrabold">
+        مستحق النهاردة: {summary.dueToday}
+      </span>
+      <span className="text-xs font-bold text-[#5C6370]">
+        بكرة: {summary.dueTomorrow} • الأسبوع الجاي: {summary.dueThisWeek}
+      </span>
+    </div>
+  );
+}
+
 function DailyReviewInner() {
   const { activeChild, soundMuted, refreshState } = useApp();
   const params = useSearchParams();
   const examId = params.get("exam");
   const [items, setItems] = useState<ReviewItem[] | null>(null);
+  const [summary, setSummary] = useState<{ dueToday: number; dueTomorrow: number; dueThisWeek: number } | null>(null);
   const [index, setIndex] = useState(0);
   const [answer, setAnswer] = useState<string>("");
   const [revealed, setRevealed] = useState(false);
@@ -47,7 +62,10 @@ function DailyReviewInner() {
     setItems(null);
     fetch(`/api/learn/daily${examId ? `?exam=${encodeURIComponent(examId)}` : ""}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : { items: [] }))
-      .then((j) => setItems(j.items || []))
+      .then((j) => {
+        setItems(j.items || []);
+        setSummary(j.summary || null);
+      })
       .catch(() => setItems([]));
   }, [activeChild?.id, examId]);
 
@@ -93,7 +111,8 @@ function DailyReviewInner() {
       <div className="tactile-card rounded-3xl p-8 text-center space-y-3 max-w-xl mx-auto">
         <CheckCircle2 className="w-12 h-12 text-[#146B5E] mx-auto" />
         <div className="font-extrabold text-xl text-[#1F242B]">مفيش حاجة محتاجة مراجعة دلوقتي 🎉</div>
-        <p className="text-sm text-[#5C6370]">حل أسئلة في دروسك، واللي تغلط فيه هيرجعلك هنا في الوقت المناسب.</p>
+        <div className="flex justify-center"><DueSummary summary={summary} /></div>
+        <p className="text-sm text-[#5C6370]">حل أسئلة في دروسك، واللي تغلط فيه هيرجعلك هنا بكرة، وبعدين بعد ٣ أيام، وبعدين بعد أسبوع.</p>
         <div className="flex flex-wrap justify-center gap-2">
           <Link href="/" className="tactile-btn tactile-btn-primary inline-flex px-5 py-2.5 rounded-xl text-sm font-bold">مذاكرتي</Link>
           <Link href="/review" className="tactile-btn tactile-btn-soft inline-flex px-5 py-2.5 rounded-xl text-sm font-bold">ألعاب الكلمات</Link>
@@ -143,7 +162,9 @@ function DailyReviewInner() {
             <h3 className="font-extrabold text-[#1F242B]">راجع دول تاني:</h3>
             {wrong.map(({ item: w }) => (
               <div key={w.kind + w.id} className="p-3 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] text-sm">
-                <div className="font-bold text-[#1F242B]">{w.kind === "word" ? w.word : w.kind === "card" ? w.front : w.prompt}</div>
+                <div className="font-bold text-[#1F242B]">
+                  {w.kind === "word" ? w.word : w.kind === "card" ? w.front : w.kind === "times" ? `${w.a} × ${w.b}` : w.prompt}
+                </div>
                 <div className="text-[#146B5E] font-bold mt-0.5">
                   {w.kind === "word" ? w.meaning_ar : w.kind === "card" ? w.back : w.correct_answer}
                 </div>
@@ -160,6 +181,7 @@ function DailyReviewInner() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-4">
+      {!examId && <DueSummary summary={summary} />}
       <div className="flex items-center justify-between text-xs font-bold text-[#5C6370]">
         <span>{index + 1} من {items.length}</span>
         <span>صح: {correctCount}</span>
@@ -225,6 +247,41 @@ function DailyReviewInner() {
                     record(right);
                   }}
                   className={`min-h-[56px] p-4 rounded-2xl border-2 font-bold text-lg text-right cursor-pointer disabled:cursor-default ${style}`}
+                >
+                  {opt}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {item.kind === "times" && (
+        <div className="space-y-4">
+          <div className="tactile-card rounded-3xl p-6 sm:p-8 text-center space-y-3">
+            <div className="flex justify-center gap-2"><ReasonTag item={item} /></div>
+            <div className="text-4xl sm:text-5xl font-extrabold text-[#1F242B]" dir="ltr">
+              {item.a} × {item.b} = ؟
+            </div>
+            <div className="text-sm font-bold text-[#5C6370]">عملية ضرب معاد مراجعتها جه</div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            {item.options.map((opt) => {
+              const right = opt === item.correct_answer;
+              const picked = answer === String(opt);
+              let style = "bg-[#FFFDF9] border-[#E4D9C8] text-[#1F242B] hover:border-[#2457A7]";
+              if (revealed) style = right ? "bg-[#146B5E]/15 border-[#146B5E] text-[#146B5E]" : picked ? "bg-[#C93B3B]/12 border-[#C93B3B] text-[#C93B3B]" : "bg-[#FFFDF9] border-[#E4D9C8] opacity-55";
+              return (
+                <button
+                  key={opt}
+                  type="button"
+                  disabled={revealed}
+                  onClick={() => {
+                    setAnswer(String(opt));
+                    setRevealed(true);
+                    record(right);
+                  }}
+                  className={`min-h-[56px] p-4 rounded-2xl border-2 font-extrabold text-2xl cursor-pointer disabled:cursor-default ${style}`}
                 >
                   {opt}
                 </button>

@@ -3,6 +3,7 @@ import { Cairo, Plus_Jakarta_Sans, Readex_Pro } from "next/font/google";
 import "./globals.css";
 import { AppProvider } from "@/components/AppProvider";
 import { PwaRegister } from "@/components/PwaRegister";
+import { InstallPrompt } from "@/components/InstallPrompt";
 
 const cairo = Cairo({
   subsets: ["arabic", "latin"],
@@ -61,6 +62,7 @@ export default function RootLayout({
       <body className="antialiased selection:bg-[#C44A20]/20 selection:text-[#1F242B]">
         <AppProvider>{children}</AppProvider>
         <PwaRegister />
+        <InstallPrompt />
       </body>
     </html>
   );

@@ -20,6 +20,7 @@ import {
   UserPlus,
   Volume2,
   VolumeX,
+  Baby,
   CalendarCheck,
   Headphones,
   ClipboardCheck,
@@ -46,6 +47,8 @@ export function AppShell({
     parentLogout,
     soundMuted,
     toggleMute,
+    kidsMode,
+    toggleKidsMode,
     childrenList,
     activeChild,
     selectChild,
@@ -337,6 +340,22 @@ export function AppShell({
               <Star className="w-4 h-4 text-[#E6A817] fill-[#E6A817]" />
               <span>{stats.totalStars}</span>
             </div>
+
+            <button
+              type="button"
+              onClick={toggleKidsMode}
+              title={kidsMode ? "وضع الصغيرين شغّال — دوس للخط الأصغر" : "تشغيل وضع الصغيرين (خط وأزرار أكبر)"}
+              aria-pressed={kidsMode}
+              aria-label="وضع الصغيرين"
+              className={`h-11 shrink-0 px-2.5 rounded-xl border flex items-center gap-1.5 text-xs font-extrabold transition-colors cursor-pointer ${
+                kidsMode
+                  ? "bg-[#146B5E]/12 border-[#146B5E]/40 text-[#146B5E]"
+                  : "bg-[#FFFDF9] border-[#E4D9C8] text-[#5C6370] hover:text-[#1F242B]"
+              }`}
+            >
+              <Baby className="w-4 h-4" />
+              <span className="hidden 2xl:inline whitespace-nowrap">الصغيرين</span>
+            </button>
 
             <button
               type="button"
