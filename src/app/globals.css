@@ -504,10 +504,12 @@ html[data-display-mode="kids"] {
 html[data-display-mode="kids"] .tactile-btn {
   min-height: 3.5rem;
 }
-html[data-display-mode="kids"] nav a {
+/* Bottom nav only: the top header bar uses fixed px sizes (see
+   AppShell.tsx) so kids mode must not inflate it off laptop screens. */
+html[data-display-mode="kids"] .rafiq-bottom-nav a {
   min-height: 3.5rem;
 }
-html[data-display-mode="kids"] nav a span {
+html[data-display-mode="kids"] .rafiq-bottom-nav a span {
   font-size: 0.9rem;
 }
 html[data-display-mode="kids"] .rafiq-question-prompt {
