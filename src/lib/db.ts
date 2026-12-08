@@ -4,7 +4,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { dayKey, endOfTodayIso } from "./dates";
 import { DAY_MS, scheduleWord } from "./spaced-repetition";
-import { canonicalGradeValue, gradeLibraryId, isLibraryOwnerId, isUniversityGrade } from "./grades";
+import {
+  canonicalGradeValue,
+  FOUNDATION_LIBRARY_ID,
+  gradeLibraryId,
+  isFoundationLibraryId,
+  isLibraryOwnerId,
+  isUniversityGrade,
+} from "./grades";
+import { ensureFoundationSeed } from "./foundation-seed";
 import { CONTENT_REPORTS_DDL } from "./content-reports-core";
 import { LESSON_SUMMARIES_DDL, type LessonSummaryContent } from "./lesson-summary-core";
 import type {
@@ -852,6 +860,7 @@ export function getDb(): DatabaseSync {
     const db = new DatabaseSync(dbPath);
     createSchema(db);
     seedInitialData(db);
+    ensureFoundationSeed(db);
     repairEmptySubLessonFolders(db);
     globalThis.__rafeeqDb = db;
   }
@@ -1283,15 +1292,18 @@ export function libraryIdForChild(childId: string | null | undefined): string | 
   return row ? gradeLibraryId(row.grade_level) : null;
 }
 
-/** Folder owner ids a child can see: their own legacy folders plus their grade's shared library. */
+/**
+ * Folder owner ids a child can see: their own legacy folders, their grade's
+ * shared library, and the foundation library (open to every child). */
 export function contentOwnerIdsForChild(childId: string): string[] {
   const lib = libraryIdForChild(childId);
-  return lib ? [childId, lib] : [childId];
+  return lib ? [childId, lib, FOUNDATION_LIBRARY_ID] : [childId, FOUNDATION_LIBRARY_ID];
 }
 
 export function childMayAccessOwner(ownerId: string | null | undefined, childId: string | null | undefined): boolean {
   if (!ownerId || !childId) return false;
   if (ownerId === childId) return true;
+  if (isFoundationLibraryId(ownerId)) return true;
   return isLibraryOwnerId(ownerId) && libraryIdForChild(childId) === ownerId;
 }
 
@@ -1299,6 +1311,9 @@ export function childMayAccessOwner(ownerId: string | null | undefined, childId:
 export function parentMayAccessOwner(ownerId: string | null | undefined, parentId: string | null | undefined): boolean {
   if (!ownerId || !parentId) return false;
   if (isLibraryOwnerId(ownerId)) {
+    // Foundation subjects are for every child, so every parent may open them
+    // (editing/deleting their folders stays owner-only, see folders/[id] route).
+    if (isFoundationLibraryId(ownerId)) return true;
     const parent = getDb().prepare("SELECT role FROM parents WHERE id = ?").get(parentId) as
       | { role: string }
       | undefined;

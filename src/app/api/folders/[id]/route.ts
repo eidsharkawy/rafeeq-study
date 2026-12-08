@@ -3,7 +3,7 @@ import { deleteMediaFiles } from "@/lib/media-storage";
 import { requireFolderAccess, requireParentOwnsFolder } from "@/lib/auth";
 import { accessMayGenerateAi } from "@/lib/generate-access";
 import { accessMayAddSources, toPublicSource } from "@/lib/source-access";
-import { gradeLibraryId, isLibraryOwnerId } from "@/lib/grades";
+import { gradeLibraryId, isFoundationLibraryId, isLibraryOwnerId } from "@/lib/grades";
 import {
   getAllChildren,
   getCardsByFolder,
@@ -82,8 +82,16 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const { error } = await requireParentOwnsFolder(id);
-  if (error) return error;
+  const { parent, error } = await requireParentOwnsFolder(id);
+  if (error || !parent) return error!;
+
+  // Foundation subjects are shared by every child: only the owner may edit them.
+  if (isFoundationLibraryId(getFolderOwnerChildId(id)) && parent.role !== "owner") {
+    return NextResponse.json(
+      { error: "مواد التأسيس مشتركة لكل الأطفال، وتعديلها لصاحب التطبيق بس." },
+      { status: 403 }
+    );
+  }
 
   const db = getDb();
   const existing = db.prepare("SELECT * FROM folders WHERE id = ?").get(id);
@@ -160,6 +168,12 @@ export async function DELETE(
   const db = getDb();
   // A shared grade book used by another family's student can only be hidden, not deleted (owner admin excepted).
   const owner = getFolderOwnerChildId(id);
+  if (isFoundationLibraryId(owner) && parent.role !== "owner") {
+    return NextResponse.json(
+      { error: "مواد التأسيس مشتركة لكل الأطفال، وحذفها لصاحب التطبيق بس. تقدر تخفيها من عند الطالب." },
+      { status: 403 }
+    );
+  }
   if (owner && isLibraryOwnerId(owner) && parent.role !== "owner") {
     const others = getAllChildren().filter(
       (c) => (c.parent_id || "parent-owner") !== parent.id && gradeLibraryId(c.grade_level) === owner
