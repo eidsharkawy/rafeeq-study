@@ -575,11 +575,19 @@ export async function speakArabicAudio(
   return { spoken: false, usedServer: false };
 }
 
+// Phase 4: RafiqFace also plays the correct/wrong sound on mood change,
+// while most games already play it themselves. De-duplicate the same sound
+// fired within a short window so it is never heard twice for one answer.
+let lastFeedback: { type: string; at: number } | null = null;
+
 export function playFeedbackSound(
   type: "correct" | "wrong" | "complete" | "tap",
   enabled = true
 ) {
   if (!enabled) return;
+  const nowMs = Date.now();
+  if (lastFeedback && lastFeedback.type === type && nowMs - lastFeedback.at < 350) return;
+  lastFeedback = { type, at: nowMs };
   primeAudioContextSync();
   const ctx = getAudioContext();
   if (!ctx) return;

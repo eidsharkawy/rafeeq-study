@@ -4,7 +4,14 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { usePathname } from "next/navigation";
 import { isOfflineResponse, postToServiceWorker } from "@/lib/pwa-client";
 import type { ChildProfile, ParentAccount, PublicSettings } from "@/lib/types";
+import {
+  displayModeStorageKey,
+  parseDisplayModeOverride,
+  resolveDisplayMode,
+  type DisplayMode,
+} from "@/lib/kids-mode";
 import { StudentLoginGate } from "./StudentLoginGate";
+import { PageSkeleton } from "./PageSkeleton";
 
 interface DashboardSummary {
   totalStars: number;
@@ -36,6 +43,10 @@ interface AppContextValue {
   parentLogout: () => Promise<void>;
   soundMuted: boolean;
   toggleMute: () => void;
+  /** «وضع الصغيرين»: bigger font/touch targets (auto from grade, toggle saved per child). */
+  kidsMode: boolean;
+  displayMode: DisplayMode;
+  toggleKidsMode: () => void;
   refreshState: () => Promise<void>;
 }
 
@@ -83,6 +94,9 @@ const AppContext = createContext<AppContextValue>({
   parentLogout: async () => {},
   soundMuted: false,
   toggleMute: () => {},
+  kidsMode: false,
+  displayMode: "standard",
+  toggleKidsMode: () => {},
   refreshState: async () => {},
 });
 
@@ -103,6 +117,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [childrenList, setChildrenList] = useState<ChildProfile[]>([]);
   const [activeChildId, setActiveChildId] = useState<string>("");
   const [soundMuted, setSoundMuted] = useState(false);
+  const [displayOverride, setDisplayOverride] = useState<DisplayMode | null>(null);
 
   const refreshState = useCallback(async () => {
     try {
@@ -255,6 +270,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setSoundMuted((prev) => !prev);
   }, []);
 
+  // «وضع الصغيرين»: auto from the child's grade; a manual toggle is saved per child.
+  useEffect(() => {
+    try {
+      setDisplayOverride(
+        parseDisplayModeOverride(window.localStorage.getItem(displayModeStorageKey(activeChildId)))
+      );
+    } catch {
+      setDisplayOverride(null);
+    }
+  }, [activeChildId]);
+
+  const displayMode = resolveDisplayMode(activeChild?.grade_level, displayOverride);
+
+  useEffect(() => {
+    document.documentElement.dataset.displayMode = displayMode;
+  }, [displayMode]);
+
+  const toggleKidsMode = useCallback(() => {
+    const next: DisplayMode = displayMode === "kids" ? "standard" : "kids";
+    setDisplayOverride(next);
+    try {
+      window.localStorage.setItem(displayModeStorageKey(activeChildId), next);
+    } catch {
+      // storage unavailable: the toggle still applies for this session
+    }
+  }, [displayMode, activeChildId]);
+
   const isPublicAuthRoute = Boolean(
     pathname?.startsWith("/parent") ||
       pathname?.startsWith("/login") ||
@@ -287,12 +329,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         parentLogout,
         soundMuted: soundMuted || !settings.soundEnabled,
         toggleMute,
+        kidsMode: displayMode === "kids",
+        displayMode,
+        toggleKidsMode,
         refreshState,
       }}
     >
       {!isPublicAuthRoute && !authLoaded ? (
-        <div className="min-h-dvh flex items-center justify-center bg-[#FAF6EE] text-sm font-bold text-[#5C6370]">
-          جاري تحميل الحساب...
+        <div className="min-h-dvh bg-[#FAF6EE]">
+          <PageSkeleton label="جاري تحميل الحساب" />
         </div>
       ) : mustShowStudentLogin ? (
         <StudentLoginGate />

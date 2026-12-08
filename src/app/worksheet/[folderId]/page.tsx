@@ -138,7 +138,7 @@ function WorksheetInner() {
             className="tactile-btn tactile-btn-primary px-5 py-2.5 rounded-xl text-sm font-bold inline-flex items-center gap-1.5 disabled:opacity-45"
           >
             <Printer className="w-4 h-4" />
-            <span>طباعة</span>
+            <span>اطبع / احفظ PDF</span>
           </button>
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">

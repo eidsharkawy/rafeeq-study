@@ -459,3 +459,88 @@
   padding: 0 0.4rem;
   margin: 0 0.1rem;
 }
+
+/* ---------- Phase 4: animated Rafiq, kids display mode, skeletons ---------- */
+
+/* Rafiq bounces on a correct answer, wiggles gently on a wrong one. */
+@keyframes rafiqPop {
+  0% { transform: scale(1) translateY(0); }
+  35% { transform: scale(1.14) translateY(-8px) rotate(-3deg); }
+  65% { transform: scale(1.05) translateY(2px) rotate(2deg); }
+  100% { transform: scale(1) translateY(0); }
+}
+.rafiq-pop {
+  animation: rafiqPop 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: 50% 85%;
+}
+
+@keyframes rafiqWiggle {
+  0%, 100% { transform: rotate(0) translateY(0); }
+  25% { transform: rotate(-4deg) translateY(2px); }
+  55% { transform: rotate(3deg) translateY(2px); }
+  80% { transform: rotate(-2deg) translateY(1px); }
+}
+.rafiq-wiggle {
+  animation: rafiqWiggle 0.5s ease-in-out;
+  transform-origin: 50% 85%;
+}
+
+/* Rafiq standing on the child's current station on the levels map. */
+@keyframes rafiqBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+.rafiq-bob {
+  animation: rafiqBob 1.8s ease-in-out infinite;
+}
+
+/* «وضع الصغيرين» (KG / primary): bigger base font — Tailwind rem sizes,
+   paddings and touch targets scale with it — plus explicit larger
+   question text/options and navigation targets. Standard mode keeps the
+   normal 16px base, i.e. visibly smaller for older children. */
+html[data-display-mode="kids"] {
+  font-size: 19px;
+}
+html[data-display-mode="kids"] .tactile-btn {
+  min-height: 3.5rem;
+}
+html[data-display-mode="kids"] nav a {
+  min-height: 3.5rem;
+}
+html[data-display-mode="kids"] nav a span {
+  font-size: 0.9rem;
+}
+html[data-display-mode="kids"] .rafiq-question-prompt {
+  font-size: 1.6rem;
+  line-height: 1.6;
+}
+html[data-display-mode="kids"] .rafiq-question-option {
+  min-height: 4.25rem;
+  font-size: 1.25rem;
+}
+html[data-display-mode="kids"] input,
+html[data-display-mode="kids"] select,
+html[data-display-mode="kids"] textarea {
+  font-size: 1.125rem;
+}
+
+/* Skeleton loading blocks (loading.tsx / first paint). */
+.skeleton-block {
+  border-radius: 1.5rem;
+  background: linear-gradient(100deg, #f2eadb 40%, #faf3e3 50%, #f2eadb 60%);
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.4s ease-in-out infinite;
+}
+@keyframes skeletonShimmer {
+  from { background-position: 120% 0; }
+  to { background-position: -80% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rafiq-pop,
+  .rafiq-wiggle,
+  .rafiq-bob,
+  .skeleton-block {
+    animation: none;
+  }
+}

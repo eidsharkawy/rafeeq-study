@@ -14,7 +14,8 @@ export const MASTERY_AVG_MS = 3000;
 export const TABLE_TEST_SIZE = 12;
 export const FINAL_TEST_SIZE = 36;
 export const SPEED_SECONDS = 60;
-export const REVIEW_DAYS = [1, 3, 7] as const;
+/** Spaced-review ladder for a missed fact: tomorrow, 3 days, a week, then 14 and 30 before it clears. */
+export const REVIEW_DAYS = [1, 3, 7, 14, 30] as const;
 
 export interface Fact {
   a: number;
