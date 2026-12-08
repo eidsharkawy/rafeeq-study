@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { ArrowLeft, CheckCircle2, HelpCircle, XCircle } from "lucide-react";
-import { ensureChoiceQuestion } from "@/lib/quiz-choice-helper";
+import { ensureChoiceQuestion, isCorruptChoiceQuestion } from "@/lib/quiz-choice-helper";
 import { playFeedbackSound } from "@/lib/tts";
 import type { QuizQuestion } from "@/lib/types";
 import { useApp } from "../AppProvider";
@@ -30,7 +30,7 @@ export function SubjectQuizGame({
   backHref: string;
 }) {
   const { soundMuted, refreshState } = useApp();
-  const [activeQs, setActiveQs] = useState<QuizQuestion[]>(questions);
+  const [activeQs, setActiveQs] = useState<QuizQuestion[]>(() => questions.filter((q) => !isCorruptChoiceQuestion(q)));
   const [attemptSeed, setAttemptSeed] = useState(1);
   const [index, setIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<string>("");
@@ -107,7 +107,7 @@ export function SubjectQuizGame({
   };
 
   const restart = (list: QuizQuestion[]) => {
-    setActiveQs(list);
+    setActiveQs(list.filter((q) => !isCorruptChoiceQuestion(q)));
     setAttemptSeed((n) => n + 1);
     setIndex(0);
     setSelectedOption("");
@@ -145,6 +145,10 @@ export function SubjectQuizGame({
     distractorPool,
     `${folderId || "quiz"}:${current.id}:${attemptSeed}`
   );
+
+  // Corrupt questions are filtered out of activeQs; guard anyway so a
+  // skipped question never crashes the session.
+  if (!choice) return null;
 
   const typeLabel = choice.question_type === "true_false" ? "صح أم خطأ" : "اختيار من متعدد";
   const options = choice.options;
