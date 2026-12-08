@@ -58,7 +58,8 @@ import type {
 } from "@/lib/types";
 import { ReportButton } from "@/components/ReportButton";
 import { TimesHub } from "@/components/times/TimesHub";
-import { isFoundationMathSubjectId } from "@/lib/foundation";
+import { foundationArtForFolder, isFoundationMathSubjectId } from "@/lib/foundation";
+import { FoundationArt } from "@/components/FoundationArt";
 
 interface FolderPayload {
   folder: FolderWithStats;
@@ -471,6 +472,13 @@ function FolderDetailInner() {
             )}
           </div>
         </div>
+
+        {foundationArtForFolder(folder.id) && (
+          <FoundationArt
+            art={foundationArtForFolder(folder.id)!}
+            className="w-full max-w-xs sm:w-64 h-auto rounded-2xl border border-[#E4D9C8] shrink-0 mx-auto md:mx-0"
+          />
+        )}
 
         {/* Summary Counters */}
         <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -905,12 +913,19 @@ function FolderDetailInner() {
                   className="tactile-card tactile-card-interactive rounded-2xl p-4 pl-28 flex items-center justify-between gap-3 group h-full"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      className="w-11 h-11 rounded-xl flex items-center justify-center text-[#FFFDF9] shrink-0"
-                      style={{ backgroundColor: child.color || cMeta.color }}
-                    >
-                      <FolderIcon icon={child.icon} subjectType={child.subject_type} className="w-5 h-5" />
-                    </div>
+                    {foundationArtForFolder(child.id) ? (
+                      <FoundationArt
+                        art={foundationArtForFolder(child.id)!}
+                        className="w-24 h-[4.5rem] object-cover rounded-xl border border-[#E4D9C8] shrink-0"
+                      />
+                    ) : (
+                      <div
+                        className="w-11 h-11 rounded-xl flex items-center justify-center text-[#FFFDF9] shrink-0"
+                        style={{ backgroundColor: child.color || cMeta.color }}
+                      >
+                        <FolderIcon icon={child.icon} subjectType={child.subject_type} className="w-5 h-5" />
+                      </div>
+                    )}
                     <div className="min-w-0">
                       <div className="font-bold text-base text-[#1F242B] truncate group-hover:text-[#C44A20]">
                         {child.name}

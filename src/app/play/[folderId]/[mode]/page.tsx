@@ -16,6 +16,8 @@ import { SubjectQuizGame } from "@/components/games/SubjectQuizGame";
 import { VocabMcqGame } from "@/components/games/VocabMcqGame";
 import { buildSmartQuizQuestions } from "@/lib/quiz-builder";
 import type { QuizQuestion, StudyCard, VocabWord } from "@/lib/types";
+import { foundationArtForFolder } from "@/lib/foundation";
+import { FoundationArt } from "@/components/FoundationArt";
 
 const MODE_TITLES: Record<string, string> = {
   flashcards: "بطاقات النطق",
@@ -148,6 +150,12 @@ function PlayPageInner() {
         </Link>
 
         <div className="text-center">
+          {foundationArtForFolder(folderId) && (
+            <FoundationArt
+              art={foundationArtForFolder(folderId)!}
+              className="w-36 h-[6.75rem] object-cover rounded-2xl border border-[#E4D9C8] mx-auto mb-2"
+            />
+          )}
           <div className="flex flex-wrap items-center justify-center gap-1.5">
             <span className="text-xs font-bold text-[#5C6370]">{title}</span>
             {activePagesLabel && (

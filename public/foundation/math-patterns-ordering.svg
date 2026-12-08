@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="خرز ملون بنمط متكرر وأعمدة بتكبر بالترتيب">
+<title>خرز ملون بنمط متكرر وأعمدة بتكبر بالترتيب</title><rect width="400" height="300" rx="28" fill="#FAF3E3"/>
+<circle cx="342" cy="52" r="34" fill="#E6A817" opacity=".35"/><circle cx="342" cy="52" r="22" fill="#E6A817"/>
+<path d="M0 252 Q110 214 220 244 T400 238 V300 H0 Z" fill="#7A4FB5" opacity=".18"/>
+<path d="M0 272 Q130 240 260 266 T400 262 V300 H0 Z" fill="#7A4FB5" opacity=".22"/><circle cx="36" cy="42" r="6" fill="#E6A817" opacity=".55"/><circle cx="78" cy="28" r="6" fill="#C44A20" opacity=".55"/><circle cx="330" cy="36" r="6" fill="#146B5E" opacity=".55"/><circle cx="366" cy="78" r="6" fill="#E6A817" opacity=".55"/><circle cx="52" cy="96" r="6" fill="#2457A7" opacity=".55"/><circle cx="352" cy="150" r="6" fill="#7A4FB5" opacity=".55"/><circle cx="30" cy="190" r="6" fill="#146B5E" opacity=".55"/><circle cx="374" cy="214" r="6" fill="#C44A20" opacity=".55"/>
+<path d="M42 118 Q200 66 358 118" fill="none" stroke="#1F242B" stroke-width="5"/>
+<circle cx="78" cy="104" r="24" fill="#C93B3B" stroke="#1F242B" stroke-width="4"/>
+<rect x="128" y="76" width="46" height="46" rx="9" fill="#2457A7" stroke="#1F242B" stroke-width="4"/>
+<polygon points="228,66 258,124 198,124" fill="#E6A817" stroke="#1F242B" stroke-width="4" stroke-linejoin="round"/>
+<circle cx="306" cy="104" r="24" fill="#C93B3B" stroke="#1F242B" stroke-width="4"/>
+<rect x="70" y="216" width="52" height="42" rx="8" fill="#146B5E" stroke="#1F242B" stroke-width="4"/>
+<rect x="136" y="192" width="52" height="66" rx="8" fill="#3E9B6B" stroke="#1F242B" stroke-width="4"/>
+<rect x="202" y="166" width="52" height="92" rx="8" fill="#E6A817" stroke="#1F242B" stroke-width="4"/>
+<rect x="268" y="138" width="52" height="120" rx="8" fill="#C44A20" stroke="#1F242B" stroke-width="4"/>
+<polygon points="346.0,170.0 351.3,182.7 365.0,183.8 354.6,192.8 357.8,206.2 346.0,199.0 334.2,206.2 337.4,192.8 327.0,183.8 340.7,182.7" fill="#E6A817" stroke="#1F242B" stroke-width="3" stroke-linejoin="round"/></svg>

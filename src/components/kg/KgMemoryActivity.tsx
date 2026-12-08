@@ -5,6 +5,7 @@ import { speakArabic, speakEnglishKg } from "@/lib/kg-audio";
 import type { KgMemoryCard, KgMemoryRound } from "@/lib/kg-engine";
 import { playFeedbackSound } from "@/lib/tts";
 import { KgIllustration } from "./KgIllustration";
+import { RafiqFace } from "../learn/RafiqFace";
 
 export function KgMemoryActivity({
   rounds,
@@ -26,12 +27,14 @@ export function KgMemoryActivity({
   const [matchedPairIds, setMatchedPairIds] = useState<string[]>([]);
   const [totalFlips, setTotalFlips] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [lastMatch, setLastMatch] = useState<boolean | null>(null);
 
   useEffect(() => {
     setFlippedIds([]);
     setMatchedPairIds([]);
     setTotalFlips(0);
     setBusy(false);
+    setLastMatch(null);
   }, [round]);
 
   if (!round) return null;
@@ -65,6 +68,7 @@ export function KgMemoryActivity({
     if (!firstCard) return;
 
     if (firstCard.pairId === card.pairId) {
+      setLastMatch(true);
       const nextMatched = [...matchedPairIds, card.pairId];
       setMatchedPairIds(nextMatched);
       setFlippedIds([]);
@@ -76,6 +80,7 @@ export function KgMemoryActivity({
         setTimeout(() => onComplete(mistakes), 750);
       }
     } else {
+      setLastMatch(false);
       setBusy(true);
       setTimeout(() => {
         setFlippedIds([]);
@@ -87,7 +92,13 @@ export function KgMemoryActivity({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-base sm:text-lg font-extrabold text-[#1F242B]">{round.prompt}</p>
+        <div className="flex items-center gap-2 min-w-0">
+          <RafiqFace
+            mood={lastMatch === null ? "thinking" : lastMatch ? "happy" : "sad"}
+            className="w-14 shrink-0 sm:w-16"
+          />
+          <p className="text-base sm:text-lg font-extrabold text-[#1F242B]">{round.prompt}</p>
+        </div>
         <span className="px-3 py-1 rounded-full bg-[#F2EADB] text-xs font-extrabold text-[#5C6370]">
           {matchedPairIds.length} / {round.pairsCount}
         </span>

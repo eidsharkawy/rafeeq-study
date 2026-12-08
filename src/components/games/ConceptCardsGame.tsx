@@ -128,6 +128,7 @@ export function ConceptCardsGame({
             <span className="px-3 py-1 rounded-full bg-[#C44A20]/10 text-xs font-bold text-[#C44A20]">
               الإجابة والشرح
             </span>
+            <RafiqFace mood="happy" feedback={false} className="w-16 shrink-0 sm:w-20" />
             <p className="text-lg sm:text-xl font-bold text-[#1F242B] leading-relaxed">
               {current.back}
             </p>
