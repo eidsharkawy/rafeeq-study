@@ -7,6 +7,7 @@ import type { VocabWord } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
 import { ReportButton } from "@/components/ReportButton";
+import { RafiqFace } from "../learn/RafiqFace";
 
 interface LetterTile {
   id: number;
@@ -163,7 +164,7 @@ export function SpellBuilderGame({
 
       {/* Clue Card */}
       <div className="tactile-card rounded-3xl p-6 text-center space-y-3">
-        <div className="text-4xl select-none">{current.emoji || "📝"}</div>
+        <div className="flex items-center justify-center gap-3"><RafiqFace mood={checked === "correct" ? "happy" : checked === "wrong" ? "sad" : "thinking"} /><span className="text-4xl select-none">{current.emoji || "📝"}</span></div>
         <div className="text-2xl sm:text-3xl font-extrabold text-[#1F242B]">
           {current.meaning_ar}
         </div>

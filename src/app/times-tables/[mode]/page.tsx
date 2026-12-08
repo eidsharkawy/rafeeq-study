@@ -233,7 +233,12 @@ function TableMode({ n, state, reload }: { n: number; state: State; reload: () =
 }
 
 function SpeedMode({ state, reload }: { state: State; reload: () => Promise<void> }) {
-  const masteredTables = state.tables.filter((t) => t.mastered).map((t) => t.n);
+  // Parent-chosen focus: the speed round draws only from that table (when
+  // mastered); otherwise from every mastered table.
+  const focusMastered = state.focus > 0 && state.tables.some((t) => t.n === state.focus && t.mastered);
+  const masteredTables = focusMastered
+    ? [state.focus]
+    : state.tables.filter((t) => t.mastered).map((t) => t.n);
   const [phase, setPhase] = useState<"intro" | "run" | "done">("intro");
   const [facts, setFacts] = useState<Fact[]>([]);
   const [result, setResult] = useState<RunResult | null>(null);
@@ -283,7 +288,7 @@ function SpeedMode({ state, reload }: { state: State; reload: () => Promise<void
       <div className="text-5xl">⚡</div>
       <h1 className="text-xl font-extrabold text-[#1F242B]">تحدي السرعة</h1>
       <p className="text-sm font-bold text-[#5C6370] leading-relaxed">
-        دقيقة واحدة أسئلة مختلطة من الجداول اللي أتقنتها ({masteredTables.join("، ")}). جاوب على أكبر عدد صح!
+        دقيقة واحدة أسئلة مختلطة من {focusMastered ? `جدول ${state.focus} اللي اختاره ولي الأمر` : `الجداول اللي أتقنتها (${masteredTables.join("، ")})`}. جاوب على أكبر عدد صح!
       </p>
       <p className="text-sm font-extrabold text-[#146B5E]">أحسن نتيجة ليك: {state.speedBest}</p>
       <button type="button" onClick={() => { setFacts(buildMixed(masteredTables, 200)); setPhase("run"); }} data-testid="speed-start" className="tactile-btn tactile-btn-primary min-h-[48px] px-6 rounded-2xl text-sm font-extrabold cursor-pointer">ابدأ الدقيقة</button>

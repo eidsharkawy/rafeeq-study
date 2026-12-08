@@ -3,9 +3,7 @@
 import React, { useState } from "react";
 import { CheckCircle2, HelpCircle, XCircle } from "lucide-react";
 import { normalizeAnswer, type PublicQuestion } from "@/lib/learn-shared";
-import thinkingFace from "../../../assets/رفيق بيفكر.png";
-import happyFace from "../../../assets/رفيق فرحان بالإجابة الصح.png";
-import sadFace from "../../../assets/رفيق حزين بالإجابة الغلط.png";
+import { RafiqFace } from "./RafiqFace";
 
 const TYPE_LABEL: Record<string, string> = {
   true_false: "صح أم خطأ",
@@ -41,7 +39,7 @@ export function ChoiceQuestion({
   const isFill = question.question_type === "fill_blank" || options.length === 0;
   const correct =
     reveal !== undefined && normalizeAnswer(value) === normalizeAnswer(reveal);
-  const face = reveal === undefined ? thinkingFace : correct ? happyFace : sadFace;
+  const mood = reveal === undefined ? "thinking" : correct ? "happy" : "sad";
 
   return (
     <div className="space-y-4">
@@ -54,7 +52,7 @@ export function ChoiceQuestion({
           {tag}
         </div>
         <div className="flex items-start gap-3">
-          <img src={face.src} alt="" className="w-20 shrink-0 sm:w-24" />
+          <RafiqFace mood={mood} />
           <h2 className="text-lg sm:text-2xl font-extrabold text-[#1F242B] leading-relaxed">{question.prompt}</h2>
         </div>
       </div>

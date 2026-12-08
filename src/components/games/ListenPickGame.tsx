@@ -7,6 +7,7 @@ import type { VocabWord } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
 import { ReportButton } from "@/components/ReportButton";
+import { RafiqFace } from "../learn/RafiqFace";
 
 export function ListenPickGame({
   words,
@@ -140,6 +141,7 @@ export function ListenPickGame({
         </div>
 
         <div className="flex items-center justify-center gap-3">
+          <RafiqFace mood={!selectedId ? "thinking" : selectedId === current.target.id ? "happy" : "sad"} />
           <button
             type="button"
             onClick={() =>
