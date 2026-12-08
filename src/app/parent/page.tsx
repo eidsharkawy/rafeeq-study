@@ -20,8 +20,21 @@ import { WeeklyParentReport } from "@/components/parent/WeeklyParentReport";
 import { SmartDashboard } from "@/components/parent/SmartDashboard";
 import type { FolderWithStats } from "@/lib/types";
 import { postToServiceWorker } from "@/lib/pwa-client";
+import { isParentTab, parentNavGroups, type ParentTab } from "@/lib/parent-nav";
 
-type ParentTab = "folders" | "ai" | "report" | "homework" | "children" | "settings" | "admin" | "reports" | "weekly" | "quizzes" | "plan";
+const TAB_ICONS: Record<ParentTab, React.ComponentType<{ className?: string }>> = {
+  folders: FolderTree,
+  ai: Sparkles,
+  report: BarChart3,
+  weekly: CalendarDays,
+  homework: NotebookPen,
+  plan: CalendarCheck,
+  quizzes: ClipboardList,
+  children: Users,
+  settings: Settings,
+  reports: Flag,
+  admin: ShieldCheck,
+};
 
 function ParentContent() {
   const { authenticated, authLoaded, parentAccount, isOwner, parentQuizzesEnabled, studyPlanEnabled, refreshState, childrenList, activeChild, selectChild } =
@@ -32,12 +45,7 @@ function ParentContent() {
 
   const [unlocked, setUnlocked] = useState(authenticated);
   const [tab, setTab] = useState<ParentTab>(
-    initialTabParam &&
-      ["folders", "ai", "report", "weekly", "homework", "children", "settings", "admin", "reports", "quizzes", "plan"].includes(initialTabParam)
-      ? initialTabParam
-      : initialFolderParam
-        ? "ai"
-        : "folders"
+    isParentTab(initialTabParam) ? initialTabParam : initialFolderParam ? "ai" : "folders"
   );
   const [folders, setFolders] = useState<FolderWithStats[]>([]);
   const [selectedFolderId, setSelectedFolderId] = useState<string>(initialFolderParam);
@@ -92,24 +100,12 @@ function ParentContent() {
     return <PinGate onUnlocked={() => setUnlocked(true)} />;
   }
 
-  const tabs: Array<{ key: ParentTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
-    { key: "folders", label: "المجلدات والمحتوى", icon: FolderTree },
-    { key: "ai", label: "استيراد ذكي (PDF / صور)", icon: Sparkles },
-    { key: "report", label: "تقرير تقدم الطفل", icon: BarChart3 },
-    { key: "weekly", label: "تقرير الأسبوع", icon: CalendarDays },
-    { key: "homework", label: "الواجبات", icon: NotebookPen },
-    ...(studyPlanEnabled ? [{ key: "plan" as ParentTab, label: "جدول المذاكرة", icon: CalendarCheck }] : []),
-    ...(parentQuizzesEnabled ? [{ key: "quizzes" as ParentTab, label: "اختبارات الأولاد", icon: ClipboardList }] : []),
-    { key: "children", label: "إدارة الأطفال", icon: Users },
-    { key: "settings", label: "الإعدادات والنسخ", icon: Settings },
-    ...(isOwner ? [{ key: "reports" as ParentTab, label: "بلاغات الأخطاء", icon: Flag }] : []),
-    ...(isOwner ? [{ key: "admin" as ParentTab, label: "إدارة المستخدمين", icon: ShieldCheck }] : []),
-  ];
+  const navGroups = parentNavGroups({ studyPlanEnabled, parentQuizzesEnabled, isOwner });
 
   return (
     <div className="space-y-6">
-      {/* Header + Tab Switcher */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* Header */}
+      <div>
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B]">لوحة تحكم ولي الأمر</h1>
@@ -129,29 +125,49 @@ function ParentContent() {
           </p>
         </div>
 
-        <div className="flex items-center gap-1.5 bg-[#F2EADB] p-1.5 rounded-2xl border border-[#E4D9C8] overflow-x-auto">
-          {tabs.map((t) => {
-            const Icon = t.icon;
-            const active = tab === t.key;
-            return (
-              <button
-                key={t.key}
-                type="button"
-                onClick={() => setTab(t.key)}
-                className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap inline-flex items-center gap-1.5 transition-all cursor-pointer ${
-                  active
-                    ? "bg-[#FFFDF9] text-[#1F242B] shadow-xs"
-                    : "text-[#5C6370] hover:text-[#1F242B]"
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                <span>{t.label}</span>
-              </button>
-            );
-          })}
-        </div>
       </div>
 
+      {/* Sections: vertical sidebar on laptop/desktop (start side in RTL),
+          wrapping chip grid on small screens. No horizontal scrolling —
+          every section is visible and one click away. Fixed px sizes so
+          kids-mode root font (19px) cannot inflate the nav. */}
+      <div className="flex flex-col lg:flex-row lg:items-start gap-[20px]">
+        <nav
+          aria-label="أقسام لوحة ولي الأمر"
+          className="tactile-card rounded-[24px] p-[14px] space-y-[16px] lg:sticky lg:top-[84px] lg:w-[244px] lg:shrink-0"
+        >
+          {navGroups.map((group) => (
+            <div key={group.title}>
+              <p className="px-[8px] mb-[6px] text-[11px] font-extrabold tracking-wide text-[#5C6370]">
+                {group.title}
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-[6px]">
+                {group.items.map((t) => {
+                  const Icon = TAB_ICONS[t.key];
+                  const active = tab === t.key;
+                  return (
+                    <button
+                      key={t.key}
+                      type="button"
+                      onClick={() => setTab(t.key)}
+                      aria-current={active ? "page" : undefined}
+                      className={`flex items-center gap-[8px] w-full text-start px-[12px] py-[10px] rounded-[14px] text-[13px] sm:text-[14px] font-bold leading-snug transition-colors cursor-pointer ${
+                        active
+                          ? "bg-[#146B5E] text-[#FFFDF9] shadow-xs"
+                          : "text-[#5C6370] hover:bg-[#F2EADB] hover:text-[#1F242B]"
+                      }`}
+                    >
+                      <Icon className="w-[18px] h-[18px] shrink-0" />
+                      <span>{t.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </nav>
+
+        <div className="flex-1 min-w-0 space-y-6">
       {/* Active Child Switcher Bar */}
       {childrenList.length > 0 && (
         <div className="tactile-card rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -235,6 +251,8 @@ function ParentContent() {
       {tab === "reports" && isOwner && <ReportsTab />}
 
       {tab === "admin" && isOwner && <AdminParentsTab />}
+        </div>
+      </div>
     </div>
   );
 }
