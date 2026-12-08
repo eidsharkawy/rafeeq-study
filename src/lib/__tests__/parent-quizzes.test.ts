@@ -9,7 +9,14 @@ process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
 
 import { afterAll, describe, expect, it } from "vitest";
 import { getDb } from "../db";
-import { ensureParentQuizzesSchema, getChildAssignment, submitChildAssignment } from "../parent-quizzes";
+import {
+  ensureParentQuizzesSchema,
+  getChildAssignment,
+  getParentQuizDetail,
+  listChildQuizzes,
+  listParentQuizzes,
+  submitChildAssignment,
+} from "../parent-quizzes";
 
 afterAll(() => {
   fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -195,5 +202,73 @@ describe("getChildAssignment pending total counts only shown questions", () => {
     expect(assignment).not.toBeNull();
     expect(assignment.status).toBe("pending");
     expect(assignment.total).toBe(0);
+  });
+});
+
+describe("quiz counters exclude corrupt questions", () => {
+  // Legacy-shaped data: stored bank_count/total include the corrupt question,
+  // exactly like quizzes/assignments created before the counters were fixed.
+  seedQuiz("quiz-5", [
+    { id: "pq5-q1", bankId: "bank5-q1", options: ["أ", "ب", "ج"], correct: "أ" },
+    // Corrupt: correct answer "د" is not among the options — never shown.
+    { id: "pq5-q2", bankId: "bank5-q2", options: ["أ", "ب", "ج"], correct: "د" },
+    { id: "pq5-q3", bankId: "bank5-q3", options: ["س", "ص"], correct: "ص" },
+  ]);
+  getDb().prepare("UPDATE parent_quizzes SET bank_count = 3 WHERE id = 'quiz-5'").run();
+  getDb()
+    .prepare(
+      `INSERT INTO parent_quiz_assignments
+         (id, quiz_id, child_id, status, assigned_at, started_at, finished_at, score, total, answers_json)
+       VALUES ('asg-5', 'quiz-5', 'child-1', 'done', ?, ?, ?, 1, 3, ?)`,
+    )
+    .run(NOW, STARTED, NOW, JSON.stringify({ "pq5-q1": "أ", "pq5-q3": "س" }));
+
+  seedQuiz("quiz-6", [
+    { id: "pq6-q1", bankId: "bank6-q1", options: ["أ", "ب"], correct: "أ" },
+    { id: "pq6-q2", bankId: "bank6-q2", options: ["أ", "ب"], correct: "ج" },
+  ]);
+  getDb().prepare("UPDATE parent_quizzes SET bank_count = 2 WHERE id = 'quiz-6'").run();
+  getDb()
+    .prepare(
+      "INSERT INTO parent_quiz_assignments (id, quiz_id, child_id, status, assigned_at, total) VALUES ('asg-6', 'quiz-6', 'child-1', 'pending', ?, 2)",
+    )
+    .run(NOW);
+
+  it("parent quiz detail: total and wrong list count only shown questions", () => {
+    const detail = getParentQuizDetail("parent-1", "quiz-5") as unknown as {
+      total: number;
+      children: Array<{ total: number; pct: number; wrong: Array<{ id: string }> }>;
+    };
+    expect(detail).not.toBeNull();
+    expect(detail.total).toBe(2);
+    expect(detail.children[0].total).toBe(2);
+    expect(detail.children[0].pct).toBe(50);
+    // Only the shown question answered wrong — not the corrupt one.
+    expect(detail.children[0].wrong.map((w) => w.id)).toEqual(["pq5-q3"]);
+  });
+
+  it("parent quiz list: quiz total and child total exclude corrupt questions", () => {
+    const list = listParentQuizzes("parent-1") as unknown as Array<{
+      id: string;
+      total: number;
+      children: Array<{ total: number }>;
+    }>;
+    const q5 = list.find((q) => q.id === "quiz-5")!;
+    expect(q5.total).toBe(2);
+    expect(q5.children[0].total).toBe(2);
+    const q6 = list.find((q) => q.id === "quiz-6")!;
+    expect(q6.total).toBe(1);
+    expect(q6.children[0].total).toBe(1);
+  });
+
+  it("child quiz list: stored assignment total is corrected to shown count", () => {
+    const { pending, done } = listChildQuizzes("child-1") as unknown as {
+      pending: Array<{ assignment_id: string; total: number }>;
+      done: Array<{ assignment_id: string; total: number; pct: number }>;
+    };
+    expect(pending.find((x) => x.assignment_id === "asg-6")!.total).toBe(1);
+    const done5 = done.find((x) => x.assignment_id === "asg-5")!;
+    expect(done5.total).toBe(2);
+    expect(done5.pct).toBe(50);
   });
 });
