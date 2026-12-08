@@ -1,0 +1,209 @@
+import { dayKey } from "./dates";
+import { parseGrade } from "./grades";
+
+/**
+ * Weekly sibling competition (مسابقة بين الإخوات) — pure scoring core.
+ *
+ * Fairness model: each child is scored against their OWN age/level target,
+ * never against the sibling's raw volume, so the younger child can genuinely
+ * win with fewer raw answers.
+ *
+ *   daily target (answered items): KG 15 · primary 25 · prep 40 ·
+ *                                  secondary/university 50 · unknown 30
+ *   daily points (0..100) = 100 × min(1, answered / target)
+ *                               × (0.6 + 0.4 × accuracy)
+ *   weekly score (0..100) = sum of the 6 daily points / 6
+ *
+ * The daily cap is the target itself: answering beyond it adds nothing
+ * (only better accuracy still helps), so grinding cannot buy the week.
+ * A missed day scores 0 for that day only — no negative penalty, and the
+ * child can still win the remaining days. Friday is completely excluded:
+ * activity recorded on Friday never counts, and Friday itself is the
+ * results/rest day before the next Saturday week.
+ *
+ * Activity is real recorded work only (practice sessions incl. mock exams
+ * and daily review, completed daily challenges, times-tables tests) —
+ * no invented points and no raw-XP comparison.
+ */
+
+export const DAY_MS = 24 * 60 * 60 * 1000;
+/** Saturday..Thursday. Friday (index 6 of the week) never scores. */
+export const COMPETITION_DAYS = 6;
+
+/** The named pair for this family; falls back to the first two siblings. */
+export const PREFERRED_PAIR = ["ch-4b858222", "child-default"] as const;
+
+export function dailyTargetForGrade(gradeLevel: string | null | undefined): number {
+  const stage = parseGrade(gradeLevel).option?.stage;
+  switch (stage) {
+    case "kg":
+      return 15;
+    case "primary":
+      return 25;
+    case "prep":
+      return 40;
+    case "secondary":
+    case "university":
+      return 50;
+    default:
+      return 30;
+  }
+}
+
+function dowOf(day: string): number {
+  // Noon Riyadh keeps the UTC weekday equal to the Riyadh weekday.
+  return new Date(`${day}T12:00:00+03:00`).getUTCDay(); // 0 Sun … 5 Fri … 6 Sat
+}
+
+export function addDays(day: string, n: number): string {
+  return dayKey(new Date(`${day}T12:00:00+03:00`).getTime() + n * DAY_MS);
+}
+
+/** Saturday that starts the competition week containing `ms` (Riyadh). */
+export function competitionWeekKey(ms = Date.now()): string {
+  const today = dayKey(ms);
+  const back = (dowOf(today) + 1) % 7; // days since Saturday (Friday -> 6)
+  return addDays(today, -back);
+}
+
+/** The six scoring days of a week: Saturday..Thursday (never Friday). */
+export function competitionDays(weekKey: string): string[] {
+  return Array.from({ length: COMPETITION_DAYS }, (_, i) => addDays(weekKey, i));
+}
+
+export function isFriday(day: string): boolean {
+  return dowOf(day) === 5;
+}
+
+export interface WeekStatus {
+  week_key: string;
+  days: string[];
+  today: string;
+  is_friday: boolean;
+  /** live = Sat..Thu of this week; finished = Friday (results day). */
+  phase: "live" | "finished";
+  /** Scoring days left including today (0 on Friday). */
+  days_left: number;
+  next_week_key: string;
+}
+
+export function weekStatus(ms = Date.now()): WeekStatus {
+  const today = dayKey(ms);
+  const week = competitionWeekKey(ms);
+  const days = competitionDays(week);
+  const friday = isFriday(today);
+  const idx = days.indexOf(today);
+  return {
+    week_key: week,
+    days,
+    today,
+    is_friday: friday,
+    phase: friday ? "finished" : "live",
+    days_left: friday || idx < 0 ? 0 : COMPETITION_DAYS - idx,
+    next_week_key: addDays(week, 7),
+  };
+}
+
+/** A past week is finished once its Thursday has fully passed (Riyadh). */
+export function isWeekFinished(weekKey: string, ms = Date.now()): boolean {
+  return dayKey(ms) > addDays(weekKey, COMPETITION_DAYS - 1);
+}
+
+export interface DayActivity {
+  day: string;
+  answered: number;
+  correct: number;
+  sets: number;
+}
+
+export interface DayScore extends DayActivity {
+  target: number;
+  accuracy: number; // 0..1, 0 when nothing answered
+  points: number; // 0..100
+}
+
+export function scoreDay(activity: DayActivity, target: number): DayScore {
+  const answered = Math.max(0, activity.answered);
+  const correct = Math.min(answered, Math.max(0, activity.correct));
+  const accuracy = answered > 0 ? correct / answered : 0;
+  const effort = target > 0 ? Math.min(1, answered / target) : 0;
+  const points = Math.round(1000 * effort * (0.6 + 0.4 * accuracy)) / 10;
+  return { ...activity, answered, correct, target, accuracy, points };
+}
+
+export interface ChildWeekScore {
+  child_id: string;
+  target: number;
+  days: DayScore[];
+  /** 0..100, mean of the six daily points. */
+  score: number;
+  answered: number;
+  correct: number;
+  sets: number;
+  active_days: number;
+}
+
+/**
+ * Score one child for one week. Activity outside Sat..Thu (Friday or any
+ * other week) is ignored by construction: only the six days are read.
+ */
+export function scoreChildWeek(
+  childId: string,
+  gradeLevel: string | null | undefined,
+  weekKey: string,
+  activity: DayActivity[]
+): ChildWeekScore {
+  const target = dailyTargetForGrade(gradeLevel);
+  const byDay = new Map<string, DayActivity>();
+  for (const a of activity) {
+    const cur = byDay.get(a.day) || { day: a.day, answered: 0, correct: 0, sets: 0 };
+    cur.answered += a.answered;
+    cur.correct += a.correct;
+    cur.sets += a.sets;
+    byDay.set(a.day, cur);
+  }
+  const days = competitionDays(weekKey).map((day) =>
+    scoreDay(byDay.get(day) || { day, answered: 0, correct: 0, sets: 0 }, target)
+  );
+  const score = Math.round((days.reduce((s, d) => s + d.points, 0) / COMPETITION_DAYS) * 10) / 10;
+  return {
+    child_id: childId,
+    target,
+    days,
+    score,
+    answered: days.reduce((s, d) => s + d.answered, 0),
+    correct: days.reduce((s, d) => s + d.correct, 0),
+    sets: days.reduce((s, d) => s + d.sets, 0),
+    active_days: days.filter((d) => d.answered > 0).length,
+  };
+}
+
+export type WeekOutcome =
+  | { kind: "leader"; child_id: string }
+  | { kind: "tie" }
+  | { kind: "none" };
+
+/** Leader/winner of a pair; exact score equality is a tie, both-zero is none. */
+export function weekOutcome(a: ChildWeekScore, b: ChildWeekScore): WeekOutcome {
+  if (a.score === 0 && b.score === 0) return { kind: "none" };
+  if (a.score === b.score) return { kind: "tie" };
+  return { kind: "leader", child_id: a.score > b.score ? a.child_id : b.child_id };
+}
+
+/**
+ * Pick the competing pair from a family's children: the named pair
+ * (Hazem vs Hudhaifa) when both are in the family, otherwise the first
+ * two siblings. Returns null when the family has fewer than two children.
+ */
+export function pickPair<T extends { id: string }>(kids: T[]): [T, T] | null {
+  if (kids.length < 2) return null;
+  const a = kids.find((k) => k.id === PREFERRED_PAIR[0]);
+  const b = kids.find((k) => k.id === PREFERRED_PAIR[1]);
+  if (a && b) return [a, b];
+  return [kids[0], kids[1]];
+}
+
+/** Ownership: a child may only see their own family's competition. */
+export function canChildView(childId: string, familyChildIds: string[]): boolean {
+  return familyChildIds.includes(childId);
+}

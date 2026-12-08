@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CheckCircle2, ChevronLeft, Crown, Medal, Swords, Timer, Trophy, Users } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
+import { SiblingCompetitionCard } from "@/components/SiblingCompetitionCard";
 
 interface Player {
   id: string;
@@ -66,6 +67,10 @@ export default function ChallengesPage() {
         </div>
         {hub && <span className="px-3 py-1.5 rounded-xl bg-[#F2EADB] text-xs font-bold text-[#5C6370]">{hub.is_friday ? `التحدي الجاي ${dayLabel(hub.next_day)}` : "بيخلص آخر النهارده"}</span>}
       </section>
+
+      <div className="mb-5">
+        <SiblingCompetitionCard variant="child" />
+      </div>
 
       {failed ? (
         <div className="tactile-card rounded-3xl p-8 text-center text-sm font-bold text-[#5C6370]">معرفناش نحمّل التحديات، جرّب تاني.</div>
