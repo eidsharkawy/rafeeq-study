@@ -63,7 +63,7 @@ function seedProgress() {
   );
 }
 
-function count(table: string, where = "", params: unknown[] = []) {
+function count(table: string, where = "", params: Array<string | number> = []) {
   const row = getDb()
     .prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE child_id = ? ${where}`)
     .get(CHILD, ...params) as { n: number };
