@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, CalendarCheck, CheckCircle2, ClipboardCheck, Clo
 import { AppShell } from "@/components/AppShell";
 import { RewardsCelebration } from "@/components/RewardsCelebration";
 import { ChoiceQuestion } from "@/components/learn/ChoiceQuestion";
+import { MistakeExplanation } from "@/components/learn/MistakeExplanation";
 import { quizDue } from "@/components/ParentQuizzesCard";
 import { formatClock } from "@/lib/learn-shared";
 
@@ -305,7 +306,11 @@ function Result({
                 <div className="flex items-start gap-1.5 text-[#146B5E] font-bold"><CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" /> الصح: {r.correct_answer}</div>
               </>
             )}
-            {r.explanation_ar && <div className="text-[#5C6370] leading-relaxed">{r.explanation_ar}</div>}
+            {!r.ok && r.given ? (
+              <MistakeExplanation kind="parent_quiz_question" id={r.id} chosen={r.given} fallbackCorrect={r.correct_answer} />
+            ) : (
+              r.explanation_ar && <div className="text-[#5C6370] leading-relaxed">{r.explanation_ar}</div>
+            )}
           </div>
         ))}
       </section>

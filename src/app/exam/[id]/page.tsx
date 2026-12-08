@@ -8,6 +8,7 @@ import { AppShell } from "@/components/AppShell";
 import { RewardsCelebration } from "@/components/RewardsCelebration";
 import { ChoiceQuestion } from "@/components/learn/ChoiceQuestion";
 import { RafiqFace } from "@/components/learn/RafiqFace";
+import { MistakeExplanation } from "@/components/learn/MistakeExplanation";
 import { shouldAutoSubmitMockExam } from "@/lib/mock-exam-core";
 import { formatClock } from "@/lib/learn-shared";
 import type { ExamReport, PublicExamQuestion } from "@/lib/learning";
@@ -129,7 +130,11 @@ function Report({ exam }: { exam: ExamPayload }) {
                   <div className="flex items-start gap-1.5 text-[#146B5E] font-bold"><CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" /> الصح: {w.correct_answer}</div>
                 </>
               )}
-              {w.explanation_ar && <div className="text-[#5C6370] leading-relaxed">{w.explanation_ar}</div>}
+              {!w.correct && w.given ? (
+                <MistakeExplanation kind="question" id={w.id} chosen={w.given} fallbackCorrect={w.correct_answer} />
+              ) : (
+                w.explanation_ar && <div className="text-[#5C6370] leading-relaxed">{w.explanation_ar}</div>
+              )}
             </div>
           ))}
         </section>

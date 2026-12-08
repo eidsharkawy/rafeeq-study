@@ -8,6 +8,7 @@ import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { RewardsCelebration } from "@/components/RewardsCelebration";
 import { ChoiceQuestion } from "@/components/learn/ChoiceQuestion";
+import { MistakeExplanation } from "@/components/learn/MistakeExplanation";
 import { QuizRunner, type RunnerAnswer } from "@/components/times/QuizRunner";
 import { formatClock, type PublicQuestion } from "@/lib/learn-shared";
 import type { Fact } from "@/lib/times-content";
@@ -129,6 +130,9 @@ export default function ChallengeRunPage({ params }: { params: Promise<{ id: str
                   <>
                     <div className="text-[#C93B3B] font-bold flex items-center gap-1.5"><XCircle className="w-4 h-4" /> {String(d.given || "ما جاوبتش")}</div>
                     <div className="text-[#146B5E] font-bold">الصح: {String(d.correct_answer)}</div>
+                    {d.given ? (
+                      <MistakeExplanation kind="question" id={String(d.id)} chosen={String(d.given)} fallbackCorrect={String(d.correct_answer)} />
+                    ) : null}
                   </>
                 )}
               </div>

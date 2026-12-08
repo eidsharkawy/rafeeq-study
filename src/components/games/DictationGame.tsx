@@ -9,6 +9,7 @@ import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
 import { ReportButton } from "@/components/ReportButton";
 import { RafiqFace } from "../learn/RafiqFace";
+import { MistakeExplanation } from "../learn/MistakeExplanation";
 
 /** Dictation: hear the word (existing TTS), type it, get instant feedback. */
 export function DictationGame({
@@ -212,6 +213,16 @@ export function DictationGame({
             </div>
             <div className="text-xs text-[#5C6370]">{current.meaning_ar}</div>
           </div>
+        )}
+        {checked === "wrong" && typed.trim() && (
+          <MistakeExplanation
+            key={`${current.id}:${typed}`}
+            kind="word"
+            id={current.id}
+            chosen={typed}
+            direction="ar_to_en"
+            fallbackCorrect={current.word}
+          />
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
