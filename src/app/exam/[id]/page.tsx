@@ -7,6 +7,8 @@ import { AlertTriangle, ArrowLeft, ArrowRight, CalendarCheck, CheckCircle2, Clip
 import { AppShell } from "@/components/AppShell";
 import { RewardsCelebration } from "@/components/RewardsCelebration";
 import { ChoiceQuestion } from "@/components/learn/ChoiceQuestion";
+import { RafiqFace } from "@/components/learn/RafiqFace";
+import { shouldAutoSubmitMockExam } from "@/lib/mock-exam-core";
 import { formatClock } from "@/lib/learn-shared";
 import type { ExamReport, PublicExamQuestion } from "@/lib/learning";
 
@@ -36,6 +38,7 @@ function Report({ exam }: { exam: ExamPayload }) {
       <RewardsCelebration delayMs={1500} />
       <section className="tactile-card rounded-3xl p-6 sm:p-8 grid grid-cols-1 sm:grid-cols-3 gap-5 items-center">
         <div className="sm:col-span-2 space-y-1.5">
+          <RafiqFace mood={r.pct >= 60 ? "happy" : "sad"} feedback={false} className="w-16 shrink-0 sm:w-20" />
           <div className="text-xs font-bold text-[#7A4FB5]">نتيجة الامتحان</div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-[#1F242B]">{exam.title}</h1>
           <p className="text-sm text-[#5C6370]">
@@ -100,15 +103,32 @@ function Report({ exam }: { exam: ExamPayload }) {
         </section>
       )}
 
-      {r.wrong.length > 0 && (
-        <section className="tactile-card rounded-3xl p-5 sm:p-6 space-y-3">
-          <h2 className="font-extrabold text-[#1F242B]">الإجابات الغلط</h2>
-          {r.wrong.map((w, i) => (
-            <div key={w.id} className="p-4 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] space-y-1.5 text-sm">
-              <div className="text-[11px] font-bold text-[#5C6370]">{i + 1}. {w.unit_name}</div>
+      {(r.review?.length || r.wrong.length) > 0 && (
+        <section className="tactile-card rounded-3xl p-5 sm:p-6 space-y-3" data-testid="exam-review">
+          <h2 className="font-extrabold text-[#1F242B]">مراجعة كل سؤال</h2>
+          {(r.review?.length
+            ? r.review
+            : r.wrong.map((w) => ({ ...w, correct: false }))
+          ).map((w, i) => (
+            <div
+              key={w.id}
+              className={`p-4 rounded-2xl border space-y-1.5 text-sm ${
+                w.correct ? "bg-[#146B5E]/5 border-[#146B5E]/25" : "bg-[#FAF6EE] border-[#E4D9C8]"
+              }`}
+            >
+              <div className="text-[11px] font-bold text-[#5C6370] flex items-center justify-between gap-2">
+                <span>{i + 1}. {w.unit_name}</span>
+                <span className={w.correct ? "text-[#146B5E]" : "text-[#C93B3B]"}>{w.correct ? "صح ✓" : "غلط ✗"}</span>
+              </div>
               <div className="font-bold text-[#1F242B] leading-relaxed">{w.prompt}</div>
-              <div className="flex items-start gap-1.5 text-[#C93B3B] font-bold"><XCircle className="w-4 h-4 mt-0.5 shrink-0" /> إجابتك: {w.given || "ما جاوبتش"}</div>
-              <div className="flex items-start gap-1.5 text-[#146B5E] font-bold"><CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" /> الصح: {w.correct_answer}</div>
+              {w.correct ? (
+                <div className="flex items-start gap-1.5 text-[#146B5E] font-bold"><CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" /> إجابتك: {w.given}</div>
+              ) : (
+                <>
+                  <div className="flex items-start gap-1.5 text-[#C93B3B] font-bold"><XCircle className="w-4 h-4 mt-0.5 shrink-0" /> إجابتك: {w.given || "ما جاوبتش"}</div>
+                  <div className="flex items-start gap-1.5 text-[#146B5E] font-bold"><CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" /> الصح: {w.correct_answer}</div>
+                </>
+              )}
               {w.explanation_ar && <div className="text-[#5C6370] leading-relaxed">{w.explanation_ar}</div>}
             </div>
           ))}
@@ -165,7 +185,7 @@ function Runner({ exam, onDone }: { exam: ExamPayload; onDone: (e: ExamPayload) 
     const t = setInterval(() => {
       const s = Math.max(0, Math.ceil((end - Date.now()) / 1000));
       setLeft(s);
-      if (s <= 0) {
+      if (shouldAutoSubmitMockExam(s, sent.current)) {
         clearInterval(t);
         submit();
       }

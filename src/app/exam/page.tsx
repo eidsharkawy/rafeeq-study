@@ -7,6 +7,8 @@ import { CheckSquare, ChevronLeft, ClipboardList, Clock, History, Square } from 
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import type { ExamSubjectOption } from "@/lib/learning";
+import { RafiqFace } from "@/components/learn/RafiqFace";
+import { MOCK_EXAM_SECONDS_OPTIONS, type MockExamDefaults } from "@/lib/mock-exam-core";
 
 interface HistoryRow {
   id: string;
@@ -28,6 +30,8 @@ export default function ExamSetupPage() {
   const [subjectId, setSubjectId] = useState("");
   const [unitIds, setUnitIds] = useState<string[]>([]);
   const [count, setCount] = useState(10);
+  const [secondsPerQuestion, setSecondsPerQuestion] = useState(60);
+  const [defaults, setDefaults] = useState<(MockExamDefaults & { gradeLevel: string }) | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -37,6 +41,11 @@ export default function ExamSetupPage() {
       .then((j) => {
         setSubjects(j.subjects || []);
         setHistory(j.history || []);
+        if (j.defaults) {
+          setDefaults(j.defaults);
+          setCount(j.defaults.count);
+          setSecondsPerQuestion(j.defaults.secondsPerQuestion);
+        }
         if (j.subjects?.[0]) setSubjectId(j.subjects[0].id);
       })
       .catch(() => setSubjects([]));
@@ -59,7 +68,7 @@ export default function ExamSetupPage() {
     const res = await fetch("/api/learn/exam", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ subject_id: subject.id, unit_ids: unitIds, count }),
+      body: JSON.stringify({ subject_id: subject.id, unit_ids: unitIds, count, seconds_per_question: secondsPerQuestion }),
     }).catch(() => null);
     const j = res ? await res.json().catch(() => ({})) : {};
     if (!res || !res.ok) {
@@ -72,13 +81,21 @@ export default function ExamSetupPage() {
 
   return (
     <AppShell>
-      <section className="tactile-card rounded-3xl p-5 sm:p-7 mb-5 space-y-1">
+      <section className="tactile-card rounded-3xl p-5 sm:p-7 mb-5 flex items-start gap-4">
+        <RafiqFace mood="thinking" feedback={false} className="w-16 shrink-0 sm:w-20" />
+        <div className="space-y-1 min-w-0">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#7A4FB5]/10 text-[#7A4FB5] text-xs font-bold">
           <ClipboardList className="w-3.5 h-3.5" />
           <span>امتحان تجريبي</span>
         </div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B]">امتحن نفسك قبل الامتحان</h1>
-        <p className="text-sm text-[#5C6370]">اختار المادة والوحدات وعدد الأسئلة. عندك دقيقة لكل سؤال، وفي الآخر هتعرف درجتك في كل وحدة ونقط ضعفك.</p>
+        <p className="text-sm text-[#5C6370]">اختار المادة والوحدات وعدد الأسئلة والوقت. المؤقّت بيعدّ وبيسلّم لوحده لما الوقت يخلص، وفي الآخر هتعرف درجتك وتراجع كل سؤال.</p>
+        {defaults?.gradeLevel && (
+          <p className="text-xs font-bold text-[#7A4FB5]">
+            {activeChild?.name ? `${activeChild.name} — ` : ""}{defaults.gradeLevel}: الافتراضي {defaults.count} سؤال، {defaults.secondsPerQuestion} ثانية لكل سؤال
+          </p>
+        )}
+        </div>
       </section>
 
       {subjects === null ? (
@@ -153,10 +170,25 @@ export default function ExamSetupPage() {
                   </button>
                 ))}
               </div>
+              <h2 className="font-extrabold text-[#1F242B] pt-1">٤. الوقت لكل سؤال</h2>
+              <div className="flex flex-wrap gap-2">
+                {MOCK_EXAM_SECONDS_OPTIONS.map((sec) => (
+                  <button
+                    key={sec}
+                    type="button"
+                    onClick={() => setSecondsPerQuestion(sec)}
+                    className={`min-h-[44px] px-5 rounded-2xl border-2 text-sm font-bold cursor-pointer ${
+                      sec === secondsPerQuestion ? "border-[#7A4FB5] bg-[#7A4FB5]/10 text-[#7A4FB5]" : "border-[#E4D9C8] bg-[#FFFDF9] text-[#1F242B]"
+                    }`}
+                  >
+                    {sec} ثانية
+                  </button>
+                ))}
+              </div>
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
                 <div className="text-sm font-bold text-[#5C6370] inline-flex items-center gap-1.5">
                   <Clock className="w-4 h-4" />
-                  {finalCount} سؤال في {finalCount} دقيقة
+                  {finalCount} سؤال في {Math.round((finalCount * secondsPerQuestion) / 60)} دقيقة
                 </div>
                 <button
                   type="button"
