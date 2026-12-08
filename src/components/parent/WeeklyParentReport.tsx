@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Award, CalendarCheck, CalendarDays, ClipboardCheck, ChevronLeft, ChevronRight, Clock, FlaskConical, ListChecks, Printer, Sparkles, Target, TrendingDown } from "lucide-react";
 import type { ChildWeeklyReport } from "@/lib/weekly-parent-report";
 import { useApp } from "../AppProvider";
+import { VoiceReportPlayer } from "./VoiceReportPlayer";
 
 function accColor(a: number | null): string {
   if (a === null) return "#5C6370";
@@ -96,6 +97,9 @@ export function WeeklyParentReport() {
           </button>
         </div>
       </div>
+
+      {/* key remounts per child/week so audio never mismatches the report */}
+      <VoiceReportPlayer key={`${r.child.id}:${week}`} childId={r.child.id} week={week} />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Box label="وقت المذاكرة" value={`${r.totals.minutes} دقيقة`}>
