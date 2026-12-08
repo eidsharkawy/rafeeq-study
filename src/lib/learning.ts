@@ -15,6 +15,8 @@ import { awardActivityXp, awardSessionXp, awardWordXp, grantBadge } from "./gami
 import { isTimesTablesGrade } from "./grades";
 import { factAnswer } from "./times-content";
 import { normalizeAnswer } from "./learn-shared";
+import { nextIntervalDays } from "./spaced-repetition";
+import { ensureTimesSchema, getTimesFocus, gradeAnswers, recordAnswers } from "./times-tables";
 import { CHOICE_ONLY_SQL, ensureChoiceQuestion, isChoiceQuestionRow, isCorruptChoiceQuestion } from "./quiz-choice-helper";
 
 export { normalizeAnswer };
@@ -205,14 +207,16 @@ export function placeholders(n: number) {
   return Array.from({ length: n }, () => "?").join(",");
 }
 
-// ============================================================================ 1. spaced repetition (SM-2) for cards + questions
+// ============================================================================ 1. spaced repetition for cards + questions
 
 export type ReviewItemType = "card" | "question";
 
 /**
- * SM-2 step. Correct answers grow the interval (1 day, 3 days, then interval × ease);
- * a wrong answer resets the item and brings it back soon (same day from quizzes/exams,
- * tomorrow when it was missed inside the daily review itself).
+ * One step on the unified ladder (see spaced-repetition.ts): a wrong answer
+ * restarts the schedule and brings the item back tomorrow; correct answers
+ * climb 3 days -> a week -> 14 -> 30 -> 60 -> 120. The old SM-2 ease column
+ * is still maintained for compatibility but no longer drives the interval.
+ * Stored due dates of existing rows are untouched until answered again.
  */
 export function recordItemReview(childId: string, type: ReviewItemType, itemId: string, correct: boolean, source: string) {
   const d = db();
@@ -224,18 +228,19 @@ export function recordItemReview(childId: string, type: ReviewItemType, itemId: 
   let reps = Number(row?.reps ?? 0);
   let lapses = Number(row?.lapses ?? 0);
   const now = Date.now();
+  interval = nextIntervalDays(interval, correct);
   let due: number;
   if (correct) {
     reps += 1;
-    interval = reps === 1 ? 1 : reps === 2 ? 3 : Math.min(120, Math.round(interval * ease));
     ease = Math.min(3, ease + 0.05);
     due = now + interval * DAY_MS;
   } else {
     reps = 0;
     lapses += 1;
-    interval = 0;
     ease = Math.max(1.3, ease - 0.2);
-    due = source === "daily" ? new Date(`${dayKey(now + DAY_MS)}T04:00:00+03:00`).getTime() : now + 5 * 60 * 1000;
+    // Tomorrow morning (Riyadh), whatever the source: a miss in a quiz, exam
+    // or the daily review itself all come back in tomorrow's daily review.
+    due = new Date(`${dayKey(now + DAY_MS)}T04:00:00+03:00`).getTime();
   }
   d.prepare(
     `INSERT INTO item_reviews (child_id, item_type, item_id, ease, interval_days, reps, lapses, due_at, last_result, last_source, updated_at)
@@ -275,10 +280,33 @@ export interface ReviewQuestionItem {
   reason: "due" | "wrong" | "new";
   folder_name: string;
 }
-export type ReviewItem = ReviewWordItem | ReviewCardItem | ReviewQuestionItem;
+export interface ReviewTimesItem {
+  kind: "times";
+  /** "7x8" — the fact itself, same id shape the focus review uses. */
+  id: string;
+  a: number;
+  b: number;
+  options: number[];
+  correct_answer: number;
+  reason: "due" | "wrong" | "new";
+  folder_name: string;
+}
+export type ReviewItem = ReviewWordItem | ReviewCardItem | ReviewQuestionItem | ReviewTimesItem;
 
 export const DAILY_REVIEW_SIZE = 15;
 const WORD_SHARE = 6;
+const TIMES_SHARE = 4;
+
+/** Numeric options for a due multiplication fact: answer + near-miss distractors. */
+function timesFactOptions(a: number, b: number): number[] {
+  const answer = a * b;
+  const opts = [answer];
+  for (const c of [answer + a, answer - a, answer + b, answer - b, a * (b + 1), (a + 1) * b, answer + 1]) {
+    if (opts.length >= 4) break;
+    if (c > 0 && !opts.includes(c)) opts.push(c);
+  }
+  return shuffle(opts);
+}
 
 interface QuestionRow {
   id: string;
@@ -335,12 +363,16 @@ function wordOptions(childId: string, wordId: string, meaning: string, folderIds
   return shuffle([meaning, ...pool.map((r) => r.meaning_ar)]);
 }
 
-/** Build today's mixed session: what the child got wrong first, then what's due to be forgotten, then a few new items. */
+/**
+ * Build today's mixed session: due words, due multiplication facts, due
+ * cards/questions (what the child got wrong first), then a few new items.
+ * Times facts show even for a child with no folders yet.
+ */
 export function buildDailyReview(childId: string, size = DAILY_REVIEW_SIZE): ReviewItem[] {
   const d = db();
+  ensureTimesSchema();
   const folders = visibleFolders(childId);
   const folderIds = folders.map((f) => f.id);
-  if (folderIds.length === 0) return [];
   const names = new Map(folders.map((f) => [f.id, f.name]));
   const fp = placeholders(folderIds.length);
   const endToday = endOfTodayIso();
@@ -355,15 +387,17 @@ export function buildDailyReview(childId: string, size = DAILY_REVIEW_SIZE): Rev
   const seedRoom = () => Math.max(0, Math.min(size - items.length, size - doneToday.size - items.length));
 
   // Words: existing Leitner schedule in word_progress.
-  const words = d
-    .prepare(
-      `SELECT w.id, w.word, w.meaning_ar, w.emoji, w.folder_id, w.wrong_count, w.mastery_level FROM ${wordsWithProgressSql()} w
-       WHERE w.folder_id IN (${fp}) AND w.next_review_at IS NOT NULL AND w.next_review_at <= ?
-       ORDER BY w.mastery_level ASC, w.next_review_at ASC LIMIT ?`
-    )
-    .all(childId, ...folderIds, endToday, WORD_SHARE + doneToday.size) as Array<{
-    id: string; word: string; meaning_ar: string; emoji: string; folder_id: string; wrong_count: number; mastery_level: number;
-  }>;
+  const words = folderIds.length
+    ? (d
+        .prepare(
+          `SELECT w.id, w.word, w.meaning_ar, w.emoji, w.folder_id, w.wrong_count, w.mastery_level FROM ${wordsWithProgressSql()} w
+           WHERE w.folder_id IN (${fp}) AND w.next_review_at IS NOT NULL AND w.next_review_at <= ?
+           ORDER BY w.mastery_level ASC, w.next_review_at ASC LIMIT ?`
+        )
+        .all(childId, ...folderIds, endToday, WORD_SHARE + doneToday.size) as Array<{
+        id: string; word: string; meaning_ar: string; emoji: string; folder_id: string; wrong_count: number; mastery_level: number;
+      }>)
+    : [];
   // Words share today's budget (there can be hundreds due); scheduled card/question reviews below always show.
   for (const w of words.filter((x) => fresh("word", x.id)).slice(0, Math.min(WORD_SHARE, seedRoom()))) {
     items.push({
@@ -374,6 +408,34 @@ export function buildDailyReview(childId: string, size = DAILY_REVIEW_SIZE): Rev
       emoji: w.emoji || "📝",
       options: wordOptions(childId, w.id, w.meaning_ar, [w.folder_id, ...folderIds.slice(0, 40)]),
       reason: w.mastery_level <= 1 && w.wrong_count > 0 ? "wrong" : "due",
+    });
+  }
+
+  // Multiplication facts whose spaced review is due (tt_facts stages),
+  // following the parent-chosen focus table like the times review does.
+  const timesFocus = getTimesFocus(childId);
+  const dueFacts = d
+    .prepare(
+      `SELECT a, b, review_stage FROM tt_facts
+       WHERE child_id = ? AND review_stage > 0 AND next_review_at != '' AND next_review_at <= ?
+       ${timesFocus ? "AND a = ?" : ""}
+       ORDER BY review_stage ASC, next_review_at ASC LIMIT ?`
+    )
+    .all(childId, endToday, ...(timesFocus ? [timesFocus] : []), TIMES_SHARE + doneToday.size) as Array<{
+    a: number; b: number; review_stage: number;
+  }>;
+  for (const f of dueFacts
+    .filter((x) => fresh("times", `${x.a}x${x.b}`))
+    .slice(0, Math.min(TIMES_SHARE, Math.max(0, size - items.length)))) {
+    items.push({
+      kind: "times",
+      id: `${f.a}x${f.b}`,
+      a: f.a,
+      b: f.b,
+      options: timesFactOptions(f.a, f.b),
+      correct_answer: f.a * f.b,
+      reason: f.review_stage <= 1 ? "wrong" : "due",
+      folder_name: "جدول الضرب",
     });
   }
 
@@ -388,7 +450,7 @@ export function buildDailyReview(childId: string, size = DAILY_REVIEW_SIZE): Rev
   const cIds = dueRows.filter((r) => r.item_type === "card").map((r) => r.item_id);
   const reasonOf = new Map(dueRows.map((r) => [`${r.item_type}:${r.item_id}`, r.last_result ? "due" : "wrong"] as const));
   const qMap = new Map<string, QuestionRow>();
-  if (qIds.length) {
+  if (qIds.length && folderIds.length) {
     for (const q of d
       .prepare(`SELECT id, folder_id, question_type, prompt, options_json, correct_answer, explanation_ar FROM questions WHERE id IN (${placeholders(qIds.length)}) AND folder_id IN (${fp})`)
       .all(...qIds, ...folderIds) as unknown as QuestionRow[])
@@ -415,7 +477,7 @@ export function buildDailyReview(childId: string, size = DAILY_REVIEW_SIZE): Rev
   const reviewDay = dayKey();
 
   const cMap = new Map<string, { id: string; folder_id: string; front: string; back: string; hint: string }>();
-  if (cIds.length) {
+  if (cIds.length && folderIds.length) {
     for (const c of d
       .prepare(`SELECT id, folder_id, front, back, hint FROM study_cards WHERE id IN (${placeholders(cIds.length)}) AND folder_id IN (${fp})`)
       .all(...cIds, ...folderIds) as Array<{ id: string; folder_id: string; front: string; back: string; hint: string }>)
@@ -437,7 +499,7 @@ export function buildDailyReview(childId: string, size = DAILY_REVIEW_SIZE): Rev
   }
 
   // Cards the child marked "لسه" before this feature existed (card_progress, never scheduled).
-  if (seedRoom() > 0) {
+  if (seedRoom() > 0 && folderIds.length) {
     const weakCards = d
       .prepare(
         `SELECT sc.id, sc.folder_id, sc.front, sc.back, sc.hint FROM card_progress cp JOIN study_cards sc ON sc.id = cp.card_id
@@ -478,15 +540,67 @@ export function buildDailyReview(childId: string, size = DAILY_REVIEW_SIZE): Rev
   }
 
   // Interleave types so the session doesn't feel like three blocks.
-  const byKind = { word: items.filter((i) => i.kind === "word"), card: items.filter((i) => i.kind === "card"), question: items.filter((i) => i.kind === "question") };
+  const byKind = {
+    word: items.filter((i) => i.kind === "word"),
+    card: items.filter((i) => i.kind === "card"),
+    question: items.filter((i) => i.kind === "question"),
+    times: items.filter((i) => i.kind === "times"),
+  };
   const mixed: ReviewItem[] = [];
   while (mixed.length < Math.min(size, items.length)) {
-    for (const k of ["question", "word", "card"] as const) {
+    for (const k of ["question", "word", "times", "card"] as const) {
       const next = byKind[k].shift();
       if (next) mixed.push(next);
     }
   }
   return mixed.slice(0, size);
+}
+
+export interface SpacedReviewOutlook {
+  /** Everything scheduled up to end of today (Riyadh), across words, cards/questions and times facts. */
+  dueToday: number;
+  /** Scheduled for tomorrow. */
+  dueTomorrow: number;
+  /** Scheduled after today and within the next 7 days (tomorrow included). */
+  dueThisWeek: number;
+  byKind: {
+    words: { today: number; tomorrow: number; week: number };
+    questions: { today: number; tomorrow: number; week: number };
+    times: { today: number; tomorrow: number; week: number };
+  };
+}
+
+/** How much spaced review is due today / tomorrow / this week, per kind. Read-only counts over the stored dates. */
+export function getSpacedReviewOutlook(childId: string): SpacedReviewOutlook {
+  const d = db();
+  ensureTimesSchema();
+  const endToday = endOfTodayIso();
+  const endTomorrow = new Date(Date.parse(endToday) + DAY_MS).toISOString();
+  const endWeek = new Date(Date.parse(endToday) + 7 * DAY_MS).toISOString();
+  const count = (sql: string, ...args: string[]) =>
+    Number((d.prepare(sql).get(childId, ...args) as { n: number }).n || 0);
+  const buckets = (table: string, dateCol: string, extra = "") => ({
+    today: count(`SELECT COUNT(*) AS n FROM ${table} WHERE child_id = ? ${extra} AND ${dateCol} IS NOT NULL AND ${dateCol} != '' AND ${dateCol} <= ?`, endToday),
+    tomorrow: count(
+      `SELECT COUNT(*) AS n FROM ${table} WHERE child_id = ? ${extra} AND ${dateCol} > ? AND ${dateCol} <= ?`,
+      endToday,
+      endTomorrow
+    ),
+    week: count(
+      `SELECT COUNT(*) AS n FROM ${table} WHERE child_id = ? ${extra} AND ${dateCol} > ? AND ${dateCol} <= ?`,
+      endToday,
+      endWeek
+    ),
+  });
+  const words = buckets("word_progress", "next_review_at");
+  const questions = buckets("item_reviews", "due_at");
+  const times = buckets("tt_facts", "next_review_at", "AND review_stage > 0");
+  return {
+    dueToday: words.today + questions.today + times.today,
+    dueTomorrow: words.tomorrow + questions.tomorrow + times.tomorrow,
+    dueThisWeek: words.week + questions.week + times.week,
+    byKind: { words, questions, times },
+  };
 }
 
 export function getDailyReviewSummary(childId: string) {
@@ -499,12 +613,17 @@ export function getDailyReviewSummary(childId: string) {
   const sessions = d
     .prepare("SELECT COUNT(*) AS n FROM practice_sessions WHERE child_id = ? AND mode = 'daily-review' AND created_at >= ?")
     .get(childId, new Date(`${today}T00:00:00+03:00`).toISOString()) as { n: number };
+  const outlook = getSpacedReviewOutlook(childId);
   return {
     count: items.length,
     words: items.filter((i) => i.kind === "word").length,
     cards: items.filter((i) => i.kind === "card").length,
     questions: items.filter((i) => i.kind === "question").length,
+    times: items.filter((i) => i.kind === "times").length,
     wrong: items.filter((i) => i.reason === "wrong").length,
+    dueToday: outlook.dueToday,
+    dueTomorrow: outlook.dueTomorrow,
+    dueThisWeek: outlook.dueThisWeek,
     reviewedToday: Number(done.n || 0),
     correctToday: Number(done.ok || 0),
     finishedToday: Number(sessions.n || 0) > 0,
@@ -526,9 +645,27 @@ export function childCanSeeItem(childId: string, type: "word" | "card" | "questi
   return Boolean(row && contentOwnerIdsForChild(childId).includes(row.child_id));
 }
 
-/** One answer inside the daily review. Words keep their existing Leitner schedule; cards/questions use SM-2. */
-export function recordDailyAnswer(childId: string, type: "word" | "card" | "question", id: string, correct: boolean) {
-  if (type === "word") {
+/**
+ * One answer inside the daily review. Every kind advances on the same
+ * 1/3/7/14/30 ladder through its own recorder: words via Leitner boxes,
+ * cards/questions via item_reviews, times facts via tt_facts stages.
+ * Returns false for an unparseable times fact id.
+ */
+export function recordDailyAnswer(
+  childId: string,
+  type: "word" | "card" | "question" | "times",
+  id: string,
+  correct: boolean
+): boolean {
+  if (type === "times") {
+    const m = /^(\d{1,2})x(\d{1,2})$/.exec(id);
+    if (!m) return false;
+    const a = Number(m[1]);
+    const b = Number(m[2]);
+    const graded = gradeAnswers([{ a, b, given: correct ? a * b : null, ms: 3000 }], 1);
+    if (!graded) return false;
+    recordAnswers(childId, graded, { review: true });
+  } else if (type === "word") {
     recordWordProgress(id, correct, "daily-review", childId);
     awardWordXp(childId, id, correct, "daily-review");
   } else {
@@ -541,6 +678,7 @@ export function recordDailyAnswer(childId: string, type: "word" | "card" | "ques
   db()
     .prepare("INSERT INTO daily_review_log (child_id, day, item_type, item_id, correct, created_at) VALUES (?, ?, ?, ?, ?, ?)")
     .run(childId, dayKey(), type, id, correct ? 1 : 0, nowIso());
+  return true;
 }
 
 export function finishDailyReview(childId: string, score: number, total: number, durationSec: number) {
@@ -582,11 +720,18 @@ export function getExamOptions(childId: string): ExamSubjectOption[] {
   const folders = visibleFolders(childId);
   const ids = folders.map((f) => f.id);
   if (!ids.length) return [];
-  const counts = new Map(
-    (d
-      .prepare(`SELECT folder_id, COUNT(*) AS n FROM questions WHERE folder_id IN (${placeholders(ids.length)}) AND ${CHOICE_ONLY_SQL} GROUP BY folder_id`)
-      .all(...ids) as Array<{ folder_id: string; n: number }>).map((r) => [r.folder_id, Number(r.n)])
-  );
+  // Count only questions that can actually be shown (choice questions whose
+  // correct answer is among the options); corrupt ones are skipped at
+  // display/grading, so they must not inflate the available count.
+  const counts = new Map<string, number>();
+  for (const r of d
+    .prepare(`SELECT folder_id, question_type, options_json, correct_answer FROM questions WHERE folder_id IN (${placeholders(ids.length)}) AND ${CHOICE_ONLY_SQL}`)
+    .all(...ids) as Array<{ folder_id: string; question_type: string; options_json: string; correct_answer: string }>) {
+    const opts = parseOptions(r.options_json);
+    if (!isChoiceQuestionRow(r.question_type, opts)) continue;
+    if (isCorruptChoiceQuestion({ question_type: r.question_type, options: opts, correct_answer: r.correct_answer })) continue;
+    counts.set(r.folder_id, (counts.get(r.folder_id) || 0) + 1);
+  }
   const total = (root: string) => descendantsOf(root, folders).reduce((s, id) => s + (counts.get(id) || 0), 0);
   const out: ExamSubjectOption[] = [];
   for (const s of folders.filter((f) => f.kind === "subject")) {
@@ -640,18 +785,18 @@ export function createMockExam(childId: string, subjectId: string, unitIds: stri
   for (const u of chosen) {
     const fids = descendantsOf(u.id, folders);
     const ids = (d
-      .prepare(`SELECT id, question_type, options_json FROM questions WHERE folder_id IN (${placeholders(fids.length)}) AND ${CHOICE_ONLY_SQL}`)
-      .all(...fids) as Array<{ id: string; question_type: string; options_json: string }>)
-      .filter((r) => isChoiceQuestionRow(r.question_type, parseOptions(r.options_json)))
+      .prepare(`SELECT id, question_type, options_json, correct_answer FROM questions WHERE folder_id IN (${placeholders(fids.length)}) AND ${CHOICE_ONLY_SQL}`)
+      .all(...fids) as Array<{ id: string; question_type: string; options_json: string; correct_answer: string }>)
+      .filter((r) => isChoiceQuestionRow(r.question_type, parseOptions(r.options_json)) && !isCorruptChoiceQuestion({ question_type: r.question_type, options: parseOptions(r.options_json), correct_answer: r.correct_answer }))
       .map((r) => r.id);
     if (ids.length) buckets.push({ unit: u, ids: shuffle(ids) });
   }
   // Questions sitting directly on the subject folder (no unit) count as one "general" bucket when no unit filter is set.
   if (!unitIds.length) {
     const direct = (d
-      .prepare(`SELECT id, question_type, options_json FROM questions WHERE folder_id = ? AND ${CHOICE_ONLY_SQL}`)
-      .all(subject.id) as Array<{ id: string; question_type: string; options_json: string }>)
-      .filter((r) => isChoiceQuestionRow(r.question_type, parseOptions(r.options_json)))
+      .prepare(`SELECT id, question_type, options_json, correct_answer FROM questions WHERE folder_id = ? AND ${CHOICE_ONLY_SQL}`)
+      .all(subject.id) as Array<{ id: string; question_type: string; options_json: string; correct_answer: string }>)
+      .filter((r) => isChoiceQuestionRow(r.question_type, parseOptions(r.options_json)) && !isCorruptChoiceQuestion({ question_type: r.question_type, options: parseOptions(r.options_json), correct_answer: r.correct_answer }))
       .map((r) => r.id);
     if (direct.length) buckets.push({ unit: { ...subject, name: "عام" }, ids: shuffle(direct) });
   }

@@ -19,7 +19,9 @@ import { AppShell } from "@/components/AppShell";
 import { ParentQuizzesCard } from "@/components/ParentQuizzesCard";
 import { TodayPlanCard } from "@/components/StudyPlanCard";
 import { ReviewTodayCard } from "@/components/ReviewTodayCard";
+import { DailyReminderCard } from "@/components/DailyReminderCard";
 import { GamificationPanel } from "@/components/GamificationPanel";
+import { LevelsMapCard } from "@/components/LevelsMapCard";
 import { KgHomeCard } from "@/components/KgHomeCard";
 import { TimesHub } from "@/components/times/TimesHub";
 import { SourceImporter } from "@/components/SourceImporter";
@@ -228,6 +230,7 @@ export default function HomePage() {
         </section>
 
         <KgHomeCard />
+        <LevelsMapCard />
         <GamificationPanel />
         <ParentQuizzesCard />
       </AppShell>
@@ -363,6 +366,9 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* خريطة المستويات: stations unlock with real XP, Rafiq stands on the current one */}
+      <LevelsMapCard />
+
       <TimesHub compact />
 
       {showAddSources && canAddSources && (
@@ -440,6 +446,7 @@ export default function HomePage() {
 
       {/* Smart review (spaced repetition) */}
       <ReviewTodayCard />
+      <DailyReminderCard />
 
       {/* Global Word Search Across All Units & Pages */}
       <section className="mb-7 tactile-card rounded-3xl p-4 sm:p-5 space-y-3">

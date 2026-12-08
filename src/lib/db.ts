@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { dayKey, endOfTodayIso } from "./dates";
+import { DAY_MS, scheduleWord } from "./spaced-repetition";
 import { canonicalGradeValue, gradeLibraryId, isLibraryOwnerId, isUniversityGrade } from "./grades";
 import { CONTENT_REPORTS_DDL } from "./content-reports-core";
 import { LESSON_SUMMARIES_DDL, type LessonSummaryContent } from "./lesson-summary-core";
@@ -397,6 +398,13 @@ function createSchema(db: DatabaseSync) {
   }
   if (!childrenCols.some((c) => c.name === "daily_goal_xp")) {
     db.exec("ALTER TABLE children ADD COLUMN daily_goal_xp INTEGER NOT NULL DEFAULT 40");
+  }
+  // Phase 5: daily goal can be XP points or a question count (additive only).
+  if (!childrenCols.some((c) => c.name === "daily_goal_type")) {
+    db.exec("ALTER TABLE children ADD COLUMN daily_goal_type TEXT NOT NULL DEFAULT 'xp'");
+  }
+  if (!childrenCols.some((c) => c.name === "daily_goal_questions")) {
+    db.exec("ALTER TABLE children ADD COLUMN daily_goal_questions INTEGER NOT NULL DEFAULT 20");
   }
   if (!childrenCols.some((c) => c.name === "can_upload_lectures")) {
     db.exec("ALTER TABLE children ADD COLUMN can_upload_lectures INTEGER NOT NULL DEFAULT 0");
@@ -2571,12 +2579,15 @@ export function deleteLessonSource(id: string): boolean {
 }
 
 /**
- * Leitner-style spaced repetition (boxes 0-5 stored in mastery_level).
- * - Correct on a due (or never-reviewed) word: move up one box; next review after 1/3/7/14/30 days.
- * - Correct on a word that is not due yet: counted, but no promotion (cramming doesn't skip boxes).
- * - Wrong: drop two boxes (one if it wasn't due) and bring it back in 10 minutes, i.e. today.
+ * Leitner-style spaced repetition (boxes 0-5 stored in mastery_level), on the
+ * unified 1/3/7/14/30/60-day ladder (see spaced-repetition.ts).
+ * - Correct on a due (or never-reviewed) word: move up one box; next review
+ *   after 3 days, then a week, 14, 30, 60.
+ * - Correct on a word that is not due yet: counted, but no promotion
+ *   (cramming doesn't skip boxes) — except in a deliberate focus review,
+ *   where the parent picked the weak words on purpose.
+ * - Wrong: drop two boxes (one if it wasn't due) and bring it back tomorrow.
  */
-const LEITNER_INTERVAL_DAYS = [0, 1, 3, 7, 14, 30];
 
 export function recordWordProgress(
   wordId: string,
@@ -2597,19 +2608,12 @@ export function recordWordProgress(
 
   const nowMs = Date.now();
   const isDue = !current.next_review_at || new Date(current.next_review_at).getTime() <= nowMs;
-  let nextMastery = current.mastery_level;
-  let nextReview = current.next_review_at || new Date(nowMs).toISOString();
-  if (correct) {
-    if (isDue) {
-      nextMastery = Math.min(5, current.mastery_level + 1);
-      nextReview = new Date(
-        nowMs + LEITNER_INTERVAL_DAYS[nextMastery] * 24 * 60 * 60 * 1000
-      ).toISOString();
-    }
-  } else {
-    nextMastery = Math.max(0, current.mastery_level - (isDue ? 2 : 1));
-    nextReview = new Date(nowMs + 10 * 60 * 1000).toISOString();
-  }
+  const scheduled = scheduleWord(current.mastery_level, correct, isDue, mode === "focus-review");
+  const nextMastery = scheduled.mastery;
+  const nextReview =
+    scheduled.intervalDays === null
+      ? current.next_review_at || new Date(nowMs).toISOString()
+      : new Date(nowMs + scheduled.intervalDays * DAY_MS).toISOString();
 
   const childRow = { child_id: childId };
   {
