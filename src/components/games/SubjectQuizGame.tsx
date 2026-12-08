@@ -3,6 +3,9 @@
 import React, { useMemo, useState } from "react";
 import { ArrowLeft, CheckCircle2, HelpCircle, XCircle } from "lucide-react";
 import { ensureChoiceQuestion, isCorruptChoiceQuestion } from "@/lib/quiz-choice-helper";
+import thinkingFace from "../../../assets/رفيق بيفكر.png";
+import happyFace from "../../../assets/رفيق فرحان بالإجابة الصح.png";
+import sadFace from "../../../assets/رفيق حزين بالإجابة الغلط.png";
 import { playFeedbackSound } from "@/lib/tts";
 import type { QuizQuestion } from "@/lib/types";
 import { useApp } from "../AppProvider";
@@ -150,6 +153,8 @@ export function SubjectQuizGame({
   // skipped question never crashes the session.
   if (!choice) return null;
 
+  const face = !submitted ? thinkingFace : isCorrect ? happyFace : sadFace;
+
   const typeLabel = choice.question_type === "true_false" ? "صح أم خطأ" : "اختيار من متعدد";
   const options = choice.options;
 
@@ -173,9 +178,12 @@ export function SubjectQuizGame({
           <span>{typeLabel}</span>
         </span>
 
-        <h2 className="text-xl sm:text-2xl font-extrabold text-[#1F242B] leading-relaxed">
-          {current.prompt}
-        </h2>
+        <div className="flex items-start gap-3">
+          <img src={face.src} alt="" className="w-20 shrink-0 sm:w-24" />
+          <h2 className="text-xl sm:text-2xl font-extrabold text-[#1F242B] leading-relaxed">
+            {current.prompt}
+          </h2>
+        </div>
       </div>
 
       {/* Choice Options */}
