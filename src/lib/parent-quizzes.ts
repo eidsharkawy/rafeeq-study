@@ -410,7 +410,10 @@ export function createParentQuiz(
     const insA = d.prepare(
       `INSERT INTO parent_quiz_assignments (id, quiz_id, child_id, status, assigned_at, total) VALUES (?, ?, ?, 'pending', ?, ?)`
     );
-    for (const cid of childIds) insA.run(`pqa-${crypto.randomUUID().slice(0, 12)}`, id, cid, created, order.length);
+    // Stored total counts only the questions the child will actually see —
+    // corrupt ones are skipped everywhere, so they must not inflate it.
+    const shownTotal = order.filter(isShownQuestion).length;
+    for (const cid of childIds) insA.run(`pqa-${crypto.randomUUID().slice(0, 12)}`, id, cid, created, shownTotal);
     d.exec("COMMIT");
   } catch (err) {
     d.exec("ROLLBACK");
@@ -535,12 +538,16 @@ export function listParentQuizzes(parentId: string) {
     const assignments = d
       .prepare("SELECT * FROM parent_quiz_assignments WHERE quiz_id = ? ORDER BY assigned_at ASC")
       .all(q.id) as unknown as AssignmentRow[];
+    const questions = d
+      .prepare("SELECT * FROM parent_quiz_questions WHERE quiz_id = ?")
+      .all(q.id) as unknown as QuestionRow[];
     return {
       id: q.id,
       title: q.title,
       subject_name: q.subject_name,
       subject_type: q.subject_type,
-      total: q.bank_count + q.custom_count,
+      // Total counts only the questions the child will actually see.
+      total: questions.filter(isShownQuestion).length,
       custom_count: q.custom_count,
       time_limit_sec: q.time_limit_sec,
       due_at: q.due_at,
@@ -564,7 +571,8 @@ export function getParentQuizDetail(parentId: string, quizId: string) {
     time_limit_sec: q.time_limit_sec,
     due_at: q.due_at,
     created_at: q.created_at,
-    total: questions.length,
+    // Total counts only the questions the child will actually see.
+    total: questions.filter(isShownQuestion).length,
     bank_count: q.bank_count,
     custom_count: q.custom_count,
     children: assignments.map((a) => {
@@ -574,6 +582,9 @@ export function getParentQuizDetail(parentId: string, quizId: string) {
       const wrong =
         a.status === "done"
           ? questions
+              // Corrupt questions were never shown, so they never appear here
+              // as a wrong answer with an empty given answer.
+              .filter(isShownQuestion)
               .filter((qq) => !isRight(answers[qq.id] || "", qq.correct_answer))
               .map((qq) => ({
                 id: qq.id,
@@ -690,7 +701,7 @@ function secondsLeft(quiz: QuizRow, a: AssignmentRow): number | null {
  * starts, while solving, at grading, and in the review list — so the total
  * is always the count of shown questions.
  */
-function isShownQuestion(q: QuestionRow): boolean {
+function isShownQuestion(q: Pick<QuestionRow, "question_type" | "options_json" | "correct_answer">): boolean {
   return !isCorruptChoiceQuestion({
     question_type: q.question_type,
     options: parseOptions(q.options_json),
