@@ -1,0 +1,305 @@
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import confetti from "canvas-confetti";
+import { ArrowLeft, CheckCircle2, Home, RotateCcw, Target, Volume2 } from "lucide-react";
+import { AppShell } from "@/components/AppShell";
+import { useApp } from "@/components/AppProvider";
+import { ChoiceQuestion } from "@/components/learn/ChoiceQuestion";
+import { RewardsCelebration } from "@/components/RewardsCelebration";
+import { isRightAnswer } from "@/lib/learn-shared";
+import { playFeedbackSound, speakEnglish } from "@/lib/tts";
+import type { FocusItem } from "@/lib/parent-smart-dashboard";
+
+const KIND_LABEL: Record<FocusItem["kind"], string> = {
+  word: "كلمة ضعيفة",
+  question: "سؤال من نقطة ضعف",
+  times: "جدول ضرب",
+};
+
+function FocusReviewInner() {
+  const { activeChild, soundMuted, refreshState } = useApp();
+  const [items, setItems] = useState<FocusItem[] | null>(null);
+  const [index, setIndex] = useState(0);
+  const [answer, setAnswer] = useState<string>("");
+  const [revealed, setRevealed] = useState(false);
+  const [results, setResults] = useState<Array<{ item: FocusItem; ok: boolean }>>([]);
+  const [finished, setFinished] = useState<{ xp: number } | null>(null);
+  const startedAt = useRef(Date.now());
+
+  useEffect(() => {
+    setItems(null);
+    fetch("/api/learn/focus-review", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : { items: [] }))
+      .then((j) => setItems(j.items || []))
+      .catch(() => setItems([]));
+  }, [activeChild?.id]);
+
+  const item = items?.[index];
+
+  const record = (ok: boolean, given?: number | null) => {
+    if (!item) return;
+    playFeedbackSound(ok ? "correct" : "wrong", !soundMuted);
+    setResults((r) => [...r, { item, ok }]);
+    fetch("/api/learn/focus-review", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        kind: item.kind,
+        id: item.id,
+        correct: ok,
+        ...(item.kind === "times" ? { a: item.a, b: item.b, given: given ?? null } : {}),
+      }),
+    }).catch(() => {});
+  };
+
+  const next = async () => {
+    if (!items) return;
+    if (index + 1 >= items.length) {
+      const score = results.filter((r) => r.ok).length;
+      const res = await fetch("/api/learn/focus-review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "finish",
+          score,
+          total: results.length,
+          duration_sec: Math.round((Date.now() - startedAt.current) / 1000),
+        }),
+      }).catch(() => null);
+      const j = res && res.ok ? await res.json() : { xp: 0 };
+      setFinished({ xp: Number(j.xp || 0) });
+      playFeedbackSound("complete", !soundMuted);
+      if (score / Math.max(1, results.length) >= 0.6) confetti({ particleCount: 70, spread: 65, origin: { y: 0.65 } });
+      refreshState();
+      return;
+    }
+    setIndex((i) => i + 1);
+    setAnswer("");
+    setRevealed(false);
+  };
+
+  if (items === null) return <div className="h-64 rounded-3xl bg-[#F2EADB] animate-pulse" />;
+
+  if (items.length === 0) {
+    return (
+      <div className="tactile-card rounded-3xl p-8 text-center space-y-3 max-w-xl mx-auto">
+        <CheckCircle2 className="w-12 h-12 text-[#146B5E] mx-auto" />
+        <div className="font-extrabold text-xl text-[#1F242B]">مفيش نقاط ضعف محتاجة مراجعة مركزة دلوقتي 🎉</div>
+        <p className="text-sm text-[#5C6370]">حل أسئلة في دروسك، واللي تغلط فيه هيتجمع هنا علشان تراجعه.</p>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Link href="/daily-review" className="tactile-btn tactile-btn-primary inline-flex px-5 py-2.5 rounded-xl text-sm font-bold">مراجعة اليوم</Link>
+          <Link href="/" className="tactile-btn tactile-btn-soft inline-flex px-5 py-2.5 rounded-xl text-sm font-bold">مذاكرتي</Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (finished) {
+    const score = results.filter((r) => r.ok).length;
+    const wrong = results.filter((r) => !r.ok);
+    const pct = Math.round((score / Math.max(1, results.length)) * 100);
+    return (
+      <div className="max-w-2xl mx-auto space-y-5" data-testid="focus-done">
+        <RewardsCelebration delayMs={1200} />
+        <div className="tactile-card rounded-3xl p-6 sm:p-8 text-center space-y-3">
+          <div className="text-5xl">{pct >= 80 ? "🏆" : pct >= 50 ? "💪" : "🌱"}</div>
+          <h2 className="text-2xl font-extrabold text-[#1F242B]">خلصت المراجعة المركزة!</h2>
+          <div className="flex justify-center gap-3">
+            <div className="px-4 py-3 rounded-2xl bg-[#146B5E]/10 border border-[#146B5E]/25">
+              <div className="text-2xl font-extrabold text-[#146B5E]">{score}/{results.length}</div>
+              <div className="text-xs font-bold text-[#5C6370]">صح</div>
+            </div>
+            <div className="px-4 py-3 rounded-2xl bg-[#9A6B16]/10 border border-[#9A6B16]/25">
+              <div className="text-2xl font-extrabold text-[#9A6B16]">+{finished.xp}</div>
+              <div className="text-xs font-bold text-[#5C6370]">XP</div>
+            </div>
+          </div>
+          <p className="text-sm text-[#5C6370]">
+            {wrong.length > 0 ? "اللي غلطت فيه اتسجل وهيظهر تاني في اللوحة الذكية ومراجعة اليوم." : "كل نقاط الضعف اتراجعت صح، برافو!"}
+          </p>
+          <div className="flex flex-wrap justify-center gap-2 pt-1">
+            <Link href="/" className="tactile-btn tactile-btn-primary inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-sm font-bold">
+              <Home className="w-4 h-4" /> مذاكرتي
+            </Link>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="tactile-btn tactile-btn-soft inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-sm font-bold cursor-pointer"
+            >
+              <RotateCcw className="w-4 h-4" /> مراجعة مركزة كمان
+            </button>
+          </div>
+        </div>
+        {wrong.length > 0 && (
+          <div className="tactile-card rounded-3xl p-5 space-y-2">
+            <h3 className="font-extrabold text-[#1F242B]">راجع دول تاني:</h3>
+            {wrong.map(({ item: w }) => (
+              <div key={w.kind + w.id} className="p-3 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] text-sm">
+                <div className="font-bold text-[#1F242B]">
+                  {w.kind === "word" ? w.word : w.kind === "question" ? w.prompt : `${w.a} × ${w.b}`}
+                </div>
+                <div className="text-[#146B5E] font-bold mt-0.5">
+                  {w.kind === "word" ? w.meaning_ar : w.kind === "question" ? w.correct_answer : w.correct_answer}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (!item) return null;
+  const correctCount = results.filter((r) => r.ok).length;
+
+  return (
+    <div className="max-w-2xl mx-auto space-y-4">
+      <div className="flex items-center justify-between text-xs font-bold text-[#5C6370]">
+        <span>{index + 1} من {items.length}</span>
+        <span className="inline-flex items-center gap-1">
+          <Target className="w-3.5 h-3.5" />
+          {KIND_LABEL[item.kind]} — {item.reason}
+        </span>
+        <span>صح: {correctCount}</span>
+      </div>
+      <div className="h-2.5 rounded-full bg-[#F2EADB] border border-[#E4D9C8] overflow-hidden">
+        <div className="h-full bg-[#2457A7] transition-all duration-300" style={{ width: `${Math.round(((index + (revealed ? 1 : 0)) / items.length) * 100)}%` }} />
+      </div>
+
+      {item.kind === "question" && (
+        <>
+          <ChoiceQuestion
+            key={item.id}
+            mode="instant"
+            question={item}
+            value={answer}
+            reveal={revealed ? item.correct_answer : undefined}
+            onChange={(v) => {
+              if (revealed) return;
+              setAnswer(v);
+              setRevealed(true);
+              record(isRightAnswer(v, item.correct_answer));
+            }}
+          />
+          {revealed && item.explanation_ar && (
+            <div className="rounded-2xl p-4 bg-[#FAF6EE] border border-[#E4D9C8] text-sm text-[#1F242B] leading-relaxed">{item.explanation_ar}</div>
+          )}
+        </>
+      )}
+
+      {item.kind === "word" && (
+        <div className="space-y-4">
+          <div className="tactile-card rounded-3xl p-6 sm:p-8 text-center space-y-3">
+            <div className="text-5xl">{item.emoji}</div>
+            <div className="flex items-center justify-center gap-3" dir="ltr">
+              <span className="text-3xl sm:text-4xl font-extrabold font-english text-[#1F242B]">{item.word}</span>
+              <button
+                type="button"
+                aria-label="اسمع الكلمة"
+                onClick={() => speakEnglish(item.word)}
+                className="tactile-btn tactile-btn-soft w-11 h-11 rounded-xl inline-flex items-center justify-center cursor-pointer"
+              >
+                <Volume2 className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="text-sm font-bold text-[#5C6370]">يعني إيه؟</div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {item.options.map((opt) => {
+              const right = opt === item.meaning_ar;
+              const picked = answer === opt;
+              let style = "bg-[#FFFDF9] border-[#E4D9C8] text-[#1F242B] hover:border-[#2457A7]";
+              if (revealed) style = right ? "bg-[#146B5E]/15 border-[#146B5E] text-[#146B5E]" : picked ? "bg-[#C93B3B]/12 border-[#C93B3B] text-[#C93B3B]" : "bg-[#FFFDF9] border-[#E4D9C8] opacity-55";
+              return (
+                <button
+                  key={opt}
+                  type="button"
+                  disabled={revealed}
+                  onClick={() => {
+                    setAnswer(opt);
+                    setRevealed(true);
+                    record(right);
+                  }}
+                  className={`min-h-[56px] p-4 rounded-2xl border-2 font-bold text-lg text-right cursor-pointer disabled:cursor-default ${style}`}
+                >
+                  {opt}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {item.kind === "times" && (
+        <div className="space-y-4">
+          <div className="tactile-card rounded-3xl p-6 sm:p-8 text-center space-y-2">
+            <div className="text-4xl sm:text-5xl font-extrabold text-[#1F242B]" dir="ltr">
+              {item.a} × {item.b} = ؟
+            </div>
+            <div className="text-sm font-bold text-[#5C6370]">اختار الناتج الصح</div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            {item.options.map((opt) => {
+              const right = opt === item.correct_answer;
+              const picked = answer === String(opt);
+              let style = "bg-[#FFFDF9] border-[#E4D9C8] text-[#1F242B] hover:border-[#2457A7]";
+              if (revealed) style = right ? "bg-[#146B5E]/15 border-[#146B5E] text-[#146B5E]" : picked ? "bg-[#C93B3B]/12 border-[#C93B3B] text-[#C93B3B]" : "bg-[#FFFDF9] border-[#E4D9C8] opacity-55";
+              return (
+                <button
+                  key={opt}
+                  type="button"
+                  disabled={revealed}
+                  onClick={() => {
+                    setAnswer(String(opt));
+                    setRevealed(true);
+                    record(right, opt);
+                  }}
+                  className={`min-h-[56px] p-4 rounded-2xl border-2 font-extrabold text-2xl cursor-pointer disabled:cursor-default ${style}`}
+                >
+                  {opt}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {revealed && (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={next}
+            className="tactile-btn tactile-btn-primary min-h-[48px] px-6 py-3 rounded-2xl font-bold inline-flex items-center gap-2 cursor-pointer"
+          >
+            <span>{index + 1 >= items.length ? "خلّص المراجعة" : "اللي بعده"}</span>
+            <ArrowLeft className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function FocusReviewPage() {
+  const { activeChild } = useApp();
+  return (
+    <AppShell>
+      <section className="tactile-card rounded-3xl p-5 sm:p-7 mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-1">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#C44A20]/10 text-[#C44A20] text-xs font-bold">
+            <Target className="w-3.5 h-3.5" />
+            <span>مراجعة مركزة على نقاط الضعف</span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B]">
+            مراجعة النقاط دي{activeChild ? ` — ${activeChild.avatar} ${activeChild.name}` : ""}
+          </h1>
+          <p className="text-sm text-[#5C6370]">كلمات بيغلط فيها، أسئلة من أضعف المواضيع، وعمليات ضرب واقعة — كلها في جلسة واحدة.</p>
+        </div>
+        <Link href="/parent?tab=weekly" className="tactile-btn tactile-btn-soft px-4 py-2.5 rounded-xl text-xs font-bold">اللوحة الذكية</Link>
+      </section>
+      <FocusReviewInner />
+    </AppShell>
+  );
+}
