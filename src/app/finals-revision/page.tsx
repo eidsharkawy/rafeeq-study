@@ -99,6 +99,7 @@ export default function FinalsRevisionPage() {
         onChange={choose}
         reveal={reveal}
         mode="instant"
+        explainKind={item.kind}
       />
       {reveal !== undefined && (
         <button

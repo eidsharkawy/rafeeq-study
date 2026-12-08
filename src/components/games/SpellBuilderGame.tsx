@@ -8,6 +8,7 @@ import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
 import { ReportButton } from "@/components/ReportButton";
 import { RafiqFace } from "../learn/RafiqFace";
+import { MistakeExplanation } from "../learn/MistakeExplanation";
 
 interface LetterTile {
   id: number;
@@ -227,6 +228,17 @@ export function SpellBuilderGame({
             {targetLetters}
           </span>
         </div>
+      )}
+
+      {checked === "wrong" && builtWord && (
+        <MistakeExplanation
+          key={`${current.id}:${builtWord}`}
+          kind="word"
+          id={current.id}
+          chosen={builtWord}
+          direction="ar_to_en"
+          fallbackCorrect={current.word}
+        />
       )}
 
       {/* Letter Pool */}

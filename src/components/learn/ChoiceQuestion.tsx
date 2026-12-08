@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { CheckCircle2, HelpCircle, XCircle } from "lucide-react";
 import { normalizeAnswer, type PublicQuestion } from "@/lib/learn-shared";
 import { RafiqFace } from "./RafiqFace";
+import { MistakeExplanation } from "./MistakeExplanation";
 
 const TYPE_LABEL: Record<string, string> = {
   true_false: "صح أم خطأ",
@@ -23,6 +24,8 @@ export function ChoiceQuestion({
   disabled = false,
   tag,
   mode = "select",
+  explainKind = "question",
+  explainDirection,
 }: {
   question: PublicQuestion;
   value: string;
@@ -32,6 +35,9 @@ export function ChoiceQuestion({
   tag?: React.ReactNode;
   /** "select": answers can change until the whole set is submitted. "instant": first answer counts (daily review). */
   mode?: "select" | "instant";
+  /** شرح الغلطة source; "none" disables. Only fires after a revealed wrong answer. */
+  explainKind?: "question" | "word" | "times" | "none";
+  explainDirection?: "en_to_ar" | "ar_to_en";
 }) {
   const [draft, setDraft] = useState(value);
   const options = question.question_type === "true_false" ? ["صح", "خطأ"] : question.options;
@@ -119,6 +125,19 @@ export function ChoiceQuestion({
             );
           })}
         </div>
+      )}
+
+      {reveal !== undefined && !correct && value.trim() && explainKind !== "none" && (
+        <MistakeExplanation
+          key={`${question.id}:${value}`}
+          kind={explainKind}
+          id={explainKind === "times" ? undefined : question.id}
+          chosen={value}
+          direction={explainDirection}
+          a={explainKind === "times" ? Number(question.id.split("x")[0]) : undefined}
+          b={explainKind === "times" ? Number(question.id.split("x")[1]) : undefined}
+          fallbackCorrect={reveal}
+        />
       )}
     </div>
   );
