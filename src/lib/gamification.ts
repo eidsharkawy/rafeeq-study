@@ -1,6 +1,12 @@
 import { computeStreak, getChildById, getDb } from "./db";
 import { isTimesTablesGrade } from "./grades";
 import { dayKey, dayKeyDaysAgo } from "./dates";
+import {
+  clampDailyGoal,
+  dailyGoalProgress,
+  normalizeDailyGoalType,
+  type DailyGoalType,
+} from "./daily-goal";
 
 export const DEFAULT_DAILY_GOAL_XP = 40;
 const WORD_XP_DAILY_CAP = 300;
@@ -56,6 +62,59 @@ export function setDailyGoal(childId: string, goal: number): number {
   const value = Math.min(300, Math.max(10, Math.round(goal)));
   getDb().prepare("UPDATE children SET daily_goal_xp = ? WHERE id = ?").run(value, childId);
   return value;
+}
+
+export interface DailyGoalConfig {
+  type: DailyGoalType;
+  xpGoal: number;
+  questionsGoal: number;
+}
+
+export function getDailyGoalConfig(childId: string): DailyGoalConfig {
+  const row = getDb()
+    .prepare("SELECT daily_goal_xp, daily_goal_type, daily_goal_questions FROM children WHERE id = ?")
+    .get(childId) as
+    | { daily_goal_xp: number; daily_goal_type: string; daily_goal_questions: number }
+    | undefined;
+  return {
+    type: normalizeDailyGoalType(row?.daily_goal_type),
+    xpGoal: clampDailyGoal("xp", Number(row?.daily_goal_xp || DEFAULT_DAILY_GOAL_XP)),
+    questionsGoal: clampDailyGoal("questions", Number(row?.daily_goal_questions || 20)),
+  };
+}
+
+/** Parent sets the goal kind (XP or questions) and its value; the other value is kept. */
+export function setDailyGoalConfig(
+  childId: string,
+  type: DailyGoalType,
+  value: number
+): DailyGoalConfig {
+  const clamped = clampDailyGoal(type, value);
+  if (type === "questions") {
+    getDb()
+      .prepare("UPDATE children SET daily_goal_type = 'questions', daily_goal_questions = ? WHERE id = ?")
+      .run(clamped, childId);
+  } else {
+    getDb()
+      .prepare("UPDATE children SET daily_goal_type = 'xp', daily_goal_xp = ? WHERE id = ?")
+      .run(clamped, childId);
+  }
+  return getDailyGoalConfig(childId);
+}
+
+/**
+ * Questions finished today (Riyadh day): the totals of today's practice
+ * sessions — quizzes, exams, reviews and word games all record a session,
+ * so this is real finished activity without double-counting word attempts.
+ */
+export function questionsToday(childId: string): number {
+  const startIso = new Date(`${dayKey()}T00:00:00+03:00`).toISOString();
+  const row = getDb()
+    .prepare(
+      "SELECT COALESCE(SUM(total), 0) AS n FROM practice_sessions WHERE child_id = ? AND created_at >= ?"
+    )
+    .get(childId, startIso) as { n: number };
+  return Number(row.n || 0);
 }
 
 function insertXp(childId: string, kind: string, xp: number, ref: string) {
@@ -140,7 +199,15 @@ export function evaluateRewards(childId: string) {
   if (countCorrectAttempts(childId, "pronunciation") >= 10) grant(childId, "badge", "speaker", "");
   if (countCorrectAttempts(childId, "dictation") >= 20) grant(childId, "badge", "dictation_star", "");
   const today = dayKey();
-  if (sumXp(childId, "AND day = ?", today) >= getDailyGoal(childId)) grant(childId, "goal", "daily_goal", today);
+  const cfg = getDailyGoalConfig(childId);
+  const progress = dailyGoalProgress({
+    type: cfg.type,
+    xpToday: sumXp(childId, "AND day = ?", today),
+    questionsToday: cfg.type === "questions" ? questionsToday(childId) : 0,
+    xpGoal: cfg.xpGoal,
+    questionsGoal: cfg.questionsGoal,
+  });
+  if (progress.reached) grant(childId, "goal", "daily_goal", today);
 }
 
 export function getUnseenRewards(childId: string): RewardRow[] {
@@ -161,6 +228,15 @@ export function getGamificationSummary(childId: string) {
   const xpTotal = sumXp(childId);
   const xpToday = sumXp(childId, "AND day = ?", today);
   const goal = getDailyGoal(childId);
+  const goalCfg = getDailyGoalConfig(childId);
+  const qToday = questionsToday(childId);
+  const goalProgress = dailyGoalProgress({
+    type: goalCfg.type,
+    xpToday,
+    questionsToday: qToday,
+    xpGoal: goalCfg.xpGoal,
+    questionsGoal: goalCfg.questionsGoal,
+  });
   const streak = computeStreak(childId);
   const earned = db
     .prepare("SELECT code, MIN(earned_at) AS earned_at FROM child_rewards WHERE child_id = ? AND kind = 'badge' GROUP BY code")
@@ -180,7 +256,15 @@ export function getGamificationSummary(childId: string) {
     level,
     levelProgress: xpTotal % 100,
     dailyGoal: goal,
-    goalReachedToday: xpToday >= goal,
+    dailyGoalType: goalCfg.type,
+    dailyGoalQuestions: goalCfg.questionsGoal,
+    questionsToday: qToday,
+    goalCurrent: goalProgress.current,
+    goalTarget: goalProgress.target,
+    goalPct: goalProgress.pct,
+    goalRemaining: goalProgress.remaining,
+    goalUnitLabel: goalProgress.unitLabel,
+    goalReachedToday: goalProgress.reached,
     goalDaysLast7: Number(goalDays.n || 0),
     streak: streak.current,
     bestStreak: streak.best,

@@ -17,6 +17,7 @@ import { ReportsTab } from "@/components/parent/ReportsTab";
 import { ProgressReportTab } from "@/components/parent/ProgressReportTab";
 import { SettingsTab } from "@/components/parent/SettingsTab";
 import { WeeklyParentReport } from "@/components/parent/WeeklyParentReport";
+import { SmartDashboard } from "@/components/parent/SmartDashboard";
 import type { FolderWithStats } from "@/lib/types";
 import { postToServiceWorker } from "@/lib/pwa-client";
 
@@ -215,7 +216,12 @@ function ParentContent() {
 
       {tab === "report" && <ProgressReportTab />}
 
-      {tab === "weekly" && <WeeklyParentReport key={activeChild?.id || "default"} />}
+      {tab === "weekly" && (
+        <div className="space-y-8">
+          <SmartDashboard />
+          <WeeklyParentReport key={activeChild?.id || "default"} />
+        </div>
+      )}
 
       {tab === "homework" && <HomeworkTab />}
 

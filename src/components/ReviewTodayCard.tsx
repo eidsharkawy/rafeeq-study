@@ -11,7 +11,11 @@ interface DailySummary {
   words: number;
   cards: number;
   questions: number;
+  times?: number;
   wrong: number;
+  dueToday?: number;
+  dueTomorrow?: number;
+  dueThisWeek?: number;
   reviewedToday: number;
   correctToday: number;
   finishedToday: boolean;
@@ -49,6 +53,8 @@ export function ReviewTodayCard() {
     data.questions > 0 && { label: `${data.questions} سؤال`, cls: "bg-[#C44A20]/10 text-[#C44A20] border-[#C44A20]/25" },
     data.words > 0 && { label: `${data.words} كلمة`, cls: "bg-[#2457A7]/10 text-[#2457A7] border-[#2457A7]/25" },
     data.cards > 0 && { label: `${data.cards} بطاقة`, cls: "bg-[#146B5E]/10 text-[#146B5E] border-[#146B5E]/25" },
+    (data.times || 0) > 0 && { label: `${data.times} عملية ضرب`, cls: "bg-[#7A4FB5]/10 text-[#7A4FB5] border-[#7A4FB5]/25" },
+    typeof data.dueToday === "number" && { label: `مستحق النهاردة: ${data.dueToday}`, cls: "bg-[#2457A7]/10 text-[#2457A7] border-[#2457A7]/25" },
     data.wrong > 0 && { label: `${data.wrong} غلطت فيهم قبل كده`, cls: "bg-[#C93B3B]/8 text-[#C93B3B] border-[#C93B3B]/25" },
   ].filter(Boolean) as Array<{ label: string; cls: string }>;
 

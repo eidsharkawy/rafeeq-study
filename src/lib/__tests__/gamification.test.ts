@@ -16,6 +16,9 @@ import {
   BADGES,
   DEFAULT_DAILY_GOAL_XP,
   getDailyGoal,
+  getDailyGoalConfig,
+  questionsToday,
+  setDailyGoalConfig,
   getGamificationSummary,
   getUnseenRewards,
   markRewardsSeen,
@@ -231,5 +234,43 @@ describe("getGamificationSummary", () => {
     expect(s.levelProgress).toBe(0);
     expect(s.badges.find((b) => b.code === "xp_500")?.earned).toBe(true);
     expect(s.badges.find((b) => b.code === "first_steps")?.earned).toBe(true);
+  });
+});
+
+describe("daily goal as a question count (phase 5)", () => {
+  it("defaults to an XP goal and switches to questions, keeping both values", () => {
+    insertChild("qgoal-child");
+    expect(getDailyGoalConfig("qgoal-child")).toEqual({ type: "xp", xpGoal: 40, questionsGoal: 20 });
+    expect(setDailyGoalConfig("qgoal-child", "questions", 30)).toEqual({
+      type: "questions",
+      xpGoal: 40,
+      questionsGoal: 30,
+    });
+    expect(setDailyGoalConfig("qgoal-child", "questions", 999).questionsGoal).toBe(200);
+    expect(setDailyGoalConfig("qgoal-child", "xp", 60)).toEqual({
+      type: "xp",
+      xpGoal: 60,
+      questionsGoal: 200,
+    });
+  });
+
+  it("counts today's finished session questions and reaches a question goal", () => {
+    insertChild("qcount-child");
+    setDailyGoalConfig("qcount-child", "questions", 10);
+    const now = new Date().toISOString();
+    const ins = getDb().prepare(
+      "INSERT INTO practice_sessions (id, folder_id, child_id, mode, score, total, stars_earned, duration_sec, created_at) VALUES (?, NULL, ?, 'quiz', ?, ?, 0, 60, ?)"
+    );
+    ins.run("qs-1", "qcount-child", 6, 8, now);
+    ins.run("qs-2", "qcount-child", 4, 5, now);
+    ins.run("qs-old", "qcount-child", 9, 9, "2020-01-01T00:00:00.000Z");
+    expect(questionsToday("qcount-child")).toBe(13);
+    const s = getGamificationSummary("qcount-child");
+    expect(s.dailyGoalType).toBe("questions");
+    expect(s.questionsToday).toBe(13);
+    expect(s.goalCurrent).toBe(13);
+    expect(s.goalTarget).toBe(10);
+    expect(s.goalPct).toBe(100);
+    expect(s.goalReachedToday).toBe(true);
   });
 });

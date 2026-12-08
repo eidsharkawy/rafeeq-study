@@ -53,7 +53,7 @@ export function ChoiceQuestion({
         </div>
         <div className="flex items-start gap-3">
           <RafiqFace mood={mood} />
-          <h2 className="text-lg sm:text-2xl font-extrabold text-[#1F242B] leading-relaxed">{question.prompt}</h2>
+          <h2 className="rafiq-question-prompt text-lg sm:text-2xl font-extrabold text-[#1F242B] leading-relaxed">{question.prompt}</h2>
         </div>
       </div>
 
@@ -110,7 +110,7 @@ export function ChoiceQuestion({
                 type="button"
                 disabled={locked}
                 onClick={() => onChange(opt)}
-                className={`min-h-[56px] p-4 rounded-2xl border-2 font-bold text-base sm:text-lg text-right flex items-center justify-between gap-2 transition-all cursor-pointer disabled:cursor-default ${style}`}
+                className={`rafiq-question-option min-h-[56px] p-4 rounded-2xl border-2 font-bold text-base sm:text-lg text-right flex items-center justify-between gap-2 transition-all cursor-pointer disabled:cursor-default ${style}`}
               >
                 <span>{opt}</span>
                 {reveal !== undefined && right && <CheckCircle2 className="w-5 h-5 shrink-0" />}
