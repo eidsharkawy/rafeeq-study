@@ -249,11 +249,16 @@ export function getQuizOptions(childId: string): QuizSubjectOption[] {
   const folders = visibleFolders(childId);
   const ids = folders.map((f) => f.id);
   if (!ids.length) return [];
-  const counts = new Map(
-    (d
-      .prepare(`SELECT folder_id, COUNT(*) AS n FROM questions WHERE folder_id IN (${placeholders(ids.length)}) AND ${CHOICE_ONLY_SQL} GROUP BY folder_id`)
-      .all(...ids) as Array<{ folder_id: string; n: number }>).map((r) => [r.folder_id, Number(r.n)])
-  );
+  // Count only questions that can actually be drawn and shown: choice
+  // questions whose correct answer is among the options (corrupt ones are
+  // skipped everywhere else, so they must not inflate the available count).
+  const counts = new Map<string, number>();
+  for (const r of d
+    .prepare(`SELECT folder_id, question_type, options_json, correct_answer FROM questions WHERE folder_id IN (${placeholders(ids.length)}) AND ${CHOICE_ONLY_SQL}`)
+    .all(...ids) as Array<{ folder_id: string; question_type: string; options_json: string; correct_answer: string }>) {
+    if (!isChoiceQuestionRow(r.question_type, parseOptions(r.options_json)) || !isShownQuestion(r)) continue;
+    counts.set(r.folder_id, (counts.get(r.folder_id) || 0) + 1);
+  }
   const total = (root: string) => descendantsOf(root, folders).reduce((s, id) => s + (counts.get(id) || 0), 0);
   const out: QuizSubjectOption[] = [];
   for (const s of folders.filter((f) => f.kind === "subject")) {
@@ -339,7 +344,7 @@ export function createParentQuiz(
           `SELECT id, question_type, prompt, options_json, correct_answer, explanation_ar FROM questions WHERE folder_id IN (${placeholders(folderIds.length)}) AND ${CHOICE_ONLY_SQL}`
         )
         .all(...folderIds) as Array<Omit<(typeof picked)[number], "unit">>)
-        .filter((r) => isChoiceQuestionRow(r.question_type, parseOptions(r.options_json)))
+        .filter((r) => isChoiceQuestionRow(r.question_type, parseOptions(r.options_json)) && isShownQuestion(r))
         .map((r) => ({ ...r, unit: unitName }));
       if (rows.length) buckets.push({ unit: unitName, rows: shuffle(rows) });
     };
@@ -410,7 +415,7 @@ export function createParentQuiz(
     const insA = d.prepare(
       `INSERT INTO parent_quiz_assignments (id, quiz_id, child_id, status, assigned_at, total) VALUES (?, ?, ?, 'pending', ?, ?)`
     );
-    for (const cid of childIds) insA.run(`pqa-${crypto.randomUUID().slice(0, 12)}`, id, cid, created, order.length);
+    for (const cid of childIds) insA.run(`pqa-${crypto.randomUUID().slice(0, 12)}`, id, cid, created, order.filter(isShownQuestion).length);
     d.exec("COMMIT");
   } catch (err) {
     d.exec("ROLLBACK");
@@ -471,13 +476,16 @@ function getAttemptsForAssignment(aid: string): AttemptRow[] {
     .all(aid) as unknown as AttemptRow[];
 }
 
-function summarizeAttempts(a: AssignmentRow, rows: AttemptRow[]): QuizAttemptSummary[] {
+function summarizeAttempts(a: AssignmentRow, rows: AttemptRow[], shownTotal?: number): QuizAttemptSummary[] {
+  // Stored totals from before the corrupt-question fix can include questions
+  // that were never shown; the shown count is the true denominator for every
+  // attempt of this quiz (its questions are an immutable copy).
   if (rows.length > 0) {
     return rows.map((r) => ({
       attempt_no: Number(r.attempt_no),
       score: Number(r.score),
-      total: Number(r.total),
-      pct: pctOf(Number(r.score), Number(r.total)),
+      total: shownTotal ?? Number(r.total),
+      pct: pctOf(Number(r.score), shownTotal ?? Number(r.total)),
       duration_sec: Number(r.duration_sec),
       late: Boolean(r.late),
       timed_out: Boolean(r.timed_out),
@@ -489,8 +497,8 @@ function summarizeAttempts(a: AssignmentRow, rows: AttemptRow[]): QuizAttemptSum
       {
         attempt_no: 1,
         score: a.score,
-        total: a.total,
-        pct: pctOf(a.score, a.total),
+        total: shownTotal ?? a.total,
+        pct: pctOf(a.score, shownTotal ?? a.total),
         duration_sec: a.duration_sec,
         late: Boolean(a.late),
         timed_out: Boolean(a.timed_out),
@@ -501,12 +509,14 @@ function summarizeAttempts(a: AssignmentRow, rows: AttemptRow[]): QuizAttemptSum
   return [];
 }
 
-function childSummaryRow(a: AssignmentRow, attemptsRows?: AttemptRow[]): QuizChildSummary {
+function childSummaryRow(a: AssignmentRow, attemptsRows?: AttemptRow[], shownTotal?: number): QuizChildSummary {
   const child = getChildById(a.child_id);
   const rows = attemptsRows ?? getAttemptsForAssignment(a.id);
-  const attempts = summarizeAttempts(a, rows);
+  const attempts = summarizeAttempts(a, rows, shownTotal);
   const bestScore = attempts.length > 0 ? Math.max(...attempts.map((x) => x.score)) : a.score;
-  const total = a.total || (attempts[0]?.total ?? 0);
+  // Prefer the shown-question count over the stored total, which may predate
+  // the corrupt-question fix (pending) or its grading fix (done).
+  const total = shownTotal ?? (a.total || (attempts[0]?.total ?? 0));
   return {
     assignment_id: a.id,
     child_id: a.child_id,
@@ -514,8 +524,8 @@ function childSummaryRow(a: AssignmentRow, attemptsRows?: AttemptRow[]): QuizChi
     avatar: child?.avatar || "🙂",
     status: a.status,
     score: a.score,
-    total: a.total,
-    pct: pctOf(a.score, a.total),
+    total,
+    pct: pctOf(a.score, total),
     late: Boolean(a.late),
     timed_out: Boolean(a.timed_out),
     duration_sec: a.duration_sec,
@@ -535,17 +545,20 @@ export function listParentQuizzes(parentId: string) {
     const assignments = d
       .prepare("SELECT * FROM parent_quiz_assignments WHERE quiz_id = ? ORDER BY assigned_at ASC")
       .all(q.id) as unknown as AssignmentRow[];
+    const shownTotal = shownCountForQuiz(q.id);
     return {
       id: q.id,
       title: q.title,
       subject_name: q.subject_name,
       subject_type: q.subject_type,
-      total: q.bank_count + q.custom_count,
+      // Questions the child will actually see (corrupt stored ones excluded),
+      // not bank_count + custom_count, which counts every copied question.
+      total: shownTotal,
       custom_count: q.custom_count,
       time_limit_sec: q.time_limit_sec,
       due_at: q.due_at,
       created_at: q.created_at,
-      children: assignments.map((a) => childSummaryRow(a)),
+      children: assignments.map((a) => childSummaryRow(a, undefined, shownTotal)),
     };
   });
 }
@@ -557,6 +570,7 @@ export function getParentQuizDetail(parentId: string, quizId: string) {
   const questions = d.prepare("SELECT * FROM parent_quiz_questions WHERE quiz_id = ? ORDER BY position").all(q.id) as unknown as QuestionRow[];
   const assignments = d.prepare("SELECT * FROM parent_quiz_assignments WHERE quiz_id = ? ORDER BY assigned_at ASC").all(q.id) as unknown as AssignmentRow[];
   const dueMs = q.due_at ? Date.parse(q.due_at) : null;
+  const shownQuestions = questions.filter(isShownQuestion);
   return {
     id: q.id,
     title: q.title,
@@ -564,16 +578,16 @@ export function getParentQuizDetail(parentId: string, quizId: string) {
     time_limit_sec: q.time_limit_sec,
     due_at: q.due_at,
     created_at: q.created_at,
-    total: questions.length,
+    total: shownQuestions.length,
     bank_count: q.bank_count,
     custom_count: q.custom_count,
     children: assignments.map((a) => {
       const attemptRows = getAttemptsForAssignment(a.id);
-      const summary = childSummaryRow(a, attemptRows);
+      const summary = childSummaryRow(a, attemptRows, shownQuestions.length);
       const answers = parseAnswers(a.answers_json);
       const wrong =
         a.status === "done"
-          ? questions
+          ? shownQuestions
               .filter((qq) => !isRight(answers[qq.id] || "", qq.correct_answer))
               .map((qq) => ({
                 id: qq.id,
@@ -589,7 +603,7 @@ export function getParentQuizDetail(parentId: string, quizId: string) {
         started_at: a.started_at,
         overdue: a.status !== "done" && dueMs !== null && Date.now() > dueMs,
         xp: a.xp,
-        attempts: summarizeAttempts(a, attemptRows),
+        attempts: summarizeAttempts(a, attemptRows, shownQuestions.length),
         wrong,
       };
     }),
@@ -624,20 +638,23 @@ export function listChildQuizzes(childId: string) {
     quiz_id: string; title: string; subject_name: string; subject_type: string; time_limit_sec: number | null; due_at: string | null; attempts_count: number;
   }>;
   const now = Date.now();
+  const shownTotals = shownCountsForQuizzes([...new Set(rows.map((r) => r.quiz_id))]);
   const list = rows.map((r) => ({
     assignment_id: r.assignment_id,
     title: r.title,
     subject_name: r.subject_name,
     subject_type: r.subject_type,
     status: r.status,
-    total: r.total,
+    // Stored total may include corrupt questions that are never shown
+    // (assignments created before the fix); count what the child sees.
+    total: shownTotals.get(r.quiz_id) ?? r.total,
     time_limit_sec: r.time_limit_sec,
     due_at: r.due_at,
     overdue: r.status !== "done" && r.due_at !== null && now > Date.parse(r.due_at),
     assigned_at: r.assigned_at,
     finished_at: r.finished_at,
     score: r.score,
-    pct: pctOf(r.score, r.total),
+    pct: pctOf(r.score, shownTotals.get(r.quiz_id) ?? r.total),
     late: Boolean(r.late),
     attempts_count: r.status === "done" ? Math.max(1, Number(r.attempts_count || 0)) : Number(r.attempts_count || 0),
   }));
@@ -690,7 +707,7 @@ function secondsLeft(quiz: QuizRow, a: AssignmentRow): number | null {
  * starts, while solving, at grading, and in the review list — so the total
  * is always the count of shown questions.
  */
-function isShownQuestion(q: QuestionRow): boolean {
+function isShownQuestion(q: Pick<QuestionRow, "question_type" | "options_json" | "correct_answer">): boolean {
   return !isCorruptChoiceQuestion({
     question_type: q.question_type,
     options: parseOptions(q.options_json),
@@ -698,12 +715,33 @@ function isShownQuestion(q: QuestionRow): boolean {
   });
 }
 
+/** How many of a quiz's copied questions the child actually sees. */
+function shownCountForQuiz(quizId: string): number {
+  const rows = db()
+    .prepare("SELECT question_type, options_json, correct_answer FROM parent_quiz_questions WHERE quiz_id = ?")
+    .all(quizId) as unknown as Array<Pick<QuestionRow, "question_type" | "options_json" | "correct_answer">>;
+  return rows.filter(isShownQuestion).length;
+}
+
+function shownCountsForQuizzes(quizIds: string[]): Map<string, number> {
+  const out = new Map<string, number>();
+  if (!quizIds.length) return out;
+  const rows = db()
+    .prepare(
+      `SELECT quiz_id, question_type, options_json, correct_answer FROM parent_quiz_questions WHERE quiz_id IN (${placeholders(quizIds.length)})`
+    )
+    .all(...quizIds) as unknown as Array<{ quiz_id: string } & Pick<QuestionRow, "question_type" | "options_json" | "correct_answer">>;
+  for (const id of quizIds) out.set(id, 0);
+  for (const r of rows) if (isShownQuestion(r)) out.set(r.quiz_id, (out.get(r.quiz_id) || 0) + 1);
+  return out;
+}
+
 export function getChildAssignment(childId: string, aid: string) {
   const loaded = loadAssignment(childId, aid);
   if (!loaded) return null;
   const { a, quiz, questions } = loaded;
   const attemptRows = getAttemptsForAssignment(a.id);
-  const attemptsHistory = summarizeAttempts(a, attemptRows);
+  const attemptsHistory = summarizeAttempts(a, attemptRows, questions.filter(isShownQuestion).length);
   const base = {
     assignment_id: a.id,
     title: quiz.title,
@@ -778,10 +816,11 @@ export function getChildAssignment(childId: string, aid: string) {
   const bestScore = attemptsHistory.length > 0 ? Math.max(...attemptsHistory.map((x) => x.score)) : a.score;
   return {
     ...base,
-    // Total is the stored graded total (only the questions that were shown).
-    total: a.total,
+    // Total counts only the questions that were shown (the review list);
+    // a stored total from before the grading fix could include corrupt ones.
+    total: review.length,
     score: a.score,
-    pct: pctOf(a.score, a.total),
+    pct: pctOf(a.score, review.length),
     duration_sec: a.duration_sec,
     late: Boolean(a.late),
     timed_out: Boolean(a.timed_out),
@@ -789,7 +828,7 @@ export function getChildAssignment(childId: string, aid: string) {
     finished_at: a.finished_at,
     attempts_count: attemptsHistory.length,
     best_score: bestScore,
-    best_pct: pctOf(bestScore, a.total),
+    best_pct: pctOf(bestScore, review.length),
     attempts: attemptsHistory,
     review,
   };
@@ -1015,18 +1054,19 @@ export function getQuizResultsBetween(childId: string, fromIso: string, toIso: s
   try {
     const rows = db()
       .prepare(
-        `SELECT q.title, q.subject_name, a.score, a.total, a.late, a.finished_at
+        `SELECT q.id AS quiz_id, q.title, q.subject_name, a.score, a.total, a.late, a.finished_at
          FROM parent_quiz_assignments a JOIN parent_quizzes q ON q.id = a.quiz_id
          WHERE a.child_id = ? AND a.status = 'done' AND a.finished_at >= ? AND a.finished_at < ?
          ORDER BY a.finished_at ASC`
       )
-      .all(childId, fromIso, toIso) as unknown as Array<{ title: string; subject_name: string; score: number; total: number; late: number; finished_at: string }>;
+      .all(childId, fromIso, toIso) as unknown as Array<{ quiz_id: string; title: string; subject_name: string; score: number; total: number; late: number; finished_at: string }>;
+    const shownTotals = shownCountsForQuizzes([...new Set(rows.map((r) => r.quiz_id))]);
     return rows.map((r) => ({
       title: r.title,
       subject: r.subject_name,
       score: r.score,
-      total: r.total,
-      pct: pctOf(r.score, r.total),
+      total: shownTotals.get(r.quiz_id) ?? r.total,
+      pct: pctOf(r.score, shownTotals.get(r.quiz_id) ?? r.total),
       late: Boolean(r.late),
       finishedAt: r.finished_at,
     }));

@@ -582,11 +582,18 @@ export function getExamOptions(childId: string): ExamSubjectOption[] {
   const folders = visibleFolders(childId);
   const ids = folders.map((f) => f.id);
   if (!ids.length) return [];
-  const counts = new Map(
-    (d
-      .prepare(`SELECT folder_id, COUNT(*) AS n FROM questions WHERE folder_id IN (${placeholders(ids.length)}) AND ${CHOICE_ONLY_SQL} GROUP BY folder_id`)
-      .all(...ids) as Array<{ folder_id: string; n: number }>).map((r) => [r.folder_id, Number(r.n)])
-  );
+  // Count only questions that can actually be shown (choice questions whose
+  // correct answer is among the options); corrupt ones are skipped at
+  // display/grading, so they must not inflate the available count.
+  const counts = new Map<string, number>();
+  for (const r of d
+    .prepare(`SELECT folder_id, question_type, options_json, correct_answer FROM questions WHERE folder_id IN (${placeholders(ids.length)}) AND ${CHOICE_ONLY_SQL}`)
+    .all(...ids) as Array<{ folder_id: string; question_type: string; options_json: string; correct_answer: string }>) {
+    const opts = parseOptions(r.options_json);
+    if (!isChoiceQuestionRow(r.question_type, opts)) continue;
+    if (isCorruptChoiceQuestion({ question_type: r.question_type, options: opts, correct_answer: r.correct_answer })) continue;
+    counts.set(r.folder_id, (counts.get(r.folder_id) || 0) + 1);
+  }
   const total = (root: string) => descendantsOf(root, folders).reduce((s, id) => s + (counts.get(id) || 0), 0);
   const out: ExamSubjectOption[] = [];
   for (const s of folders.filter((f) => f.kind === "subject")) {
@@ -640,18 +647,18 @@ export function createMockExam(childId: string, subjectId: string, unitIds: stri
   for (const u of chosen) {
     const fids = descendantsOf(u.id, folders);
     const ids = (d
-      .prepare(`SELECT id, question_type, options_json FROM questions WHERE folder_id IN (${placeholders(fids.length)}) AND ${CHOICE_ONLY_SQL}`)
-      .all(...fids) as Array<{ id: string; question_type: string; options_json: string }>)
-      .filter((r) => isChoiceQuestionRow(r.question_type, parseOptions(r.options_json)))
+      .prepare(`SELECT id, question_type, options_json, correct_answer FROM questions WHERE folder_id IN (${placeholders(fids.length)}) AND ${CHOICE_ONLY_SQL}`)
+      .all(...fids) as Array<{ id: string; question_type: string; options_json: string; correct_answer: string }>)
+      .filter((r) => isChoiceQuestionRow(r.question_type, parseOptions(r.options_json)) && !isCorruptChoiceQuestion({ question_type: r.question_type, options: parseOptions(r.options_json), correct_answer: r.correct_answer }))
       .map((r) => r.id);
     if (ids.length) buckets.push({ unit: u, ids: shuffle(ids) });
   }
   // Questions sitting directly on the subject folder (no unit) count as one "general" bucket when no unit filter is set.
   if (!unitIds.length) {
     const direct = (d
-      .prepare(`SELECT id, question_type, options_json FROM questions WHERE folder_id = ? AND ${CHOICE_ONLY_SQL}`)
-      .all(subject.id) as Array<{ id: string; question_type: string; options_json: string }>)
-      .filter((r) => isChoiceQuestionRow(r.question_type, parseOptions(r.options_json)))
+      .prepare(`SELECT id, question_type, options_json, correct_answer FROM questions WHERE folder_id = ? AND ${CHOICE_ONLY_SQL}`)
+      .all(subject.id) as Array<{ id: string; question_type: string; options_json: string; correct_answer: string }>)
+      .filter((r) => isChoiceQuestionRow(r.question_type, parseOptions(r.options_json)) && !isCorruptChoiceQuestion({ question_type: r.question_type, options: parseOptions(r.options_json), correct_answer: r.correct_answer }))
       .map((r) => r.id);
     if (direct.length) buckets.push({ unit: { ...subject, name: "عام" }, ids: shuffle(direct) });
   }
