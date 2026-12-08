@@ -8,6 +8,7 @@ import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
 import { ReportButton } from "@/components/ReportButton";
 import { RafiqFace } from "../learn/RafiqFace";
+import { MistakeExplanation } from "../learn/MistakeExplanation";
 
 export function ListenPickGame({
   words,
@@ -207,6 +208,16 @@ export function ListenPickGame({
           );
         })}
       </div>
+
+      {selectedId && selectedId !== current.target.id && (
+        <MistakeExplanation
+          key={`${current.target.id}:${selectedId}`}
+          kind="word"
+          id={current.target.id}
+          chosen={current.options.find((o) => o.id === selectedId)?.meaning_ar || selectedId}
+          fallbackCorrect={current.target.meaning_ar}
+        />
+      )}
 
       {selectedId && (
         <div className="flex justify-end">

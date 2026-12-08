@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import { ArrowLeft, CheckCircle2, HelpCircle, XCircle } from "lucide-react";
 import { ensureChoiceQuestion, isCorruptChoiceQuestion } from "@/lib/quiz-choice-helper";
 import { RafiqFace } from "../learn/RafiqFace";
+import { MistakeExplanation } from "../learn/MistakeExplanation";
 import { playFeedbackSound } from "@/lib/tts";
 import type { QuizQuestion } from "@/lib/types";
 import { useApp } from "../AppProvider";
@@ -227,10 +228,20 @@ export function SubjectQuizGame({
               ? "أحسنت! إجابة صحيحة"
               : `الإجابة الصحيحة هي: ${current.correct_answer}`}
           </div>
-          {current.explanation_ar && (
+          {isCorrect && current.explanation_ar && (
             <p className="text-sm text-[#1F242B] leading-relaxed">{current.explanation_ar}</p>
           )}
         </div>
+      )}
+
+      {submitted && !isCorrect && selectedOption && (
+        <MistakeExplanation
+          key={`${current.id}:${selectedOption}`}
+          kind="question"
+          id={current.id}
+          chosen={selectedOption}
+          fallbackCorrect={current.correct_answer}
+        />
       )}
 
       {submitted && (

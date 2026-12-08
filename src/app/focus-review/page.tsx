@@ -7,6 +7,7 @@ import { ArrowLeft, CheckCircle2, Home, RotateCcw, Target, Volume2 } from "lucid
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { ChoiceQuestion } from "@/components/learn/ChoiceQuestion";
+import { MistakeExplanation } from "@/components/learn/MistakeExplanation";
 import { RewardsCelebration } from "@/components/RewardsCelebration";
 import { isRightAnswer } from "@/lib/learn-shared";
 import { playFeedbackSound, speakEnglish } from "@/lib/tts";
@@ -183,9 +184,6 @@ function FocusReviewInner() {
               record(isRightAnswer(v, item.correct_answer));
             }}
           />
-          {revealed && item.explanation_ar && (
-            <div className="rounded-2xl p-4 bg-[#FAF6EE] border border-[#E4D9C8] text-sm text-[#1F242B] leading-relaxed">{item.explanation_ar}</div>
-          )}
         </>
       )}
 
@@ -229,6 +227,9 @@ function FocusReviewInner() {
               );
             })}
           </div>
+          {revealed && answer && answer !== item.meaning_ar && (
+            <MistakeExplanation key={item.id + answer} kind="word" id={item.id} chosen={answer} fallbackCorrect={item.meaning_ar} />
+          )}
         </div>
       )}
 
@@ -263,6 +264,9 @@ function FocusReviewInner() {
               );
             })}
           </div>
+          {revealed && answer && Number(answer) !== item.a * item.b && (
+            <MistakeExplanation key={item.id + answer} kind="times" a={item.a} b={item.b} chosen={answer} fallbackCorrect={String(item.a * item.b)} />
+          )}
         </div>
       )}
 
