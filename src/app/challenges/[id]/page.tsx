@@ -142,7 +142,7 @@ export default function ChallengeRunPage({ params }: { params: Promise<{ id: str
       <div className="tactile-card rounded-3xl p-8 text-center space-y-4 max-w-xl mx-auto">
         <Swords className="w-12 h-12 text-[#9A6B16] mx-auto" />
         <h2 className="text-xl font-extrabold text-[#1F242B]">جاهز؟</h2>
-        <p className="text-sm text-[#5C6370] leading-relaxed">عندك محاولة واحدة بس الأسبوع ده، والوقت بيبدأ أول ما تضغط. ركّز وخد نفس عميق 💪</p>
+        <p className="text-sm text-[#5C6370] leading-relaxed">عندك محاولة واحدة بس النهارده، والوقت بيبدأ أول ما تضغط. ركّز وخد نفس عميق 💪</p>
         <button type="button" onClick={start} data-testid="start-challenge" className="tactile-btn tactile-btn-primary min-h-[48px] px-8 rounded-2xl font-bold cursor-pointer">
           يلا نبدأ
         </button>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="بيتزا متقسمة أرباع ملونة">
+<title>بيتزا متقسمة أرباع ملونة</title><rect width="400" height="300" rx="28" fill="#FAF3E3"/>
+<circle cx="342" cy="52" r="34" fill="#E6A817" opacity=".35"/><circle cx="342" cy="52" r="22" fill="#E6A817"/>
+<path d="M0 252 Q110 214 220 244 T400 238 V300 H0 Z" fill="#C93B3B" opacity=".18"/>
+<path d="M0 272 Q130 240 260 266 T400 262 V300 H0 Z" fill="#C93B3B" opacity=".22"/><circle cx="36" cy="42" r="6" fill="#E6A817" opacity=".55"/><circle cx="78" cy="28" r="6" fill="#C44A20" opacity=".55"/><circle cx="330" cy="36" r="6" fill="#146B5E" opacity=".55"/><circle cx="366" cy="78" r="6" fill="#E6A817" opacity=".55"/><circle cx="52" cy="96" r="6" fill="#2457A7" opacity=".55"/><circle cx="352" cy="150" r="6" fill="#7A4FB5" opacity=".55"/><circle cx="30" cy="190" r="6" fill="#146B5E" opacity=".55"/><circle cx="374" cy="214" r="6" fill="#C44A20" opacity=".55"/>
+<circle cx="150" cy="152" r="88" fill="#F6C177" stroke="#1F242B" stroke-width="6"/>
+<path d="M150 152 L150 64 A88 88 0 0 1 238 152Z" fill="#C93B3B" stroke="#1F242B" stroke-width="5" stroke-linejoin="round"/>
+<path d="M150 152 L238 152 A88 88 0 0 1 150 240Z" fill="#F2A65A" stroke="#1F242B" stroke-width="5" stroke-linejoin="round"/>
+<path d="M150 152 L150 240 A88 88 0 0 1 62 152Z" fill="#3E9B6B" stroke="#1F242B" stroke-width="5" stroke-linejoin="round"/>
+<circle cx="112" cy="112" r="11" fill="#C93B3B"/><circle cx="196" cy="196" r="11" fill="#C93B3B"/><circle cx="104" cy="198" r="11" fill="#E6A817"/>
+<circle cx="308" cy="152" r="58" fill="#F6C177" stroke="#1F242B" stroke-width="6"/>
+<path d="M308 94 A58 58 0 0 1 308 210 Z" fill="#7A4FB5" stroke="#1F242B" stroke-width="5" stroke-linejoin="round"/>
+<circle cx="282" cy="128" r="9" fill="#C93B3B"/><circle cx="282" cy="178" r="9" fill="#E6A817"/></svg>
