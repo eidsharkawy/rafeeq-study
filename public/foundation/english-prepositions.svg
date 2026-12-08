@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="قطة داخل صندوق وكورة جنبه">
+<title>قطة داخل صندوق وكورة جنبه</title><rect width="400" height="300" rx="28" fill="#FAF3E3"/>
+<circle cx="342" cy="52" r="34" fill="#E6A817" opacity=".35"/><circle cx="342" cy="52" r="22" fill="#E6A817"/>
+<path d="M0 252 Q110 214 220 244 T400 238 V300 H0 Z" fill="#2457A7" opacity=".18"/>
+<path d="M0 272 Q130 240 260 266 T400 262 V300 H0 Z" fill="#2457A7" opacity=".22"/><circle cx="36" cy="42" r="6" fill="#E6A817" opacity=".55"/><circle cx="78" cy="28" r="6" fill="#C44A20" opacity=".55"/><circle cx="330" cy="36" r="6" fill="#146B5E" opacity=".55"/><circle cx="366" cy="78" r="6" fill="#E6A817" opacity=".55"/><circle cx="52" cy="96" r="6" fill="#2457A7" opacity=".55"/><circle cx="352" cy="150" r="6" fill="#7A4FB5" opacity=".55"/><circle cx="30" cy="190" r="6" fill="#146B5E" opacity=".55"/><circle cx="374" cy="214" r="6" fill="#C44A20" opacity=".55"/>
+<rect x="118" y="168" width="164" height="92" rx="10" fill="#D99A55" stroke="#1F242B" stroke-width="5"/>
+<path d="M118 168 L84 138 H316 L282 168 M200 138 V260" fill="none" stroke="#1F242B" stroke-width="5" stroke-linejoin="round"/>
+<path d="M84 138 L118 168 V260 L84 230Z M316 138 L282 168 V260 L316 230Z" fill="#B97A3C" stroke="#1F242B" stroke-width="5" stroke-linejoin="round"/>
+<polygon points="165.5,117.3 174.7,85.1 196.32,104.88" fill="#F2A65A" stroke="#1F242B" stroke-width="4" stroke-linejoin="round"/>
+<polygon points="234.5,117.3 225.3,85.1 203.68,104.88" fill="#F2A65A" stroke="#1F242B" stroke-width="4" stroke-linejoin="round"/>
+<circle cx="200" cy="138" r="46" fill="#F2A65A" stroke="#1F242B" stroke-width="4"/>
+<circle cx="183.9" cy="133.4" r="5.06" fill="#1F242B"/><circle cx="216.1" cy="133.4" r="5.06" fill="#1F242B"/>
+<path d="M192.64 152.72 Q200 161.92000000000002 207.36 152.72" fill="none" stroke="#1F242B" stroke-width="4" stroke-linecap="round"/>
+<path d="M151.7 146.28 H174.7 M225.3 146.28 H248.3" stroke="#1F242B" stroke-width="3" stroke-linecap="round"/><circle cx="322" cy="232" r="30" fill="#C44A20" stroke="#1F242B" stroke-width="4"/>
+<path d="M292 232 Q322 215.5 352 232 M301.0 211.0 Q322 232 343.0 253.0" fill="none" stroke="#2457A7" stroke-width="6"/><polygon points="82.0,62.0 87.8,76.0 102.9,77.2 91.4,87.1 94.9,101.8 82.0,93.9 69.1,101.8 72.6,87.1 61.1,77.2 76.2,76.0" fill="#E6A817" stroke="#1F242B" stroke-width="3" stroke-linejoin="round"/></svg>

@@ -210,6 +210,7 @@ export function FlashcardsGame({
             </div>
 
             <div className="space-y-4 max-w-md">
+              <div className="flex justify-center"><RafiqFace mood="happy" feedback={false} className="w-16 shrink-0 sm:w-20" /></div>
               <div className="text-3xl sm:text-4xl font-extrabold text-[#1F242B]">
                 {current.meaning_ar}
               </div>

@@ -125,8 +125,8 @@ export function ReviewTodayCard() {
             <Swords className="w-5 h-5" />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="font-extrabold text-[#1F242B]">تحدي الأسبوع</div>
-            <div className="text-xs text-[#5C6370]">نافس إخواتك على نفس الأسئلة واكسب أوسمة</div>
+            <div className="font-extrabold text-[#1F242B]">تحدي اليوم</div>
+            <div className="text-xs text-[#5C6370]">تحدي جديد كل يوم من السبت للخميس، نافس إخواتك واكسب أوسمة</div>
           </div>
           <ChevronLeft className="w-4 h-4 text-[#5C6370]" />
         </Link>

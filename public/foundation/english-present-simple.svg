@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="شمس فرحانة وساعة بتدل على الروتين اليومي">
+<title>شمس فرحانة وساعة بتدل على الروتين اليومي</title><rect width="400" height="300" rx="28" fill="#FAF3E3"/>
+<circle cx="342" cy="52" r="34" fill="#E6A817" opacity=".35"/><circle cx="342" cy="52" r="22" fill="#E6A817"/>
+<path d="M0 252 Q110 214 220 244 T400 238 V300 H0 Z" fill="#2457A7" opacity=".18"/>
+<path d="M0 272 Q130 240 260 266 T400 262 V300 H0 Z" fill="#2457A7" opacity=".22"/><circle cx="36" cy="42" r="6" fill="#E6A817" opacity=".55"/><circle cx="78" cy="28" r="6" fill="#C44A20" opacity=".55"/><circle cx="330" cy="36" r="6" fill="#146B5E" opacity=".55"/><circle cx="366" cy="78" r="6" fill="#E6A817" opacity=".55"/><circle cx="52" cy="96" r="6" fill="#2457A7" opacity=".55"/><circle cx="352" cy="150" r="6" fill="#7A4FB5" opacity=".55"/><circle cx="30" cy="190" r="6" fill="#146B5E" opacity=".55"/><circle cx="374" cy="214" r="6" fill="#C44A20" opacity=".55"/>
+<circle cx="112" cy="108" r="46" fill="#E6A817" stroke="#1F242B" stroke-width="5"/>
+<circle cx="96" cy="98" r="5" fill="#1F242B"/><circle cx="128" cy="98" r="5" fill="#1F242B"/><path d="M94 122 Q112 138 130 122" fill="none" stroke="#1F242B" stroke-width="4" stroke-linecap="round"/>
+<circle cx="262" cy="140" r="72" fill="#FFFDF9" stroke="#2457A7" stroke-width="10"/>
+<path d="M262 140 V96 M262 140 L298 158" stroke="#1F242B" stroke-width="9" stroke-linecap="round"/>
+<circle cx="262" cy="140" r="9" fill="#C44A20"/>
+<path d="M262 78 v14 M262 188 v14 M200 140 h14 M310 140 h14" stroke="#2457A7" stroke-width="7" stroke-linecap="round"/>
+<path d="M76 244 Q150 218 222 240 T356 236" fill="none" stroke="#146B5E" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 16"/></svg>

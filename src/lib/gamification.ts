@@ -32,7 +32,7 @@ export const BADGES: BadgeDef[] = [
   { code: "daily_review_7", title: "مراجع منتظم", desc: "خلصت مراجعة اليوم ٧ مرات", emoji: "🗓️" },
   { code: "exam_ace", title: "نجم الامتحانات", desc: "جبت ٩٠٪ أو أكثر في امتحان تجريبي (١٠ أسئلة أو أكثر)", emoji: "📝" },
   { code: "challenger", title: "المتحدي", desc: "شاركت في أول تحدي بين الإخوات", emoji: "⚔️" },
-  { code: "challenge_winner", title: "بطل الأسبوع", desc: "كسبت تحدي الأسبوع في العيلة", emoji: "👑" },
+  { code: "challenge_winner", title: "بطل التحدي", desc: "كسبت تحدي اليوم في العيلة", emoji: "👑" },
   { code: "times_master", title: "حافظ جدول الضرب", desc: "أتقنت كل جداول الضرب من ٢ لـ ١٢ ونجحت في الاختبار الشامل", emoji: "✖️" },
 ];
 
