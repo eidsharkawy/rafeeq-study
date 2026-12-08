@@ -11,12 +11,28 @@ interface Report {
   tables: Array<{ n: number; unlocked: boolean; mastered: boolean; stepsDone: number }>;
   speedBest: number;
   reviewDue: number;
+  focus: number;
   certificate: { earned: boolean };
   mostMissed: Array<{ a: number; b: number; attempts: number; wrong: number }>;
 }
 
+async function parentTimesPost(childId: string, body: Record<string, unknown>) {
+  const res = await fetch("/api/times-tables/report", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ childId, ...body }),
+  });
+  const data = (await res.json().catch(() => ({}))) as { error?: string; report?: Report; summary?: unknown };
+  if (!res.ok) throw new Error(data.error || "تعذر تنفيذ الطلب");
+  return data;
+}
+
 function ChildTimes({ childId, name, avatar }: { childId: string; name: string; avatar: string }) {
   const [report, setReport] = useState<Report | null>(null);
+  const [resetScope, setResetScope] = useState(0);
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
 
   useEffect(() => {
     fetch(`/api/times-tables/report?childId=${encodeURIComponent(childId)}`, { cache: "no-store" })
@@ -26,6 +42,38 @@ function ChildTimes({ childId, name, avatar }: { childId: string; name: string; 
   }, [childId]);
 
   if (!report) return <div className="h-24 rounded-2xl bg-[#F2EADB] animate-pulse" />;
+
+  const changeFocus = async (table: number) => {
+    setMsg("");
+    setBusy(true);
+    try {
+      const d = await parentTimesPost(childId, { action: "focus", table });
+      if (d.report) setReport(d.report);
+      setMsg(table === 0 ? "اتحفظ: التدريب على كل الجداول ✅" : `اتحفظ: التدريب على جدول ${table} ✅`);
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "تعذر الحفظ");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const doReset = async () => {
+    setBusy(true);
+    try {
+      const d = await parentTimesPost(childId, { action: "reset", scope: resetScope, confirm: true });
+      if (d.report) setReport(d.report);
+      setConfirming(false);
+      setMsg(
+        resetScope === 0
+          ? "اتمسح تقدم كل الجداول، والطفل هيبدأ من جدول ٢ من الأول."
+          : `اتمسح تقدم جدول ${resetScope}، والطفل هيعيده من الأول.`
+      );
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "تعذر إعادة الضبط");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <div className="rounded-2xl border border-[#E4D9C8] bg-[#FFFDF9] p-4 space-y-3" data-testid={`times-report-${childId}`}>
@@ -57,6 +105,98 @@ function ChildTimes({ childId, name, avatar }: { childId: string; name: string; 
             {t.n}
           </span>
         ))}
+      </div>
+      <div className="rounded-2xl border border-[#E4D9C8] bg-[#F2EADB]/40 p-3 space-y-3" data-testid="times-parent-controls">
+        <div className="flex flex-wrap items-center gap-2">
+          <label htmlFor={`times-focus-${childId}`} className="text-xs font-extrabold text-[#1F242B]">
+            نطاق التدريب:
+          </label>
+          <select
+            id={`times-focus-${childId}`}
+            data-testid="times-focus-select"
+            value={report.focus}
+            disabled={busy}
+            onChange={(e) => void changeFocus(Number(e.target.value))}
+            className="min-h-[40px] px-2.5 rounded-xl border border-[#E4D9C8] bg-[#FFFDF9] text-sm font-bold text-[#1F242B] cursor-pointer"
+          >
+            <option value={0}>كل الجداول</option>
+            {TABLES.map((n) => (
+              <option key={n} value={n}>
+                جدول {n} بس
+              </option>
+            ))}
+          </select>
+          <span className="text-[11px] font-bold text-[#5C6370]">
+            {report.focus === 0
+              ? "التدريب والمراجعة وتحدي السرعة من كل الجداول"
+              : `الطفل هيركّز على جدول ${report.focus} في التدريب والمراجعة وتحدي السرعة`}
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <label htmlFor={`times-reset-${childId}`} className="text-xs font-extrabold text-[#1F242B]">
+            إعادة ضبط التقدم:
+          </label>
+          <select
+            id={`times-reset-${childId}`}
+            data-testid="times-reset-scope"
+            value={resetScope}
+            disabled={busy || confirming}
+            onChange={(e) => setResetScope(Number(e.target.value))}
+            className="min-h-[40px] px-2.5 rounded-xl border border-[#E4D9C8] bg-[#FFFDF9] text-sm font-bold text-[#1F242B] cursor-pointer"
+          >
+            <option value={0}>كل الجداول</option>
+            {TABLES.map((n) => (
+              <option key={n} value={n}>
+                جدول {n} بس
+              </option>
+            ))}
+          </select>
+          {!confirming ? (
+            <button
+              type="button"
+              data-testid="times-reset-btn"
+              disabled={busy}
+              onClick={() => {
+                setMsg("");
+                setConfirming(true);
+              }}
+              className="min-h-[40px] px-4 rounded-2xl text-sm font-extrabold cursor-pointer bg-[#C93B3B]/10 border border-[#C93B3B]/40 text-[#C93B3B] disabled:opacity-50"
+            >
+              إعادة ضبط التقدم
+            </button>
+          ) : (
+            <span className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-bold text-[#C93B3B]">
+                {resetScope === 0
+                  ? "هيمسح تقدم كل الجداول ونتائج السرعة، والاختبار الشامل والشهادة لو موجودين. مفيش تراجع!"
+                  : `هيمسح تقدم جدول ${resetScope}، والاختبار الشامل والشهادة لو موجودين. مفيش تراجع!`}
+              </span>
+              <button
+                type="button"
+                data-testid="times-reset-confirm"
+                disabled={busy}
+                onClick={() => void doReset()}
+                className="min-h-[40px] px-4 rounded-2xl text-sm font-extrabold cursor-pointer bg-[#C93B3B] text-white disabled:opacity-50"
+              >
+                أيوه، امسح التقدم
+              </button>
+              <button
+                type="button"
+                data-testid="times-reset-cancel"
+                disabled={busy}
+                onClick={() => setConfirming(false)}
+                className="min-h-[40px] px-4 rounded-2xl text-sm font-extrabold cursor-pointer border border-[#E4D9C8] bg-[#FFFDF9] text-[#1F242B] disabled:opacity-50"
+              >
+                إلغاء
+              </button>
+            </span>
+          )}
+        </div>
+        {msg && (
+          <div className="text-xs font-bold text-[#5C6370]" data-testid="times-parent-msg">
+            {msg}
+          </div>
+        )}
       </div>
       <div>
         <div className="text-xs font-bold text-[#5C6370] mb-1.5">أكتر العمليات اللي بيغلط فيها</div>

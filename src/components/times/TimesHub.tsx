@@ -29,6 +29,10 @@ export function TimesHub({ compact = false }: { compact?: boolean }) {
   }
 
   const nextTable = state.tables.find((t) => t.unlocked && !t.mastered);
+  // Parent-chosen focus: the child repeats this table (even if already
+  // mastered) instead of moving on to the next one.
+  const focusTable = state.focus > 0 ? state.tables.find((t) => t.n === state.focus) : null;
+  const ctaTable = focusTable?.unlocked ? focusTable : nextTable;
   const canSpeed = state.masteredCount > 0;
 
   return (
@@ -44,12 +48,18 @@ export function TimesHub({ compact = false }: { compact?: boolean }) {
               {activeChild?.name}، أتقنت {state.masteredCount} من {TABLES.length} جداول. كل جدول بيفتح لما تتقن اللي قبله.
             </p>
           </div>
-          {nextTable ? (
+          {ctaTable ? (
             <Link
-              href={`/times-tables/${nextTable.n}`}
+              href={`/times-tables/${ctaTable.n}`}
               className="tactile-btn tactile-btn-primary min-h-[44px] px-4 py-2.5 rounded-2xl text-sm font-bold inline-flex items-center gap-2"
             >
-              <span>{nextTable.stepsDone > 0 ? `كمّل جدول ${nextTable.n}` : `ابدأ جدول ${nextTable.n}`}</span>
+              <span>
+                {focusTable
+                  ? `راجع جدول ${ctaTable.n}`
+                  : ctaTable.stepsDone > 0
+                    ? `كمّل جدول ${ctaTable.n}`
+                    : `ابدأ جدول ${ctaTable.n}`}
+              </span>
             </Link>
           ) : state.allMastered && !state.certificate.earned ? (
             <Link
@@ -61,6 +71,15 @@ export function TimesHub({ compact = false }: { compact?: boolean }) {
             </Link>
           ) : null}
         </div>
+
+        {focusTable && (
+          <div
+            data-testid="times-focus-banner"
+            className="rounded-2xl border border-[#2457A7]/30 bg-[#2457A7]/10 px-4 py-3 text-sm font-extrabold text-[#2457A7]"
+          >
+            🎯 ولي الأمر اختار جدول {state.focus} للمراجعة والتكرار عشان ما يتنسيش.
+          </div>
+        )}
 
         <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-11 gap-2.5" data-testid="times-chips">
           {state.tables.map((t) => {
@@ -104,7 +123,15 @@ export function TimesHub({ compact = false }: { compact?: boolean }) {
             href={canSpeed ? "/times-tables/speed" : undefined}
             icon={<Zap className="w-5 h-5" />}
             title="تحدي السرعة"
-            sub={canSpeed ? (state.speedBest > 0 ? `أحسن نتيجة: ${state.speedBest}` : "دقيقة من الجداول اللي أتقنتها") : "أتقن جدول الأول"}
+            sub={
+              canSpeed
+                ? state.focus > 0
+                  ? `دقيقة من جدول ${state.focus}`
+                  : state.speedBest > 0
+                    ? `أحسن نتيجة: ${state.speedBest}`
+                    : "دقيقة من الجداول اللي أتقنتها"
+                : "أتقن جدول الأول"
+            }
             testId="times-action-speed"
           />
           <HubAction
