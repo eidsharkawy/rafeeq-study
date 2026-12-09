@@ -3,6 +3,9 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { normalizeEdgeRate } from "./summary-audio-core";
+
+export { normalizeEdgeRate };
 
 const EDGE_LIB_DIR = "/opt/rafeeq-tools/edge-lib";
 const PROBE_MISSING_TTL_MS = 5 * 60 * 1000;
@@ -131,7 +134,7 @@ export async function synthesizeWithEdgeTts(opts: {
   try {
     const res = await runCommand(
       py,
-      ["-c", SYNTH_ONE_PY, opts.text, opts.voice, opts.rate, outPath],
+      ["-c", SYNTH_ONE_PY, opts.text, opts.voice, normalizeEdgeRate(opts.rate), outPath],
       opts.timeoutMs ?? 9000,
       pythonEnv()
     );
