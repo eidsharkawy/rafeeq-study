@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Check, Lock, Map as MapIcon } from "lucide-react";
 import { useApp } from "./AppProvider";
-import { RafiqFace } from "./learn/RafiqFace";
+import { RafiqAvatar } from "./learn/RafiqAvatar";
 import { CardSkeleton, RetryCard } from "./RetryCard";
 import { isKgGrade, isTimesTablesGrade } from "@/lib/grades";
 import {
@@ -174,7 +174,7 @@ function StationRow({ station, flip }: { station: LevelStation; flip: boolean })
       <span className="flex-1 flex items-center gap-2">
         {isCurrent && (
           <>
-            <RafiqFace mood="happy" feedback={false} className="w-14 sm:w-16 shrink-0 rafiq-bob" />
+            <RafiqAvatar mood="happy" bob className="w-14 sm:w-16 shrink-0" />
             <span className="hidden sm:inline-block px-2.5 py-1 rounded-full bg-[#E6A817] text-[#1F242B] text-xs font-extrabold">
               رفيق معاك هنا
             </span>

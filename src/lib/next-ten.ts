@@ -289,10 +289,10 @@ export function equipStoreItem(childId: string, itemId: string | null, slot?: st
 }
 export function equippedLook(childId: string) {
   const state = storeState(childId);
-  const look: Record<string, { emoji: string; color?: string; name: string }> = {};
+  const look: Record<string, { id: string; emoji: string; color?: string; name: string }> = {};
   for (const [slot, id] of Object.entries(state.equipped)) {
     const item = STORE_ITEMS.find((i) => i.id === id);
-    if (item) look[slot] = { emoji: item.emoji, color: item.color, name: item.name };
+    if (item) look[slot] = { id: item.id, emoji: item.emoji, color: item.color, name: item.name };
   }
   return look;
 }
@@ -366,6 +366,19 @@ export function addScheduleBlock(childId: string, block: Partial<ScheduleBlock>)
       block.start!, block.end!, nowIso());
   return { ok: true as const, id };
 }
+export function updateScheduleBlock(childId: string, id: string, block: Partial<ScheduleBlock>) {
+  const err = validateScheduleBlock(block);
+  if (err) return { ok: false as const, error: err };
+  // Scoped by child_id: a student can only ever edit their own schedule,
+  // and a parent only their own children's (checked again at the API).
+  const r = db().prepare(
+    "UPDATE child_schedule SET weekday = ?, title = ?, kind = ?, start = ?, end = ? WHERE id = ? AND child_id = ?"
+  ).run(block.weekday!, block.title!.trim().slice(0, 80),
+    ["school", "tutor", "other"].includes(block.kind || "") ? block.kind! : "other",
+    block.start!, block.end!, id, childId);
+  if (!Number(r.changes)) return { ok: false as const, error: "الموعد مش موجود" };
+  return { ok: true as const };
+}
 export function deleteScheduleBlock(childId: string, id: string) {
   db().prepare("DELETE FROM child_schedule WHERE id = ? AND child_id = ?").run(id, childId);
   return { ok: true as const };
@@ -376,7 +389,8 @@ export function todaySchedule(childId: string, today = dayKey()) {
   return {
     weekday, isFriday: weekday === 5,
     today: blocks.filter((b) => b.weekday === weekday),
-    windows: studyWindows(blocks, weekday),
+    // No schedule at all yet: no suggestion until the student/parent adds one.
+    windows: blocks.length ? studyWindows(blocks, weekday) : [],
     all: blocks,
   };
 }

@@ -15,6 +15,7 @@ const LINKS = [
   { href: "/duel", emoji: "⚔️", title: "تحدي أخ مباشر", sub: "غرفة وكود ونتيجة فورية" },
   { href: "/journey", emoji: "🗺️", title: "خريطة رحلة التعلم", sub: "وحداتك محطات على الخريطة" },
   { href: "/honor", emoji: "🌟", title: "لوحة شرف العيلة", sub: "إنجازات الأسبوع" },
+  { href: "/schedule", emoji: "🗓️", title: "جدولي", sub: "مواعيد مدرستك ودروسك بنفسك" },
 ];
 
 /** Grid linking the ten new features from «النهارده». */
@@ -58,7 +59,7 @@ export function ScheduleTodayCard() {
       .catch(() => alive && setData(null));
     return () => { alive = false; };
   }, [activeChild?.id]);
-  if (!data || (!data.today.length && !data.windows.length)) return null;
+  if (!data) return null;
   return (
     <section className="tactile-card rounded-3xl p-4 space-y-2" data-testid="home-schedule-card">
       <h2 className="font-extrabold text-[#1F242B] flex items-center gap-2">
@@ -66,6 +67,10 @@ export function ScheduleTodayCard() {
       </h2>
       {data.isFriday ? (
         <div className="font-bold text-[#146B5E]">الجمعة إجازة 🌴 مفيش مذاكرة النهارده</div>
+      ) : !data.today.length && !data.windows.length ? (
+        <div className="text-sm font-bold text-[#5C6370]">
+          لسه ما عملتش جدولك — ضيف مواعيد مدرستك ودروسك بنفسك ورفيق هيقترح وقت المذاكرة حواليها ⭐
+        </div>
       ) : (
         <>
           {data.today.map((b) => (
@@ -81,6 +86,10 @@ export function ScheduleTodayCard() {
           )}
         </>
       )}
+      <Link href="/schedule"
+        className="inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-[#2457A7]/10 px-4 py-2 text-sm font-extrabold text-[#2457A7]">
+        🗓️ عدّل جدولك بنفسك
+      </Link>
     </section>
   );
 }

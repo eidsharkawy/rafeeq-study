@@ -4,6 +4,7 @@ import "./globals.css";
 import { AppProvider } from "@/components/AppProvider";
 import { PwaRegister } from "@/components/PwaRegister";
 import { InstallPrompt } from "@/components/InstallPrompt";
+import { FloatingCompanion } from "@/components/FloatingCompanion";
 
 const cairo = Cairo({
   subsets: ["arabic", "latin"],
@@ -60,7 +61,7 @@ export default function RootLayout({
       className={`${cairo.variable} ${readex.variable} ${jakarta.variable}`}
     >
       <body className="antialiased selection:bg-[#C44A20]/20 selection:text-[#1F242B]">
-        <AppProvider>{children}</AppProvider>
+        <AppProvider>{children}<FloatingCompanion /></AppProvider>
         <PwaRegister />
         <InstallPrompt />
       </body>
