@@ -21,17 +21,17 @@ describe("foundation unit artwork", () => {
     const mathIds = (mathMaterial as { units: Array<{ id: string }> }).units.map(
       (u) => `${FOUNDATION_MATH_SUBJECT_ID}-${u.id}`
     );
-    expect(englishIds).toHaveLength(7);
+    expect(englishIds).toHaveLength(8);
     expect(mathIds).toHaveLength(6);
     for (const id of [...englishIds, ...mathIds]) {
       expect(foundationArtForFolder(id), id).not.toBeNull();
     }
-    expect(Object.keys(FOUNDATION_UNIT_ART)).toHaveLength(13);
+    expect(Object.keys(FOUNDATION_UNIT_ART)).toHaveLength(14);
   });
 
-  it("has 14 unique pictures (13 units + times tables), each on disk with Arabic alt", () => {
-    expect(ALL_ART).toHaveLength(14);
-    expect(new Set(ALL_ART.map((a) => a.src)).size).toBe(14);
+  it("has 15 unique pictures (14 units + times tables), each on disk with Arabic alt", () => {
+    expect(ALL_ART).toHaveLength(15);
+    expect(new Set(ALL_ART.map((a) => a.src)).size).toBe(15);
     for (const art of ALL_ART) {
       expect(art.src).toMatch(/^\/foundation\/[a-z-]+\.svg$/);
       expect(art.altAr.trim().length).toBeGreaterThan(10);

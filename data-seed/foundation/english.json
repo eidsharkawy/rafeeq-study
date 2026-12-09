@@ -1935,6 +1935,280 @@
           "explanation": "السؤال مع you بيبدأ بـ Do."
         }
       ]
+    },
+    {
+      "id": "paragraph-writing",
+      "titleAr": "كتابة البرجراف",
+      "titleEn": "Writing a Paragraph",
+      "icon": "pen-line",
+      "explanation": "البرجراف (Paragraph) هو مجموعة جمل صغيرة بتتكلم عن فكرة واحدة بس، زي ما تحكي لصاحبك عن مدرستك أو لعبتك المفضلة في ٤ أو ٥ جمل.\n• Topic sentence = جملة الموضوع: أول جملة، بتقول الفكرة الرئيسية (هنكتب عن إيه؟). مثال: My school is nice.\n• Supporting sentences = الجمل الداعمة: جمل في النص بتشرح الفكرة وتدي تفاصيل وأمثلة.\n• Closing sentence = الجملة الختامية: آخر جملة، بتقفل البرجراف وتلخص إحساسك أو الفكرة.\n• First / Then / Also / Finally = كلمات ربط بترتب الجمل: أولاً / بعدين / كمان / أخيراً.\nخطوات سهلة: ١) اختار فكرة واحدة. ٢) اكتب جملة الموضوع. ٣) اكتب جملتين أو تلاتة تفاصيل بكلمات ربط. ٤) اقفل بجملة ختامية. ٥) راجع: كل جملة تبدأ بحرف كبير وتنتهي بنقطة.\nغلطات شائعة: نسيان الحرف الكبير في أول الجملة، نسيان النقطة في آخرها، وكتابة جمل عن أفكار مختلفة في نفس البرجراف. كل جملة عن نفس الفكرة، وانت كده بطل كتابة!",
+      "examples": [
+        {
+          "en": "My cat is cute. It is small and white. It likes milk. I love my cat.",
+          "ar": "مستوى سهل: جملة موضوع (My cat is cute) + جملتين تفاصيل + جملة ختامية (I love my cat)."
+        },
+        {
+          "en": "My school is nice. First, I learn English and maths. Then, I play with my friends. Finally, I go home happy.",
+          "ar": "بكلمات ربط: First ثم Then ثم Finally بترتب يومك في المدرسة."
+        },
+        {
+          "en": "I like football. I play with my friends on Friday. Also, I watch football on TV. Football is my favourite sport.",
+          "ar": "كلمة Also بتزود معلومة جديدة عن نفس الفكرة."
+        },
+        {
+          "en": "My family is kind. My father works hard. My mother cooks yummy food. Also, my sister helps me with my homework. I love my family very much.",
+          "ar": "مستوى متوسط: تفاصيل عن كل فرد، وكل الجمل عن فكرة واحدة: العيلة."
+        },
+        {
+          "en": "Reading is fun. First, I choose a story. Then, I read it with my sister. Also, I learn new words. Finally, I tell my mother the story. Reading makes me happy.",
+          "ar": "برجراف كامل من ٦ جمل: موضوع + ٤ جمل داعمة مرتبة + ختامية."
+        },
+        {
+          "en": "✗ i like my school it is big and i play football and my cat is white",
+          "ar": "غلط: مفيش حرف كبير ولا نقط، وجملة القطة عن فكرة تانية. الصح: I like my school. It is big. I play football there."
+        }
+      ],
+      "flashcards": [
+        {
+          "front": "Paragraph",
+          "back": "برجراف: جمل صغيرة عن فكرة واحدة",
+          "example": "A paragraph has 4 or 5 sentences. = البرجراف فيه ٤ أو ٥ جمل."
+        },
+        {
+          "front": "Topic sentence",
+          "back": "جملة الموضوع: أول جملة بتقول الفكرة",
+          "example": "My school is nice. = دي جملة الموضوع."
+        },
+        {
+          "front": "Supporting sentences",
+          "back": "الجمل الداعمة: تفاصيل في النص",
+          "example": "It is big and clean. = تفاصيل عن المدرسة."
+        },
+        {
+          "front": "Closing sentence",
+          "back": "الجملة الختامية: آخر جملة بتقفل",
+          "example": "I love my school. = دي الجملة الختامية."
+        },
+        {
+          "front": "First",
+          "back": "أولاً",
+          "example": "First, I wake up early. = أولاً، بصحى بدري."
+        },
+        {
+          "front": "Then",
+          "back": "بعدين / ثم",
+          "example": "Then, I eat breakfast. = بعدين، بفطر."
+        },
+        {
+          "front": "Also",
+          "back": "كمان / أيضاً",
+          "example": "Also, I play with my friends. = كمان، بلعب مع أصحابي."
+        },
+        {
+          "front": "Finally",
+          "back": "أخيراً",
+          "example": "Finally, I go to bed. = أخيراً، بنام."
+        },
+        {
+          "front": "My favourite ... is ...",
+          "back": "بداية جاهزة: المفضل عندي هو...",
+          "example": "My favourite sport is football. = رياضتي المفضلة كرة القدم."
+        },
+        {
+          "front": "I like ... because ...",
+          "back": "بداية جاهزة: بحب... عشان...",
+          "example": "I like reading because it is fun. = بحب القراءة عشان ممتعة."
+        }
+      ],
+      "questions": [
+        {
+          "type": "mcq",
+          "prompt": "رتّب الجمل دي عشان تعمل برجراف صح: (1) I love my cat. (2) My cat is cute. (3) It likes milk.",
+          "options": [
+            "2 - 3 - 1",
+            "1 - 2 - 3",
+            "3 - 1 - 2"
+          ],
+          "answer": "2 - 3 - 1",
+          "explanation": "برافو! بنبدأ بجملة الموضوع (2)، بعدين تفاصيل (3)، ونقفل بالختامية (1)."
+        },
+        {
+          "type": "mcq",
+          "prompt": "إيه جملة الموضوع المناسبة لبرجراف عن المدرسة؟",
+          "options": [
+            "My school is nice.",
+            "I eat pizza.",
+            "The cat is white."
+          ],
+          "answer": "My school is nice.",
+          "explanation": "جملة الموضوع بتقول الفكرة الرئيسية: البرجراف عن المدرسة."
+        },
+        {
+          "type": "fill",
+          "prompt": "أكمل بكلمة ربط: ___ , I wake up early. Then, I eat breakfast.",
+          "answer": "First",
+          "explanation": "أول حاجة بنعملها بنبدأها بـ First (أولاً)."
+        },
+        {
+          "type": "mcq",
+          "prompt": "أكمل البرجراف: I like reading. ___ , I learn new words from stories.",
+          "options": [
+            "Also",
+            "Finally, I sleep",
+            "Yesterday"
+          ],
+          "answer": "Also",
+          "explanation": "Also معناها «كمان» وبتزود معلومة عن نفس الفكرة."
+        },
+        {
+          "type": "mcq",
+          "prompt": "إيه الجملة المكتوبة صح؟",
+          "options": [
+            "I like my school.",
+            "i like my school",
+            "I like my school"
+          ],
+          "answer": "I like my school.",
+          "explanation": "كل جملة تبدأ بحرف كبير وتنتهي بنقطة. أحسنت لو اخترتها!"
+        },
+        {
+          "type": "mcq",
+          "prompt": "صحّح الجملة: My sister ___ me with my homework.",
+          "options": [
+            "helps",
+            "help",
+            "helping"
+          ],
+          "answer": "helps",
+          "explanation": "مع he/she/it بنزود s للفعل في المضارع البسيط: helps."
+        },
+        {
+          "type": "mcq",
+          "prompt": "كتابة موجهة: ابدأ بـ My favourite animal is a cat. إيه أحسن جملة داعمة بعدها؟",
+          "options": [
+            "It is small and cute.",
+            "I go to school by bus.",
+            "Maths is easy."
+          ],
+          "answer": "It is small and cute.",
+          "explanation": "الجملة الداعمة لازم تتكلم عن نفس الفكرة: القطة."
+        },
+        {
+          "type": "mcq",
+          "prompt": "إيه الجملة الختامية المناسبة لبرجراف عن كرة القدم؟",
+          "options": [
+            "Football is my favourite sport.",
+            "First, I wake up.",
+            "My bag is red."
+          ],
+          "answer": "Football is my favourite sport.",
+          "explanation": "الجملة الختامية بتقفل البرجراف وتلخص الفكرة."
+        },
+        {
+          "type": "true_false",
+          "prompt": "صح أم خطأ: جملة الموضوع بتكون أول جملة في البرجراف.",
+          "answer": "صح",
+          "explanation": "صح! جملة الموضوع أول جملة وبتقول هنكتب عن إيه."
+        },
+        {
+          "type": "fill",
+          "prompt": "أكمل بكلمة ربط: First, I do my homework. ___ , I play with my friends.",
+          "answer": "Then",
+          "explanation": "بعد أول حاجة بنقول Then (بعدين)."
+        },
+        {
+          "type": "fill",
+          "prompt": "اكتب الجملة دي صح (حرف كبير ونقطة): i love my family",
+          "answer": "I love my family.",
+          "explanation": "برافو! I دايماً حرف كبير، والنقطة في الآخر بتقفل الجملة."
+        },
+        {
+          "type": "mcq",
+          "prompt": "كتابة موجهة: عايز تكتب عن يومك. رتّب البدايات: (1) Finally, I go to bed. (2) First, I wake up. (3) Then, I go to school.",
+          "options": [
+            "2 - 3 - 1",
+            "1 - 2 - 3",
+            "3 - 2 - 1"
+          ],
+          "answer": "2 - 3 - 1",
+          "explanation": "First في الأول، Then في النص، Finally في الآخر. ترتيب جميل!"
+        }
+      ],
+      "quiz": [
+        {
+          "type": "mcq",
+          "prompt": "البرجراف هو...",
+          "options": [
+            "جمل صغيرة عن فكرة واحدة",
+            "جملة واحدة طويلة جداً",
+            "قائمة كلمات"
+          ],
+          "answer": "جمل صغيرة عن فكرة واحدة",
+          "explanation": "بالظبط! فكرة واحدة و٤ أو ٥ جمل حواليها."
+        },
+        {
+          "type": "mcq",
+          "prompt": "رتّب: (1) Finally, I go home happy. (2) My school is nice. (3) First, I learn English.",
+          "options": [
+            "2 - 3 - 1",
+            "3 - 2 - 1",
+            "1 - 3 - 2"
+          ],
+          "answer": "2 - 3 - 1",
+          "explanation": "موضوع، بعدين تفاصيل، وبعدين ختامية. برافو!"
+        },
+        {
+          "type": "fill",
+          "prompt": "أكمل: I like my school ___ it is big and clean. (عشان)",
+          "answer": "because",
+          "explanation": "because معناها «عشان» وبتقول السبب."
+        },
+        {
+          "type": "mcq",
+          "prompt": "إيه الجملة الداعمة المناسبة بعد: My mother is kind.",
+          "options": [
+            "She cooks yummy food for us.",
+            "The park is big.",
+            "I have a red bike."
+          ],
+          "answer": "She cooks yummy food for us.",
+          "explanation": "تفاصيل عن الأم، نفس الفكرة."
+        },
+        {
+          "type": "mcq",
+          "prompt": "صحّح الجملة: he plays football every friday",
+          "options": [
+            "He plays football every Friday.",
+            "he plays football every Friday",
+            "He play football every friday."
+          ],
+          "answer": "He plays football every Friday.",
+          "explanation": "حرف كبير في الأول، Friday بحرف كبير، ونقطة في الآخر."
+        },
+        {
+          "type": "fill",
+          "prompt": "كتابة موجهة: أكمل ببداية جاهزة وكلمة من عندك من القوسين (football): My favourite sport is ___.",
+          "answer": "football",
+          "explanation": "جميل! دلوقتي تقدر تكمل برجرافك: I play it with my friends. I love football."
+        },
+        {
+          "type": "true_false",
+          "prompt": "صح أم خطأ: عادي أكتب عن المدرسة والقطة والعربية في نفس البرجراف.",
+          "answer": "خطأ",
+          "explanation": "البرجراف عن فكرة واحدة بس، عشان القارئ ما يتوهش."
+        },
+        {
+          "type": "mcq",
+          "prompt": "أكمل البرجراف بجملة ختامية: Reading is fun. I read stories every day. Also, I learn new words. ___",
+          "options": [
+            "I love reading.",
+            "First, I wake up.",
+            "My shoes are blue."
+          ],
+          "answer": "I love reading.",
+          "explanation": "ختامية حلوة بتقفل فكرة القراءة. انت بقيت كاتب برجراف!"
+        }
+      ]
     }
   ]
 }

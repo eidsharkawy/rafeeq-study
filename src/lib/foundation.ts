@@ -49,6 +49,10 @@ export const FOUNDATION_UNIT_ART: Record<string, FoundationArt> = {
     src: "/foundation/english-plurals.svg",
     altAr: "رسمة تفاحة واحدة بتتحول لتفاحات كتير ملونة",
   },
+  "foundation-english-paragraph-writing": {
+    src: "/foundation/english-paragraph-writing.svg",
+    altAr: "رسمة ورقة برجراف وقلم رصاص ونجوم",
+  },
   "foundation-english-present-simple": {
     src: "/foundation/english-present-simple.svg",
     altAr: "رسمة شمس فرحانة وساعة بتدل على الروتين اليومي",
