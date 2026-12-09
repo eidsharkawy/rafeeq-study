@@ -343,14 +343,18 @@ export default function HomePage() {
                       </select>
                     </div>
                     <CameraPagesUpload
+                      key={selectedAddFolder?.id || "none"}
                       folders={addableFolders.map((f) => ({ id: f.id, label: addFolderLabel(f).replace(/^\S+\s/, "") }))}
                       defaultFolderId={selectedAddFolder?.id}
+                      defaultOtherSources={Boolean(selectedAddFolder && selectedAddFolder.kind !== "grade")}
                       canGenerate={Boolean(authenticated || activeChild?.can_generate_ai)}
                       onSaved={async () => setFoldersNonce((n) => n + 1)}
                     />
                     {selectedAddFolder && (
                       <SourceImporter
+                        key={selectedAddFolder.id}
                         folder={selectedAddFolder}
+                        defaultOtherSources={selectedAddFolder.kind !== "grade"}
                         onSaved={async () => setFoldersNonce((n) => n + 1)}
                       />
                     )}
