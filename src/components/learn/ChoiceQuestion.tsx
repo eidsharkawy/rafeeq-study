@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { CheckCircle2, HelpCircle, XCircle } from "lucide-react";
+import { CheckCircle2, HelpCircle, XCircle, Check } from "lucide-react";
 import { normalizeAnswer, type PublicQuestion } from "@/lib/learn-shared";
 import { RafiqFace } from "./RafiqFace";
 import { MistakeExplanation } from "./MistakeExplanation";
@@ -88,9 +88,9 @@ export function ChoiceQuestion({
             <button
               type="submit"
               disabled={!draft.trim()}
-              className="tactile-btn tactile-btn-teal min-h-[44px] px-6 py-3 rounded-2xl font-bold disabled:opacity-45 cursor-pointer"
+              className="tactile-btn tactile-btn-teal min-h-[44px] px-6 py-3 rounded-2xl font-bold disabled:opacity-45 cursor-pointer inline-flex items-center gap-2"
             >
-              تأكيد الإجابة
+              <Check className="w-5 h-5" aria-hidden="true" /> تأكيد الإجابة
             </button>
           )}
           {reveal !== undefined && (

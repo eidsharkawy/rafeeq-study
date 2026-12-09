@@ -14,6 +14,11 @@ import {
   Trophy,
   Volume2,
   X,
+  Blocks,
+  GraduationCap,
+  Library,
+  ShieldCheck,
+  LibraryBig,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { MyStudyHome } from "@/components/MyStudyHome";
@@ -495,12 +500,18 @@ export default function HomePage() {
                     key={grade.id}
                     type="button"
                     onClick={() => setSelectedGradeId(grade.id)}
-                    className={`px-4 py-2.5 rounded-2xl text-sm font-bold whitespace-nowrap transition-all cursor-pointer ${
+                    aria-pressed={active}
+                    className={`px-4 py-2.5 min-h-[44px] rounded-2xl text-sm font-bold whitespace-nowrap inline-flex items-center gap-2 transition-all cursor-pointer ${
                       active
                         ? "bg-[#1F242B] text-[#FFFDF9] shadow-sm"
                         : "bg-[#FFFDF9] text-[#5C6370] border border-[#E4D9C8] hover:text-[#1F242B]"
                     }`}
                   >
+                    {grade.name.includes("تأسيس") ? (
+                      <Blocks className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <GraduationCap className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    )}
                     {grade.name}
                   </button>
                 );
@@ -511,7 +522,8 @@ export default function HomePage() {
           <section className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-xl sm:text-2xl font-extrabold text-[#1F242B]">
+                <h2 className="text-xl sm:text-2xl font-extrabold text-[#1F242B] flex items-center gap-2">
+                  <LibraryBig className="w-6 h-6 shrink-0 text-[#146B5E]" aria-hidden="true" />
                   {activeGrade ? `مواد ${activeGrade.name}` : "المجلدات والمواد الدراسية"}
                 </h2>
                 <p className="text-xs sm:text-sm text-[#5C6370]">
@@ -519,7 +531,8 @@ export default function HomePage() {
                 </p>
                 {activeGrade?.shared && (
                   <p className="text-[11px] text-[#146B5E] font-bold mt-1">
-                    📚 مكتبة مشتركة لكل طلاب الصف. أي كتاب مش بتستخدمه اخفيه من عندك بس.
+                    <Library className="w-3.5 h-3.5 inline-block align-[-2px] ms-1" aria-hidden="true" />
+                    مكتبة مشتركة لكل طلاب الصف. أي كتاب مش بتستخدمه اخفيه من عندك بس.
                   </p>
                 )}
                 <div className="mt-2">
@@ -561,6 +574,7 @@ export default function HomePage() {
                     href="/parent"
                     className="tactile-btn tactile-btn-primary inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-bold"
                   >
+                    <ShieldCheck className="w-4 h-4" aria-hidden="true" />
                     <span>الذهاب للوحة ولي الأمر</span>
                   </Link>
                 )}

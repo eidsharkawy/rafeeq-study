@@ -44,7 +44,7 @@ function Inner() {
     <div className="max-w-2xl mx-auto space-y-5">
       <section className="tactile-card rounded-3xl p-6 text-center space-y-2">
         <Bot className="w-10 h-10 text-[#146B5E] mx-auto" />
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B]">مساعد رفيق الذكي 🤖</h1>
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B]">مساعد رفيق الذكي</h1>
         <p className="text-sm font-bold text-[#5C6370]">مش فاهم حتة في درسك؟ اختار الدرس واسأل، وأشرحها خطوة خطوة من ملخص درسك نفسه</p>
       </section>
       {enabled === false ? (

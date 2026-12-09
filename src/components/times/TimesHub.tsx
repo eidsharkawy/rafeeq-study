@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Award, CheckCircle2, GraduationCap, Lock, RefreshCcw, Zap } from "lucide-react";
+import { Award, CheckCircle2, GraduationCap, Lock, RefreshCcw, Zap, Calculator, Play, Target } from "lucide-react";
 import { useApp } from "@/components/AppProvider";
 import { isTimesTablesGrade } from "@/lib/grades";
 import { TABLES } from "@/lib/times-content";
@@ -48,7 +48,7 @@ export function TimesHub({ compact = false }: { compact?: boolean }) {
             />
             <div>
             <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B] flex items-center gap-2">
-              <span className="text-2xl">✖️</span>
+              <span className="w-10 h-10 rounded-2xl bg-[#C44A20]/12 text-[#C44A20] flex items-center justify-center shrink-0"><Calculator className="w-5 h-5" aria-hidden="true" /></span>
               <span>جدول الضرب</span>
             </h2>
             <p className="text-xs sm:text-sm text-[#5C6370] mt-1">
@@ -61,6 +61,7 @@ export function TimesHub({ compact = false }: { compact?: boolean }) {
               href={`/times-tables/${ctaTable.n}`}
               className="tactile-btn tactile-btn-primary min-h-[44px] px-4 py-2.5 rounded-2xl text-sm font-bold inline-flex items-center gap-2"
             >
+              <Play className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>
                 {focusTable
                   ? `راجع جدول ${ctaTable.n}`
@@ -83,9 +84,9 @@ export function TimesHub({ compact = false }: { compact?: boolean }) {
         {focusTable && (
           <div
             data-testid="times-focus-banner"
-            className="rounded-2xl border border-[#2457A7]/30 bg-[#2457A7]/10 px-4 py-3 text-sm font-extrabold text-[#2457A7]"
+            className="rounded-2xl border border-[#2457A7]/30 bg-[#2457A7]/10 px-4 py-3 text-sm font-extrabold text-[#2457A7] flex items-center gap-2"
           >
-            🎯 ولي الأمر اختار جدول {state.focus} للمراجعة والتكرار عشان ما يتنسيش.
+            <Target className="w-4 h-4 shrink-0" aria-hidden="true" /> ولي الأمر اختار جدول {state.focus} للمراجعة والتكرار عشان ما يتنسيش.
           </div>
         )}
 

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { CheckCircle2, MinusCircle, Printer, XCircle } from "lucide-react";
+import { CheckCircle2, MinusCircle, Printer, XCircle, ClipboardList } from "lucide-react";
 import { buildAnswerSheet, type AnswerSheetReviewItem } from "@/lib/mock-exam-core";
 import { MistakeExplanation } from "./learn/MistakeExplanation";
 
@@ -40,7 +40,7 @@ export function MockExamAnswerSheet({
   return (
     <section className="space-y-3" data-testid="exam-answer-sheet">
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-extrabold text-[#1F242B] text-lg">ورقة الإجابة</h2>
+        <h2 className="font-extrabold text-[#1F242B] text-lg flex items-center gap-2"><ClipboardList className="w-5 h-5 text-[#7A4FB5]" aria-hidden="true" /> ورقة الإجابة</h2>
         <div className="flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-2 text-sm font-bold text-[#1F242B] cursor-pointer">
             <input type="checkbox" checked={withExplanations} onChange={(e) => setWithExplanations(e.target.checked)} />

@@ -10,6 +10,7 @@ import {
   Trash2,
   Type as TypeIcon,
   Volume2,
+  ClipboardCheck,
 } from "lucide-react";
 import { keepOriginalPdf } from "@/lib/book-upload-client";
 import { buildPageChunks, compressImageFile, inspectPdf, slicePdfPages } from "@/lib/pdf-client";
@@ -610,7 +611,7 @@ export function SourceImporter({
         <div className="tactile-card rounded-3xl p-5 sm:p-6 space-y-5 border-2 border-[#146B5E]/40">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-1.5">
-              <h3 className="text-lg font-extrabold text-[#1F242B]">مراجعة وتعديل النتائج قبل الحفظ</h3>
+              <h3 className="text-lg font-extrabold text-[#1F242B] flex items-center gap-2"><ClipboardCheck className="w-5 h-5 text-[#146B5E]" aria-hidden="true" /> مراجعة وتعديل النتائج قبل الحفظ</h3>
               <p className="text-xs text-[#5C6370]">
                 تأكد من الكلمات أو الأسئلة وعدّل ما تريد ثم احفظ في:{" "}
                 <strong className="text-[#1F242B]">

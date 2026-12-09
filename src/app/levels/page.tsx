@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, Baby, Volume2, VolumeX } from "lucide-react";
+import { ArrowRight, Baby, Volume2, VolumeX, Map as MapIcon, Palette } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { LevelsMapCard } from "@/components/LevelsMapCard";
 import { GamificationPanel } from "@/components/GamificationPanel";
@@ -19,8 +19,11 @@ export default function LevelsPage() {
     <AppShell>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B]">
-            🗺️ رحلة {activeChild?.name || "البطل"}
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B] flex items-center gap-2.5">
+            <span className="w-11 h-11 rounded-2xl bg-[#146B5E]/12 text-[#146B5E] flex items-center justify-center shrink-0">
+              <MapIcon className="w-6 h-6" aria-hidden="true" />
+            </span>
+            رحلة {activeChild?.name || "البطل"}
           </h1>
           <p className="text-sm font-bold text-[#5C6370] mt-1">
             كل محطة بتفتح لما تجمع نقاطها. رفيق واقف معاك عند محطتك الحالية — دوس عليها وكمّل!
@@ -40,7 +43,7 @@ export default function LevelsPage() {
       <GamificationPanel />
 
       <section className="mb-7 tactile-card rounded-3xl p-5 sm:p-6 space-y-4">
-        <h2 className="text-base sm:text-lg font-extrabold text-[#1F242B]">شكل التطبيق والصوت</h2>
+        <h2 className="text-base sm:text-lg font-extrabold text-[#1F242B] flex items-center gap-2"><Palette className="w-5 h-5 text-[#7A4FB5]" aria-hidden="true" /> شكل التطبيق والصوت</h2>
         <div className="flex flex-wrap gap-3">
           <button
             type="button"

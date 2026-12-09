@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { Coins, Store } from "lucide-react";
+import { Coins, Store, Check, Glasses, HardHat, Palette, Shirt, ShoppingBag, UserRound } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { LOOK_CHANGED_EVENT, RafiqAvatar } from "@/components/learn/RafiqAvatar";
@@ -9,7 +9,12 @@ import { NewBadge } from "@/components/NewBadge";
 
 interface Item { id: string; name: string; emoji: string; price: number; slot: string; color?: string; owned: boolean; equipped: boolean }
 interface State { xpTotal: number; minted: number; spent: number; balance: number; equipped: Record<string, string>; items: Item[] }
-const SLOT_LABEL: Record<string, string> = { hat: "قبعات 🎩", glasses: "نضارات 👓", outfit: "ملابس 👕", theme: "ألوان البرنامج 🎨" };
+const SLOT_META: Record<string, { label: string; Icon: typeof HardHat; cls: string }> = {
+  hat: { label: "قبعات", Icon: HardHat, cls: "text-[#C44A20]" },
+  glasses: { label: "نضارات", Icon: Glasses, cls: "text-[#2457A7]" },
+  outfit: { label: "ملابس", Icon: Shirt, cls: "text-[#146B5E]" },
+  theme: { label: "ألوان البرنامج", Icon: Palette, cls: "text-[#7A4FB5]" },
+};
 
 function Inner() {
   const { activeChild, character, setCharacter } = useApp();
@@ -39,20 +44,26 @@ function Inner() {
     <div className="max-w-3xl mx-auto space-y-5">
       <section className="tactile-card rounded-3xl p-6 text-center space-y-3" style={theme?.color ? { borderTop: `8px solid ${theme.color}` } : undefined}>
         <Store className="w-10 h-10 text-[#9A6B16] mx-auto" />
-        <h1 className="text-2xl sm:text-3xl font-extrabold">متجر رفيق 🛍️</h1>
+        <h1 className="text-2xl sm:text-3xl font-extrabold">متجر رفيق</h1>
         {/* Extra top room so tall hats (party/crown) are never clipped. */}
         <div className="pt-10">
-          <RafiqAvatar mood="happy" equipped={equipped} showChild className="w-32 sm:w-36" />
+          <RafiqAvatar mood="happy" equipped={equipped} showChild bob className="w-32 sm:w-36" />
         </div>
         <div className="space-y-2" data-testid="character-picker">
-          <div className="flex items-center justify-center gap-1.5 font-extrabold text-sm">اختار شخصية رفيقك <NewBadge featureId="girl-character" /></div>
+          <div className="flex items-center justify-center gap-1.5 font-extrabold text-sm">
+            <UserRound className="w-4 h-4 text-[#146B5E]" aria-hidden="true" /> اختار شخصية رفيقك <NewBadge featureId="girl-character" />
+          </div>
           <div className="flex justify-center gap-3">
             {RAFIQ_CHARACTERS.map((c) => (
               <button key={c.id} type="button" onClick={() => setCharacter(c.id)}
                 aria-pressed={character === c.id}
                 className={`rounded-3xl border-2 px-4 py-2 font-extrabold min-h-[44px] ${character === c.id ? "border-[#146B5E] bg-[#146B5E]/10 ring-4 ring-[#146B5E]/30" : "border-[#E4D9C8] bg-white"}`}>
                 <RafiqAvatar mood="happy" character={c.id} equipped={{}} className="w-14 mx-auto" />
-                <span className="block text-sm mt-1">{c.id === "girl" ? "👧 رفيقة" : "👦 رفيق"}{character === c.id ? " ✓" : ""}{c.id === "girl" && <> <NewBadge featureId="girl-character" /></>}</span>
+                <span className="flex items-center justify-center gap-1 text-sm mt-1">
+                  {c.id === "girl" ? "رفيقة" : "رفيق"}
+                  {character === c.id && <Check className="w-4 h-4 text-[#146B5E]" aria-hidden="true" />}
+                  {c.id === "girl" && <NewBadge featureId="girl-character" />}
+                </span>
               </button>
             ))}
           </div>
@@ -71,7 +82,10 @@ function Inner() {
       </section>
       {state && ["hat", "glasses", "outfit", "theme"].map((slot) => (
         <section key={slot} className="space-y-2">
-          <h2 className="font-extrabold text-lg">{SLOT_LABEL[slot]}</h2>
+          <h2 className="font-extrabold text-lg flex items-center gap-2">
+            {(() => { const SlotIcon = SLOT_META[slot].Icon; return <SlotIcon className={`w-5 h-5 shrink-0 ${SLOT_META[slot].cls}`} aria-hidden="true" />; })()}
+            {SLOT_META[slot].label}
+          </h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {state.items.filter((i) => i.slot === slot).map((i) => (
               <div
@@ -87,13 +101,13 @@ function Inner() {
                 <div className="font-extrabold text-sm">{i.name}</div>
                 {i.owned ? (
                   <button type="button" onClick={() => void act(i.equipped ? "unequip" : "equip", i.id, slot)}
-                    className={`w-full py-2.5 rounded-xl font-extrabold text-sm min-h-[44px] ${i.equipped ? "bg-[#146B5E] text-white" : "bg-[#F2EADB]"}`}>
-                    {i.equipped ? "لابسها ✓ (شيلها)" : "لبّسها"}
+                    className={`w-full py-2.5 rounded-xl font-extrabold text-sm min-h-[44px] inline-flex items-center justify-center gap-1.5 ${i.equipped ? "bg-[#146B5E] text-white" : "bg-[#F2EADB]"}`}>
+                    {i.equipped ? <><Check className="w-4 h-4" aria-hidden="true" /> لابسها (شيلها)</> : <><Shirt className="w-4 h-4" aria-hidden="true" /> لبّسها</>}
                   </button>
                 ) : (
                   <button type="button" onClick={() => void act("buy", i.id)} disabled={state.balance < i.price}
-                    className="w-full py-2.5 rounded-xl font-extrabold text-sm min-h-[44px] bg-[#E6A817] text-white disabled:opacity-40">
-                    اشتري بـ {i.price} 🪙
+                    className="w-full py-2.5 rounded-xl font-extrabold text-sm min-h-[44px] bg-[#E6A817] text-white disabled:opacity-40 inline-flex items-center justify-center gap-1.5">
+                    <ShoppingBag className="w-4 h-4" aria-hidden="true" /> اشتري بـ {i.price} <Coins className="w-4 h-4" aria-hidden="true" />
                   </button>
                 )}
               </div>

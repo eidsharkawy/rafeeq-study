@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { FileText, Image as ImageIcon, Loader2, Pencil, Sparkles, Trash2, Type as TypeIcon, X, Check, Youtube } from "lucide-react";
+import { FileText, Image as ImageIcon, Loader2, Pencil, Sparkles, Trash2, Type as TypeIcon, X, Check, Youtube, FolderOpen } from "lucide-react";
 import type { LessonSource, SourceType } from "@/lib/types";
 
 const TYPE_META: Record<SourceType, { label: string; Icon: typeof FileText }> = {
@@ -97,7 +97,7 @@ export function FolderSources({
 
   return (
     <section className="mb-8 space-y-3">
-      <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B]">المصادر ({sources.length})</h2>
+      <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B] flex items-center gap-2"><FolderOpen className="w-6 h-6 text-[#2457A7]" aria-hidden="true" /> المصادر ({sources.length})</h2>
       {error && (
         <div className="p-3 rounded-2xl bg-[#C93B3B]/10 border border-[#C93B3B]/30 text-xs font-bold text-[#C93B3B]">
           {error}

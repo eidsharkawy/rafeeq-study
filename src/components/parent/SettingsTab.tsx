@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Check, Download, FlaskConical, KeyRound, LogOut, Save, Shapes, ShieldCheck, Trash2, Turtle, Volume2 } from "lucide-react";
+import { Check, Download, FlaskConical, KeyRound, LogOut, Save, Shapes, ShieldCheck, Trash2, Turtle, Volume2, DatabaseBackup, Settings } from "lucide-react";
 import { speakEnglish } from "@/lib/tts";
 import { useApp } from "../AppProvider";
 import { postToServiceWorker } from "@/lib/pwa-client";
@@ -153,7 +153,8 @@ export function SettingsTab({ onLogout }: { onLogout: () => void }) {
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       {/* Main Settings */}
       <form onSubmit={handleSaveSettings} className="tactile-card rounded-3xl p-5 sm:p-6 space-y-4">
-        <h3 className="text-lg font-extrabold text-[#1F242B]">
+        <h3 className="text-lg font-extrabold text-[#1F242B] flex items-center gap-2">
+          {isOwner ? <Settings className="w-5 h-5 text-[#2457A7]" aria-hidden="true" /> : <Volume2 className="w-5 h-5 text-[#2457A7]" aria-hidden="true" />}
           {isOwner ? "إعدادات التطبيق والذكاء الاصطناعي" : "إعدادات الصوت والنطق"}
         </h3>
 
@@ -448,15 +449,15 @@ export function SettingsTab({ onLogout }: { onLogout: () => void }) {
             <button
               type="submit"
               disabled={newPin.length < 4}
-              className="tactile-btn tactile-btn-soft px-5 py-2.5 rounded-xl text-sm font-bold cursor-pointer disabled:opacity-50"
+              className="tactile-btn tactile-btn-soft px-5 py-2.5 rounded-xl text-sm font-bold cursor-pointer disabled:opacity-50 inline-flex items-center gap-2"
             >
-              تحديث الرقم السري
+              <KeyRound className="w-4 h-4" aria-hidden="true" /> تحديث الرقم السري
             </button>
           </form>
         )}
 
         <div className="tactile-card rounded-3xl p-5 sm:p-6 space-y-4">
-          <h3 className="text-lg font-extrabold text-[#1F242B]">النسخ الاحتياطي وإدارة الجلسة</h3>
+          <h3 className="text-lg font-extrabold text-[#1F242B] flex items-center gap-2"><DatabaseBackup className="w-5 h-5 text-[#146B5E]" aria-hidden="true" /> النسخ الاحتياطي وإدارة الجلسة</h3>
           <p className="text-xs text-[#5C6370]">
             يمكنك تحميل نسخة احتياطية كاملة بصيغة JSON لكل المجلدات والكلمات والاختبارات وتقدم الطفل في أي وقت.
           </p>

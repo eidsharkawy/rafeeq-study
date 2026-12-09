@@ -2,16 +2,16 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Ear, Home } from "lucide-react";
+import { Ear, Home, CaseUpper, Moon, RefreshCw, Shuffle } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { DictationGame } from "@/components/games/DictationGame";
 import type { DictationItem, DictationLang } from "@/lib/dictation-core";
 
-const LANGS: Array<{ id: DictationLang; label: string; hint: string }> = [
-  { id: "mixed", label: "مختلط 🔀", hint: "عربي وإنجليزي بالتبادل" },
-  { id: "ar", label: "عربي ✍️", hint: "اسمع المعنى بالعربي واكتبه" },
-  { id: "en", label: "إنجليزي 🔤", hint: "اسمع الكلمة بالإنجليزي واكتبها" },
+const LANGS: Array<{ id: DictationLang; label: string; hint: string; Icon: typeof Shuffle }> = [
+  { id: "mixed", label: "مختلط", hint: "عربي وإنجليزي بالتبادل", Icon: Shuffle },
+  { id: "ar", label: "عربي", hint: "اسمع المعنى بالعربي واكتبه", Icon: Moon },
+  { id: "en", label: "إنجليزي", hint: "اسمع الكلمة بالإنجليزي واكتبها", Icon: CaseUpper },
 ];
 
 /**
@@ -51,7 +51,7 @@ function DictationInner() {
     <div className="max-w-2xl mx-auto space-y-5">
       <section className="tactile-card rounded-3xl p-6 text-center space-y-3">
         <Ear className="w-10 h-10 text-[#7A5A12] mx-auto" />
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B]">الإملاء الصوتي ✍️</h1>
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B]">الإملاء الصوتي</h1>
         <p className="text-sm font-bold text-[#5C6370]">اسمع الكلمة من كلماتك واكتبها، والتصحيح فوري</p>
         <div className="flex flex-wrap justify-center gap-2" role="tablist" aria-label="لغة الإملاء">
           {LANGS.map((l) => (
@@ -61,12 +61,13 @@ function DictationInner() {
               role="tab"
               aria-selected={lang === l.id}
               onClick={() => setLang(l.id)}
-              className={`px-4 py-2.5 min-h-[44px] rounded-2xl text-sm font-extrabold cursor-pointer border-2 transition-colors ${
+              className={`px-4 py-2.5 min-h-[44px] rounded-2xl text-sm font-extrabold cursor-pointer border-2 transition-colors inline-flex items-center gap-2 ${
                 lang === l.id
                   ? "bg-[#2457A7] border-[#2457A7] text-white"
                   : "bg-[#FFFDF9] border-[#E4D9C8] text-[#1F242B]"
               }`}
             >
+              <l.Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
               {l.label}
             </button>
           ))}
@@ -100,9 +101,9 @@ function DictationInner() {
           <button
             type="button"
             onClick={() => setRound((r) => r + 1)}
-            className="text-xs font-extrabold text-[#2457A7] hover:underline cursor-pointer min-h-[44px]"
+            className="text-xs font-extrabold text-[#2457A7] hover:underline cursor-pointer min-h-[44px] inline-flex items-center gap-1.5"
           >
-            مجموعة كلمات جديدة
+            <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" /> مجموعة كلمات جديدة
           </button>
         </div>
       )}

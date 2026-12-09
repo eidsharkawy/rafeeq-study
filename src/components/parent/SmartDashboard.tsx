@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Brain, CalendarRange, Play, Sparkles, Target, TrendingDown, Type, X } from "lucide-react";
+import { Brain, CalendarRange, Play, Sparkles, Target, TrendingDown, Type, X, LayoutDashboard } from "lucide-react";
 import type { SmartDashboard as SmartDashboardData } from "@/lib/parent-smart-dashboard";
 import { useApp } from "../AppProvider";
 
@@ -199,7 +199,7 @@ export function SmartDashboard() {
     <div className="space-y-4" data-testid="smart-dashboard">
       <div className="flex items-center gap-2">
         <Brain className="w-6 h-6 text-[#2457A7]" />
-        <h2 className="text-xl font-extrabold text-[#1F242B]">اللوحة الذكية — تقرير آخر ٧ أيام لكل طفل</h2>
+        <h2 className="text-xl font-extrabold text-[#1F242B] flex items-center gap-2"><LayoutDashboard className="w-6 h-6 text-[#2457A7]" aria-hidden="true" /> اللوحة الذكية — تقرير آخر ٧ أيام لكل طفل</h2>
         <Sparkles className="w-4 h-4 text-[#E6A817]" />
       </div>
       {dashboards.map((d) => (

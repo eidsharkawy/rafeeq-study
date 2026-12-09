@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Crown, Gift, Trophy, Users } from "lucide-react";
+import { Crown, Gift, Trophy, Users, Check, Medal, Plus, Save, Trash2 } from "lucide-react";
 import { useApp } from "@/components/AppProvider";
 
 interface Standing {
@@ -39,7 +39,6 @@ interface Challenge {
   reward_suggestions: Array<{ child_id: string; title: string }>;
 }
 
-const MEDALS = ["🥇", "🥈", "🥉"];
 
 /**
  * تحدي العيلة الأسبوعي (idea 3): ترتيب كل الإخوات بنقاط عادلة حسب الصف،
@@ -118,8 +117,8 @@ export function FamilyChallengeCard({ variant = "child" }: { variant?: "child" |
               s.id === data.me ? "border-[#2457A7]/40 bg-[#2457A7]/5" : "border-[#E4D9C8] bg-[#FAF6EE]"
             }`}
           >
-            <span className="w-8 text-center text-lg shrink-0" aria-label={`المركز ${s.rank}`}>
-              {MEDALS[s.rank - 1] || s.rank}
+            <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 font-extrabold ${s.rank === 1 ? "bg-[#E6A817]/20 text-[#9A6B16]" : s.rank === 2 ? "bg-[#5C6370]/12 text-[#5C6370]" : s.rank === 3 ? "bg-[#C44A20]/12 text-[#C44A20]" : "bg-[#F2EADB] text-[#5C6370]"}`} aria-label={`المركز ${s.rank}`}>
+              {s.rank <= 3 ? <Medal className="w-5 h-5" aria-hidden="true" /> : s.rank}
             </span>
             <span className="w-10 h-10 rounded-2xl flex items-center justify-center text-xl shrink-0" style={{ background: `${s.color}22` }}>
               {s.avatar}
@@ -170,9 +169,9 @@ export function FamilyChallengeCard({ variant = "child" }: { variant?: "child" |
                         type="button"
                         disabled={busy}
                         onClick={() => post({ action: "delivered", weekKey: prizeWeek.week_key, childId: c.child_id })}
-                        className="rounded-xl bg-[#146B5E] text-white text-xs font-extrabold px-3 py-1.5 cursor-pointer disabled:opacity-50"
+                        className="rounded-xl bg-[#146B5E] text-white text-xs font-extrabold px-3 py-1.5 min-h-[36px] cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
                       >
-                        اتسلمت
+                        <Check className="w-3.5 h-3.5" aria-hidden="true" /> اتسلمت
                       </button>
                     )}
                   </>
@@ -193,10 +192,10 @@ export function FamilyChallengeCard({ variant = "child" }: { variant?: "child" |
                     type="button"
                     disabled={busy}
                     onClick={() => post({ action: "choose", weekKey: prizeWeek.week_key, option: opt })}
-                    className="rounded-2xl bg-[#C44A20] text-white text-sm font-extrabold px-4 py-2.5 cursor-pointer disabled:opacity-50"
+                    className="rounded-2xl bg-[#C44A20] text-white text-sm font-extrabold px-4 py-2.5 min-h-[44px] cursor-pointer disabled:opacity-50 inline-flex items-center gap-2"
                     data-testid="family-prize-option"
                   >
-                    {opt}
+                    <Gift className="w-4 h-4" aria-hidden="true" /> {opt}
                   </button>
                 ))}
               </div>
@@ -225,9 +224,9 @@ export function FamilyChallengeCard({ variant = "child" }: { variant?: "child" |
                 <button
                   type="button"
                   onClick={() => setDraft(optionsDraft.filter((_, j) => j !== i))}
-                  className="rounded-xl bg-[#F2EADB] text-[#5C6370] text-xs font-extrabold px-3 cursor-pointer"
+                  className="rounded-xl bg-[#F2EADB] text-[#5C6370] text-xs font-extrabold px-3 min-h-[40px] cursor-pointer inline-flex items-center gap-1.5"
                 >
-                  احذف
+                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" /> احذف
                 </button>
               )}
             </div>
@@ -241,9 +240,9 @@ export function FamilyChallengeCard({ variant = "child" }: { variant?: "child" |
                   type="button"
                   disabled={optionsDraft.includes(title) || optionsDraft.length >= 5}
                   onClick={() => setDraft([...optionsDraft, title])}
-                  className="rounded-full bg-[#146B5E]/10 text-[#146B5E] text-[11px] font-extrabold px-2.5 py-1.5 cursor-pointer disabled:opacity-40"
+                  className="rounded-full bg-[#146B5E]/10 text-[#146B5E] text-[11px] font-extrabold px-2.5 py-1.5 min-h-[36px] cursor-pointer disabled:opacity-40 inline-flex items-center gap-1"
                 >
-                  + {title}
+                  <Plus className="w-3 h-3" aria-hidden="true" /> {title}
                 </button>
               ))}
             </div>
@@ -253,18 +252,18 @@ export function FamilyChallengeCard({ variant = "child" }: { variant?: "child" |
               <button
                 type="button"
                 onClick={() => setDraft([...optionsDraft, ""])}
-                className="rounded-xl bg-[#F2EADB] text-[#5C6370] text-xs font-extrabold px-3 py-2 cursor-pointer"
+                className="rounded-xl bg-[#F2EADB] text-[#5C6370] text-xs font-extrabold px-3 py-2 min-h-[40px] cursor-pointer inline-flex items-center gap-1.5"
               >
-                + اختيار
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" /> اختيار
               </button>
             )}
             <button
               type="button"
               disabled={busy}
               onClick={() => post({ action: "set-options", weekKey: data.current.week_key, options: optionsDraft })}
-              className="rounded-xl bg-[#2457A7] text-white text-xs font-extrabold px-4 py-2 cursor-pointer disabled:opacity-50"
+              className="rounded-xl bg-[#2457A7] text-white text-xs font-extrabold px-4 py-2 min-h-[40px] cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
             >
-              احفظ الاختيارات
+              <Save className="w-3.5 h-3.5" aria-hidden="true" /> احفظ الاختيارات
             </button>
           </div>
         </div>

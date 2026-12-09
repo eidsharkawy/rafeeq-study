@@ -14,6 +14,11 @@ import {
   Volume2,
   VolumeX,
   X,
+  CaseUpper,
+  Hash,
+  Moon,
+  NotebookPen,
+  Palette,
 } from "lucide-react";
 import { useApp } from "../AppProvider";
 import { speakArabic, speakEnglishKg, stopKgAudio } from "@/lib/kg-audio";
@@ -863,8 +868,9 @@ export function KgHandwritingStudio() {
               <span>الخريطة</span>
             </Link>
             <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-[#1F242B]">
-                ✏️ سبورة تعلّم الكتابة بخط اليد ({grade})
+              <h1 className="text-xl sm:text-2xl font-extrabold text-[#1F242B] flex items-center gap-2">
+                <NotebookPen className="w-6 h-6 text-[#146B5E] shrink-0" aria-hidden="true" />
+                سبورة تعلّم الكتابة بخط اليد ({grade})
               </h1>
               <p className="text-xs sm:text-sm font-bold text-[#5C6370]">
                 اكتب وارسم بإصبعك على التابلت والموبايل أو بالماوس على الكمبيوتر
@@ -880,13 +886,13 @@ export function KgHandwritingStudio() {
 
         {/* Category Tabs */}
         <div className="flex flex-wrap gap-2">
-          {(
+            {(
             [
-              { id: "ar_letters", label: "🌙 حروف عربي" },
-              { id: "en_letters", label: "🔤 حروف إنجليزي" },
-              { id: "numbers", label: "🔢 أرقام" },
-              { id: "words", label: "📝 كلمات" },
-              { id: "free", label: "🎨 سبورة حرة" },
+              { id: "ar_letters", label: "حروف عربي", Icon: Moon },
+              { id: "en_letters", label: "حروف إنجليزي", Icon: CaseUpper },
+              { id: "numbers", label: "أرقام", Icon: Hash },
+              { id: "words", label: "كلمات", Icon: NotebookPen },
+              { id: "free", label: "سبورة حرة", Icon: Palette },
             ] as const
           ).map((t) => (
             <button
@@ -896,12 +902,14 @@ export function KgHandwritingStudio() {
                 setTab(t.id);
                 setItemIdx(0);
               }}
-              className={`min-h-[48px] px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold cursor-pointer transition-colors ${
+              aria-pressed={tab === t.id}
+              className={`min-h-[48px] px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold cursor-pointer transition-colors inline-flex items-center gap-2 ${
                 tab === t.id
                   ? "bg-[#146B5E] text-[#FFFDF9]"
                   : "bg-[#FFFDF9] border border-[#E4D9C8] text-[#1F242B]"
               }`}
             >
+              <t.Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
               {t.label}
             </button>
           ))}

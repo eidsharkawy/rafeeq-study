@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Camera, CheckCircle2, CheckSquare, ChevronDown, ChevronUp, ClipboardList, Clock, Eye, EyeOff, Plus, Printer, Send, Square, Trash2, XCircle } from "lucide-react";
+import { Camera, CheckCircle2, CheckSquare, ChevronDown, ChevronUp, ClipboardList, Clock, Eye, EyeOff, Plus, Printer, Send, Square, Trash2, XCircle, BookOpen, CalendarClock, HelpCircle, PenLine } from "lucide-react";
 import { formatClock } from "@/lib/learn-shared";
 import { useApp } from "../AppProvider";
 import { HomeworkPhotoQuestions } from "./HomeworkPhotoQuestions";
@@ -215,7 +215,7 @@ function CreateForm({ kids, defaultChildId, onCreated, onCancel }: { kids: Child
   return (
     <div className="space-y-5" data-testid="quiz-create">
       <section className="tactile-card rounded-3xl p-5 space-y-3">
-        <h3 className="font-extrabold text-[#1F242B]">١. عنوان الاختبار ولمن يُرسل</h3>
+        <h3 className="font-extrabold text-[#1F242B] flex items-center gap-2"><PenLine className="w-5 h-5 text-[#7A4FB5]" aria-hidden="true" /> ١. عنوان الاختبار ولمن يُرسل</h3>
         <input
           value={title}
           onChange={(e) => {
@@ -256,7 +256,7 @@ function CreateForm({ kids, defaultChildId, onCreated, onCancel }: { kids: Child
       </section>
 
       <section className="tactile-card rounded-3xl p-5 space-y-3">
-        <h3 className="font-extrabold text-[#1F242B]">٢. المادة والدروس</h3>
+        <h3 className="font-extrabold text-[#1F242B] flex items-center gap-2"><BookOpen className="w-5 h-5 text-[#7A4FB5]" aria-hidden="true" /> ٢. المادة والدروس</h3>
         {!firstChild ? (
           <p className="text-sm font-bold text-[#5C6370]">اختر طفلًا أولًا لعرض مواد صفه.</p>
         ) : subjects === null ? (
@@ -316,7 +316,7 @@ function CreateForm({ kids, defaultChildId, onCreated, onCancel }: { kids: Child
       </section>
 
       <section className="tactile-card rounded-3xl p-5 space-y-3">
-        <h3 className="font-extrabold text-[#1F242B]">٣. الأسئلة</h3>
+        <h3 className="font-extrabold text-[#1F242B] flex items-center gap-2"><HelpCircle className="w-5 h-5 text-[#7A4FB5]" aria-hidden="true" /> ٣. الأسئلة</h3>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-bold text-[#1F242B]">عدد الأسئلة العشوائية من البنك:</span>
           {[0, 5, 10, 15, 20].map((n) => (
@@ -375,7 +375,7 @@ function CreateForm({ kids, defaultChildId, onCreated, onCancel }: { kids: Child
       </section>
 
       <section className="tactile-card rounded-3xl p-5 space-y-3">
-        <h3 className="font-extrabold text-[#1F242B]">٤. الموعد والوقت (اختياريان)</h3>
+        <h3 className="font-extrabold text-[#1F242B] flex items-center gap-2"><CalendarClock className="w-5 h-5 text-[#7A4FB5]" aria-hidden="true" /> ٤. الموعد والوقت (اختياريان)</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="space-y-1">
             <span className="text-xs font-bold text-[#5C6370]">آخر موعد للتسليم</span>
@@ -568,7 +568,7 @@ export function ParentQuizzesTab() {
             <ClipboardList className="w-3.5 h-3.5" />
             <span>اختبارات الأولاد</span>
           </div>
-          <h2 className="text-xl font-extrabold text-[#1F242B]">اختبر أطفالك بأسئلة من مكتبة الصف أو من تأليفك</h2>
+          <h2 className="text-xl font-extrabold text-[#1F242B] flex items-center gap-2"><ClipboardList className="w-6 h-6 text-[#7A4FB5] shrink-0" aria-hidden="true" /> اختبر أطفالك بأسئلة من مكتبة الصف أو من تأليفك</h2>
           <p className="text-sm text-[#5C6370]">يصل الاختبار إلى حساب الطفل، ويُصحَّح تلقائيًا، وتظهر لك النتيجة والأسئلة التي أخطأ فيها.</p>
         </div>
         <div className="flex flex-wrap gap-2">

@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, CheckCircle2, ClipboardList, PartyPopper, Trash2 } from "lucide-react";
+import { CalendarDays, CheckCircle2, ClipboardList, PartyPopper, Trash2, BookOpen, ChevronLeft } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { ChoiceQuestion } from "@/components/learn/ChoiceQuestion";
@@ -252,12 +252,12 @@ export default function ExamPlanPage() {
               onClick={create}
               disabled={busy || !subjectId || !examDate}
               data-testid="create-exam-plan"
-              className="tactile-btn tactile-btn-primary min-h-[48px] px-6 rounded-2xl font-bold disabled:opacity-50 cursor-pointer"
+              className="tactile-btn tactile-btn-primary min-h-[48px] px-6 rounded-2xl font-bold disabled:opacity-50 cursor-pointer inline-flex items-center gap-2"
             >
-              {busy ? "بنرتب الخطة..." : "اعمل الخطة"}
+              <CalendarDays className="w-4 h-4" aria-hidden="true" /> {busy ? "بنرتب الخطة..." : "اعمل الخطة"}
             </button>
-            <Link href="/exam" className="text-sm font-bold text-[#2457A7]">
-              أو جرّب امتحان محاكاة دلوقتي
+            <Link href="/exam" className="text-sm font-bold text-[#2457A7] inline-flex items-center gap-1.5 min-h-[44px]">
+              <ClipboardList className="w-4 h-4" aria-hidden="true" /> أو جرّب امتحان محاكاة دلوقتي <ChevronLeft className="w-4 h-4" aria-hidden="true" />
             </Link>
           </div>
           {error && <p className="text-sm font-bold text-[#C93B3B]">{error}</p>}
@@ -290,7 +290,8 @@ export default function ExamPlanPage() {
               <section className="tactile-card rounded-3xl p-5 space-y-4" data-testid="exam-plan-detail">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h2 className="font-extrabold text-[#1F242B] text-lg">
+                    <h2 className="font-extrabold text-[#1F242B] text-lg flex items-center gap-2">
+                      <BookOpen className="w-5 h-5 text-[#7A4FB5] shrink-0" aria-hidden="true" />
                       خطة {selected.subjectName} — {selected.countdownLabel}
                     </h2>
                     <p className="text-xs font-bold text-[#5C6370]">
