@@ -36,7 +36,15 @@ interface WordsOfDay {
  * unit every study day (Sat–Thu). Friday is a rest day with no words and
  * no practice. Assigned words join the spaced-repetition daily review.
  */
-export function WordsOfTheDayCard() {
+export interface WordsOfDayState {
+  data: WordsOfDay | null;
+  failed: boolean;
+  busyId: string | null;
+  markLearned: (wordId: string) => Promise<void>;
+}
+
+/** Words-of-the-day payload + «اتعلمتها» action for the active child. */
+export function useWordsOfDay(): WordsOfDayState {
   const { activeChild } = useApp();
   const [loaded, setLoaded] = useState<{ childId: string | undefined; data: WordsOfDay } | null>(null);
   const [failedFor, setFailedFor] = useState<string | null>(null);
@@ -57,14 +65,6 @@ export function WordsOfTheDayCard() {
     };
   }, [activeChild?.id]);
 
-  if (failed) return null;
-  if (!data) {
-    return <div className="h-48 rounded-3xl bg-[#F2EADB] animate-pulse mb-6" data-testid="words-of-the-day-loading" />;
-  }
-  if (!data.is_friday && data.total === 0) return null;
-
-  const allLearned = data.total > 0 && data.learned_count >= data.total;
-
   async function markLearned(wordId: string) {
     setBusyId(wordId);
     try {
@@ -79,8 +79,34 @@ export function WordsOfTheDayCard() {
     }
   }
 
-  return (
-    <section className="tactile-card rounded-3xl p-5 sm:p-6 mb-6 space-y-4" data-testid="words-of-the-day">
+  return { data, failed, busyId, markLearned };
+}
+
+export function WordsOfTheDayCard({
+  compact = false,
+  external,
+}: {
+  /** Compact = one summary row that expands to the full card («مذاكرتي» today list). */
+  compact?: boolean;
+  /** Shared state from the parent so the task list and the card stay in sync. */
+  external?: WordsOfDayState;
+} = {}) {
+  const own = useWordsOfDay();
+  const { data, failed, busyId, markLearned } = external ?? own;
+
+  if (failed) return null;
+  if (!data) {
+    return compact ? null : (
+      <div className="h-48 rounded-3xl bg-[#F2EADB] animate-pulse mb-6" data-testid="words-of-the-day-loading" />
+    );
+  }
+  if (!data.is_friday && data.total === 0) return null;
+
+  const allLearned = data.total > 0 && data.learned_count >= data.total;
+
+  const body = (
+    <>
+      {!compact && (
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-extrabold text-[#1F242B] flex items-center gap-2">
           <BookOpenCheck className="w-5 h-5 text-[#146B5E]" /> كلمات اليوم
@@ -96,6 +122,7 @@ export function WordsOfTheDayCard() {
             : `اتعلمت ${data.learned_count} من ${data.total} كلمات`}
         </span>
       </div>
+      )}
 
       <div className="flex items-start gap-3">
         <RafiqFace
@@ -209,6 +236,54 @@ export function WordsOfTheDayCard() {
           </p>
         </>
       )}
-    </section>
+    </>
+  );
+
+  if (!compact) {
+    return (
+      <section className="tactile-card rounded-3xl p-5 sm:p-6 mb-6 space-y-4" data-testid="words-of-the-day">
+        {body}
+      </section>
+    );
+  }
+
+  return (
+    <details
+      id="words-of-the-day"
+      className="group tactile-card rounded-3xl scroll-mt-40"
+      data-testid="words-of-the-day"
+    >
+      <summary className="flex items-center justify-between gap-3 p-4 cursor-pointer list-none min-h-[56px]">
+        <span className="flex items-center gap-2.5 min-w-0">
+          <span className="w-10 h-10 rounded-2xl bg-[#146B5E]/12 text-[#146B5E] flex items-center justify-center shrink-0">
+            <BookOpenCheck className="w-5 h-5" />
+          </span>
+          <span className="min-w-0">
+            <span className="block font-extrabold text-[#1F242B]">كلمات اليوم</span>
+            <span className="block text-xs font-bold text-[#5C6370] truncate">
+              {data.is_friday
+                ? "النهارده الجمعة إجازة — مفيش كلمات جديدة"
+                : `${data.unit ? `${data.unit.name} • ` : ""}اتعلمت ${data.learned_count} من ${data.total}`}
+            </span>
+          </span>
+        </span>
+        <span className="flex items-center gap-2 shrink-0">
+          {!data.is_friday && (
+            <span className="px-2.5 py-1 rounded-lg bg-[#146B5E]/10 text-xs font-extrabold text-[#146B5E]">
+              {data.total} كلمات
+            </span>
+          )}
+          {allLearned || data.is_friday ? (
+            <Check className="w-6 h-6 text-[#146B5E]" aria-label="خلصت" />
+          ) : (
+            <span className="tactile-btn tactile-btn-teal px-4 py-2 rounded-xl text-sm font-extrabold group-open:hidden">
+              اتعلمها
+            </span>
+          )}
+          <span className="text-xs font-bold text-[#2457A7] hidden group-open:inline">اقفل</span>
+        </span>
+      </summary>
+      <div className="px-4 pb-4 sm:px-5 sm:pb-5 space-y-4">{body}</div>
+    </details>
   );
 }

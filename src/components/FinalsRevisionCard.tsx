@@ -10,7 +10,8 @@ import { useApp } from "./AppProvider";
  * «مراجعة الامتحانات»: today's short finals set for the signed-in child.
  * Renders nothing on Fridays, outside the plan, or when no plan is on for this child.
  */
-export function FinalsRevisionCard() {
+/** Today's finals set for the signed-in child (null outside the plan). */
+export function useFinalsSet(): FinalsDaySet | null {
   const { studentAuthenticated, authenticated, activeChild } = useApp();
   const [set, setSet] = useState<FinalsDaySet | null>(null);
 
@@ -28,6 +29,11 @@ export function FinalsRevisionCard() {
       active = false;
     };
   }, [studentAuthenticated, authenticated, activeChild?.id]);
+  return set;
+}
+
+export function FinalsRevisionCard() {
+  const set = useFinalsSet();
 
   if (!set || set.items.length === 0) return null;
   const done = set.status === "done";
