@@ -6,34 +6,60 @@ import { Bell, BellOff, CalendarClock, ChevronLeft } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { urlBase64ToUint8Array } from "@/lib/next-ten-core";
 
-const LINKS = [
+const STUDY_TOOL_LINKS = [
   { href: "/assistant", emoji: "🤖", title: "مساعد رفيق الذكي", sub: "مش فاهم دي؟ اشرحها خطوة خطوة" },
   { href: "/pronunciation", emoji: "🎙️", title: "تقييم النطق", sub: "انطق كلماتك وخد تقييم" },
   { href: "/math-steps", emoji: "🧮", title: "رياضيات خطوة خطوة", sub: "مسألة نص أو صورة" },
-  { href: "/store", emoji: "🛍️", title: "متجر رفيق", sub: "عملات وإكسسوارات وألوان" },
-  { href: "/season", emoji: "🏆", title: "بطولة الشهر", sub: "مهام وشارة موسمية" },
-  { href: "/duel", emoji: "⚔️", title: "تحدي أخ مباشر", sub: "غرفة وكود ونتيجة فورية" },
-  { href: "/journey", emoji: "🗺️", title: "خريطة رحلة التعلم", sub: "وحداتك محطات على الخريطة" },
-  { href: "/honor", emoji: "🌟", title: "لوحة شرف العيلة", sub: "إنجازات الأسبوع" },
-  { href: "/schedule", emoji: "🗓️", title: "جدولي", sub: "مواعيد مدرستك ودروسك بنفسك" },
 ];
 
-/** Grid linking the ten new features from «النهارده». */
-export function NextTenHubCard() {
+const PROGRESS_LINKS = [
+  { href: "/store", emoji: "🛍️", title: "متجر رفيق", sub: "عملات وإكسسوارات وألوان" },
+  { href: "/season", emoji: "🏆", title: "بطولة الشهر", sub: "مهام وشارة موسمية" },
+  { href: "/journey", emoji: "🗺️", title: "خريطة رحلة التعلم", sub: "وحداتك محطات على الخريطة" },
+  { href: "/honor", emoji: "🌟", title: "لوحة شرف العيلة", sub: "إنجازات الأسبوع" },
+  { href: "/duel", emoji: "⚔️", title: "تحدي أخ مباشر", sub: "غرفة وكود ونتيجة فورية" },
+];
+
+function FeatureTile({ link, className = "" }: { link: (typeof STUDY_TOOL_LINKS)[number]; className?: string }) {
   return (
-    <section className="tactile-card rounded-3xl p-4 space-y-3" data-testid="home-next-ten-hub">
-      <h2 className="font-extrabold text-[#1F242B]">جديد في رفيق ✨</h2>
-      <div className="grid grid-cols-2 gap-2">
-        {LINKS.map((l) => (
-          <Link key={l.href} href={l.href}
-            className="rounded-2xl bg-[#F2EADB]/60 hover:bg-[#F2EADB] p-3 flex items-center gap-2 min-h-[56px]">
-            <span className="text-2xl">{l.emoji}</span>
-            <span className="min-w-0">
-              <span className="block font-extrabold text-sm text-[#1F242B] truncate">{l.title}</span>
-              <span className="block text-[11px] font-bold text-[#5C6370] truncate">{l.sub}</span>
-            </span>
-            <ChevronLeft className="w-4 h-4 shrink-0 text-[#5C6370] mr-auto" />
-          </Link>
+    <Link
+      href={link.href}
+      data-testid={`feature-link-${link.href.slice(1)}`}
+      className={`rounded-2xl bg-[#F2EADB]/60 hover:bg-[#F2EADB] p-3 flex flex-col items-center justify-center gap-1 text-center min-h-[76px] sm:min-h-[92px] ${className}`}
+    >
+      <span className="text-2xl leading-none">{link.emoji}</span>
+      <span className="font-extrabold text-[13px] sm:text-sm leading-snug text-[#1F242B]">{link.title}</span>
+      <span className="hidden sm:block text-[11px] font-bold leading-snug text-[#5C6370]">{link.sub}</span>
+    </Link>
+  );
+}
+
+/** Study tools, compact at the top of «موادي» above the subject cards. */
+export function StudyToolsCard() {
+  return (
+    <section className="tactile-card rounded-3xl p-3.5 sm:p-4 space-y-2.5 mb-4" data-testid="subjects-study-tools">
+      <h2 className="font-extrabold text-[#1F242B] text-sm sm:text-base">أدوات مذاكرة 🧰</h2>
+      <div className="grid grid-cols-3 gap-2">
+        {STUDY_TOOL_LINKS.map((l) => (
+          <FeatureTile key={l.href} link={l} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Store / season / journey / honor / duel, compact at the top of «تقدمي». */
+export function ProgressFeaturesCard() {
+  return (
+    <section className="tactile-card rounded-3xl p-3.5 sm:p-4 space-y-2.5 mb-4" data-testid="progress-features">
+      <h2 className="font-extrabold text-[#1F242B] text-sm sm:text-base">رحلتك وبطولاتك 🏆</h2>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+        {PROGRESS_LINKS.map((l, i) => (
+          <FeatureTile
+            key={l.href}
+            link={l}
+            className={i === PROGRESS_LINKS.length - 1 ? "col-span-2 sm:col-span-1" : ""}
+          />
         ))}
       </div>
     </section>
@@ -47,7 +73,16 @@ interface TodaySchedule {
 }
 const KIND_LABEL: Record<string, string> = { school: "🏫 مدرسة", tutor: "👨‍🏫 درس", other: "📌 موعد" };
 
-/** Today's school/tutor blocks + suggested study windows around them. */
+function toMinutes(t: string): number {
+  const [h, m] = t.split(":").map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+
+/**
+ * «جدولي» on «النهارده», compact: a one-line strip link when there is no
+ * appointment today, a small card with today's blocks (next one highlighted)
+ * when there is. Editing itself lives on /schedule.
+ */
 export function ScheduleTodayCard() {
   const { activeChild } = useApp();
   const [data, setData] = useState<TodaySchedule | null>(null);
@@ -59,37 +94,74 @@ export function ScheduleTodayCard() {
       .catch(() => alive && setData(null));
     return () => { alive = false; };
   }, [activeChild?.id]);
-  if (!data) return null;
+
+  const strip = (label: string, sub: string) => (
+    <Link
+      href="/schedule"
+      data-testid="home-schedule-strip"
+      className="tactile-card tactile-card-interactive rounded-3xl px-4 py-3 flex items-center gap-2.5 min-h-[52px]"
+    >
+      <CalendarClock className="w-5 h-5 shrink-0 text-[#2457A7]" />
+      <span className="flex-1 min-w-0">
+        <span className="block font-extrabold text-sm text-[#1F242B] truncate">{label}</span>
+        <span className="block text-xs font-bold text-[#5C6370] truncate">{sub}</span>
+      </span>
+      <ChevronLeft className="w-4 h-4 shrink-0 text-[#5C6370]" />
+    </Link>
+  );
+
+  if (!data) return strip("جدولي", "مواعيد مدرستك ودروسك بنفسك");
+  if (data.isFriday) return strip("الجمعة إجازة 🌴 مفيش مذاكرة النهارده", "جدولي — مواعيد مدرستك ودروسك");
+  if (!data.today.length && !data.windows.length) {
+    return strip("جدولي — لسه ما عملتش جدولك", "ضيف مواعيد مدرستك ودروسك ورفيق هيقترح وقت المذاكرة حواليها ⭐");
+  }
+
+  const blocks = [...data.today].sort((a, b) => toMinutes(a.start) - toMinutes(b.start));
+  const now = new Date();
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const next = blocks.find((b) => toMinutes(b.end) > nowMinutes);
+
   return (
-    <section className="tactile-card rounded-3xl p-4 space-y-2" data-testid="home-schedule-card">
-      <h2 className="font-extrabold text-[#1F242B] flex items-center gap-2">
-        <CalendarClock className="w-5 h-5 text-[#2457A7]" /> يومك النهارده
-      </h2>
-      {data.isFriday ? (
-        <div className="font-bold text-[#146B5E]">الجمعة إجازة 🌴 مفيش مذاكرة النهارده</div>
-      ) : !data.today.length && !data.windows.length ? (
-        <div className="text-sm font-bold text-[#5C6370]">
-          لسه ما عملتش جدولك — ضيف مواعيد مدرستك ودروسك بنفسك ورفيق هيقترح وقت المذاكرة حواليها ⭐
+    <section className="tactile-card rounded-3xl p-3.5 sm:p-4 space-y-2" data-testid="home-schedule-card">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-extrabold text-sm sm:text-base text-[#1F242B] flex items-center gap-2">
+          <CalendarClock className="w-5 h-5 text-[#2457A7]" /> يومك النهارده
+        </h2>
+        <Link
+          href="/schedule"
+          className="inline-flex min-h-[36px] items-center gap-1 text-xs sm:text-sm font-extrabold text-[#2457A7] hover:underline shrink-0"
+        >
+          🗓️ عدّل جدولك <ChevronLeft className="w-4 h-4" />
+        </Link>
+      </div>
+      {blocks.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {blocks.map((b) => {
+            const isNext = next?.id === b.id;
+            return (
+              <span
+                key={b.id}
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${
+                  isNext ? "bg-[#2457A7]/12 text-[#1F242B] ring-1 ring-[#2457A7]/40" : "bg-[#F2EADB]/70 text-[#5C6370]"
+                }`}
+              >
+                {isNext && <span className="font-extrabold text-[#2457A7]">⏰ اللي جاي:</span>}
+                <span>
+                  {KIND_LABEL[b.kind] || b.kind} — {b.title}
+                </span>
+                <span dir="ltr" className="font-extrabold">
+                  {b.start}–{b.end}
+                </span>
+              </span>
+            );
+          })}
         </div>
-      ) : (
-        <>
-          {data.today.map((b) => (
-            <div key={b.id} className="flex justify-between rounded-2xl bg-[#2457A7]/8 px-3 py-2 font-bold text-sm">
-              <span>{KIND_LABEL[b.kind] || b.kind} — {b.title}</span>
-              <span dir="ltr">{b.start}–{b.end}</span>
-            </div>
-          ))}
-          {data.windows.length > 0 && (
-            <div className="text-sm font-bold text-[#146B5E]">
-              أنسب وقت مذاكرة حواليك: {data.windows.map((w) => `${w.start}–${w.end}`).join(" أو ")}
-            </div>
-          )}
-        </>
       )}
-      <Link href="/schedule"
-        className="inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-[#2457A7]/10 px-4 py-2 text-sm font-extrabold text-[#2457A7]">
-        🗓️ عدّل جدولك بنفسك
-      </Link>
+      {data.windows.length > 0 && (
+        <div className="text-xs sm:text-sm font-bold text-[#146B5E]">
+          أنسب وقت مذاكرة حواليك: {data.windows.map((w) => `${w.start}–${w.end}`).join(" أو ")}
+        </div>
+      )}
     </section>
   );
 }
