@@ -4,22 +4,25 @@ import React, { useEffect, useState } from "react";
 import thinkingFace from "../../../assets/رفيق بيفكر.png";
 import happyFace from "../../../assets/رفيق فرحان بالإجابة الصح.png";
 import sadFace from "../../../assets/رفيق حزين بالإجابة الغلط.png";
+import girlThinkingFace from "../../../assets/رفيقة بتفكر.png";
+import girlHappyFace from "../../../assets/رفيقة فرحانة بالإجابة الصح.png";
+import girlSadFace from "../../../assets/رفيقة حزينة بالإجابة الغلط.png";
 import { useApp } from "../AppProvider";
 import {
   ACCESSORY_ART,
-  RAFIQ_ANCHORS,
   THEME_COLORS,
   accessoryBox,
+  anchorsFor,
   type EquippedLook,
+  type RafiqCharacter,
   type RafiqMood,
 } from "@/lib/rafiq-companion-core";
 
 export type { EquippedLook, RafiqMood };
 
-const FACES: Record<RafiqMood, typeof thinkingFace> = {
-  thinking: thinkingFace,
-  happy: happyFace,
-  sad: sadFace,
+const FACES: Record<RafiqCharacter, Record<RafiqMood, typeof thinkingFace>> = {
+  boy: { thinking: thinkingFace, happy: happyFace, sad: sadFace },
+  girl: { thinking: girlThinkingFace, happy: girlHappyFace, sad: girlSadFace },
 };
 
 /** Fired by the store after buy/equip so every Rafiq on screen re-dresses. */
@@ -209,27 +212,31 @@ function AccessoryArt({ itemId }: { itemId: string }) {
 export function RafiqAvatar({
   mood = "happy",
   equipped,
+  character,
   className = "w-20",
   showChild = false,
   bob = false,
 }: {
   mood?: RafiqMood;
   equipped?: EquippedLook;
+  /** Override the active child's chosen character (store preview / picker). */
+  character?: RafiqCharacter;
   /** width utility only, e.g. "w-16 sm:w-20" — height follows the art */
   className?: string;
   showChild?: boolean;
   bob?: boolean;
 }) {
-  const { activeChild } = useApp();
+  const { activeChild, character: chosenCharacter } = useApp();
+  const characterId = character ?? chosenCharacter;
   const autoLook = useEquippedLook(equipped === undefined);
   const look = equipped ?? autoLook;
-  const anchors = RAFIQ_ANCHORS[mood];
+  const anchors = anchorsFor(characterId, mood);
   const themeColor = look.theme ? THEME_COLORS[look.theme] : undefined;
   const childAvatar = showChild ? activeChild?.avatar?.trim() : "";
 
   const layer = (itemId: string | undefined, z: number) => {
     if (!itemId || !ACCESSORY_ART[itemId]) return null;
-    const box = accessoryBox(itemId, mood);
+    const box = accessoryBox(itemId, mood, characterId);
     if (!box) return null;
     return (
       <span
@@ -269,7 +276,7 @@ export function RafiqAvatar({
         />
       )}
       <img
-        src={FACES[mood].src}
+        src={FACES[characterId][mood].src}
         alt=""
         aria-hidden="true"
         draggable={false}
