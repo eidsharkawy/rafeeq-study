@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { EyeOff, Maximize2, Minimize2, Sparkles, Store, X } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { RafiqAvatar } from "./learn/RafiqAvatar";
+import { NewBadge } from "./NewBadge";
 import {
   companionContextForRoute,
   pickCompanionMessage,
@@ -197,7 +198,7 @@ export function FloatingCompanion() {
             className="flex min-h-[40px] items-center gap-2 rounded-xl px-3 text-[13px] font-extrabold text-[#1F242B] hover:bg-[#FAF6EE]"
           >
             <Store className="h-4 w-4" />
-            لبّس رفيق من المتجر
+            لبّس رفيق من المتجر <NewBadge featureId="store" />
           </Link>
           <button
             type="button"
