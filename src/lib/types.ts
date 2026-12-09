@@ -63,6 +63,10 @@ export interface Folder {
   hidden?: boolean;
   /** Content lives in the shared grade library. */
   shared?: boolean;
+  /** Kept PDF whose first page is this subject's cover ('' = none, icon fallback). */
+  cover_book_id?: string;
+  /** Cover image URL derived from cover_book_id, or null when there is no cover. */
+  cover_url?: string | null;
 }
 
 export interface FolderWithStats extends Folder {

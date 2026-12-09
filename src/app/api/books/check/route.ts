@@ -1,5 +1,6 @@
 import { requireChildAccess } from "@/lib/auth";
-import { findBookByHash, bookLibraryId } from "@/lib/homework-books";
+import { findBookByHash, bookLibraryId, warmBookCover } from "@/lib/homework-books";
+import { linkBookCoverToFolder } from "@/lib/book-covers";
 import { libraryIdForChild, getFolderOwnerChildId } from "@/lib/db";
 import { isLibraryOwnerId } from "@/lib/grades";
 import { requireMayAddSources } from "@/lib/source-access";
@@ -23,5 +24,10 @@ export async function GET(request: Request) {
     lib = libraryIdForChild(access.childId);
   }
   const hit = lib ? findBookByHash(lib, hash) : null;
+  // The exact PDF is already kept: still make it the subject folder's cover.
+  if (hit && folderId && bookLibraryId(hit) === lib) {
+    linkBookCoverToFolder(folderId, hit.id);
+    warmBookCover(hit);
+  }
   return json({ exists: Boolean(hit && bookLibraryId(hit) === lib), id: hit?.id || null });
 }
