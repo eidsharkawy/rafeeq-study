@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { Readable } from "node:stream";
 import { NextResponse } from "next/server";
-import { requireFolderAccess, requireParentOwnsFolder } from "@/lib/auth";
+import { requireFolderAccess } from "@/lib/auth";
 import { getReadySummaryAudio, getSummaryAudioInfo, queueSummaryAudio } from "@/lib/summary-audio";
 
 export const runtime = "nodejs";
@@ -43,11 +43,22 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   return new NextResponse(stream, { status: 200, headers: { ...headers, "Content-Length": String(audio.size) } });
 }
 
-/** Parent: rebuild the spoken version now. */
-export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) {
+/**
+ * Rebuild/retry the spoken version now. A parent may force a rebuild anytime;
+ * a student with access to the lesson may retry when audio is missing/failed
+ * (the queue de-duplicates, so this cannot spam generation).
+ */
+export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
-  const { error } = await requireParentOwnsFolder(id);
+  const { access, error } = await requireFolderAccess(id, request);
   if (error) return error;
+  const info = getSummaryAudioInfo(id);
+  if (info.state === "ready" && !access.isParent) {
+    return NextResponse.json({ state: "ready" });
+  }
+  if (info.state === "pending") {
+    return NextResponse.json({ state: "pending" }, { status: 202 });
+  }
   queueSummaryAudio(id, { force: true });
   return NextResponse.json({ state: "pending" }, { status: 202 });
 }
