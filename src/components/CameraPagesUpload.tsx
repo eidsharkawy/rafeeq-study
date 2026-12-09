@@ -152,17 +152,29 @@ export function CameraPagesUpload({
   const folderLabel = (id: string) => folders.find((f) => f.id === id)?.label || "";
 
   return (
-    <div className="rounded-3xl border-2 border-dashed border-[#2457A7]/35 bg-[#2457A7]/5 p-4 sm:p-5 space-y-4" data-testid="camera-upload">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 className="text-base sm:text-lg font-extrabold text-[#1F242B] flex items-center gap-2">
-            <Camera className="w-5 h-5 text-[#2457A7]" />
+    <div className="rounded-3xl border-2 border-dashed border-[#2457A7]/35 bg-[#2457A7]/5 p-3 sm:p-4 space-y-3" data-testid="camera-upload">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="w-11 h-11 rounded-2xl bg-[#2457A7] text-white flex items-center justify-center shrink-0" aria-hidden="true">
+          <Camera className="w-6 h-6" />
+        </div>
+        <div className="flex-1 min-w-[180px]">
+          <h3 className="text-base sm:text-lg font-extrabold text-[#1F242B]">
             <span>صوّر صفحات من الكتاب</span>
           </h3>
           <p className="text-xs text-[#5C6370] mt-0.5">صوّر صفحة أو أكتر، وإحنا هنقرا النص ونعرف هي من أنهي درس.</p>
         </div>
+        {!saved && photos.length === 0 && (
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            className="min-h-[44px] px-4 rounded-xl bg-[#2457A7] text-white text-sm font-bold inline-flex items-center gap-2 cursor-pointer shadow-[0_4px_0_#1B4078] active:translate-y-[3px] active:shadow-[0_1px_0_#1B4078] shrink-0"
+          >
+            <Camera className="w-5 h-5" />
+            <span>افتح الكاميرا</span>
+          </button>
+        )}
         {(photos.length > 0 || saved) && (
-          <button type="button" onClick={reset} className="text-xs font-bold text-[#5C6370] min-h-[44px] px-2 inline-flex items-center gap-1 cursor-pointer">
+          <button type="button" onClick={reset} className="text-xs font-bold text-[#5C6370] min-h-[44px] px-2 inline-flex items-center gap-1 cursor-pointer shrink-0">
             <X className="w-4 h-4" /> ابدأ من جديد
           </button>
         )}
@@ -179,10 +191,10 @@ export function CameraPagesUpload({
         onChange={(e) => void addPhotos(e.target.files)}
       />
 
-      {!saved && (
+      {!saved && photos.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {photos.map((p, i) => (
-            <div key={p.url} className="relative w-20 h-28 rounded-xl overflow-hidden border border-[#E4D9C8] bg-white">
+            <div key={p.url} className="relative w-[64px] h-[88px] rounded-xl overflow-hidden border border-[#E4D9C8] bg-white">
               <img src={p.url} alt={`صفحة ${i + 1}`} className="w-full h-full object-cover" />
               <button
                 type="button"
@@ -198,10 +210,10 @@ export function CameraPagesUpload({
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="w-20 h-28 rounded-xl border-2 border-dashed border-[#2457A7]/50 text-[#2457A7] flex flex-col items-center justify-center gap-1 text-[11px] font-bold cursor-pointer bg-white"
+              className="w-[64px] h-[88px] rounded-xl border-2 border-dashed border-[#2457A7]/50 text-[#2457A7] flex flex-col items-center justify-center gap-1 text-[11px] font-bold cursor-pointer bg-white"
             >
-              {photos.length ? <Plus className="w-5 h-5" /> : <Camera className="w-6 h-6" />}
-              <span>{photos.length ? "صفحة كمان" : "افتح الكاميرا"}</span>
+              <Plus className="w-5 h-5" />
+              <span>صفحة كمان</span>
             </button>
           )}
         </div>
