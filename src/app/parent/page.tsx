@@ -23,6 +23,7 @@ import { SiblingCompetitionCard } from "@/components/SiblingCompetitionCard";
 import { WordsOfTheDayParentCard } from "@/components/parent/WordsOfTheDayParentCard";
 import { MidyearBreakParentCard } from "@/components/parent/MidyearBreakParentCard";
 import { CertificatesParentCard } from "@/components/parent/CertificatesParentCard";
+import { InactivityBanner, ParentInsightsCards } from "@/components/parent/ParentInsightsCards";
 import type { FolderWithStats } from "@/lib/types";
 import { postToServiceWorker } from "@/lib/pwa-client";
 import { isParentTab, parentNavGroups, type ParentTab } from "@/lib/parent-nav";
@@ -173,6 +174,7 @@ function ParentContent() {
         </nav>
 
         <div className="flex-1 min-w-0 space-y-6">
+      <InactivityBanner />
       {/* Active Child Switcher Bar */}
       {childrenList.length > 0 && (
         <div className="tactile-card rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -239,6 +241,7 @@ function ParentContent() {
 
       {tab === "weekly" && (
         <div className="space-y-8">
+          <ParentInsightsCards />
           <SmartDashboard />
           <WordsOfTheDayParentCard />
           <MidyearBreakParentCard />

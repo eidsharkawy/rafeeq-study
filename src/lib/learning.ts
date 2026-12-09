@@ -19,6 +19,7 @@ import { normalizeAnswer } from "./learn-shared";
 import { nextIntervalDays } from "./spaced-repetition";
 import { ensureTimesSchema, getTimesFocus, gradeAnswers, recordAnswers } from "./times-tables";
 import { CHOICE_ONLY_SQL, ensureChoiceQuestion, isChoiceQuestionRow, isCorruptChoiceQuestion } from "./quiz-choice-helper";
+import { MISTAKE_NOTEBOOK_DDL, nextMistakeState, type MistakeState } from "./eight-ideas-core";
 
 export { normalizeAnswer };
 
@@ -250,6 +251,60 @@ export function recordItemReview(childId: string, type: ReviewItemType, itemId: 
        ease = excluded.ease, interval_days = excluded.interval_days, reps = excluded.reps, lapses = excluded.lapses,
        due_at = excluded.due_at, last_result = excluded.last_result, last_source = excluded.last_source, updated_at = excluded.updated_at`
   ).run(childId, type, itemId, ease, interval, reps, lapses, new Date(due).toISOString(), correct ? 1 : 0, source.slice(0, 20), new Date(now).toISOString());
+  if (type === "question") recordMistakeNotebook(childId, itemId, correct);
+}
+
+/**
+ * دفتر الأخطاء: every question answer feeds the child's mistake notebook.
+ * Wrong opens/reopens the entry; two correct answers in a row mark it
+ * mastered. See nextMistakeState in eight-ideas-core.ts.
+ */
+function recordMistakeNotebook(childId: string, questionId: string, correct: boolean) {
+  try {
+    const d = getDb();
+    d.exec(MISTAKE_NOTEBOOK_DDL);
+    const row = d
+      .prepare("SELECT status, wrong_count, correct_streak, folder_id FROM mistake_notebook WHERE child_id = ? AND question_id = ?")
+      .get(childId, questionId) as
+      | { status: string; wrong_count: number; correct_streak: number; folder_id: string }
+      | undefined;
+    const prev: MistakeState | null = row
+      ? {
+          status: row.status === "mastered" ? "mastered" : "open",
+          wrongCount: Number(row.wrong_count || 0),
+          correctStreak: Number(row.correct_streak || 0),
+        }
+      : null;
+    const next = nextMistakeState(prev, correct);
+    if (!next || next === prev) return;
+    const folderRow = d.prepare("SELECT folder_id FROM questions WHERE id = ?").get(questionId) as
+      | { folder_id: string }
+      | undefined;
+    const now = new Date().toISOString();
+    d.prepare(
+      `INSERT INTO mistake_notebook (child_id, question_id, folder_id, status, wrong_count, correct_streak, last_wrong_at, last_correct_at, mastered_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(child_id, question_id) DO UPDATE SET
+         folder_id = excluded.folder_id, status = excluded.status,
+         wrong_count = excluded.wrong_count, correct_streak = excluded.correct_streak,
+         last_wrong_at = COALESCE(excluded.last_wrong_at, mistake_notebook.last_wrong_at),
+         last_correct_at = COALESCE(excluded.last_correct_at, mistake_notebook.last_correct_at),
+         mastered_at = excluded.mastered_at, updated_at = excluded.updated_at`
+    ).run(
+      childId,
+      questionId,
+      folderRow?.folder_id || row?.folder_id || "",
+      next.status,
+      next.wrongCount,
+      next.correctStreak,
+      correct ? null : now,
+      correct ? now : null,
+      next.status === "mastered" ? now : null,
+      now
+    );
+  } catch {
+    // The notebook must never break answering a question.
+  }
 }
 
 export interface ReviewWordItem {

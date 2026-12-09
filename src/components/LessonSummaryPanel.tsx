@@ -17,6 +17,7 @@ import {
   RefreshCw,
   Ruler,
   Sparkles,
+  Lightbulb,
   X,
 } from "lucide-react";
 import { ReportButton } from "@/components/ReportButton";
@@ -458,6 +459,76 @@ export function SummaryHeader({
   );
 }
 
+/** «مثال من الحياة»: نفس فكرة الدرس بمثال يومي، و«بسّط أكتر» لو لسه مش فاهم. */
+function LifeExample({ folderId }: { folderId: string }) {
+  const [level, setLevel] = useState<0 | 1 | 2>(0);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const load = async (next: 1 | 2) => {
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch(`/api/folders/${folderId}/summary/example`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ level: next }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.error || "تعذر تجهيز المثال");
+      setText(String(j.text || ""));
+      setLevel(next);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "تعذر تجهيز المثال");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-3" data-testid="life-example">
+      {level === 0 ? (
+        <button
+          type="button"
+          onClick={() => load(1)}
+          disabled={busy}
+          data-testid="life-example-start"
+          className="tactile-btn tactile-btn-soft min-h-[48px] px-5 rounded-2xl font-extrabold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+        >
+          {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : <Lightbulb className="w-5 h-5 text-[#9A6B16]" />}
+          اشرحها لي بمثال من الحياة
+        </button>
+      ) : (
+        <div className="sum-block" data-type="example">
+          <span className="sum-label">
+            <Lightbulb className="w-4 h-4" />
+            <span>{level === 2 ? "مثال أبسط" : "مثال من الحياة"}</span>
+          </span>
+          <div className="sum-text mt-2 whitespace-pre-line">{text}</div>
+          {level === 1 && (
+            <button
+              type="button"
+              onClick={() => load(2)}
+              disabled={busy}
+              data-testid="life-example-simpler"
+              className="tactile-btn tactile-btn-soft min-h-[44px] px-4 mt-3 rounded-xl text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+            >
+              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lightbulb className="w-4 h-4 text-[#9A6B16]" />}
+              لسه مش فاهم — بسّطها أكتر
+            </button>
+          )}
+        </div>
+      )}
+      {error && (
+        <div role="alert" className="rounded-xl bg-[#F8E9E8] border border-[#B42318]/30 p-3 text-[15px] font-bold text-[#B42318]">
+          {error}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function LessonSummaryPanel({ folderId }: { folderId: string }) {
   const [data, setData] = useState<SummaryPayload | null>(null);
   const [open, setOpen] = useState(true);
@@ -567,6 +638,7 @@ export function LessonSummaryPanel({ folderId }: { folderId: string }) {
         />
       )}
       {has && open && data.summary && <SummaryBody content={data.summary.content} />}
+      {has && open && <LifeExample folderId={folderId} />}
     </section>
   );
 }
