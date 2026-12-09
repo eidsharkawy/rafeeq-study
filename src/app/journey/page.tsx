@@ -24,7 +24,7 @@ function Inner() {
     <div className="max-w-3xl mx-auto space-y-5">
       <section className="tactile-card rounded-3xl p-6 text-center space-y-2">
         <MapIcon className="w-10 h-10 text-[#146B5E] mx-auto" />
-        <h1 className="text-2xl sm:text-3xl font-extrabold">خريطة رحلة التعلم 🗺️</h1>
+        <h1 className="text-2xl sm:text-3xl font-extrabold">خريطة رحلة التعلم</h1>
         <p className="text-sm font-bold text-[#5C6370]">كل مادة رحلة، وكل وحدة محطة. رفيق بيتحرك معاك كل ما تتقدم في الوحدات بجد</p>
       </section>
       {!data.length && <section className="tactile-card rounded-3xl p-8 text-center font-extrabold">لسه مفيش مواد بوحدات</section>}
@@ -49,6 +49,7 @@ function Inner() {
                       <span className="absolute -top-12 right-1/2 translate-x-1/2 pt-3">
                         <RafiqAvatar
                           mood="thinking"
+                          bob
                           equipped={Object.fromEntries(
                             Object.entries(look).filter(([, v]) => v?.id).map(([slot, v]) => [slot, v.id])
                           ) as EquippedLook}

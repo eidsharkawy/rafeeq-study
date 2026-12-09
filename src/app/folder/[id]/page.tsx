@@ -28,6 +28,7 @@ import {
   Volume2,
   Wand2,
   X,
+  FilePlus,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
@@ -882,7 +883,7 @@ function FolderDetailInner() {
       {children.length > 0 && (
         <section className="mb-8 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B]">الدروس والمجلدات الفرعية</h2>
+            <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B] flex items-center gap-2"><FolderOpen className="w-6 h-6 text-[#C44A20]" aria-hidden="true" /> الدروس والمجلدات الفرعية</h2>
             <ShowHiddenToggle
               count={children.filter((c) => hiddenOverride[c.id] ?? c.hidden).length}
               showing={showHiddenKids}
@@ -1013,9 +1014,9 @@ function FolderDetailInner() {
             <button
               type="button"
               onClick={() => setShowSourceImporter((v) => !v)}
-              className="tactile-btn tactile-btn-primary min-h-[44px] px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer"
+              className="tactile-btn tactile-btn-primary min-h-[44px] px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-2"
             >
-              {showSourceImporter ? "إخفاء نموذج الإضافة" : "PDF أو صور أو نص"}
+              {showSourceImporter ? <><X className="w-4 h-4" aria-hidden="true" /> إخفاء نموذج الإضافة</> : <><FilePlus className="w-4 h-4" aria-hidden="true" /> PDF أو صور أو نص</>}
             </button>
           </div>
           <CameraPagesUpload
@@ -1156,7 +1157,8 @@ function FolderDetailInner() {
         <section className="mb-8 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B]">
+              <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B] flex items-center gap-2">
+                <Volume2 className="w-6 h-6 text-[#2457A7] shrink-0" aria-hidden="true" />
                 قاموس الدرس الناطق
                 {selectedPages.length > 0 ? ` — ${selectedPagesLabel}` : ""}
               </h2>
@@ -1167,20 +1169,22 @@ function FolderDetailInner() {
 
             <div className="flex items-center gap-1.5 bg-[#F2EADB] p-1 rounded-xl border border-[#E4D9C8]">
               {[
-                { key: "all", label: `الكل (${activeWords.length})` },
-                { key: "weak", label: "تحتاج مراجعة" },
-                { key: "mastered", label: "محفوظة" },
+                { key: "all", label: `الكل (${activeWords.length})`, Icon: Layers },
+                { key: "weak", label: "تحتاج مراجعة", Icon: Sparkles },
+                { key: "mastered", label: "محفوظة", Icon: CheckCircle2 },
               ].map((tab) => (
                 <button
                   key={tab.key}
                   type="button"
                   onClick={() => setWordFilter(tab.key as "all" | "weak" | "mastered")}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                  aria-pressed={wordFilter === tab.key}
+                  className={`px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                     wordFilter === tab.key
                       ? "bg-[#FFFDF9] text-[#1F242B] shadow-xs"
                       : "text-[#5C6370] hover:text-[#1F242B]"
                   }`}
                 >
+                  <tab.Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   {tab.label}
                 </button>
               ))}
@@ -1198,7 +1202,8 @@ function FolderDetailInner() {
       {/* Concept / Grammar Cards Preview */}
       {activeCards.length > 0 && (
         <section className="mb-8 space-y-3">
-          <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B]">
+          <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B] flex items-center gap-2">
+            <Layers className="w-6 h-6 text-[#146B5E] shrink-0" aria-hidden="true" />
             {folder.subject_type === "english"
               ? "ملخص القواعد والأزمنة وملاحظات الدرس"
               : "ملخص أهم نقاط الدرس"}
@@ -1248,6 +1253,7 @@ function FolderDetailInner() {
                 }}
                 className="tactile-btn tactile-btn-primary inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-bold cursor-pointer"
               >
+                <FilePlus className="w-4 h-4" aria-hidden="true" />
                 <span>إضافة محتوى الآن</span>
               </button>
             </>

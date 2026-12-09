@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowRight, Printer } from "lucide-react";
+import { ArrowRight, Printer, Backpack, BookX, CalendarDays, FlaskConical, Flame, Gamepad2, Sparkles, Target } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import type { WeeklyReport } from "@/lib/reports";
@@ -138,12 +138,12 @@ function ReportInner() {
       <section className="report-box tactile-card rounded-3xl p-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div>
           <div className="text-xs font-bold text-[#5C6370]">سلسلة المذاكرة الحالية</div>
-          <div className="text-2xl font-extrabold text-[#C44A20]">🔥 {report.streak} يوم</div>
+          <div className="text-2xl font-extrabold text-[#C44A20] flex items-center gap-2"><Flame className="w-6 h-6" aria-hidden="true" /> {report.streak} يوم</div>
           <div className="text-xs text-[#5C6370]">أفضل سلسلة: {report.bestStreak} يوم</div>
         </div>
         <div>
           <div className="text-xs font-bold text-[#5C6370]">أيام تحقيق الهدف اليومي</div>
-          <div className="text-2xl font-extrabold text-[#146B5E]">🎯 {report.goalDays}/7</div>
+          <div className="text-2xl font-extrabold text-[#146B5E] flex items-center gap-2"><Target className="w-6 h-6" aria-hidden="true" /> {report.goalDays}/7</div>
         </div>
         <div>
           <div className="text-xs font-bold text-[#5C6370]">أوسمة جديدة هذا الأسبوع</div>
@@ -155,7 +155,8 @@ function ReportInner() {
 
       {report.kg && (
         <section className="report-box tactile-card rounded-3xl p-5 space-y-2">
-          <h2 className="text-base font-extrabold text-[#1F242B]">
+          <h2 className="text-base font-extrabold text-[#1F242B] flex items-center gap-2">
+            <Backpack className="w-5 h-5 text-[#C44A20]" aria-hidden="true" />
             عالم رياض الأطفال — {report.kg.libraryId === "lib:kg1" ? "KG1" : "KG2"}
           </h2>
           <div className="flex flex-wrap gap-3 text-sm font-bold text-[#1F242B]">
@@ -168,7 +169,7 @@ function ReportInner() {
 
       {report.scienceLab && (
         <section className="report-box tactile-card rounded-3xl p-5 space-y-2">
-          <h2 className="text-base font-extrabold text-[#1F242B]">مختبر العلوم</h2>
+          <h2 className="text-base font-extrabold text-[#1F242B] flex items-center gap-2"><FlaskConical className="w-5 h-5 text-[#146B5E]" aria-hidden="true" /> مختبر العلوم</h2>
           <div className="flex flex-wrap gap-3 text-sm font-bold text-[#1F242B]">
             <span className="px-3 py-1.5 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8]">تجارب الأسبوع: {report.scienceLab.labsCompletedThisWeek}</span>
             <span className="px-3 py-1.5 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8]">إجمالي التجارب: {report.scienceLab.totalLabsCompleted}</span>
@@ -178,7 +179,7 @@ function ReportInner() {
       )}
 
       <section className="report-box tactile-card rounded-3xl p-5 space-y-3">
-        <h2 className="text-base font-extrabold text-[#1F242B]">المذاكرة يوم بيوم (دقائق)</h2>
+        <h2 className="text-base font-extrabold text-[#1F242B] flex items-center gap-2"><CalendarDays className="w-5 h-5 text-[#2457A7]" aria-hidden="true" /> المذاكرة يوم بيوم (دقائق)</h2>
         <div className="grid grid-cols-7 gap-2 items-end h-40">
           {report.daily.map((d) => (
             <div key={d.day} className="flex flex-col items-center justify-end h-full gap-1">
@@ -196,7 +197,7 @@ function ReportInner() {
 
       {report.modes.length > 0 && (
         <section className="report-box tactile-card rounded-3xl p-5 space-y-3">
-          <h2 className="text-base font-extrabold text-[#1F242B]">الأنشطة هذا الأسبوع</h2>
+          <h2 className="text-base font-extrabold text-[#1F242B] flex items-center gap-2"><Gamepad2 className="w-5 h-5 text-[#7A4FB5]" aria-hidden="true" /> الأنشطة هذا الأسبوع</h2>
           <table className="w-full text-sm">
             <thead>
               <tr className="text-[#5C6370] text-xs">
@@ -222,7 +223,7 @@ function ReportInner() {
 
       <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="report-box tactile-card rounded-3xl p-5 space-y-2">
-          <h2 className="text-base font-extrabold text-[#1F242B]">غلط فيها هذا الأسبوع</h2>
+          <h2 className="text-base font-extrabold text-[#1F242B] flex items-center gap-2"><BookX className="w-5 h-5 text-[#C93B3B]" aria-hidden="true" /> غلط فيها هذا الأسبوع</h2>
           {report.mistakes.length === 0 ? (
             <div className="text-sm text-[#5C6370]">مفيش أخطاء مسجلة هذا الأسبوع 👏</div>
           ) : (
@@ -241,7 +242,7 @@ function ReportInner() {
           )}
         </div>
         <div className="report-box tactile-card rounded-3xl p-5 space-y-2">
-          <h2 className="text-base font-extrabold text-[#1F242B]">الكلمات الصعبة حالياً</h2>
+          <h2 className="text-base font-extrabold text-[#1F242B] flex items-center gap-2"><Sparkles className="w-5 h-5 text-[#C44A20]" aria-hidden="true" /> الكلمات الصعبة حالياً</h2>
           {report.weakWords.length === 0 ? (
             <div className="text-sm text-[#5C6370]">لا توجد كلمات صعبة الآن</div>
           ) : (

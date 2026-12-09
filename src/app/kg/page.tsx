@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, Star } from "lucide-react";
+import { ArrowRight, Star, NotebookPen, Rainbow } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { KgStars } from "@/components/kg/KgStars";
@@ -201,13 +201,14 @@ function KgMapInner() {
           <button
             type="button"
             onClick={() => setSelectedTrack("all")}
-            className={`min-h-[44px] px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold cursor-pointer transition-colors ${
+            aria-pressed={selectedTrack === "all"}
+            className={`min-h-[44px] px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
               selectedTrack === "all"
                 ? "bg-[#1F242B] text-[#FFFDF9]"
                 : "bg-[#FFFDF9] border border-[#E4D9C8] text-[#5C6370]"
             }`}
           >
-            🌈 الكل
+            <Rainbow className="w-4 h-4 shrink-0" aria-hidden="true" /> الكل
           </button>
           {TRACK_SECTIONS.map((s) => (
             <button
@@ -233,8 +234,8 @@ function KgMapInner() {
         className="tactile-card tactile-card-interactive rounded-3xl p-4 sm:p-5 bg-gradient-to-l from-[#146B5E]/10 to-[#FFFDF9] border-2 border-[#146B5E]/30 flex flex-wrap items-center justify-between gap-3"
       >
         <div className="flex items-center gap-3 min-w-0">
-          <span className="w-14 h-14 rounded-2xl bg-[#146B5E]/15 flex items-center justify-center text-3xl shrink-0">
-            ✏️
+          <span className="w-14 h-14 rounded-2xl bg-[#146B5E]/15 text-[#146B5E] flex items-center justify-center shrink-0">
+            <NotebookPen className="w-7 h-7" aria-hidden="true" />
           </span>
           <div className="min-w-0">
             <div className="text-base sm:text-lg font-extrabold text-[#1F242B]">
@@ -245,8 +246,8 @@ function KgMapInner() {
             </div>
           </div>
         </div>
-        <span className="tactile-btn tactile-btn-teal min-h-[48px] px-5 py-2.5 rounded-2xl text-sm font-extrabold shrink-0 inline-flex items-center">
-          افتح السبورة ✍️
+        <span className="tactile-btn tactile-btn-teal min-h-[48px] px-5 py-2.5 rounded-2xl text-sm font-extrabold shrink-0 inline-flex items-center gap-2">
+          <NotebookPen className="w-4 h-4" aria-hidden="true" /> افتح السبورة
         </span>
       </Link>
 

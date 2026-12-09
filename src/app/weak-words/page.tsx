@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Ear, Keyboard, Layers, Mic, PenLine, Puzzle, Sparkles } from "lucide-react";
+import { CheckCircle2, Ear, Keyboard, Layers, Mic, PenLine, Puzzle, Sparkles, Gamepad2, Home } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { WordCard } from "@/components/WordCard";
@@ -71,13 +71,14 @@ export default function WeakWordsPage() {
             href="/"
             className="tactile-btn tactile-btn-teal inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold"
           >
+            <Home className="w-4 h-4" aria-hidden="true" />
             <span>العودة للمواد</span>
           </Link>
         </div>
       ) : (
         <>
           <section className="mb-7">
-            <h2 className="text-base font-extrabold text-[#1F242B] mb-3">ابدأ المراجعة بلعبة:</h2>
+            <h2 className="text-base font-extrabold text-[#1F242B] mb-3 flex items-center gap-2"><Gamepad2 className="w-5 h-5 text-[#C44A20]" aria-hidden="true" /> ابدأ المراجعة بلعبة:</h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
               {games.map((g) => {
                 const Icon = g.icon;

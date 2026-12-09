@@ -78,7 +78,7 @@ export function ParentQuizzesCard() {
               <p className="text-xs sm:text-sm text-[#5C6370]">{data.pendingCount === 1 ? "عندك اختبار مستني" : `عندك ${data.pendingCount} اختبارات مستنياك`}</p>
             </div>
           </div>
-          <Link href="/quizzes" className="text-xs font-bold text-[#2457A7] hover:underline">كل الاختبارات</Link>
+          <Link href="/quizzes" className="text-xs font-bold text-[#2457A7] hover:underline inline-flex items-center gap-1 min-h-[36px] shrink-0">كل الاختبارات <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" /></Link>
         </div>
         <div className="space-y-2">
           {data.pending.slice(0, 3).map((q) => (

@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { BookOpen, Download, ExternalLink, FileUp, Loader2, Library, NotebookPen, Pencil, Trash2, X } from "lucide-react";
+import { BookOpen, Download, ExternalLink, FileUp, Loader2, Library, NotebookPen, Pencil, Trash2, X, Save } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { RetryCard } from "@/components/RetryCard";
@@ -176,9 +176,9 @@ export default function LibraryPage() {
                 type="button"
                 onClick={() => setPending(null)}
                 disabled={pct !== null}
-                className="tactile-btn tactile-btn-soft min-h-[48px] px-4 rounded-xl text-sm font-bold cursor-pointer disabled:opacity-60"
+                className="tactile-btn tactile-btn-soft min-h-[48px] px-4 rounded-xl text-sm font-bold cursor-pointer disabled:opacity-60 inline-flex items-center gap-2"
               >
-                إلغاء
+                <X className="w-4 h-4" aria-hidden="true" /> إلغاء
               </button>
             </div>
           </div>
@@ -249,8 +249,8 @@ export default function LibraryPage() {
                             </label>
                           </div>
                           <div className="flex gap-2">
-                            <button type="button" onClick={saveEdit} className="tactile-btn tactile-btn-teal min-h-[44px] px-4 rounded-xl text-sm font-bold cursor-pointer">
-                              حفظ
+                            <button type="button" onClick={saveEdit} className="tactile-btn tactile-btn-teal min-h-[44px] px-4 rounded-xl text-sm font-bold cursor-pointer inline-flex items-center gap-2">
+                              <Save className="w-4 h-4" aria-hidden="true" /> حفظ
                             </button>
                             <button
                               type="button"

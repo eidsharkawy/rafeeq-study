@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { AlertTriangle, ChevronDown, ChevronUp, Hourglass, KeyRound, Lock, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ChevronDown, ChevronUp, Hourglass, KeyRound, Lock, ShieldCheck, ArrowRight, LogIn } from "lucide-react";
 import { useApp } from "../AppProvider";
 import { LegalFooter } from "../LegalFooter";
 
@@ -91,9 +91,9 @@ export function PinGate({ onUnlocked }: { onUnlocked: () => void }) {
           </p>
           <a
             href="/parent"
-            className="tactile-btn tactile-btn-soft inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-sm font-bold"
+            className="tactile-btn tactile-btn-soft inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold"
           >
-            الرجوع لصفحة الدخول
+            <ArrowRight className="w-4 h-4" aria-hidden="true" /> الرجوع لصفحة الدخول
           </a>
         </div>
         <LegalFooter />
@@ -188,11 +188,12 @@ export function PinGate({ onUnlocked }: { onUnlocked: () => void }) {
                     setMode("setup");
                     setError("");
                   }}
-                  className={`flex-1 py-2 min-h-[44px] rounded-lg text-xs font-bold cursor-pointer ${
+                  aria-pressed={mode === "setup"}
+                  className={`flex-1 py-2 min-h-[44px] rounded-lg text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 ${
                     mode === "setup" ? "bg-[#FFFDF9] text-[#1F242B] shadow-xs" : "text-[#5C6370]"
                   }`}
                 >
-                  إعداد رقم سري جديد
+                  <KeyRound className="w-3.5 h-3.5" aria-hidden="true" /> إعداد رقم سري جديد
                 </button>
                 <button
                   type="button"
@@ -200,11 +201,12 @@ export function PinGate({ onUnlocked }: { onUnlocked: () => void }) {
                     setMode("login");
                     setError("");
                   }}
-                  className={`flex-1 py-2 min-h-[44px] rounded-lg text-xs font-bold cursor-pointer ${
+                  aria-pressed={mode === "login"}
+                  className={`flex-1 py-2 min-h-[44px] rounded-lg text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 ${
                     mode === "login" ? "bg-[#FFFDF9] text-[#1F242B] shadow-xs" : "text-[#5C6370]"
                   }`}
                 >
-                  دخول بالافتراضي (1234)
+                  <LogIn className="w-3.5 h-3.5" aria-hidden="true" /> دخول بالافتراضي (1234)
                 </button>
               </div>
             )}

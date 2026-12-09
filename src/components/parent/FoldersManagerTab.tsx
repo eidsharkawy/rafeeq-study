@@ -14,6 +14,9 @@ import {
   Trash2,
   Volume2,
   Wand2,
+  FolderTree,
+  HelpCircle,
+  Languages,
 } from "lucide-react";
 import { speakEnglish } from "@/lib/tts";
 import type {
@@ -503,7 +506,7 @@ export function FoldersManagerTab({
                 <ChevronDown className="w-4 h-4" />
               )}
             </span>
-            <h3 className="font-extrabold text-base text-[#1F242B]">شجرة المجلدات</h3>
+            <h3 className="font-extrabold text-base text-[#1F242B] flex items-center gap-2"><FolderTree className="w-5 h-5 text-[#C44A20]" aria-hidden="true" /> شجرة المجلدات</h3>
             <span className="px-2 py-0.5 rounded-full bg-[#F2EADB] text-[#5C6370] text-[11px] font-bold">
               {folders.length}
             </span>
@@ -755,7 +758,7 @@ export function FoldersManagerTab({
             {/* Quick Manual Add Word (for English or general) */}
             {activeFolder.subject_type === "english" && (
               <form onSubmit={handleAddManualWord} className="tactile-card rounded-3xl p-5 space-y-3">
-                <h3 className="font-extrabold text-sm text-[#1F242B]">إضافة كلمة إنجليزية يدوياً</h3>
+                <h3 className="font-extrabold text-sm text-[#1F242B] flex items-center gap-2"><Languages className="w-4 h-4 text-[#2457A7]" aria-hidden="true" /> إضافة كلمة إنجليزية يدوياً</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <input
                     type="text"
@@ -813,7 +816,7 @@ export function FoldersManagerTab({
 
             {/* Quick Manual Add Question */}
             <form onSubmit={handleAddManualQuestion} className="tactile-card rounded-3xl p-5 space-y-3">
-              <h3 className="font-extrabold text-sm text-[#1F242B]">إضافة سؤال اختيار من متعدد يدوياً</h3>
+              <h3 className="font-extrabold text-sm text-[#1F242B] flex items-center gap-2"><HelpCircle className="w-4 h-4 text-[#7A4FB5]" aria-hidden="true" /> إضافة سؤال اختيار من متعدد يدوياً</h3>
               <input
                 type="text"
                 required

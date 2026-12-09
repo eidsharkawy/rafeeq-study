@@ -2,23 +2,23 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Bell, BellOff, CalendarClock, ChevronLeft } from "lucide-react";
+import { Bell, BellOff, CalendarClock, ChevronLeft, Bot, Calculator, Map as MapIcon, Medal, Mic, Pin, School, ShoppingBag, Swords, Trophy, Users, Wrench } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { urlBase64ToUint8Array } from "@/lib/next-ten-core";
 import { NewBadge } from "./NewBadge";
 
 const STUDY_TOOL_LINKS = [
-  { href: "/assistant", emoji: "🤖", title: "مساعد رفيق الذكي", sub: "مش فاهم دي؟ اشرحها خطوة خطوة" },
-  { href: "/pronunciation", emoji: "🎙️", title: "تقييم النطق", sub: "انطق كلماتك وخد تقييم" },
-  { href: "/math-steps", emoji: "🧮", title: "رياضيات خطوة خطوة", sub: "مسألة نص أو صورة" },
+  { href: "/assistant", Icon: Bot, cls: "bg-[#146B5E]/12 text-[#146B5E]", title: "مساعد رفيق الذكي", sub: "مش فاهم دي؟ اشرحها خطوة خطوة" },
+  { href: "/pronunciation", Icon: Mic, cls: "bg-[#C44A20]/12 text-[#C44A20]", title: "تقييم النطق", sub: "انطق كلماتك وخد تقييم" },
+  { href: "/math-steps", Icon: Calculator, cls: "bg-[#2457A7]/10 text-[#2457A7]", title: "رياضيات خطوة خطوة", sub: "مسألة نص أو صورة" },
 ];
 
 const PROGRESS_LINKS = [
-  { href: "/store", emoji: "🛍️", title: "متجر رفيق", sub: "عملات وإكسسوارات وألوان" },
-  { href: "/season", emoji: "🏆", title: "بطولة الشهر", sub: "مهام وشارة موسمية" },
-  { href: "/journey", emoji: "🗺️", title: "خريطة رحلة التعلم", sub: "وحداتك محطات على الخريطة" },
-  { href: "/honor", emoji: "🌟", title: "لوحة شرف العيلة", sub: "إنجازات الأسبوع" },
-  { href: "/duel", emoji: "⚔️", title: "تحدي أخ مباشر", sub: "غرفة وكود ونتيجة فورية" },
+  { href: "/store", Icon: ShoppingBag, cls: "bg-[#9A6B16]/12 text-[#9A6B16]", title: "متجر رفيق", sub: "عملات وإكسسوارات وألوان" },
+  { href: "/season", Icon: Trophy, cls: "bg-[#9A6B16]/12 text-[#9A6B16]", title: "بطولة الشهر", sub: "مهام وشارة موسمية" },
+  { href: "/journey", Icon: MapIcon, cls: "bg-[#146B5E]/12 text-[#146B5E]", title: "خريطة رحلة التعلم", sub: "وحداتك محطات على الخريطة" },
+  { href: "/honor", Icon: Medal, cls: "bg-[#C44A20]/12 text-[#C44A20]", title: "لوحة شرف العيلة", sub: "إنجازات الأسبوع" },
+  { href: "/duel", Icon: Swords, cls: "bg-[#7A4FB5]/12 text-[#7A4FB5]", title: "تحدي أخ مباشر", sub: "غرفة وكود ونتيجة فورية" },
 ];
 
 function FeatureTile({ link, className = "" }: { link: (typeof STUDY_TOOL_LINKS)[number]; className?: string }) {
@@ -28,7 +28,9 @@ function FeatureTile({ link, className = "" }: { link: (typeof STUDY_TOOL_LINKS)
       data-testid={`feature-link-${link.href.slice(1)}`}
       className={`rounded-2xl bg-[#F2EADB]/60 hover:bg-[#F2EADB] p-3 flex flex-col items-center justify-center gap-1 text-center min-h-[76px] sm:min-h-[92px] ${className}`}
     >
-      <span className="text-2xl leading-none">{link.emoji}</span>
+      <span className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${link.cls}`}>
+        <link.Icon className="w-5 h-5" aria-hidden="true" />
+      </span>
       <span className="flex flex-wrap items-center justify-center gap-1 font-extrabold text-[13px] sm:text-sm leading-snug text-[#1F242B]">
         {link.title}
         <NewBadge featureId={link.href.slice(1)} />
@@ -42,7 +44,9 @@ function FeatureTile({ link, className = "" }: { link: (typeof STUDY_TOOL_LINKS)
 export function StudyToolsCard() {
   return (
     <section className="tactile-card rounded-3xl p-3.5 sm:p-4 space-y-2.5 mb-4" data-testid="subjects-study-tools">
-      <h2 className="font-extrabold text-[#1F242B] text-sm sm:text-base">أدوات مذاكرة 🧰</h2>
+      <h2 className="font-extrabold text-[#1F242B] text-sm sm:text-base flex items-center gap-2">
+        <Wrench className="w-5 h-5 text-[#2457A7]" aria-hidden="true" /> أدوات مذاكرة
+      </h2>
       <div className="grid grid-cols-3 gap-2">
         {STUDY_TOOL_LINKS.map((l) => (
           <FeatureTile key={l.href} link={l} />
@@ -56,7 +60,9 @@ export function StudyToolsCard() {
 export function ProgressFeaturesCard() {
   return (
     <section className="tactile-card rounded-3xl p-3.5 sm:p-4 space-y-2.5 mb-4" data-testid="progress-features">
-      <h2 className="font-extrabold text-[#1F242B] text-sm sm:text-base">رحلتك وبطولاتك 🏆</h2>
+      <h2 className="font-extrabold text-[#1F242B] text-sm sm:text-base flex items-center gap-2">
+        <Trophy className="w-5 h-5 text-[#9A6B16]" aria-hidden="true" /> رحلتك وبطولاتك
+      </h2>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
         {PROGRESS_LINKS.map((l, i) => (
           <FeatureTile
@@ -75,7 +81,11 @@ interface TodaySchedule {
   today: Array<{ id: string; title: string; kind: string; start: string; end: string }>;
   windows: Array<{ start: string; end: string }>;
 }
-const KIND_LABEL: Record<string, string> = { school: "🏫 مدرسة", tutor: "👨‍🏫 درس", other: "📌 موعد" };
+const KIND_META: Record<string, { label: string; Icon: typeof School }> = {
+  school: { label: "مدرسة", Icon: School },
+  tutor: { label: "درس", Icon: Users },
+  other: { label: "موعد", Icon: Pin },
+};
 
 function toMinutes(t: string): number {
   const [h, m] = t.split(":").map(Number);
@@ -138,7 +148,7 @@ export function ScheduleTodayCard() {
           href="/schedule"
           className="inline-flex min-h-[36px] items-center gap-1 text-xs sm:text-sm font-extrabold text-[#2457A7] hover:underline shrink-0"
         >
-          🗓️ عدّل جدولك <NewBadge featureId="schedule" /> <ChevronLeft className="w-4 h-4" />
+          عدّل جدولك <NewBadge featureId="schedule" /> <ChevronLeft className="w-4 h-4" />
         </Link>
       </div>
       {blocks.length > 0 && (
@@ -152,9 +162,10 @@ export function ScheduleTodayCard() {
                   isNext ? "bg-[#2457A7]/12 text-[#1F242B] ring-1 ring-[#2457A7]/40" : "bg-[#F2EADB]/70 text-[#5C6370]"
                 }`}
               >
-                {isNext && <span className="font-extrabold text-[#2457A7]">⏰ اللي جاي:</span>}
-                <span>
-                  {KIND_LABEL[b.kind] || b.kind} — {b.title}
+                {isNext && <span className="font-extrabold text-[#2457A7]">اللي جاي:</span>}
+                <span className="inline-flex items-center gap-1">
+                  {(() => { const KindIcon = KIND_META[b.kind]?.Icon; return KindIcon ? <KindIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> : null; })()}
+                  {KIND_META[b.kind]?.label || b.kind} — {b.title}
                 </span>
                 <span dir="ltr" className="font-extrabold">
                   {b.start}–{b.end}
@@ -242,7 +253,7 @@ export function PushCard({ role = "child" }: { role?: "child" | "parent" }) {
   return (
     <section className="tactile-card rounded-3xl p-4 space-y-2" data-testid="push-card">
       <h2 className="font-extrabold text-[#1F242B] flex items-center gap-2">
-        <Bell className="w-5 h-5 text-[#E05A2B]" /> إشعارات الجوال 🔔
+        <Bell className="w-5 h-5 text-[#C44A20]" /> إشعارات الجوال
       </h2>
       <p className="text-xs font-bold text-[#5C6370]">
         تذكير بمراجعة اليوم وتنبيه لولي الأمر، حتى والبرنامج مقفول.

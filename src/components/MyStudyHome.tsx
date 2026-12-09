@@ -3,7 +3,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  BookOpen,
   BookOpenCheck,
   CalendarCheck,
   CheckCircle2,
@@ -20,6 +19,10 @@ import {
   Star,
   Swords,
   Target,
+  LibraryBig,
+  ListChecks,
+  Sun,
+  TrendingUp,
 } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { PlanChips, stepHref, stepLabel, useTodayPlan } from "./StudyPlanCard";
@@ -58,6 +61,12 @@ interface ChallengeHub {
   is_friday: boolean;
   challenges: Array<{ eligible: boolean; my_status: "new" | "started" | "done" }>;
 }
+
+const HOME_TAB_ICONS: Record<HomeTab, typeof CalendarCheck> = {
+  today: Sun,
+  subjects: LibraryBig,
+  progress: TrendingUp,
+};
 
 const TASK_ICONS: Record<HomeTask["kind"], { Icon: typeof CalendarCheck; cls: string }> = {
   "parent-quiz": { Icon: ClipboardCheck, cls: "bg-[#7A4FB5]/12 text-[#7A4FB5]" },
@@ -437,6 +446,7 @@ export function MyStudyHome({
         <div className="flex gap-1.5 p-1.5 rounded-3xl bg-[#F2EADB] border border-[#E4D9C8]" role="tablist" aria-label="أقسام مذاكرتي">
           {HOME_TABS.map((t) => {
             const active = tab === t.id;
+            const TabIcon = HOME_TAB_ICONS[t.id];
             return (
               <button
                 key={t.id}
@@ -449,6 +459,7 @@ export function MyStudyHome({
                   kidsMode ? "py-3.5 text-base" : "py-3 text-sm sm:text-base"
                 } ${active ? "bg-[#1F242B] text-[#FFFDF9] shadow-sm" : "text-[#5C6370] hover:text-[#1F242B]"}`}
               >
+                <TabIcon className="w-5 h-5 shrink-0" aria-hidden="true" />
                 {t.label}
                 {t.id === "today" && corePendingCount > 0 && (
                   <span
@@ -489,7 +500,10 @@ export function MyStudyHome({
               {folded.length > 0 && (
                 <details className="group">
                   <summary className="tactile-card rounded-3xl p-4 cursor-pointer list-none flex items-center justify-between gap-3 font-extrabold text-[#1F242B] min-h-[56px]">
-                    <span>باقي مهام النهارده ({folded.length})</span>
+                    <span className="inline-flex items-center gap-2">
+                      <ListChecks className="w-5 h-5 text-[#2457A7]" />
+                      باقي مهام النهارده ({folded.length})
+                    </span>
                     <span className="text-xs font-bold text-[#2457A7] group-open:hidden">شوفها</span>
                     <span className="text-xs font-bold text-[#2457A7] hidden group-open:inline">اقفل</span>
                   </summary>
@@ -566,7 +580,7 @@ export function MyStudyHome({
         <section className="pb-4" data-testid="home-panel-progress" role="tabpanel">
           <div className="flex items-center justify-between gap-3 mb-3">
             <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B] flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-[#146B5E]" />
+              <TrendingUp className="w-5 h-5 text-[#146B5E]" />
               تقدمي
             </h2>
             <Link href="/levels" className="text-xs sm:text-sm font-bold text-[#2457A7] hover:underline inline-flex items-center gap-1 min-h-[44px]">

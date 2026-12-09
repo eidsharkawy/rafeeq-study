@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowRight, Printer, Share2 } from "lucide-react";
+import { ArrowRight, Printer, Share2, Award } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { RafiqFace } from "@/components/learn/RafiqFace";
 import { formatCertificateDate } from "@/lib/certificates-core";
@@ -50,8 +50,8 @@ export default function AutoCertificatePrintPage() {
       <AppShell>
         <div className="max-w-xl mx-auto tactile-card rounded-3xl p-8 text-center space-y-4">
           <div className="font-bold text-lg text-[#1F242B]">{error || "الشهادة غير موجودة"}</div>
-          <Link href="/certificates" className="tactile-btn tactile-btn-primary px-5 py-2.5 rounded-xl text-sm font-bold inline-block">
-            شهاداتي
+          <Link href="/certificates" className="tactile-btn tactile-btn-primary px-5 py-2.5 rounded-xl text-sm font-bold inline-flex items-center gap-2">
+            <Award className="w-4 h-4" aria-hidden="true" /> شهاداتي
           </Link>
         </div>
       </AppShell>

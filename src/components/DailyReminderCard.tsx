@@ -154,7 +154,7 @@ export function DailyReminderCard() {
             {prefs.enabled ? <Bell className="w-6 h-6" /> : <BellOff className="w-6 h-6" />}
           </div>
           <div>
-            <h2 className="text-base sm:text-lg font-extrabold text-[#1F242B]">تذكير مراجعة النهاردة 🔔</h2>
+            <h2 className="text-base sm:text-lg font-extrabold text-[#1F242B]">تذكير مراجعة النهاردة</h2>
             <p className="text-xs sm:text-sm font-bold text-[#5C6370]">
               تنبيه خفيف «مراجعة النهاردة جاهزة» — اختياري، وبيشتغل على الجهاز ده بس.
             </p>

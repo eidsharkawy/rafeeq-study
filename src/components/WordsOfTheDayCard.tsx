@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { BookOpenCheck, Check, Gamepad2, RefreshCcw, Sparkles, Volume2 } from "lucide-react";
+import { BookOpenCheck, Check, Gamepad2, RefreshCcw, Sparkles, Volume2, Layers } from "lucide-react";
 import { useApp } from "@/components/AppProvider";
 import { RafiqFace } from "@/components/learn/RafiqFace";
 import { speakEnglish } from "@/lib/tts";
@@ -227,7 +227,7 @@ export function WordsOfTheDayCard({
                 href={`/play/${data.unit.id}/flashcards`}
                 className="tactile-btn tactile-btn-soft inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold"
               >
-                بطاقات النطق
+                <Layers className="w-4 h-4" aria-hidden="true" /> بطاقات النطق
               </Link>
             </div>
           )}

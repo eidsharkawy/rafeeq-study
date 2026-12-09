@@ -1,4 +1,5 @@
 "use client";
+import { FlaskConical, Gem } from "lucide-react";
 
 import React, { useEffect, useState } from "react";
 import {
@@ -564,20 +565,22 @@ export function CrystalSoilScene() {
         <button
           type="button"
           onClick={() => setTab("soil")}
-          className={`px-3.5 py-2 rounded-xl border text-xs font-extrabold cursor-pointer ${
+          aria-pressed={tab === "soil"}
+          className={`px-3.5 py-2 min-h-[40px] rounded-xl border text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5 ${
             tab === "soil" ? "bg-[#2457A7] border-[#2457A7] text-[#FFFDF9]" : "bg-[#FFFDF9] border-[#E4D9C8]"
           }`}
         >
-          1) فصل مكونات التربة
+          <FlaskConical className="w-4 h-4 shrink-0" aria-hidden="true" /> 1) فصل مكونات التربة
         </button>
         <button
           type="button"
           onClick={() => setTab("crystal")}
-          className={`px-3.5 py-2 rounded-xl border text-xs font-extrabold cursor-pointer ${
+          aria-pressed={tab === "crystal"}
+          className={`px-3.5 py-2 min-h-[40px] rounded-xl border text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5 ${
             tab === "crystal" ? "bg-[#146B5E] border-[#146B5E] text-[#FFFDF9]" : "bg-[#FFFDF9] border-[#E4D9C8]"
           }`}
         >
-          2) تبلر الأملاح على الخيط
+          <Gem className="w-4 h-4 shrink-0" aria-hidden="true" /> 2) تبلر الأملاح على الخيط
         </button>
       </div>
 

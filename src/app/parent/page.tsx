@@ -2,7 +2,7 @@
 
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { BarChart3, CalendarCheck, CalendarDays, ClipboardList, Flag, FolderTree, NotebookPen, Plus, Settings, ShieldCheck, Sparkles, Users } from "lucide-react";
+import { BarChart3, CalendarCheck, CalendarDays, ClipboardList, Flag, FolderTree, NotebookPen, Plus, Settings, ShieldCheck, Sparkles, Users, Library, TrendingUp } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { AdminParentsTab } from "@/components/parent/AdminParentsTab";
@@ -31,6 +31,13 @@ import { NextTenParentCard } from "@/components/parent/NextTenParentCard";
 import type { FolderWithStats } from "@/lib/types";
 import { postToServiceWorker } from "@/lib/pwa-client";
 import { isParentTab, parentNavGroups, type ParentTab } from "@/lib/parent-nav";
+
+const GROUP_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  "المحتوى": Library,
+  "المتابعة والتقارير": TrendingUp,
+  "الواجبات والجدول": NotebookPen,
+  "الإدارة": Settings,
+};
 
 const TAB_ICONS: Record<ParentTab, React.ComponentType<{ className?: string }>> = {
   folders: FolderTree,
@@ -118,7 +125,12 @@ function ParentContent() {
       <div>
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B]">لوحة تحكم ولي الأمر</h1>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B] flex items-center gap-[10px]">
+              <span className="w-[42px] h-[42px] rounded-[14px] bg-[#146B5E]/12 text-[#146B5E] flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-[22px] h-[22px]" aria-hidden="true" />
+              </span>
+              لوحة تحكم ولي الأمر
+            </h1>
             {parentAccount && (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FFFDF9] border border-[#E4D9C8] text-xs font-bold text-[#1F242B]">
                 <span>{parentAccount.name || parentAccount.email}</span>
@@ -148,7 +160,8 @@ function ParentContent() {
         >
           {navGroups.map((group) => (
             <div key={group.title}>
-              <p className="px-[8px] mb-[6px] text-[11px] font-extrabold tracking-wide text-[#5C6370]">
+              <p className="px-[8px] mb-[6px] text-[11px] font-extrabold tracking-wide text-[#5C6370] flex items-center gap-[6px]">
+                {(() => { const GroupIcon = GROUP_ICONS[group.title]; return GroupIcon ? <GroupIcon className="w-[14px] h-[14px] shrink-0" /> : null; })()}
                 {group.title}
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-[6px]">
