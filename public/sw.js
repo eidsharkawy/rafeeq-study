@@ -4,10 +4,15 @@
  * - Study API GETs: network-first, cached ONLY in a per-user cache (rafeeq-api-<user>), and every
  *   other user's cache is deleted when the signed-in identity changes or on logout.
  * - /api/tts word audio: cache-first (bounded), also cleared on identity change / logout.
- * - Never touched: media streaming (/api/media), auth/OAuth, backups, Range requests, non-GET
- *   (except offline queueing of progress/practice POSTs, replayed only for the same user).
+ * - Never touched: media streaming (/api/media), auth/OAuth, backups, book files, parent/admin
+ *   APIs, Range requests, non-GET (except offline queueing of small progress POSTs — words,
+ *   cards, quiz answers, practice, times-tables, KG — replayed only for the same user).
+ * - Exam and daily-review-finish submissions are NOT queued: they award stars/XP and are not
+ *   idempotent on the server, so replaying after a lost response could double-award.
+ * Rules mirror src/lib/offline-sync-core.ts; a vitest drift check keeps them in sync.
+ * Bump VERSION on every behaviour change so old shells are dropped on activate.
  */
-const VERSION = "v4"; // phase 5: install prompt + local reminder
+const VERSION = "v5"; // offline lessons/cards/times-tables + outbox status + background sync
 const SHELL_CACHE = `rafeeq-shell-${VERSION}`;
 const STATIC_CACHE = "rafeeq-static";
 const PAGES_CACHE = "rafeeq-pages";
@@ -16,6 +21,10 @@ const API_PREFIX = "rafeeq-api-";
 const META_CACHE = "rafeeq-meta";
 const TTS_MAX = 300;
 const PAGES_MAX = 60;
+const API_MAX = 200;
+const OUTBOX_MAX_ITEMS = 500;
+const OUTBOX_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
+const OUTBOX_DEDUPE_WINDOW_MS = 10000;
 
 const PRECACHE = [
   "/offline",
@@ -31,16 +40,61 @@ const CACHEABLE_API = [
   /^\/api\/practice$/,
   /^\/api\/folders$/,
   /^\/api\/folders\/[^/]+$/,
+  /^\/api\/folders\/[^/]+\/summary$/,
   /^\/api\/words$/,
+  /^\/api\/cards$/,
   /^\/api\/review$/,
+  /^\/api\/plan\/today$/,
+  /^\/api\/learn\/daily$/,
+  /^\/api\/learn\/mistakes$/,
+  /^\/api\/learn\/focus-review$/,
+  /^\/api\/learn\/words-of-the-day$/,
+  /^\/api\/times-tables$/,
+  /^\/api\/quizzes\/mine$/,
+  /^\/api\/finals-revision$/,
   /^\/api\/gamification$/,
   /^\/api\/settings$/,
   /^\/api\/kg$/,
   /^\/api\/kg\/[^/]+$/,
 ];
-const QUEUEABLE_POST = [/^\/api\/words\/[^/]+\/progress$/, /^\/api\/practice$/, /^\/api\/kg\/[^/]+\/progress$/];
-const NEVER = [/^\/api\/media/, /^\/api\/auth\/google/, /^\/api\/backup/, /^\/api\/ai\//, /^\/api\/pronunciation/];
-const OFFLINE_PAGES = [/^\/$/, /^\/review$/, /^\/weak-words$/, /^\/folder\/[^/]+$/, /^\/play\/[^/]+\/[^/]+$/, /^\/kg(\/[^/]+)?$/];
+const QUEUEABLE_POST = [
+  /^\/api\/words\/[^/]+\/progress$/,
+  /^\/api\/cards\/[^/]+\/progress$/,
+  /^\/api\/learn\/answer$/,
+  /^\/api\/learn\/daily$/,
+  /^\/api\/practice$/,
+  /^\/api\/times-tables$/,
+  /^\/api\/kg\/[^/]+\/progress$/,
+];
+const NEVER = [
+  /^\/api\/media/,
+  /^\/api\/auth\/google/,
+  /^\/api\/backup/,
+  /^\/api\/ai\//,
+  /^\/api\/pronunciation/,
+  /^\/api\/books\//,
+  /^\/api\/parent\//,
+  /^\/api\/admin\//,
+];
+const OFFLINE_PAGES = [
+  /^\/$/,
+  /^\/review$/,
+  /^\/daily-review$/,
+  /^\/weak-words$/,
+  /^\/mistakes$/,
+  /^\/focus-review$/,
+  /^\/finals-revision$/,
+  /^\/levels$/,
+  /^\/times-tables$/,
+  /^\/times-tables\/[^/]+$/,
+  /^\/folder\/[^/]+$/,
+  /^\/play\/[^/]+\/[^/]+$/,
+  /^\/kg(\/[^/]+)?$/,
+];
+
+function maxQueuedBodyBytes(pathname) {
+  return pathname === "/api/times-tables" ? 64000 : 4000;
+}
 
 let currentUser = null; // hashed identity, restored from META_CACHE after a restart
 
@@ -103,6 +157,11 @@ self.addEventListener("activate", (event) => {
       await Promise.all(
         keys.filter((k) => k.startsWith("rafeeq-shell-") && k !== SHELL_CACHE).map((k) => caches.delete(k))
       );
+      // Pages/TTS are only cached for a signed-in user; if nobody is signed in
+      // (e.g. leftovers from an older SW version), drop them.
+      if (!(await loadUser())) {
+        await Promise.all([caches.delete(PAGES_CACHE), caches.delete(TTS_CACHE)]);
+      }
       await self.clients.claim();
     })()
   );
@@ -121,6 +180,22 @@ self.addEventListener("message", (event) => {
   } else if (msg.type === "logout") {
     event.waitUntil(setUser(""));
   } else if (msg.type === "flush") {
+    event.waitUntil(loadUser().then((u) => (u ? flushOutbox(u) : undefined)));
+  } else if (msg.type === "outbox-status") {
+    const source = event.source;
+    event.waitUntil(
+      loadUser()
+        .then((u) => (u ? outboxPending(u) : 0))
+        .then((pending) => source && source.postMessage({ type: "outbox", pending }))
+        .catch(() => {})
+    );
+  }
+});
+
+/* Background Sync (where supported): replay the outbox as soon as the browser is back online,
+ * even if the app tab was closed. Browsers without it rely on the page's online/flush messages. */
+self.addEventListener("sync", (event) => {
+  if (event.tag === "rafeeq-outbox") {
     event.waitUntil(loadUser().then((u) => (u ? flushOutbox(u) : undefined)));
   }
 });
@@ -205,6 +280,7 @@ async function apiNetworkFirst(req) {
     if (user && res.ok && res.status === 200) {
       const cache = await caches.open(API_PREFIX + user);
       await cache.put(req, res.clone());
+      trim(API_PREFIX + user, API_MAX);
     }
     return res;
   } catch {
@@ -218,7 +294,8 @@ async function apiNetworkFirst(req) {
 }
 
 async function navigationHandler(req, url) {
-  const offlineAllowed = OFFLINE_PAGES.some((re) => re.test(url.pathname));
+  const user = await loadUser();
+  const offlineAllowed = Boolean(user) && OFFLINE_PAGES.some((re) => re.test(url.pathname));
   try {
     const res = await fetch(req);
     if (offlineAllowed && res.ok && res.type === "basic") {
@@ -258,16 +335,42 @@ async function withStore(mode, fn) {
   });
 }
 
+async function outboxPending(user) {
+  const items = (await withStore("readonly", (s) => s.getAll())) || [];
+  return items.filter((it) => it.user === user && Date.now() - it.at <= OUTBOX_MAX_AGE_MS).length;
+}
+
+async function notifyOutbox(user) {
+  try {
+    const pending = await outboxPending(user);
+    const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of clients) client.postMessage({ type: "outbox", pending });
+  } catch {
+    /* status banner is best-effort */
+  }
+}
+
 async function postWithOutbox(req) {
+  const pathname = new URL(req.url).pathname;
   const body = await req.clone().text();
   try {
     return await fetch(req);
   } catch {
     const user = await loadUser();
-    if (!user || body.length > 4000) return offlineJson({ error: "أنت غير متصل بالإنترنت" });
-    await withStore("readwrite", (s) =>
-      s.add({ user, url: new URL(req.url).pathname, body, at: Date.now() })
+    if (!user || body.length > maxQueuedBodyBytes(pathname)) {
+      return offlineJson({ error: "أنت غير متصل بالإنترنت" });
+    }
+    const items = ((await withStore("readonly", (s) => s.getAll())) || []).filter((it) => it.user === user);
+    const now = Date.now();
+    const duplicate = items.some(
+      (it) => it.url === pathname && it.body === body && now - it.at <= OUTBOX_DEDUPE_WINDOW_MS
     );
+    if (!duplicate && items.length < OUTBOX_MAX_ITEMS) {
+      await withStore("readwrite", (s) => s.add({ user, url: pathname, body, at: now, attempts: 0 }));
+    }
+    // Even a duplicate/full queue answers 202: the answer is recorded (or already was),
+    // and the banner shows how many results are still waiting to sync.
+    notifyOutbox(user);
     return offlineJson({ queued: true, stars_earned: 0, offline: true }, 202);
   }
 }
@@ -284,10 +387,12 @@ async function flushOutbox(user) {
   if (flushing) return;
   flushing = true;
   try {
-    const items = (await withStore("readonly", (s) => s.getAll())) || [];
+    const items = ((await withStore("readonly", (s) => s.getAll())) || []).sort(
+      (a, b) => a.at - b.at || a.id - b.id
+    );
     for (const it of items) {
-      // Drop stale entries (older than 3 days) and entries that belong to someone else.
-      if (it.user !== user || Date.now() - it.at > 3 * 24 * 3600 * 1000) {
+      // Drop stale entries (older than 7 days) and entries that belong to someone else.
+      if (it.user !== user || Date.now() - it.at > OUTBOX_MAX_AGE_MS) {
         await withStore("readwrite", (s) => s.delete(it.id));
         continue;
       }
@@ -298,14 +403,23 @@ async function flushOutbox(user) {
           body: it.body,
           credentials: "same-origin",
         });
-        if (res.status >= 500) break; // server trouble: keep the rest for later
-        await withStore("readwrite", (s) => s.delete(it.id));
+        if (res.status >= 200 && res.status < 300) {
+          await withStore("readwrite", (s) => s.delete(it.id));
+        } else if (res.status === 401 || res.status === 403 || res.status === 429 || res.status >= 500) {
+          // Session expired / rate limited / server trouble: keep this and the rest for later.
+          await withStore("readwrite", (s) => s.put({ ...it, attempts: (it.attempts || 0) + 1 }));
+          break;
+        } else {
+          // Other 4xx (gone/invalid): replaying will never succeed.
+          await withStore("readwrite", (s) => s.delete(it.id));
+        }
       } catch {
         break; // still offline
       }
     }
   } finally {
     flushing = false;
+    notifyOutbox(user);
   }
 }
 

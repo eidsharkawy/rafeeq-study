@@ -35,6 +35,12 @@ import { DailyReminderCard } from "./DailyReminderCard";
 import { RewardsCelebration } from "./RewardsCelebration";
 import { RetryCard } from "./RetryCard";
 import { FocusTimerCard, MistakesCard, ParentRewardCard } from "./EightIdeasCards";
+import { ExamStudyPlanCard } from "./ExamStudyPlanCard";
+import { BedtimeReviewCard } from "./BedtimeReviewCard";
+import { DictationCard } from "./DictationCard";
+import { WordStoryCard } from "./WordStoryCard";
+import { FamilyChallengeCard } from "./FamilyChallengeCard";
+import { AutoCertificatesCard } from "./AutoCertificatesCard";
 import {
   HOME_TABS,
   buildQuickChips,
@@ -534,9 +540,14 @@ export function MyStudyHome({
             </button>
           )}
 
+          <ExamStudyPlanCard />
           <ParentRewardCard />
           <MistakesCard />
+          <DictationCard />
+          <WordStoryCard />
+          <FamilyChallengeCard variant="child" />
           <FocusTimerCard />
+          <BedtimeReviewCard />
         </section>
       )}
 
@@ -560,6 +571,7 @@ export function MyStudyHome({
           <LevelsMapCard variant="full" />
           <GamificationPanel badgesFolded celebrate={false} />
           {mastery}
+          <AutoCertificatesCard variant="child" />
           <CertificatesCard />
           <DailyReminderCard />
         </section>
