@@ -140,7 +140,7 @@ async function synthesize(
     const edgeBuf = await synthesizeWithEdgeTts({
       text,
       voice: edgeVoiceForAccent("ar-EG"),
-      rate: slow ? "-18%" : "0%",
+      rate: slow ? "-18%" : "+0%",
     });
     if (edgeBuf) {
       return { buffer: edgeBuf, cacheOnDisk: true, source: "edge-neural" };
@@ -159,7 +159,7 @@ async function synthesize(
   const edgeEnBuf = await synthesizeWithEdgeTts({
     text,
     voice: edgeVoiceForAccent(accent),
-    rate: slow ? "-22%" : "0%",
+    rate: slow ? "-22%" : "+0%",
   });
   if (edgeEnBuf) {
     return { buffer: edgeEnBuf, cacheOnDisk: true, source: "edge-neural" };
