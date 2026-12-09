@@ -13,7 +13,9 @@ import {
   newBookId,
   normalizeBookSubject,
   toPublicBook,
+  warmBookCover,
 } from "@/lib/homework-books";
+import { linkBookCoverToFolder } from "@/lib/book-covers";
 import { requireMayAddSources } from "@/lib/source-access";
 import type { ParentAccount } from "@/lib/types";
 import { json, ownerParentForChild } from "@/lib/homework-server";
@@ -94,6 +96,8 @@ export async function POST(request: Request) {
   const dup = findBookByHash(libraryId, sha256);
   if (dup) {
     removeTempFile(temp.tempPath);
+    if (folderId) linkBookCoverToFolder(folderId, dup.id);
+    warmBookCover(dup);
     return json({ book: toPublicBook(dup, canManageBook(dup, access)), duplicate: true }, 200);
   }
   finalizeTempFile(temp.tempPath, temp.finalName);
@@ -114,5 +118,8 @@ export async function POST(request: Request) {
     original_name: (url.searchParams.get("name") || title).slice(0, 200),
   };
   addBook(book);
+  // A PDF imported into a subject becomes that subject card's cover (page 1).
+  if (folderId) linkBookCoverToFolder(folderId, book.id);
+  warmBookCover(book as never);
   return json({ book: toPublicBook({ ...book } as never, canManageBook({ ...book } as never, access)) }, 201);
 }

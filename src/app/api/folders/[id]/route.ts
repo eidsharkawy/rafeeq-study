@@ -19,6 +19,7 @@ import {
   getWordsByFolder,
 } from "@/lib/db";
 import type { FolderKind, SubjectType } from "@/lib/types";
+import { ensureFolderCoverBackfill } from "@/lib/book-covers";
 
 export async function GET(
   request: Request,
@@ -29,6 +30,7 @@ export async function GET(
   if (error) return error;
 
   const viewerChildId = access.childId || "";
+  ensureFolderCoverBackfill();
   const scopedFolders = getFoldersWithStats(viewerChildId || undefined);
   const folder = scopedFolders.find((f) => f.id === id);
 

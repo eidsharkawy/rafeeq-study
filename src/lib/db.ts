@@ -143,7 +143,8 @@ function createSchema(db: DatabaseSync) {
       icon TEXT NOT NULL DEFAULT 'book',
       description TEXT NOT NULL DEFAULT '',
       sort_order INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL
+      created_at TEXT NOT NULL,
+      cover_book_id TEXT NOT NULL DEFAULT ''
     );
 
     CREATE TABLE IF NOT EXISTS vocab_words (
@@ -299,6 +300,10 @@ function createSchema(db: DatabaseSync) {
   if (!folderCols.some((c) => c.name === "child_id")) {
     db.exec("ALTER TABLE folders ADD COLUMN child_id TEXT NOT NULL DEFAULT 'child-default'");
   }
+  // Book cover: kept PDF whose first page covers the subject card ('' = icon fallback).
+  if (!folderCols.some((c) => c.name === "cover_book_id")) {
+    db.exec("ALTER TABLE folders ADD COLUMN cover_book_id TEXT NOT NULL DEFAULT ''");
+  }
 
   const foldersSchemaRow = db
     .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'folders'")
@@ -320,13 +325,14 @@ function createSchema(db: DatabaseSync) {
           icon TEXT NOT NULL DEFAULT 'book',
           description TEXT NOT NULL DEFAULT '',
           sort_order INTEGER NOT NULL DEFAULT 0,
-          created_at TEXT NOT NULL
+          created_at TEXT NOT NULL,
+          cover_book_id TEXT NOT NULL DEFAULT ''
         );
         INSERT INTO folders_new (
-          id, parent_id, child_id, name, kind, subject_type, grade_level, color, icon, description, sort_order, created_at
+          id, parent_id, child_id, name, kind, subject_type, grade_level, color, icon, description, sort_order, created_at, cover_book_id
         )
         SELECT
-          id, parent_id, child_id, name, kind, subject_type, grade_level, color, icon, description, sort_order, created_at
+          id, parent_id, child_id, name, kind, subject_type, grade_level, color, icon, description, sort_order, created_at, cover_book_id
         FROM folders;
         DROP TABLE folders;
         ALTER TABLE folders_new RENAME TO folders;
@@ -1948,6 +1954,9 @@ export function getFoldersWithStats(childId?: string): FolderWithStats[] {
 
     return {
       ...folder,
+      cover_url: folder.cover_book_id
+        ? `/api/books/${encodeURIComponent(folder.cover_book_id)}/page/1?size=cover`
+        : null,
       hidden: hiddenSet.has(folder.id),
       shared: isLibraryOwnerId(folder.child_id),
       words_count,
