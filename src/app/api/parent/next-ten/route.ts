@@ -5,6 +5,7 @@ import {
   addScheduleBlock, assistantParentView, deleteScheduleBlock, honorBoard, updateScheduleBlock,
   listSchedule, parentOwnsChild, pushDeviceCount, setAssistantEnabled,
 } from "@/lib/next-ten";
+import { getDisplayPrefs, setDisplayPrefs } from "@/lib/eight-ideas";
 export const dynamic = "force-dynamic";
 export async function GET() {
   const { parent, error } = await requireParentSession();
@@ -16,7 +17,7 @@ export async function GET() {
     assistant: assistantParentView(parent.id),
     honor: honorBoard(parent.id),
     pushDevices: pushDeviceCount(parent.id, ""),
-    children: kids.map((k) => ({ ...k, schedule: listSchedule(k.id) })),
+    children: kids.map((k) => ({ ...k, schedule: listSchedule(k.id), character: getDisplayPrefs(k.id).character })),
   });
 }
 export async function POST(request: Request) {
@@ -25,9 +26,16 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as {
     action?: string; childId?: string; enabled?: boolean; id?: string;
     weekday?: number; title?: string; kind?: "school" | "tutor" | "other"; start?: string; end?: string;
+    character?: string;
   };
   const childId = String(body.childId || "");
   if (!parentOwnsChild(parent.id, childId)) return NextResponse.json({ error: "غير مصرح" }, { status: 403 });
+  if (body.action === "character-set") {
+    if (body.character !== "boy" && body.character !== "girl")
+      return NextResponse.json({ error: "شخصية غير معروفة" }, { status: 400 });
+    const prefs = setDisplayPrefs(childId, { character: body.character });
+    return NextResponse.json({ ok: true, character: prefs.character });
+  }
   if (body.action === "assistant-toggle") {
     setAssistantEnabled(childId, !!body.enabled);
     return NextResponse.json({ ok: true, enabled: !!body.enabled });

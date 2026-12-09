@@ -4,15 +4,18 @@ import React, { useEffect, useRef, useState } from "react";
 import thinkingFace from "../../../assets/رفيق بيفكر.png";
 import happyFace from "../../../assets/رفيق فرحان بالإجابة الصح.png";
 import sadFace from "../../../assets/رفيق حزين بالإجابة الغلط.png";
+import girlThinkingFace from "../../../assets/رفيقة بتفكر.png";
+import girlHappyFace from "../../../assets/رفيقة فرحانة بالإجابة الصح.png";
+import girlSadFace from "../../../assets/رفيقة حزينة بالإجابة الغلط.png";
+import type { RafiqCharacter } from "@/lib/rafiq-companion-core";
 import { useApp } from "../AppProvider";
 import { playFeedbackSound } from "@/lib/tts";
 
 export type RafiqMood = "thinking" | "happy" | "sad";
 
-const FACES: Record<RafiqMood, typeof thinkingFace> = {
-  thinking: thinkingFace,
-  happy: happyFace,
-  sad: sadFace,
+const FACES: Record<RafiqCharacter, Record<RafiqMood, typeof thinkingFace>> = {
+  boy: { thinking: thinkingFace, happy: happyFace, sad: sadFace },
+  girl: { thinking: girlThinkingFace, happy: girlHappyFace, sad: girlSadFace },
 };
 
 // Small confetti bursts are throttled globally so rapid correct answers
@@ -68,7 +71,7 @@ export function RafiqFace({
    */
   showChild?: boolean;
 }) {
-  const { soundMuted, activeChild } = useApp();
+  const { soundMuted, activeChild, character } = useApp();
   const prevMood = useRef<RafiqMood | null>(null);
   const [animKey, setAnimKey] = useState(0);
 
@@ -91,7 +94,7 @@ export function RafiqFace({
     if (mood === "happy") smallConfettiBurst();
   }, [mood, feedback, soundMuted]);
 
-  const face = FACES[mood];
+  const face = FACES[character][mood];
   const animClass =
     animKey === 0 ? "" : mood === "happy" ? "rafiq-pop" : mood === "sad" ? "rafiq-wiggle" : "";
   const childAvatar = showChild ? activeChild?.avatar?.trim() : "";

@@ -3,7 +3,10 @@ import {
   ACCESSORY_ART,
   COMPANION_MESSAGES,
   RAFIQ_ANCHORS,
+  RAFIQA_ANCHORS,
   accessoryBox,
+  anchorsFor,
+  parseRafiqCharacter,
   companionContextForRoute,
   parseCompanionMode,
   pickCompanionMessage,
@@ -83,6 +86,47 @@ describe("accessory anchoring", () => {
         expect(b.left).toBeGreaterThan(-12);
         expect(b.left + b.width).toBeLessThan(112);
       }
+  });
+});
+
+describe("girl character (رفيقة) accessory anchoring", () => {
+  it("parses character safely, defaulting to the boy", () => {
+    expect(parseRafiqCharacter("girl")).toBe("girl");
+    expect(parseRafiqCharacter("boy")).toBe("boy");
+    expect(parseRafiqCharacter("junk")).toBe("boy");
+    expect(parseRafiqCharacter(undefined)).toBe("boy");
+    expect(anchorsFor("girl", "happy")).toBe(RAFIQA_ANCHORS.happy);
+    expect(anchorsFor("boy", "happy")).toBe(RAFIQ_ANCHORS.happy);
+  });
+  it("hats grip her forehead and glasses centre on her eyes in every mood", () => {
+    for (const mood of MOODS) {
+      const a = RAFIQA_ANCHORS[mood];
+      for (const item of wearables.filter((i) => i.slot === "hat")) {
+        const box = accessoryBox(item.id, mood, "girl")!;
+        const gripY = box.top + box.height * ACCESSORY_ART[item.id].gripY;
+        expect(Math.abs(gripY - a.foreheadY), `${item.id}/${mood}`).toBeLessThan(0.6);
+        expect(box.width).toBeGreaterThan(a.head.width * 0.55);
+        expect(box.width).toBeLessThan(a.head.width * 1.2);
+        expect(box.top + box.height).toBeGreaterThan(a.head.top);
+      }
+      for (const item of wearables.filter((i) => i.slot === "glasses")) {
+        const box = accessoryBox(item.id, mood, "girl")!;
+        expect(Math.abs(box.left + box.width / 2 - a.eyes.cx)).toBeLessThan(0.6);
+        expect(Math.abs(box.top + box.height / 2 - a.eyes.cy)).toBeLessThan(0.6);
+      }
+      for (const item of wearables.filter((i) => i.slot === "outfit")) {
+        const box = accessoryBox(item.id, mood, "girl")!;
+        expect(Math.abs(box.left + box.width / 2 - a.torso.cx)).toBeLessThan(0.6);
+        expect(box.top + box.height).toBeLessThanOrEqual(104);
+      }
+      for (const item of wearables) {
+        const b = accessoryBox(item.id, mood, "girl")!;
+        for (const v of [b.left, b.top, b.width, b.height, b.rotate]) expect(Number.isFinite(v)).toBe(true);
+        expect(b.top).toBeGreaterThan(-32);
+        expect(b.left).toBeGreaterThan(-12);
+        expect(b.left + b.width).toBeLessThan(112);
+      }
+    }
   });
 });
 

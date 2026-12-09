@@ -7,7 +7,7 @@ import { PushCard } from "../NextTenCards";
 import type { ScheduleBlock } from "@/lib/next-ten-core";
 import { ScheduleEditor } from "../ScheduleEditor";
 
-interface ChildRow { id: string; name: string; avatar: string; grade_level: string; schedule: ScheduleBlock[] }
+interface ChildRow { id: string; name: string; avatar: string; grade_level: string; schedule: ScheduleBlock[]; character?: "boy" | "girl" }
 interface Data {
   assistant: Array<{ child: { id: string; name: string }; enabled: boolean;
     log: Array<{ lesson_name: string; question: string; source: string; created_at: string }> }>;
@@ -76,6 +76,26 @@ export function NextTenParentCard() {
           </div>
         ))}
         <p className="text-xs font-bold text-[#5C6370]">المساعد بيشرح من محتوى درس الطفل بس، وكل أسئلته باينة هنا.</p>
+      </div>
+
+      <div className="tactile-card rounded-3xl p-5 space-y-3" data-testid="parent-character-picker">
+        <h3 className="font-extrabold">👦👧 شخصية رفيق لكل طفل</h3>
+        <p className="text-xs font-bold text-[#5C6370]">الطفل يقدر يختار بنفسه من المتجر، وإنت تقدر تغيّرها هنا. الافتراضي رفيق الولد.</p>
+        {data.children.map((c) => (
+          <div key={c.id} className="flex items-center justify-between gap-3">
+            <span className="font-extrabold">{c.avatar} {c.name}</span>
+            <div className="flex gap-2">
+              {(["boy", "girl"] as const).map((ch) => (
+                <button key={ch} type="button"
+                  onClick={() => void post({ action: "character-set", childId: c.id, character: ch })}
+                  aria-pressed={(c.character || "boy") === ch}
+                  className={`px-4 py-2 rounded-xl font-extrabold text-sm min-h-[44px] ${(c.character || "boy") === ch ? "bg-[#146B5E] text-white" : "bg-[#F2EADB]"}`}>
+                  {ch === "girl" ? "👧 رفيقة" : "👦 رفيق"}{(c.character || "boy") === ch ? " ✓" : ""}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
       </div>
 
       <div className="tactile-card rounded-3xl p-5 space-y-4">
