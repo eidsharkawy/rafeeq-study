@@ -21,13 +21,17 @@ import type {
   Folder,
 } from "@/lib/types";
 import { useApp } from "./AppProvider";
+import { OTHER_SOURCES_UNIT_NAME } from "@/lib/other-sources-core";
 
 export function SourceImporter({
   folder,
   onSaved,
+  defaultOtherSources = false,
 }: {
   folder: Folder;
   onSaved: () => Promise<void> | void;
+  /** Extra sources land in the standalone «المصادر الأخرى» unit by default. */
+  defaultOtherSources?: boolean;
 }) {
   const { settings } = useApp();
   const [inputType, setInputType] = useState<"pdf" | "images" | "manual">("pdf");
@@ -53,6 +57,9 @@ export function SourceImporter({
   const [replaceSamePages, setReplaceSamePages] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState("");
+  const [destination, setDestination] = useState<"other" | "folder">(
+    defaultOtherSources ? "other" : "folder"
+  );
 
   const isEnglishFolder = folder.subject_type === "english";
   const hasDraft = draftWords.length > 0 || draftCards.length > 0 || draftQuestions.length > 0;
@@ -242,6 +249,21 @@ export function SourceImporter({
     setExtractError("");
     setSavedNotice("");
     try {
+      // Extra sources go to «المصادر الأخرى» (created on first use); an explicit
+      // choice keeps saving into this exact folder/lesson.
+      let targetFolderId = folder.id;
+      let targetName = folder.name;
+      if (destination === "other") {
+        const unitRes = await fetch(`/api/folders/${folder.id}/other-sources`, {
+          method: "POST",
+        });
+        const unitData = await unitRes.json().catch(() => ({}));
+        if (!unitRes.ok || !unitData.folder?.id) {
+          throw new Error(unitData.error || "تعذر تجهيز وحدة المصادر الأخرى");
+        }
+        targetFolderId = unitData.folder.id;
+        targetName = unitData.folder.name || OTHER_SOURCES_UNIT_NAME;
+      }
       let wordsAdded = 0;
       let wordsSkipped = 0;
       let cardsAdded = 0;
@@ -253,7 +275,7 @@ export function SourceImporter({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            folder_id: folder.id,
+            folder_id: targetFolderId,
             replaceSamePages,
             words: draftWords,
           }),
@@ -269,7 +291,7 @@ export function SourceImporter({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            folder_id: folder.id,
+            folder_id: targetFolderId,
             replaceSamePages,
             cards: draftCards,
           }),
@@ -284,7 +306,7 @@ export function SourceImporter({
         const res = await fetch("/api/questions", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ folder_id: folder.id, questions: draftQuestions }),
+          body: JSON.stringify({ folder_id: targetFolderId, questions: draftQuestions }),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "تعذر حفظ الأسئلة");
@@ -296,7 +318,7 @@ export function SourceImporter({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            folder_id: folder.id,
+            folder_id: targetFolderId,
             source_name:
               inputType === "pdf" && pdfFile
                 ? `${pdfFile.name} (ص ${startPage}-${endPage})`
@@ -311,7 +333,7 @@ export function SourceImporter({
           const data = await srcRes.json().catch(() => ({}));
           throw new Error(data.error || "تعذر حفظ مصدر الدرس");
         }
-        if (inputType === "pdf" && pdfFile) void keepOriginalPdf(pdfFile, folder.id);
+        if (inputType === "pdf" && pdfFile) void keepOriginalPdf(pdfFile, targetFolderId);
       }
 
       const totalAdded = wordsAdded + cardsAdded + questionsAdded;
@@ -323,14 +345,14 @@ export function SourceImporter({
 
       if (totalAdded > 0) {
         setSavedNotice(
-          `تم حفظ ${parts.join(" و ")} في "${folder.name}"` +
+          `تم حفظ ${parts.join(" و ")} في "${targetName}"` +
             (totalSkipped > 0 ? ` (وتم تخطي ${totalSkipped} موجودة مسبقاً على نفس الصفحة)` : "") +
             "."
         );
       } else if (totalSkipped > 0) {
-        setSavedNotice(`جميع العناصر (${totalSkipped}) موجودة بالفعل في "${folder.name}" على نفس الصفحة.`);
+        setSavedNotice(`جميع العناصر (${totalSkipped}) موجودة بالفعل في "${targetName}" على نفس الصفحة.`);
       } else if (draftSummary.trim()) {
-        setSavedNotice(`تم حفظ ملخص المصدر في "${folder.name}".`);
+        setSavedNotice(`تم حفظ ملخص المصدر في "${targetName}".`);
       }
 
       setDraftWords([]);
@@ -357,6 +379,25 @@ export function SourceImporter({
 
   return (
     <div className="space-y-5">
+      {defaultOtherSources && (
+        <div className="rounded-2xl bg-[#146B5E]/5 border border-[#146B5E]/25 p-3 space-y-2">
+          <label htmlFor={`source-destination-${folder.id}`} className="block text-xs font-extrabold text-[#1F242B]">
+            المصدر الإضافي ده يروح فين؟
+          </label>
+          <select
+            id={`source-destination-${folder.id}`}
+            value={destination}
+            onChange={(e) => setDestination(e.target.value as "other" | "folder")}
+            className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-white border border-[#E4D9C8] text-sm font-bold"
+          >
+            <option value="other">{OTHER_SOURCES_UNIT_NAME} (وحدة إضافية داخل الكتاب)</option>
+            <option value="folder">الدرس/المادة دي نفسها: {folder.name}</option>
+          </select>
+          <p className="text-[11px] text-[#5C6370]">
+            الافتراضي «{OTHER_SOURCES_UNIT_NAME}» عشان الطالب يركز على المصادر الإضافية لوحدها من غير ما تتدمج في وحدات الكتاب الأصلية.
+          </p>
+        </div>
+      )}
       <div className="grid grid-cols-3 gap-2 bg-[#F2EADB] p-1.5 rounded-2xl border border-[#E4D9C8]">
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -572,7 +613,9 @@ export function SourceImporter({
               <h3 className="text-lg font-extrabold text-[#1F242B]">مراجعة وتعديل النتائج قبل الحفظ</h3>
               <p className="text-xs text-[#5C6370]">
                 تأكد من الكلمات أو الأسئلة وعدّل ما تريد ثم احفظ في:{" "}
-                <strong className="text-[#1F242B]">{folder.name}</strong>
+                <strong className="text-[#1F242B]">
+                  {destination === "other" ? OTHER_SOURCES_UNIT_NAME : folder.name}
+                </strong>
               </p>
               <label className="inline-flex items-center gap-2 text-xs font-bold text-[#1F242B] cursor-pointer pt-1 min-h-[44px]">
                 <input
