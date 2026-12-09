@@ -17,6 +17,7 @@ import {
   getQuestionsByFolder,
   getSourcesByFolder,
   getWordsByFolder,
+  invalidateFoldersCache,
 } from "@/lib/db";
 import type { FolderKind, SubjectType } from "@/lib/types";
 import { ensureFolderCoverBackfill } from "@/lib/book-covers";
@@ -150,6 +151,7 @@ export async function PATCH(
     if (fields.length > 0) {
       values.push(id);
       db.prepare(`UPDATE folders SET ${fields.join(", ")} WHERE id = ?`).run(...values);
+      invalidateFoldersCache();
     }
 
     const updated = db.prepare("SELECT * FROM folders WHERE id = ?").get(id);
@@ -194,5 +196,6 @@ export async function DELETE(
     return NextResponse.json({ error: "المجلد غير موجود" }, { status: 404 });
   }
   deleteMediaFiles(mediaFiles);
+  invalidateFoldersCache();
   return NextResponse.json({ ok: true });
 }

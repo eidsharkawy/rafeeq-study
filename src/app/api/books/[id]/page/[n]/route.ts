@@ -15,8 +15,19 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string;
   }
   try {
     const jpg = await renderBookPage(loaded.book, pageNo, size);
+    // Page images never change for a given book/page/size: long private
+    // cache + ETag so repeat views are a tiny 304 instead of the image.
+    const etag = `"${loaded.book.id}-${pageNo}-${size}-v2-${jpg.length}"`;
+    if (request.headers.get("if-none-match") === etag) {
+      return new Response(null, { status: 304, headers: { ETag: etag, "Cache-Control": "private, max-age=2592000, immutable" } });
+    }
     return new Response(new Uint8Array(jpg), {
-      headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=604800", "X-Content-Type-Options": "nosniff" },
+      headers: {
+        "Content-Type": "image/jpeg",
+        "Cache-Control": "private, max-age=2592000, immutable",
+        ETag: etag,
+        "X-Content-Type-Options": "nosniff",
+      },
     });
   } catch (err) {
     console.error("book page render failed:", err instanceof Error ? err.message : err);

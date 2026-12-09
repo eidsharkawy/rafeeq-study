@@ -26,7 +26,7 @@ export interface HomeworkBook {
 }
 
 export const MAX_BOOK_BYTES = 120 * 1024 * 1024; // nginx allows 130m
-export const PAGE_WIDTHS = { thumb: 240, cover: 480, page: 1600 } as const;
+export const PAGE_WIDTHS = { thumb: 200, cover: 360, page: 1600 } as const;
 export type PageSize = keyof typeof PAGE_WIDTHS;
 
 export const BOOK_SUBJECTS = ["arabic", "english", "math", "science", "social", "religion", "other"] as const;
@@ -315,7 +315,8 @@ export async function renderBookPage(book: HomeworkBook, pageNumber: number, siz
     throw new Error("رقم الصفحة مش موجود في الكتاب");
   }
   const dir = cacheDir(book.id);
-  const cached = path.join(dir, `${pageNumber}-${size}.jpg`);
+  // v2 cache names: lighter cover/thumb renders replace the old heavier files
+  const cached = path.join(dir, `${pageNumber}-${size}-v2.jpg`);
   if (fs.existsSync(cached)) return fs.readFileSync(cached);
 
   return enqueue(async () => {
@@ -330,7 +331,7 @@ export async function renderBookPage(book: HomeworkBook, pageNumber: number, siz
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, Math.ceil(vp.width), Math.ceil(vp.height));
     await page.render({ canvasContext: context, viewport: vp, canvas }).promise;
-    const jpg = canvas.toBuffer("image/jpeg", size === "thumb" ? 70 : size === "cover" ? 80 : 85);
+    const jpg = canvas.toBuffer("image/jpeg", size === "thumb" ? 62 : size === "cover" ? 72 : 85);
     page.cleanup();
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(`${cached}.tmp`, jpg);
