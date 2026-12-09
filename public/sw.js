@@ -29,7 +29,7 @@ const OUTBOX_DEDUPE_WINDOW_MS = 10000;
 const PRECACHE = [
   "/offline",
   "/manifest.webmanifest",
-  "/icons/icon-192.png",
+  "/icons/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/apple-touch-icon.png",
 ];
@@ -436,6 +436,26 @@ self.addEventListener("notificationclick", (event) => {
         }
       }
       return self.clients.openWindow(url);
+    })
+  );
+});
+
+/* Web Push: daily review reminder + parent alerts (payload {title, body, url}). */
+self.addEventListener("push", (event) => {
+  let data = { title: "رفيق المذاكرة", body: "مراجعة النهارده جاهزة 📚", url: "/" };
+  try {
+    if (event.data) data = { ...data, ...event.data.json() };
+  } catch (e) {
+    try { data.body = event.data.text() || data.body; } catch (e2) {}
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      dir: "rtl",
+      lang: "ar",
+      data: { url: data.url || "/" },
     })
   );
 });
