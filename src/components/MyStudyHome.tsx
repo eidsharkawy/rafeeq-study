@@ -34,6 +34,7 @@ import { CertificatesCard } from "./CertificatesCard";
 import { DailyReminderCard } from "./DailyReminderCard";
 import { RewardsCelebration } from "./RewardsCelebration";
 import { RetryCard } from "./RetryCard";
+import { FocusTimerCard, MistakesCard, ParentRewardCard } from "./EightIdeasCards";
 import {
   HOME_TABS,
   buildQuickChips,
@@ -532,6 +533,10 @@ export function MyStudyHome({
               </span>
             </button>
           )}
+
+          <ParentRewardCard />
+          <MistakesCard />
+          <FocusTimerCard />
         </section>
       )}
 
