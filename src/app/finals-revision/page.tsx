@@ -31,7 +31,8 @@ export default function FinalsRevisionPage() {
           <GraduationCap className="w-6 h-6 text-[#2457A7]" /> مراجعة الامتحانات
         </h1>
         <p className="font-bold text-[#5C6370]">مفيش مراجعة النهارده. الجمعة إجازة، وباقي الأيام المجموعة بتظهر هنا.</p>
-        <Link href="/" className="font-bold text-[#2457A7]">ارجع للرئيسية</Link>
+        <Link href="/" className="font-bold text-[#2457A7]">ارجع للرئيسية</Link>{" "}
+        <Link href="/exam-plan" className="font-bold text-[#7A4FB5]">عندك امتحان قريب؟ اعمل خطة مذاكرة على تاريخه</Link>
       </main>
     );
   }
