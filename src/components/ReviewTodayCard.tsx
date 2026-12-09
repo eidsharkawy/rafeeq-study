@@ -6,7 +6,7 @@ import { CalendarCheck, ChevronLeft, ClipboardList, PartyPopper, Swords } from "
 import { useApp } from "./AppProvider";
 import { CardSkeleton, RetryCard } from "./RetryCard";
 
-interface DailySummary {
+export interface DailySummary {
   count: number;
   words: number;
   cards: number;
@@ -22,8 +22,8 @@ interface DailySummary {
   minutes: number;
 }
 
-/** "مراجعة اليوم" on the child home (spaced repetition over words, cards and questions) + exam / challenge shortcuts. */
-export function ReviewTodayCard() {
+/** Today's spaced-repetition summary for the active child. */
+export function useDailySummary(): { data: DailySummary | null; failed: boolean; retry: () => void } {
   const { activeChild } = useApp();
   const [data, setData] = useState<DailySummary | null>(null);
   const [failed, setFailed] = useState(false);
@@ -46,7 +46,14 @@ export function ReviewTodayCard() {
     };
   }, [activeChild?.id, attempt]);
 
-  if (failed) return <RetryCard title="مراجعة اليوم" onRetry={() => { setFailed(false); setAttempt((n) => n + 1); }} />;
+  return { data, failed, retry: () => { setFailed(false); setAttempt((n) => n + 1); } };
+}
+
+/** "مراجعة اليوم" on the child home (spaced repetition over words, cards and questions) + exam / challenge shortcuts. */
+export function ReviewTodayCard() {
+  const { data, failed, retry } = useDailySummary();
+
+  if (failed) return <RetryCard title="مراجعة اليوم" onRetry={retry} />;
   if (!data) return <CardSkeleton />;
 
   const chips = [
