@@ -87,16 +87,16 @@ describe("foundation seed content", () => {
       [FOUNDATION_MATH_SUBJECT_ID, "تأسيس الرياضيات", "subject", "math"],
     ]);
 
-    expect(count("SELECT COUNT(*) AS n FROM folders WHERE parent_id = ?", FOUNDATION_ENGLISH_SUBJECT_ID)).toBe(7);
+    expect(count("SELECT COUNT(*) AS n FROM folders WHERE parent_id = ?", FOUNDATION_ENGLISH_SUBJECT_ID)).toBe(8);
     expect(count("SELECT COUNT(*) AS n FROM folders WHERE parent_id = ?", FOUNDATION_MATH_SUBJECT_ID)).toBe(6);
   });
 
   it("seeds cards, practice questions and unit-quiz questions for both subjects", () => {
-    // English: 70 cards, 84 practice + 56 quiz. Math: 60 cards, 72 practice + 60 quiz.
-    expect(count("SELECT COUNT(*) AS n FROM study_cards WHERE folder_id LIKE 'foundation-english-%'")).toBe(70);
+    // English: 80 cards, 96 practice + 64 quiz. Math: 60 cards, 72 practice + 60 quiz.
+    expect(count("SELECT COUNT(*) AS n FROM study_cards WHERE folder_id LIKE 'foundation-english-%'")).toBe(80);
     expect(count("SELECT COUNT(*) AS n FROM study_cards WHERE folder_id LIKE 'foundation-math-%'")).toBe(60);
-    expect(count("SELECT COUNT(*) AS n FROM questions WHERE id LIKE 'foundation-english-%-q-%'")).toBe(84);
-    expect(count("SELECT COUNT(*) AS n FROM questions WHERE id LIKE 'foundation-english-%-quiz-%'")).toBe(56);
+    expect(count("SELECT COUNT(*) AS n FROM questions WHERE id LIKE 'foundation-english-%-q-%'")).toBe(96);
+    expect(count("SELECT COUNT(*) AS n FROM questions WHERE id LIKE 'foundation-english-%-quiz-%'")).toBe(64);
     expect(count("SELECT COUNT(*) AS n FROM questions WHERE id LIKE 'foundation-math-%-q-%'")).toBe(72);
     expect(count("SELECT COUNT(*) AS n FROM questions WHERE id LIKE 'foundation-math-%-quiz-%'")).toBe(60);
   });
@@ -120,7 +120,7 @@ describe("foundation seed content", () => {
   });
 
   it("puts explanation and worked examples in each unit's lesson summary", () => {
-    expect(count("SELECT COUNT(*) AS n FROM lesson_summaries WHERE folder_id LIKE 'foundation-%'")).toBe(13);
+    expect(count("SELECT COUNT(*) AS n FROM lesson_summaries WHERE folder_id LIKE 'foundation-%'")).toBe(14);
     const row = getDb()
       .prepare("SELECT content_json FROM lesson_summaries WHERE folder_id = 'foundation-math-addition_subtraction'")
       .get() as { content_json: string };
@@ -139,6 +139,18 @@ describe("foundation seed content", () => {
     expect(en.vocab).toHaveLength(10);
     expect(en.examples).toHaveLength(6);
     expect(en.rules.length).toBeGreaterThan(0);
+
+    const para = getDb()
+      .prepare("SELECT content_json FROM lesson_summaries WHERE folder_id = 'foundation-english-paragraph-writing'")
+      .get() as { content_json: string };
+    const paraContent = JSON.parse(para.content_json);
+    expect(paraContent.idea).toContain("البرجراف");
+    expect(paraContent.vocab).toHaveLength(10);
+    expect(paraContent.examples).toHaveLength(6);
+    expect(paraContent.rules.map((r: { name: string }) => r.name)).toContain("Topic sentence");
+    expect(
+      count("SELECT COUNT(*) AS n FROM questions WHERE folder_id = 'foundation-english-paragraph-writing'")
+    ).toBe(20);
   });
 
   it("is idempotent and never overwrites a parent edit", () => {

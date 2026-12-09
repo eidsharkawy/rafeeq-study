@@ -21,6 +21,17 @@ export const NEW_FEATURES: Record<string, string> = {
   duel: "2026-12-09", // تحدي أخ مباشر
   schedule: "2026-12-09", // جدولي
   "girl-character": "2026-12-09", // اختيار شخصية رفيقة
+  "saturday-test": "2026-12-09", // اختبار السبت من دفتر الأخطاء
+  "arabic-reading": "2026-12-09", // قراءة جهرية بالعربي
+  "daily-math": "2026-12-09", // مسألة اليوم من الحياة
+  "bedtime-flashcards": "2026-12-09", // بطاقات قبل النوم بصوت رفيق
+  "family-monthly-goal": "2026-12-09", // هدف عائلي شهري
+  "mastery-map": "2026-12-09", // خريطة إتقان الطالب
+  "board-questions": "2026-12-09", // أسئلة من صورة السبورة
+  "smart-reminder": "2026-12-09", // تذكير ذكي حسب الجدول
+  "word-sprint": "2026-12-09", // تحدي الكلمات في دقيقة
+  "weekly-voice-summary": "2026-12-09", // ملخص صوتي أسبوعي للطفل
+  "paragraph-writing": "2026-12-09", // وحدة كتابة البرجراف في تأسيس الإنجليزية
 };
 
 export type NewFeatureId = keyof typeof NEW_FEATURES;

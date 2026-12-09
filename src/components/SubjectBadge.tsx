@@ -7,6 +7,7 @@ import {
   Globe2,
   GraduationCap,
   Languages,
+  PenLine,
   Leaf,
   Sparkles,
 } from "lucide-react";
@@ -66,6 +67,7 @@ export function FolderIcon({
   if (icon === "graduation-cap") return <GraduationCap className={className} />;
   if (icon === "leaf") return <Leaf className={className} />;
   if (icon === "sparkles") return <Sparkles className={className} />;
+  if (icon === "pen-line") return <PenLine className={className} />;
   if (subjectType === "english" || icon === "languages") return <Languages className={className} />;
   if (subjectType === "science" || icon === "flask") return <FlaskConical className={className} />;
   if (subjectType === "arabic" || icon === "feather") return <Feather className={className} />;
