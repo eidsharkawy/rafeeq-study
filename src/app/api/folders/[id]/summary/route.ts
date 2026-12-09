@@ -29,9 +29,13 @@ function inFlight(): Set<string> {
 function audioPayload(folderId: string) {
   try {
     const info = getSummaryAudioInfo(folderId, { schedule: true });
-    return { state: info.state, durationSec: info.durationSec, updatedAt: info.updatedAt };
+    return {
+      state: info.state, durationSec: info.durationSec, updatedAt: info.updatedAt,
+      naturalVoice: info.naturalVoice, fallbackReason: info.fallbackReason,
+      regenerating: info.regenerating,
+    };
   } catch {
-    return { state: "none" as const, durationSec: null, updatedAt: null };
+    return { state: "none" as const, durationSec: null, updatedAt: null, naturalVoice: false, fallbackReason: null, regenerating: false };
   }
 }
 

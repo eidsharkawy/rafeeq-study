@@ -136,3 +136,40 @@ export function parseDialogueTurns(scriptText: string): DialogueTurn[] {
   }
   return turns;
 }
+
+export type ElevenLabsErrorKind =
+  | "unauthorized" | "payment_required" | "quota" | "rate_limit" | "model_error" | "other";
+
+/**
+ * Classify an ElevenLabs error response. Quota exhaustion arrives as HTTP 401
+ * with code "quota_exceeded" — it must be checked BEFORE the generic 401
+ * branch, otherwise an empty balance looks like a bad key and the caller
+ * silently falls back to a robotic voice forever.
+ */
+export function classifyElevenLabsError(status: number, detail: string): ElevenLabsErrorKind {
+  const lower = String(detail || "").toLowerCase();
+  if (lower.includes("quota") || lower.includes("credit") || lower.includes("character_limit")) return "quota";
+  if (status === 401) return "unauthorized";
+  if (status === 402) return "payment_required";
+  if (status === 429 || lower.includes("too_many_concurrent") || lower.includes("concurrent")) return "rate_limit";
+  if (status === 400 || status === 404 || lower.includes("model")) return "model_error";
+  return "other";
+}
+
+/** Credits remaining parsed from a quota_exceeded message, when present. */
+export function parseElevenLabsCreditsRemaining(detail: string): number | null {
+  const m = String(detail || "").match(/(\d+)\s+credits?\s+remaining/i);
+  return m ? Number(m[1]) : null;
+}
+
+/** Human Arabic explanation of why the natural voice could not be used. */
+export function elevenLabsFallbackReason(kind: ElevenLabsErrorKind | null): string {
+  switch (kind) {
+    case "quota": return "رصيد ElevenLabs خلص، فالصوت الطبيعي واقف لحد ما الرصيد يتجدد";
+    case "payment_required": return "ElevenLabs محتاج تجديد اشتراك أو رصيد عشان الصوت الطبيعي يشتغل";
+    case "unauthorized": return "مفتاح ElevenLabs مش مقبول، محتاج مراجعة من ولي الأمر";
+    case "rate_limit": return "ElevenLabs مشغول دلوقتي، هنحاول تاني بعد شوية";
+    case "model_error": return "موديل أو صوت ElevenLabs مش متاح، هنحاول تاني";
+    default: return "الصوت الطبيعي (ElevenLabs) ما اشتغلش المرة دي، هنحاول تاني تلقائياً";
+  }
+}

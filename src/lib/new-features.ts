@@ -32,6 +32,16 @@ export const NEW_FEATURES: Record<string, string> = {
   "word-sprint": "2026-12-09", // تحدي الكلمات في دقيقة
   "weekly-voice-summary": "2026-12-09", // ملخص صوتي أسبوعي للطفل
   "paragraph-writing": "2026-12-09", // وحدة كتابة البرجراف في تأسيس الإنجليزية
+  "voice-buddy": "2026-12-09", // رفيق يذاكر معاك بصوتك
+  "exam-simulator": "2026-12-09", // امتحان محاكي كامل بالوقت
+  adventure: "2026-12-09", // مغامرة رفيق
+  "family-live": "2026-12-09", // تحدي العيلة المباشر
+  "virtual-lab": "2026-12-09", // معمل تجارب افتراضي
+  "smart-bank": "2026-12-09", // بنك أسئلة ذكي من أخطاء الطالب
+  "treasure-map": "2026-12-09", // خريطة كنز المراجعة
+  "mini-tutor": "2026-12-09", // مدرس خصوصي مصغر
+  "bedtime-story": "2026-12-09", // قصص صوتية قبل النوم من كلماته
+  "honor-voice": "2026-12-09", // لوحة شرف صوتية للعيلة
 };
 
 export type NewFeatureId = keyof typeof NEW_FEATURES;
