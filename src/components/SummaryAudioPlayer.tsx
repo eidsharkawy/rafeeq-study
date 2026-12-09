@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Headphones, Loader2, Pause, Play, RefreshCw } from "lucide-react";
+import { shouldPollSummaryAudio } from "@/lib/summary-audio-core";
 
 export interface SummaryAudioPayload {
   state: "ready" | "pending" | "failed" | "none";
@@ -41,12 +42,19 @@ export function SummaryAudioPlayer({
   const [rebuilding, setRebuilding] = useState(false);
   const state = audio?.state || "none";
 
-  // While the spoken version is being made in the background, check again every few seconds.
+  // Keep checking until the spoken version is ready. Polling must not stop
+  // on "failed"/"none": the server retries in the background, and stopping
+  // here left the bar missing until a manual page refresh. The callback is
+  // kept in a ref so a new onPoll identity never resets the interval.
+  const pollRef = useRef(onPoll);
   useEffect(() => {
-    if (state !== "pending") return;
-    const t = setInterval(onPoll, 6000);
+    pollRef.current = onPoll;
+  }, [onPoll]);
+  useEffect(() => {
+    if (!shouldPollSummaryAudio(state)) return;
+    const t = setInterval(() => pollRef.current(), state === "pending" ? 6000 : 15000);
     return () => clearInterval(t);
-  }, [state, onPoll]);
+  }, [state]);
 
   useEffect(() => {
     setPlaying(false);
@@ -65,23 +73,31 @@ export function SummaryAudioPlayer({
     }
   };
 
-  if (state === "none") return null;
+  if (state === "none") {
+    return (
+      <div className="sum-audio" data-testid="summary-audio-pending" role="status">
+        <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+        <span className="font-bold text-sm">الصوت بيتجهّز، وزرار «اسمع الملخص» هيظهر هنا أول ما يخلص</span>
+      </div>
+    );
+  }
 
   if (state === "failed") {
-    if (!canRebuild || !onRebuild) return null;
     return (
       <div className="sum-audio" data-testid="summary-audio-failed" dir="rtl">
-        <span className="text-sm font-bold text-[#B42318]">تعذر تجهيز الصوت حالياً</span>
-        <button
-          type="button"
-          onClick={triggerRebuild}
-          disabled={rebuilding}
-          data-testid="summary-audio-rebuild"
-          className="tactile-btn tactile-btn-soft min-h-[44px] px-3 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
-        >
-          {rebuilding ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-          <span>تحديث الصوت</span>
-        </button>
+        <span className="text-sm font-bold text-[#B42318]">تعذر تجهيز الصوت حالياً، جرّب تاني</span>
+        {onRebuild && (
+          <button
+            type="button"
+            onClick={triggerRebuild}
+            disabled={rebuilding}
+            data-testid="summary-audio-rebuild"
+            className="tactile-btn tactile-btn-soft min-h-[44px] px-3 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+          >
+            {rebuilding ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+            <span>إعادة محاولة</span>
+          </button>
+        )}
       </div>
     );
   }
