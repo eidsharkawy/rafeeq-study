@@ -4,14 +4,14 @@ import { Coins, Store } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { LOOK_CHANGED_EVENT, RafiqAvatar } from "@/components/learn/RafiqAvatar";
-import type { EquippedLook } from "@/lib/rafiq-companion-core";
+import { RAFIQ_CHARACTERS, type EquippedLook } from "@/lib/rafiq-companion-core";
 
 interface Item { id: string; name: string; emoji: string; price: number; slot: string; color?: string; owned: boolean; equipped: boolean }
 interface State { xpTotal: number; minted: number; spent: number; balance: number; equipped: Record<string, string>; items: Item[] }
 const SLOT_LABEL: Record<string, string> = { hat: "قبعات 🎩", glasses: "نضارات 👓", outfit: "ملابس 👕", theme: "ألوان البرنامج 🎨" };
 
 function Inner() {
-  const { activeChild } = useApp();
+  const { activeChild, character, setCharacter } = useApp();
   const [state, setState] = useState<State | null>(null);
   const [msg, setMsg] = useState("");
   // Hover/focus/tap a card to preview the piece ON Rafiq before buying.
@@ -42,6 +42,20 @@ function Inner() {
         {/* Extra top room so tall hats (party/crown) are never clipped. */}
         <div className="pt-10">
           <RafiqAvatar mood="happy" equipped={equipped} showChild className="w-32 sm:w-36" />
+        </div>
+        <div className="space-y-2" data-testid="character-picker">
+          <div className="font-extrabold text-sm">اختار شخصية رفيقك</div>
+          <div className="flex justify-center gap-3">
+            {RAFIQ_CHARACTERS.map((c) => (
+              <button key={c.id} type="button" onClick={() => setCharacter(c.id)}
+                aria-pressed={character === c.id}
+                className={`rounded-3xl border-2 px-4 py-2 font-extrabold min-h-[44px] ${character === c.id ? "border-[#146B5E] bg-[#146B5E]/10 ring-4 ring-[#146B5E]/30" : "border-[#E4D9C8] bg-white"}`}>
+                <RafiqAvatar mood="happy" character={c.id} equipped={{}} className="w-14 mx-auto" />
+                <span className="block text-sm mt-1">{c.id === "girl" ? "👧 رفيقة" : "👦 رفيق"}{character === c.id ? " ✓" : ""}</span>
+              </button>
+            ))}
+          </div>
+          <p className="text-xs font-bold text-[#5C6370]">اختيارك بيتحفظ ليك وبيظهر في كل الشاشات والأسئلة</p>
         </div>
         <p className="text-xs font-bold text-[#5C6370]">
           {preview ? `معاينة: ${preview.name} — ${preview.owned ? "لابسها دلوقتي في الصورة" : "جرّبها على رفيق قبل ما تشتريها"}` : "مرّر أو دوس على أي قطعة عشان تشوفها على رفيق قبل الشراء"}

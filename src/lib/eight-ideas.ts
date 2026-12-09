@@ -3,7 +3,7 @@ import { getAllChildren, getChildById, getDb, getLessonSummary } from "./db";
 import { dayKey } from "./dates";
 import { awardActivityXp } from "./gamification";
 import { parseOptions, visibleFolders, type FolderRow } from "./learning";
-import { parseCompanionMode, type CompanionMode } from "./rafiq-companion-core";
+import { parseCompanionMode, parseRafiqCharacter, type CompanionMode, type RafiqCharacter } from "./rafiq-companion-core";
 import {
   INACTIVITY_ALERT_DAYS,
   buildLifeExamplePrompt,
@@ -71,6 +71,7 @@ export const EIGHT_IDEAS_DDL = `
     theme TEXT NOT NULL DEFAULT 'light',
     font_scale TEXT NOT NULL DEFAULT 'normal',
     companion TEXT NOT NULL DEFAULT 'full',
+    character TEXT NOT NULL DEFAULT 'boy',
     updated_at TEXT NOT NULL
   );
   CREATE TABLE IF NOT EXISTS lesson_life_examples (
@@ -92,6 +93,8 @@ export function ensureEightIdeasSchema() {
     const cols = getDb().prepare("PRAGMA table_info(child_display_prefs)").all() as Array<{ name: string }>;
     if (cols.length && !cols.some((c) => c.name === "companion"))
       getDb().exec("ALTER TABLE child_display_prefs ADD COLUMN companion TEXT NOT NULL DEFAULT 'full'");
+    if (cols.length && !cols.some((c) => c.name === "character"))
+      getDb().exec("ALTER TABLE child_display_prefs ADD COLUMN character TEXT NOT NULL DEFAULT 'boy'");
   } catch { /* table not created yet — the DDL below creates it with the column */ }
   getDb().exec(EIGHT_IDEAS_DDL);
   schemaReady = true;
@@ -477,16 +480,19 @@ export interface DisplayPrefs {
   fontScale: FontScalePref;
   /** Floating Rafiq companion: full / mini / hidden, saved per child. */
   companion: CompanionMode;
+  /** Companion character: boy (رفيق, default) or girl (رفيقة). */
+  character: RafiqCharacter;
 }
 
 export function getDisplayPrefs(childId: string): DisplayPrefs {
   const row = db()
-    .prepare("SELECT theme, font_scale, companion FROM child_display_prefs WHERE child_id = ?")
-    .get(childId) as { theme: string; font_scale: string; companion: string } | undefined;
+    .prepare("SELECT theme, font_scale, companion, character FROM child_display_prefs WHERE child_id = ?")
+    .get(childId) as { theme: string; font_scale: string; companion: string; character: string } | undefined;
   return {
     theme: parseThemePref(row?.theme),
     fontScale: parseFontScalePref(row?.font_scale),
     companion: parseCompanionMode(row?.companion),
+    character: parseRafiqCharacter(row?.character),
   };
 }
 
@@ -496,13 +502,14 @@ export function setDisplayPrefs(childId: string, prefs: Partial<DisplayPrefs>): 
     theme: prefs.theme !== undefined ? parseThemePref(prefs.theme) : current.theme,
     fontScale: prefs.fontScale !== undefined ? parseFontScalePref(prefs.fontScale) : current.fontScale,
     companion: prefs.companion !== undefined ? parseCompanionMode(prefs.companion) : current.companion,
+    character: prefs.character !== undefined ? parseRafiqCharacter(prefs.character) : current.character,
   };
   db()
     .prepare(
-      `INSERT INTO child_display_prefs (child_id, theme, font_scale, companion, updated_at) VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT(child_id) DO UPDATE SET theme = excluded.theme, font_scale = excluded.font_scale, companion = excluded.companion, updated_at = excluded.updated_at`
+      `INSERT INTO child_display_prefs (child_id, theme, font_scale, companion, character, updated_at) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(child_id) DO UPDATE SET theme = excluded.theme, font_scale = excluded.font_scale, companion = excluded.companion, character = excluded.character, updated_at = excluded.updated_at`
     )
-    .run(childId, next.theme, next.fontScale, next.companion, nowIso());
+    .run(childId, next.theme, next.fontScale, next.companion, next.character, nowIso());
   return next;
 }
 
