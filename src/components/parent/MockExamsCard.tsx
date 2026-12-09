@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ClipboardList } from "lucide-react";
+import Link from "next/link";
+import { ClipboardList, FileText } from "lucide-react";
+import { mockExamGrade } from "@/lib/mock-exam-core";
 import type { ParentMockExamChild } from "@/lib/learning";
 
 function scoreColor(pct: number): string {
@@ -69,8 +71,16 @@ export function MockExamsCard() {
                         </span>
                       </span>
                       {e.status === "done" ? (
-                        <span className="font-extrabold shrink-0" style={{ color: scoreColor(e.pct) }}>
-                          {e.score}/{e.total} ({e.pct}%)
+                        <span className="flex items-center gap-2 shrink-0">
+                          <span className="font-extrabold" style={{ color: scoreColor(e.pct) }}>
+                            {e.score}/{e.total} ({e.pct}%) • {mockExamGrade(e.pct).label}
+                          </span>
+                          <Link
+                            href={`/exam/${e.id}?childId=${encodeURIComponent(child.id)}`}
+                            className="inline-flex items-center gap-1 rounded-full bg-[#7A4FB5]/10 text-[#7A4FB5] px-2.5 py-1 text-[11px] font-extrabold"
+                          >
+                            <FileText className="w-3.5 h-3.5" /> ورقة الإجابة
+                          </Link>
                         </span>
                       ) : (
                         <span className="font-extrabold text-[#2457A7] shrink-0">لسه ما خلصش</span>

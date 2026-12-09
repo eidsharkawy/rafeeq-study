@@ -9,14 +9,41 @@ export default function OfflinePage() {
         <div className="text-5xl">📶</div>
         <h1 className="text-2xl font-extrabold text-[#1F242B]">مفيش إنترنت دلوقتي</h1>
         <p className="text-sm text-[#5C6370] leading-relaxed">
-          الصفحة دي لسه متفتحتش قبل كده على الجهاز ده. الدروس والكلمات اللي فتحتها قبل كده تقدر تذاكرها من غير نت.
+          الصفحة دي لسه متفتحتش قبل كده على الجهاز ده، فمش محفوظة عندك. اللي فتحته قبل كده
+          وانت مسجل دخول تقدر تكمله من غير نت.
         </p>
+        <div className="text-right text-sm leading-relaxed space-y-3">
+          <div>
+            <p className="font-extrabold text-[#1F242B]">✅ بيشتغل أوفلاين</p>
+            <ul className="list-disc pr-5 text-[#5C6370]">
+              <li>الدروس والكروت والكلمات اللي فتحتها قبل كده على الجهاز ده</li>
+              <li>مراجعة النهارده، الكلمات الصعبة، وجدول الضرب</li>
+              <li>إجاباتك وتقدمك بيتحفظوا على الجهاز وبيتزامنوا لوحدهم لما النت يرجع</li>
+            </ul>
+          </div>
+          <div>
+            <p className="font-extrabold text-[#1F242B]">⛔ محتاج نت</p>
+            <ul className="list-disc pr-5 text-[#5C6370]">
+              <li>دروس أو كتب أو فيديوهات لسه مفتحتهاش قبل كده</li>
+              <li>الذكاء الاصطناعي (شرح، توليد أسئلة أو صوت جديد)</li>
+              <li>الامتحانات وإنهاء مراجعة اليوم بنجومها — دول بيتحسبوا على السيرفر</li>
+              <li>تسجيل الدخول لأول مرة أو تبديل الطالب</li>
+            </ul>
+          </div>
+          <p className="text-xs text-[#5C6370]">
+            ملحوظة: النتائج المستنية المزامنة بتفضل محفوظة على الجهاز ده بس لحد ٧ أيام،
+            وبتتمسح لو سجلت خروج أو دخل طالب تاني — فخلي النت يرجع قبل ما تبدّل الحساب.
+          </p>
+        </div>
         <div className="flex flex-wrap justify-center gap-2">
           <Link href="/" className="tactile-btn tactile-btn-primary px-5 py-2.5 rounded-xl text-sm font-bold">
             الصفحة الرئيسية
           </Link>
-          <Link href="/review" className="tactile-btn tactile-btn-soft px-5 py-2.5 rounded-xl text-sm font-bold">
-            راجع النهارده
+          <Link href="/daily-review" className="tactile-btn tactile-btn-soft px-5 py-2.5 rounded-xl text-sm font-bold">
+            مراجعة النهارده
+          </Link>
+          <Link href="/times-tables" className="tactile-btn tactile-btn-soft px-5 py-2.5 rounded-xl text-sm font-bold">
+            جدول الضرب
           </Link>
         </div>
       </div>

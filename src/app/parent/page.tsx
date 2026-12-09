@@ -24,6 +24,9 @@ import { WordsOfTheDayParentCard } from "@/components/parent/WordsOfTheDayParent
 import { MidyearBreakParentCard } from "@/components/parent/MidyearBreakParentCard";
 import { CertificatesParentCard } from "@/components/parent/CertificatesParentCard";
 import { InactivityBanner, ParentInsightsCards } from "@/components/parent/ParentInsightsCards";
+import { FamilyChallengeCard } from "@/components/FamilyChallengeCard";
+import { AutoCertificatesCard } from "@/components/AutoCertificatesCard";
+import { WeeklyReportPrintCard } from "@/components/parent/WeeklyReportPrintCard";
 import type { FolderWithStats } from "@/lib/types";
 import { postToServiceWorker } from "@/lib/pwa-client";
 import { isParentTab, parentNavGroups, type ParentTab } from "@/lib/parent-nav";
@@ -246,8 +249,11 @@ function ParentContent() {
           <WordsOfTheDayParentCard />
           <MidyearBreakParentCard />
           <CertificatesParentCard />
+          <AutoCertificatesCard variant="parent" />
           <SiblingCompetitionCard variant="parent" />
+          <FamilyChallengeCard variant="parent" />
           <MockExamsCard />
+          <WeeklyReportPrintCard />
           <WeeklyParentReport key={activeChild?.id || "default"} />
         </div>
       )}
