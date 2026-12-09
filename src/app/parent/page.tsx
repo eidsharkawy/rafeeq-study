@@ -27,6 +27,7 @@ import { InactivityBanner, ParentInsightsCards } from "@/components/parent/Paren
 import { FamilyChallengeCard } from "@/components/FamilyChallengeCard";
 import { AutoCertificatesCard } from "@/components/AutoCertificatesCard";
 import { WeeklyReportPrintCard } from "@/components/parent/WeeklyReportPrintCard";
+import { NextTenParentCard } from "@/components/parent/NextTenParentCard";
 import type { FolderWithStats } from "@/lib/types";
 import { postToServiceWorker } from "@/lib/pwa-client";
 import { isParentTab, parentNavGroups, type ParentTab } from "@/lib/parent-nav";
@@ -254,6 +255,7 @@ function ParentContent() {
           <FamilyChallengeCard variant="parent" />
           <MockExamsCard />
           <WeeklyReportPrintCard />
+          <NextTenParentCard />
           <WeeklyParentReport key={activeChild?.id || "default"} />
         </div>
       )}

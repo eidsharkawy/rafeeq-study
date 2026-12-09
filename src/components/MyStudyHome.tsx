@@ -41,6 +41,7 @@ import { DictationCard } from "./DictationCard";
 import { WordStoryCard } from "./WordStoryCard";
 import { FamilyChallengeCard } from "./FamilyChallengeCard";
 import { AutoCertificatesCard } from "./AutoCertificatesCard";
+import { NextTenHubCard, PushCard, ScheduleTodayCard } from "./NextTenCards";
 import {
   HOME_TABS,
   buildQuickChips,
@@ -540,6 +541,8 @@ export function MyStudyHome({
             </button>
           )}
 
+          <ScheduleTodayCard />
+          <NextTenHubCard />
           <ExamStudyPlanCard />
           <ParentRewardCard />
           <MistakesCard />
@@ -574,6 +577,7 @@ export function MyStudyHome({
           <AutoCertificatesCard variant="child" />
           <CertificatesCard />
           <DailyReminderCard />
+          <PushCard />
         </section>
       )}
     </>
