@@ -13,6 +13,7 @@ import {
   isUniversityGrade,
 } from "./grades";
 import { ensureFoundationSeed } from "./foundation-seed";
+import { createTtlCache, type TtlCache } from "./perf-core";
 import { CONTENT_REPORTS_DDL } from "./content-reports-core";
 import { LESSON_SUMMARIES_DDL, type LessonSummaryContent } from "./lesson-summary-core";
 import type {
@@ -39,6 +40,76 @@ import type {
 
 declare global {
   var __rafeeqDb: DatabaseSync | undefined;
+  var __rafeeqFoldersCache: TtlCache<Folder[]> | undefined;
+  var __rafeeqSearchFtsReady: boolean | undefined;
+}
+
+/**
+ * Folder tree cache: the tree (subjects/units/foundation) is read on almost
+ * every page but changes rarely. Every write path that touches folders must
+ * call invalidateFoldersCache() — the 30s TTL is only a safety net.
+ * Progress stats are NOT cached, so mastery numbers are always live.
+ */
+export function foldersCache(): TtlCache<Folder[]> {
+  if (!globalThis.__rafeeqFoldersCache) {
+    globalThis.__rafeeqFoldersCache = createTtlCache<Folder[]>(30_000);
+  }
+  return globalThis.__rafeeqFoldersCache;
+}
+export function invalidateFoldersCache() {
+  foldersCache().invalidate();
+}
+
+/**
+ * FTS5 trigram index for substring search in words/cards (Arabic + English).
+ * Additive virtual tables + sync triggers; if FTS5 is unavailable the search
+ * silently falls back to the previous LIKE scan. Existing data is untouched.
+ */
+function ensureSearchIndex(db: DatabaseSync) {
+  if (globalThis.__rafeeqSearchFtsReady !== undefined) return;
+  try {
+    db.exec(`
+      CREATE VIRTUAL TABLE IF NOT EXISTS search_words_fts USING fts5(word, meaning_ar, phonetic_ar, tokenize='trigram');
+      CREATE VIRTUAL TABLE IF NOT EXISTS search_cards_fts USING fts5(front, back, tokenize='trigram');
+    `);
+    const wordCount = (db.prepare("SELECT COUNT(*) AS n FROM search_words_fts").get() as { n: number }).n;
+    if (wordCount === 0) {
+      db.exec("INSERT INTO search_words_fts(rowid, word, meaning_ar, phonetic_ar) SELECT rowid, word, meaning_ar, phonetic_ar FROM vocab_words");
+    }
+    const cardCount = (db.prepare("SELECT COUNT(*) AS n FROM search_cards_fts").get() as { n: number }).n;
+    if (cardCount === 0) {
+      db.exec("INSERT INTO search_cards_fts(rowid, front, back) SELECT rowid, front, back FROM study_cards");
+    }
+    db.exec(`
+      CREATE TRIGGER IF NOT EXISTS trg_words_fts_ins AFTER INSERT ON vocab_words BEGIN
+        INSERT INTO search_words_fts(rowid, word, meaning_ar, phonetic_ar) VALUES (new.rowid, new.word, new.meaning_ar, new.phonetic_ar);
+      END;
+      CREATE TRIGGER IF NOT EXISTS trg_words_fts_upd AFTER UPDATE ON vocab_words BEGIN
+        DELETE FROM search_words_fts WHERE rowid = old.rowid;
+        INSERT INTO search_words_fts(rowid, word, meaning_ar, phonetic_ar) VALUES (new.rowid, new.word, new.meaning_ar, new.phonetic_ar);
+      END;
+      CREATE TRIGGER IF NOT EXISTS trg_words_fts_del AFTER DELETE ON vocab_words BEGIN
+        DELETE FROM search_words_fts WHERE rowid = old.rowid;
+      END;
+      CREATE TRIGGER IF NOT EXISTS trg_cards_fts_ins AFTER INSERT ON study_cards BEGIN
+        INSERT INTO search_cards_fts(rowid, front, back) VALUES (new.rowid, new.front, new.back);
+      END;
+      CREATE TRIGGER IF NOT EXISTS trg_cards_fts_upd AFTER UPDATE ON study_cards BEGIN
+        DELETE FROM search_cards_fts WHERE rowid = old.rowid;
+        INSERT INTO search_cards_fts(rowid, front, back) VALUES (new.rowid, new.front, new.back);
+      END;
+      CREATE TRIGGER IF NOT EXISTS trg_cards_fts_del AFTER DELETE ON study_cards BEGIN
+        DELETE FROM search_cards_fts WHERE rowid = old.rowid;
+      END;
+      CREATE INDEX IF NOT EXISTS idx_folders_child_parent ON folders(child_id, parent_id);
+      CREATE INDEX IF NOT EXISTS idx_vocab_lower_word ON vocab_words(lower(word));
+      CREATE INDEX IF NOT EXISTS idx_questions_difficulty ON questions(difficulty DESC);
+      CREATE INDEX IF NOT EXISTS idx_sessions_child_created ON practice_sessions(child_id, created_at);
+    `);
+    globalThis.__rafeeqSearchFtsReady = true;
+  } catch {
+    globalThis.__rafeeqSearchFtsReady = false;
+  }
 }
 
 function getDatabasePath(): string {
@@ -865,6 +936,7 @@ export function getDb(): DatabaseSync {
     fs.mkdirSync(path.dirname(dbPath), { recursive: true });
     const db = new DatabaseSync(dbPath);
     createSchema(db);
+    ensureSearchIndex(db);
     seedInitialData(db);
     ensureFoundationSeed(db);
     repairEmptySubLessonFolders(db);
@@ -1845,18 +1917,25 @@ export function deleteChild(
 }
 
 export function getAllFoldersRaw(childId?: string): Folder[] {
+  const cacheKey = childId || "__all";
+  const cached = foldersCache().get(cacheKey);
+  if (cached) return cached.slice();
   const db = getDb();
+  let rows: Folder[];
   if (childId) {
     const owners = contentOwnerIdsForChild(childId);
-    return db
+    rows = db
       .prepare(
         `SELECT * FROM folders WHERE child_id IN (${owners.map(() => "?").join(",")}) ORDER BY sort_order ASC, created_at ASC`
       )
       .all(...owners) as unknown as Folder[];
+  } else {
+    rows = db
+      .prepare("SELECT * FROM folders ORDER BY sort_order ASC, created_at ASC")
+      .all() as unknown as Folder[];
   }
-  return db
-    .prepare("SELECT * FROM folders ORDER BY sort_order ASC, created_at ASC")
-    .all() as unknown as Folder[];
+  foldersCache().set(cacheKey, rows);
+  return rows.slice();
 }
 
 export function getDescendantFolderIds(rootFolderId: string): string[] {
@@ -1933,8 +2012,23 @@ export function getFoldersWithStats(childId?: string): FolderWithStats[] {
   }
 
   const hiddenSet = new Set(childId ? getHiddenFolderIds(childId) : []);
+  // Descendants from the in-memory children map — previously this reloaded
+  // the whole folders table once per folder (315 full scans per request).
+  const descendantsOf = (rootId: string): string[] => {
+    const out: string[] = [];
+    const queue = [rootId];
+    const seen = new Set<string>();
+    while (queue.length > 0) {
+      const cur = queue.shift()!;
+      if (seen.has(cur)) continue;
+      seen.add(cur);
+      out.push(cur);
+      for (const c of childrenMap.get(cur) || []) queue.push(c);
+    }
+    return out;
+  };
   return all.map((folder) => {
-    const descIds = getDescendantFolderIds(folder.id);
+    const descIds = descendantsOf(folder.id);
     let words_count = 0;
     let mastered_words_count = 0;
     let weak_words_count = 0;
@@ -2258,7 +2352,7 @@ export function createFolder(input: {
     Number(maxOrderRow.m) + 1,
     now
   );
-
+  invalidateFoldersCache();
   return db.prepare("SELECT * FROM folders WHERE id = ?").get(id) as unknown as Folder;
 }
 
@@ -2878,6 +2972,19 @@ export function searchStudyContent(
   const pageCondCard = numPage !== null ? " OR c.source_page = ?" : "";
   const pageParams = numPage !== null ? [numPage] : [];
 
+  // FTS5 trigram substring search when available (q >= 3 chars); the LIKE
+  // scan below stays as the fallback for short queries / no FTS5.
+  const useFts = q.length >= 3 && globalThis.__rafeeqSearchFtsReady === true;
+  const ftsPhrase = `"${q.replace(/"/g, '""')}"`;
+  const wordCond = useFts
+    ? `w.id IN (SELECT vw2.id FROM vocab_words vw2 JOIN search_words_fts ON search_words_fts.rowid = vw2.rowid WHERE search_words_fts MATCH ?)`
+    : `(LOWER(w.word) LIKE ? OR w.meaning_ar LIKE ? OR w.phonetic_ar LIKE ?)`;
+  const cardCond = useFts
+    ? `c.id IN (SELECT sc2.id FROM study_cards sc2 JOIN search_cards_fts ON search_cards_fts.rowid = sc2.rowid WHERE search_cards_fts MATCH ?)`
+    : `(c.front LIKE ? OR c.back LIKE ?)`;
+  const wordCondParams = useFts ? [ftsPhrase] : [likeLowerAny, likeAny, likeAny];
+  const cardCondParams = useFts ? [ftsPhrase] : [likeAny, likeAny];
+
   const words = db
     .prepare(
       `SELECT w.*,
@@ -2887,11 +2994,7 @@ export function searchStudyContent(
        FROM ${wordsWithProgressSql()} w
        JOIN folders f ON w.folder_id = f.id
        LEFT JOIN folders pf ON f.parent_id = pf.id
-       WHERE ${childFilter}(
-         LOWER(w.word) LIKE ?
-         OR w.meaning_ar LIKE ?
-         OR w.phonetic_ar LIKE ?${pageCondWord}
-       )
+       WHERE ${childFilter}(${wordCond}${pageCondWord})
        ORDER BY
          CASE
            WHEN LOWER(w.word) = ? THEN 0
@@ -2906,9 +3009,7 @@ export function searchStudyContent(
     .all(
       resolvedChildId || "",
       ...childParams,
-      likeLowerAny,
-      likeAny,
-      likeAny,
+      ...wordCondParams,
       ...pageParams,
       lower,
       likeLowerPrefix,
@@ -2925,18 +3026,14 @@ export function searchStudyContent(
        FROM ${cardsWithProgressSql()} c
        JOIN folders f ON c.folder_id = f.id
        LEFT JOIN folders pf ON f.parent_id = pf.id
-       WHERE ${childFilter}(
-         c.front LIKE ?
-         OR c.back LIKE ?${pageCondCard}
-       )
+       WHERE ${childFilter}(${cardCond}${pageCondCard})
        ORDER BY COALESCE(c.source_page, 999999) ASC, c.created_at DESC
        LIMIT ?`
     )
     .all(
       resolvedChildId || "",
       ...childParams,
-      likeAny,
-      likeAny,
+      ...cardCondParams,
       ...pageParams,
       Math.min(15, limit)
     ) as unknown as SearchCardHit[];

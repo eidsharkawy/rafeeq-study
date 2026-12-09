@@ -1,4 +1,4 @@
-import { getDb } from "./db";
+import { getDb, invalidateFoldersCache } from "./db";
 
 /**
  * Book covers for subject folders.
@@ -167,7 +167,7 @@ export function ensureFolderCoverBackfill(): number {
       const book = matchCoverBook(folder, books, sourcesBySubject.get(folder.id) || []);
       if (book) linked += Number(update.run(book.id, folder.id).changes || 0);
     }
-    if (linked > 0) console.log(`book covers: linked ${linked} subject folder(s) to their book cover`);
+    if (linked > 0) { invalidateFoldersCache(); console.log(`book covers: linked ${linked} subject folder(s) to their book cover`); }
     return linked;
   } catch (err) {
     globalThis.__rafeeqCoversBackfilled = false;
@@ -193,6 +193,7 @@ export function linkBookCoverToFolder(folderId: string, bookId: string): string 
       guard.add(current.id);
       if (current.kind === "subject") {
         db.prepare("UPDATE folders SET cover_book_id = ? WHERE id = ?").run(bookId, current.id);
+        invalidateFoldersCache();
         return current.id;
       }
       if (!current.parent_id) return null;
@@ -211,6 +212,7 @@ export function linkBookCoverToFolder(folderId: string, bookId: string): string 
 export function clearCoverForBook(bookId: string) {
   try {
     getDb().prepare("UPDATE folders SET cover_book_id = '' WHERE cover_book_id = ?").run(bookId);
+    invalidateFoldersCache();
   } catch {
     // cover_book_id column arrives with the schema migration; never block a delete
   }

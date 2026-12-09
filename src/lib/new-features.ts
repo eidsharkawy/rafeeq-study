@@ -42,6 +42,12 @@ export const NEW_FEATURES: Record<string, string> = {
   "mini-tutor": "2026-12-09", // مدرس خصوصي مصغر
   "bedtime-story": "2026-12-09", // قصص صوتية قبل النوم من كلماته
   "honor-voice": "2026-12-09", // لوحة شرف صوتية للعيلة
+  "exam-tomorrow": "2026-12-09", // وضع امتحان الغد
+  stories: "2026-12-09", // مكتبة قصص قصيرة عربي وإنجليزي
+  "challenge-plus": "2026-12-09", // أسئلة تحدي للأذكياء
+  "month-compare": "2026-12-09", // مقارنة شهر بشهر لولي الأمر
+  "perf-monitor": "2026-12-09", // مراقبة بطء وأخطاء لولي الأمر
+  "auto-backup": "2026-12-09", // حالة النسخة الاحتياطية التلقائية
 };
 
 export type NewFeatureId = keyof typeof NEW_FEATURES;

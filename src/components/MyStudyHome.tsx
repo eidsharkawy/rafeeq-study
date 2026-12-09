@@ -13,6 +13,7 @@ import {
   GraduationCap,
   Lock,
   Map as MapIcon,
+  MoonStar,
   PartyPopper,
   PlayCircle,
   Sparkles,
@@ -24,7 +25,20 @@ import {
   Sun,
   TrendingUp,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useApp } from "./AppProvider";
+import { NewBadge } from "./NewBadge";
+
+// Secondary cards split out of the home bundle; they load after first paint.
+const LevelsMapCard = dynamic(() => import("./LevelsMapCard").then((m) => m.LevelsMapCard));
+const CertificatesCard = dynamic(() => import("./CertificatesCard").then((m) => m.CertificatesCard));
+const DailyReminderCard = dynamic(() => import("./DailyReminderCard").then((m) => m.DailyReminderCard));
+const ExamStudyPlanCard = dynamic(() => import("./ExamStudyPlanCard").then((m) => m.ExamStudyPlanCard));
+const BedtimeReviewCard = dynamic(() => import("./BedtimeReviewCard").then((m) => m.BedtimeReviewCard));
+const DictationCard = dynamic(() => import("./DictationCard").then((m) => m.DictationCard));
+const WordStoryCard = dynamic(() => import("./WordStoryCard").then((m) => m.WordStoryCard));
+const FamilyChallengeCard = dynamic(() => import("./FamilyChallengeCard").then((m) => m.FamilyChallengeCard));
+const AutoCertificatesCard = dynamic(() => import("./AutoCertificatesCard").then((m) => m.AutoCertificatesCard));
 import { PlanChips, stepHref, stepLabel, useTodayPlan } from "./StudyPlanCard";
 import { quizDue, useParentQuizzes } from "./ParentQuizzesCard";
 import { useFinalsSet } from "./FinalsRevisionCard";
@@ -32,18 +46,9 @@ import { midyearMessage, useMidyearBreak } from "./MidyearBreakCard";
 import { useDailySummary } from "./ReviewTodayCard";
 import { WordsOfTheDayCard, useWordsOfDay } from "./WordsOfTheDayCard";
 import { GamificationPanel, useGamificationSummary } from "./GamificationPanel";
-import { LevelsMapCard } from "./LevelsMapCard";
-import { CertificatesCard } from "./CertificatesCard";
-import { DailyReminderCard } from "./DailyReminderCard";
 import { RewardsCelebration } from "./RewardsCelebration";
 import { RetryCard } from "./RetryCard";
 import { FocusTimerCard, MistakesCard, ParentRewardCard } from "./EightIdeasCards";
-import { ExamStudyPlanCard } from "./ExamStudyPlanCard";
-import { BedtimeReviewCard } from "./BedtimeReviewCard";
-import { DictationCard } from "./DictationCard";
-import { WordStoryCard } from "./WordStoryCard";
-import { FamilyChallengeCard } from "./FamilyChallengeCard";
-import { AutoCertificatesCard } from "./AutoCertificatesCard";
 import { ProgressFeaturesCard, PushCard, ScheduleTodayCard, StudyToolsCard } from "./NextTenCards";
 import { ProgressTenMoreCards, SmartReminderCard, TodayTenMoreTiles } from "./TenMoreCards";
 import { TodayWowTiles } from "./WowCards";
@@ -480,6 +485,22 @@ export function MyStudyHome({
 
       {tab === "today" && (
         <section className="space-y-3 pb-4" data-testid="home-panel-today" role="tabpanel">
+          <Link
+            href="/exam-tomorrow"
+            data-testid="exam-tomorrow-strip"
+            className="tactile-card tactile-card-interactive flex items-center gap-3 rounded-3xl p-3.5"
+          >
+            <span className="w-10 h-10 rounded-2xl bg-[#7A4FB5]/12 text-[#7A4FB5] flex items-center justify-center shrink-0">
+              <MoonStar className="w-5 h-5" aria-hidden="true" />
+            </span>
+            <span className="flex-1 min-w-0">
+              <span className="flex items-center gap-1.5 font-extrabold text-[#1F242B] text-sm sm:text-base">
+                وضع امتحان الغد <NewBadge featureId="exam-tomorrow" />
+              </span>
+              <span className="block text-xs font-bold text-[#5C6370]">ليلة الامتحان؟ خطة مركزة من أضعف نقاطك بس</span>
+            </span>
+            <ChevronLeft className="w-4 h-4 text-[#2457A7] shrink-0" />
+          </Link>
           {plan?.lockActive && (
             <div className="rounded-3xl bg-[#FFF1D6] border border-[#E38B1F]/45 px-4 py-3 text-sm font-extrabold text-[#8A4B00] flex items-center gap-2">
               <Lock className="w-4 h-4 shrink-0" />

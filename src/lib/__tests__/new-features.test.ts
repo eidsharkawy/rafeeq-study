@@ -66,6 +66,12 @@ describe("isFeatureNew «جديد» badge window", () => {
         "mini-tutor",
         "bedtime-story",
         "honor-voice",
+        "exam-tomorrow",
+        "stories",
+        "challenge-plus",
+        "month-compare",
+        "perf-monitor",
+        "auto-backup",
       ].sort(),
     );
     expect(Object.values(NEW_FEATURES).every((d) => d === "2026-12-09")).toBe(true);

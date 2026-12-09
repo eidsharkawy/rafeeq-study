@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { AudioLines, Bell, BellOff, BookOpen, CalendarClock, ChevronLeft, Bot, Calculator, ClipboardList, Compass, FlaskConical, Gem, Landmark, Map as MapIcon, Medal, Megaphone, Mic, Pin, School, ShoppingBag, Swords, Trophy, Users, Wrench } from "lucide-react";
+import { AudioLines, Bell, BellOff, BookOpen, Brain, LibraryBig, CalendarClock, ChevronLeft, Bot, Calculator, ClipboardList, Compass, FlaskConical, Gem, Landmark, Map as MapIcon, Medal, Megaphone, Mic, Pin, School, ShoppingBag, Swords, Trophy, Users, Wrench } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { urlBase64ToUint8Array } from "@/lib/next-ten-core";
 import { NewBadge } from "./NewBadge";
@@ -16,6 +16,8 @@ const STUDY_TOOL_LINKS = [
   { href: "/exam-simulator", Icon: ClipboardList, cls: "bg-[#7A4FB5]/12 text-[#7A4FB5]", title: "امتحان محاكي كامل بالوقت", sub: "ورقة كاملة وشهادة" },
   { href: "/virtual-lab", Icon: FlaskConical, cls: "bg-[#146B5E]/12 text-[#146B5E]", title: "معمل تجارب افتراضي", sub: "بركان وكهربا ونبتة" },
   { href: "/smart-bank", Icon: Landmark, cls: "bg-[#2457A7]/10 text-[#2457A7]", title: "بنك أسئلة ذكي من أخطائك", sub: "شبه اللي غلطت فيها لحد الإتقان" },
+  { href: "/stories", Icon: LibraryBig, cls: "bg-[#146B5E]/12 text-[#146B5E]", title: "مكتبة القصص", sub: "قصص عربي وإنجليزي بأسئلة فهم" },
+  { href: "/challenge-plus", Icon: Brain, cls: "bg-[#C44A20]/12 text-[#C44A20]", title: "أسئلة تحدي للأذكياء", sub: "مستوى أصعب بعد الإتقان" },
 ];
 
 const PROGRESS_LINKS = [
