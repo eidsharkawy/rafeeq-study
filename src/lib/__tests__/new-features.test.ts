@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+import { isFeatureNew, NEW_BADGE_DAYS, NEW_FEATURES } from "../new-features";
+
+const at = (iso: string) => new Date(`${iso}T12:00:00`);
+
+describe("isFeatureNew «جديد» badge window", () => {
+  it("shows on launch day 2026-12-09 for every registered feature", () => {
+    for (const id of Object.keys(NEW_FEATURES)) {
+      expect(isFeatureNew(id, at("2026-12-09"))).toBe(true);
+    }
+  });
+
+  it("still shows on 2026-12-23 (launch + 14 days, last day)", () => {
+    expect(NEW_BADGE_DAYS).toBe(14);
+    expect(isFeatureNew("assistant", at("2026-12-23"))).toBe(true);
+    expect(isFeatureNew("store", new Date("2026-12-23T23:59:59"))).toBe(true);
+    expect(isFeatureNew("girl-character", at("2026-12-23"))).toBe(true);
+  });
+
+  it("hides from 2026-12-24 onwards, automatically", () => {
+    expect(isFeatureNew("assistant", new Date("2026-12-24T00:00:01"))).toBe(false);
+    expect(isFeatureNew("schedule", at("2026-12-24"))).toBe(false);
+    expect(isFeatureNew("duel", at("2027-01-09"))).toBe(false);
+  });
+
+  it("does not show before launch", () => {
+    expect(isFeatureNew("assistant", at("2026-12-08"))).toBe(false);
+  });
+
+  it("never shows for unregistered features", () => {
+    expect(isFeatureNew("not-a-feature", at("2026-12-09"))).toBe(false);
+    expect(isFeatureNew("", at("2026-12-09"))).toBe(false);
+  });
+
+  it("registers all current new features launched 2026-12-09", () => {
+    expect(Object.keys(NEW_FEATURES).sort()).toEqual(
+      [
+        "assistant",
+        "duel",
+        "girl-character",
+        "honor",
+        "journey",
+        "math-steps",
+        "pronunciation",
+        "schedule",
+        "season",
+        "store",
+      ].sort(),
+    );
+    expect(Object.values(NEW_FEATURES).every((d) => d === "2026-12-09")).toBe(true);
+  });
+});

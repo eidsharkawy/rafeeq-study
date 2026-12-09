@@ -6,6 +6,7 @@ import { Bot, CalendarClock, Send } from "lucide-react";
 import { PushCard } from "../NextTenCards";
 import type { ScheduleBlock } from "@/lib/next-ten-core";
 import { ScheduleEditor } from "../ScheduleEditor";
+import { NewBadge } from "../NewBadge";
 
 interface ChildRow { id: string; name: string; avatar: string; grade_level: string; schedule: ScheduleBlock[]; character?: "boy" | "girl" }
 interface Data {
@@ -56,7 +57,7 @@ export function NextTenParentCard() {
       {msg && <div className="font-extrabold text-[#146B5E]">{msg}</div>}
 
       <div className="tactile-card rounded-3xl p-5 space-y-4">
-        <h3 className="font-extrabold flex items-center gap-2"><Bot className="w-5 h-5 text-[#146B5E]" /> مساعد رفيق الذكي</h3>
+        <h3 className="font-extrabold flex items-center gap-2"><Bot className="w-5 h-5 text-[#146B5E]" /> مساعد رفيق الذكي <NewBadge featureId="assistant" /></h3>
         {data.assistant.map((a) => (
           <div key={a.child.id} className="space-y-2">
             <div className="flex items-center justify-between gap-3">
@@ -79,7 +80,7 @@ export function NextTenParentCard() {
       </div>
 
       <div className="tactile-card rounded-3xl p-5 space-y-3" data-testid="parent-character-picker">
-        <h3 className="font-extrabold">👦👧 شخصية رفيق لكل طفل</h3>
+        <h3 className="font-extrabold flex items-center gap-1.5">👦👧 شخصية رفيق لكل طفل <NewBadge featureId="girl-character" /></h3>
         <p className="text-xs font-bold text-[#5C6370]">الطفل يقدر يختار بنفسه من المتجر، وإنت تقدر تغيّرها هنا. الافتراضي رفيق الولد.</p>
         {data.children.map((c) => (
           <div key={c.id} className="flex items-center justify-between gap-3">
@@ -99,7 +100,7 @@ export function NextTenParentCard() {
       </div>
 
       <div className="tactile-card rounded-3xl p-5 space-y-4">
-        <h3 className="font-extrabold flex items-center gap-2"><CalendarClock className="w-5 h-5 text-[#2457A7]" /> جدول المدرسة والدروس</h3>
+        <h3 className="font-extrabold flex items-center gap-2"><CalendarClock className="w-5 h-5 text-[#2457A7]" /> جدول المدرسة والدروس <NewBadge featureId="schedule" /></h3>
         <p className="text-xs font-bold text-[#5C6370]">
           الطالب يقدر يعمل جدوله ويعدّله بنفسه من حسابه (صفحة «جدولي»)، وإنت تقدر تشوفه وتعدّله هنا —
           أي تعديل من أي طرف بيظهر عند التاني. المواعيد بتظهر في «يومك النهارده» ورفيق بيقترح وقت المذاكرة حواليها. الجمعة إجازة.
@@ -128,7 +129,7 @@ export function NextTenParentCard() {
             className="tactile-btn tactile-btn-teal px-4 py-2.5 rounded-xl font-extrabold inline-flex items-center gap-2 min-h-[44px]">
             <Send className="w-4 h-4" /> ابعت تذكير مراجعة اليوم
           </button>
-          <Link href="/honor" className="px-4 py-2.5 rounded-xl font-extrabold bg-[#E6A817]/20 inline-flex items-center min-h-[44px]">🏆 لوحة شرف العيلة</Link>
+          <Link href="/honor" className="px-4 py-2.5 rounded-xl font-extrabold bg-[#E6A817]/20 inline-flex items-center min-h-[44px]">🏆 لوحة شرف العيلة <NewBadge featureId="honor" className="ms-1.5" /></Link>
         </div>
         <p className="text-xs font-bold text-[#5C6370]">
           التذكير اليومي التلقائي محتاج مهمة مجدولة على السيرفر تنادي /api/push/send بهيدر x-push-cron-secret (متغير PUSH_CRON_SECRET).
