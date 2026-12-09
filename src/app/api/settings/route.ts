@@ -29,6 +29,7 @@ export async function GET() {
       : "",
     ttsAccent: getSetting("tts_accent") === "en-GB" ? "en-GB" : "en-US",
     soundEnabled: getSetting("sound_enabled") !== "0",
+    battleEnabled: getSetting("battle_enabled") !== "0",
     hasGeminiKey: count > 0,
     maskedKey: isOwner ? maskedKey : "",
     geminiKeysCount: isOwner ? count : 0,
@@ -52,6 +53,7 @@ export async function PATCH(request: Request) {
       geminiSmartModel?: string;
       ttsAccent?: "en-US" | "en-GB";
       soundEnabled?: boolean;
+      battleEnabled?: boolean;
     };
 
     const touchesAdminAiSettings = Boolean(
@@ -118,6 +120,9 @@ export async function PATCH(request: Request) {
     }
     if (typeof body.soundEnabled === "boolean") {
       setSetting("sound_enabled", body.soundEnabled ? "1" : "0");
+    }
+    if (typeof body.battleEnabled === "boolean") {
+      setSetting("battle_enabled", body.battleEnabled ? "1" : "0");
     }
 
     return NextResponse.json(
