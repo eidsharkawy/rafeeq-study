@@ -3,6 +3,7 @@
 import React, { useRef, useState } from "react";
 import { Camera, Check, Loader2, Plus, ScanText, ShieldCheck, Sparkles, Trash2, X } from "lucide-react";
 import { compressImageFile } from "@/lib/pdf-client";
+import { OTHER_SOURCES_UNIT_NAME, OTHER_SOURCES_VALUE } from "@/lib/other-sources-core";
 
 export interface CameraFolderOption {
   id: string;
@@ -27,11 +28,14 @@ export function CameraPagesUpload({
   defaultFolderId,
   canGenerate,
   onSaved,
+  defaultOtherSources = false,
 }: {
   folders: CameraFolderOption[];
   defaultFolderId?: string;
   canGenerate: boolean;
   onSaved?: () => Promise<void> | void;
+  /** Extra pages land in the standalone «المصادر الأخرى» unit by default. */
+  defaultOtherSources?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [photos, setPhotos] = useState<Array<{ file: File; url: string }>>([]);
@@ -39,7 +43,9 @@ export function CameraPagesUpload({
   const [error, setError] = useState("");
   const [scan, setScan] = useState<ScanResponse | null>(null);
   const [text, setText] = useState("");
-  const [folderId, setFolderId] = useState(defaultFolderId || "");
+  const [folderId, setFolderId] = useState(
+    defaultOtherSources ? OTHER_SOURCES_VALUE : defaultFolderId || ""
+  );
   const [saved, setSaved] = useState<{ id: string; name: string } | null>(null);
   const [notice, setNotice] = useState("");
 
@@ -94,8 +100,10 @@ export function CameraPagesUpload({
           .map((p) => (p.page_number > 0 ? `(ص ${p.page_number}): ${p.text}` : p.text))
           .join("\n\n")
       );
-      if (data.suggestion?.folder_id) setFolderId(data.suggestion.folder_id);
-      else if (!folderId && folders[0]) setFolderId(folders[0].id);
+      if (!defaultOtherSources) {
+        if (data.suggestion?.folder_id) setFolderId(data.suggestion.folder_id);
+        else if (!folderId && folders[0]) setFolderId(folders[0].id);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "تعذر قراءة الصفحات");
     } finally {
@@ -111,15 +119,26 @@ export function CameraPagesUpload({
       const range =
         scan?.page_start && scan?.page_end ? ` (ص ${scan.page_start}-${scan.page_end})` : "";
       const name = `صفحات مصوّرة${range}`;
+      const toOtherSources = folderId === OTHER_SOURCES_VALUE;
       const res = await fetch("/api/sources", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ folder_id: folderId, source_name: name, source_type: "image", summary_text: text.trim() }),
+        body: JSON.stringify({
+          folder_id: toOtherSources ? defaultFolderId || folders[0]?.id : folderId,
+          other_sources: toOtherSources,
+          source_name: name,
+          source_type: "image",
+          summary_text: text.trim(),
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "تعذر حفظ الصفحات");
       setSaved({ id: data.source.id, name: data.source.source_name });
-      setNotice("اتحفظت الصفحات في مكتبة الصف، وبقت متاحة لكل زمايلك في نفس الصف ✅");
+      setNotice(
+        folderId === OTHER_SOURCES_VALUE
+          ? `اتحفظت الصفحات في وحدة «${OTHER_SOURCES_UNIT_NAME}» داخل الكتاب، منفصلة عن وحداته الأصلية ✅`
+          : "اتحفظت الصفحات في مكتبة الصف، وبقت متاحة لكل زمايلك في نفس الصف ✅"
+      );
       await onSaved?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "تعذر حفظ الصفحات");
@@ -149,7 +168,10 @@ export function CameraPagesUpload({
     }
   };
 
-  const folderLabel = (id: string) => folders.find((f) => f.id === id)?.label || "";
+  const folderLabel = (id: string) =>
+    id === OTHER_SOURCES_VALUE
+      ? OTHER_SOURCES_UNIT_NAME
+      : folders.find((f) => f.id === id)?.label || "";
 
   return (
     <div className="rounded-3xl border-2 border-dashed border-[#2457A7]/35 bg-[#2457A7]/5 p-3 sm:p-4 space-y-3" data-testid="camera-upload">
@@ -237,7 +259,12 @@ export function CameraPagesUpload({
             <label htmlFor="camera-folder" className="block text-xs font-extrabold text-[#1F242B]">
               الصفحات دي تبع:
             </label>
-            {scan.suggestion ? (
+            {defaultOtherSources ? (
+              <div className="text-xs font-bold text-[#146B5E]">
+                الافتراضي: وحدة «{OTHER_SOURCES_UNIT_NAME}» الإضافية، عشان الطالب يركز عليها لوحدها من غير ما تتدمج في وحدات الكتاب. غيّر الاختيار لو عايزها في درس محدد.
+                {scan.suggestion ? ` (الصفحات شبه درس: ${scan.suggestion.label})` : ""}
+              </div>
+            ) : scan.suggestion ? (
               <div className="text-xs font-bold text-[#146B5E]">
                 اقتراحنا: {scan.suggestion.label}
                 {scan.suggestion.confidence < 0.6 ? " (مش متأكدين قوي، اتأكد بنفسك)" : ""}
@@ -251,6 +278,11 @@ export function CameraPagesUpload({
               onChange={(e) => setFolderId(e.target.value)}
               className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] text-sm font-bold"
             >
+              {defaultOtherSources && (
+                <option value={OTHER_SOURCES_VALUE}>
+                  {OTHER_SOURCES_UNIT_NAME} (وحدة إضافية داخل الكتاب)
+                </option>
+              )}
               {folders.map((f) => (
                 <option key={f.id} value={f.id}>
                   {f.label}

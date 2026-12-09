@@ -1024,6 +1024,7 @@ function FolderDetailInner() {
               label: f.id === folder.id ? folder.name : `${folder.name} › ${f.name}`,
             }))}
             defaultFolderId={folder.id}
+            defaultOtherSources={folder.kind !== "grade"}
             canGenerate={Boolean(data.canGenerateAi)}
             onSaved={async () => setRefreshNonce((n) => n + 1)}
           />
@@ -1031,6 +1032,7 @@ function FolderDetailInner() {
             <div className="tactile-card rounded-3xl p-5 sm:p-6">
               <SourceImporter
                 folder={folder}
+                defaultOtherSources={folder.kind !== "grade"}
                 onSaved={async () => {
                   setRefreshNonce((n) => n + 1);
                 }}
