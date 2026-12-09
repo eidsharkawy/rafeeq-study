@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Award, FileBarChart, Flame, History, Star, TrendingDown, Volume2 } from "lucide-react";
+import { Award, FileBarChart, Flame, History, Star, TrendingDown, Volume2, BarChart3 } from "lucide-react";
 import { speakEnglish } from "@/lib/tts";
 import type { PracticeSession, SubjectType, VocabWord } from "@/lib/types";
 import { useApp } from "../AppProvider";
@@ -135,7 +135,7 @@ export function ProgressReportTab() {
       {/* Subject Accuracy */}
       {stats.subjectAccuracy.length > 0 && (
         <div className="tactile-card rounded-3xl p-5 sm:p-6 space-y-4">
-          <h3 className="text-lg font-extrabold text-[#1F242B]">الأداء حسب المادة</h3>
+          <h3 className="text-lg font-extrabold text-[#1F242B] flex items-center gap-2"><BarChart3 className="w-5 h-5 text-[#2457A7]" aria-hidden="true" /> الأداء حسب المادة</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {stats.subjectAccuracy.map((row) => {
               const meta = SUBJECT_META[row.subject_type] || SUBJECT_META.other;
@@ -219,7 +219,7 @@ export function ProgressReportTab() {
 
       {/* Recent Sessions */}
       <div className="tactile-card rounded-3xl p-5 sm:p-6 space-y-3">
-        <h3 className="text-lg font-extrabold text-[#1F242B]">آخر جلسات المذاكرة</h3>
+        <h3 className="text-lg font-extrabold text-[#1F242B] flex items-center gap-2"><History className="w-5 h-5 text-[#146B5E]" aria-hidden="true" /> آخر جلسات المذاكرة</h3>
         {stats.recentSessions.length === 0 ? (
           <p className="text-sm text-[#5C6370]">لم يكمل الطفل أي جلسة تدريب بعد.</p>
         ) : (

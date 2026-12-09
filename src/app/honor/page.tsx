@@ -23,7 +23,7 @@ function Inner() {
     <div className="max-w-3xl mx-auto space-y-5 print:space-y-3">
       <section className="tactile-card rounded-3xl p-6 text-center space-y-2">
         <Award className="w-10 h-10 text-[#E6A817] mx-auto" />
-        <h1 className="text-2xl sm:text-3xl font-extrabold">لوحة شرف العيلة 🏆</h1>
+        <h1 className="text-2xl sm:text-3xl font-extrabold">لوحة شرف العيلة</h1>
         <p className="text-sm font-bold text-[#5C6370]">إنجازات الأسبوع من {data.weekFrom} لـ {data.weekTo} — كل بطل له لحظته، من غير مقارنة</p>
         <button type="button" onClick={() => window.print()}
           className="print:hidden tactile-btn px-5 py-2.5 rounded-xl font-extrabold inline-flex items-center gap-2 bg-[#2457A7] text-white min-h-[44px]">

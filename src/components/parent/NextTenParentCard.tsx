@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Bot, CalendarClock, Send } from "lucide-react";
+import { Bot, CalendarClock, Send, Check, Sparkles, Trophy, UserRound } from "lucide-react";
 import { PushCard } from "../NextTenCards";
 import type { ScheduleBlock } from "@/lib/next-ten-core";
 import { ScheduleEditor } from "../ScheduleEditor";
@@ -53,7 +53,7 @@ export function NextTenParentCard() {
   if (!data) return null;
   return (
     <section className="space-y-4" data-testid="parent-next-ten">
-      <h2 className="text-lg font-extrabold">الجديد: مساعد + جدول + إشعارات ✨</h2>
+      <h2 className="text-lg font-extrabold flex items-center gap-2"><Sparkles className="w-5 h-5 text-[#C44A20]" aria-hidden="true" /> الجديد: مساعد + جدول + إشعارات</h2>
       {msg && <div className="font-extrabold text-[#146B5E]">{msg}</div>}
 
       <div className="tactile-card rounded-3xl p-5 space-y-4">
@@ -64,7 +64,7 @@ export function NextTenParentCard() {
               <span className="font-extrabold">{a.child.name}</span>
               <button type="button" onClick={() => void post({ action: "assistant-toggle", childId: a.child.id, enabled: !a.enabled })}
                 className={`px-4 py-2 rounded-xl font-extrabold text-sm min-h-[44px] ${a.enabled ? "bg-[#146B5E] text-white" : "bg-[#F2EADB]"}`}>
-                {a.enabled ? "شغال ✓ (اقفله)" : "مقفول (شغّله)"}
+                {a.enabled ? <span className="inline-flex items-center gap-1.5"><Check className="w-4 h-4" aria-hidden="true" /> شغال (اقفله)</span> : "مقفول (شغّله)"}
               </button>
             </div>
             {a.log.length > 0 && (
@@ -80,7 +80,7 @@ export function NextTenParentCard() {
       </div>
 
       <div className="tactile-card rounded-3xl p-5 space-y-3" data-testid="parent-character-picker">
-        <h3 className="font-extrabold flex items-center gap-1.5">👦👧 شخصية رفيق لكل طفل <NewBadge featureId="girl-character" /></h3>
+        <h3 className="font-extrabold flex items-center gap-1.5"><UserRound className="w-5 h-5 text-[#146B5E]" aria-hidden="true" /> شخصية رفيق لكل طفل <NewBadge featureId="girl-character" /></h3>
         <p className="text-xs font-bold text-[#5C6370]">الطفل يقدر يختار بنفسه من المتجر، وإنت تقدر تغيّرها هنا. الافتراضي رفيق الولد.</p>
         {data.children.map((c) => (
           <div key={c.id} className="flex items-center justify-between gap-3">
@@ -90,8 +90,8 @@ export function NextTenParentCard() {
                 <button key={ch} type="button"
                   onClick={() => void post({ action: "character-set", childId: c.id, character: ch })}
                   aria-pressed={(c.character || "boy") === ch}
-                  className={`px-4 py-2 rounded-xl font-extrabold text-sm min-h-[44px] ${(c.character || "boy") === ch ? "bg-[#146B5E] text-white" : "bg-[#F2EADB]"}`}>
-                  {ch === "girl" ? "👧 رفيقة" : "👦 رفيق"}{(c.character || "boy") === ch ? " ✓" : ""}
+                  className={`px-4 py-2 rounded-xl font-extrabold text-sm min-h-[44px] inline-flex items-center gap-1.5 ${(c.character || "boy") === ch ? "bg-[#146B5E] text-white" : "bg-[#F2EADB]"}`}>
+                  {ch === "girl" ? "رفيقة" : "رفيق"}{(c.character || "boy") === ch && <Check className="w-4 h-4" aria-hidden="true" />}
                 </button>
               ))}
             </div>
@@ -129,7 +129,7 @@ export function NextTenParentCard() {
             className="tactile-btn tactile-btn-teal px-4 py-2.5 rounded-xl font-extrabold inline-flex items-center gap-2 min-h-[44px]">
             <Send className="w-4 h-4" /> ابعت تذكير مراجعة اليوم
           </button>
-          <Link href="/honor" className="px-4 py-2.5 rounded-xl font-extrabold bg-[#E6A817]/20 inline-flex items-center min-h-[44px]">🏆 لوحة شرف العيلة <NewBadge featureId="honor" className="ms-1.5" /></Link>
+          <Link href="/honor" className="px-4 py-2.5 rounded-xl font-extrabold bg-[#E6A817]/20 inline-flex items-center gap-2 min-h-[44px]"><Trophy className="w-4 h-4 text-[#9A6B16]" aria-hidden="true" /> لوحة شرف العيلة <NewBadge featureId="honor" /></Link>
         </div>
         <p className="text-xs font-bold text-[#5C6370]">
           التذكير اليومي التلقائي محتاج مهمة مجدولة على السيرفر تنادي /api/push/send بهيدر x-push-cron-secret (متغير PUSH_CRON_SECRET).

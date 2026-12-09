@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, CalendarCheck, CheckCircle2, Ear, Keyboard, Layers, Mic, PenLine } from "lucide-react";
+import { AlertTriangle, CalendarCheck, CheckCircle2, Ear, Keyboard, Layers, Mic, PenLine, ChevronLeft, Gamepad2, Sparkles } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { WordCard } from "@/components/WordCard";
@@ -73,14 +73,14 @@ export default function ReviewPage() {
           <CheckCircle2 className="w-12 h-12 text-[#146B5E] mx-auto" />
           <div className="font-extrabold text-xl text-[#1F242B]">مفيش كلمات للمراجعة دلوقتي 🎉</div>
           <p className="text-sm text-[#5C6370]">ارجع بكره، أو العب في الكلمات الصعبة.</p>
-          <Link href="/weak-words" className="tactile-btn tactile-btn-teal inline-flex px-5 py-2.5 rounded-xl text-sm font-bold">
-            الكلمات الصعبة
+          <Link href="/weak-words" className="tactile-btn tactile-btn-teal inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold">
+            <Sparkles className="w-4 h-4" aria-hidden="true" /> الكلمات الصعبة
           </Link>
         </div>
       ) : (
         <>
           <section className="mb-7">
-            <h2 className="text-base font-extrabold text-[#1F242B] mb-3">اختار طريقة المراجعة:</h2>
+            <h2 className="text-base font-extrabold text-[#1F242B] mb-3 flex items-center gap-2"><Gamepad2 className="w-5 h-5 text-[#2457A7]" aria-hidden="true" /> اختار طريقة المراجعة:</h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
               {REVIEW_GAMES.filter((g) => due.length >= g.min).map((g) => {
                 const Icon = g.icon;
@@ -126,8 +126,8 @@ export default function ReviewPage() {
               </span>
             ))}
           </div>
-          <Link href="/weak-words" className="inline-flex text-xs font-bold text-[#2457A7] hover:underline">
-            كل الكلمات الصعبة ←
+          <Link href="/weak-words" className="inline-flex items-center gap-1 text-xs font-bold text-[#2457A7] hover:underline min-h-[36px]">
+            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" /> كل الكلمات الصعبة <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
           </Link>
         </section>
       )}

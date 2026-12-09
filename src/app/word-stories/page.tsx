@@ -123,7 +123,7 @@ function WordStoryInner() {
     <div className="max-w-2xl mx-auto space-y-5">
       <section className="tactile-card rounded-3xl p-6 text-center space-y-2">
         <BookOpenText className="w-10 h-10 text-[#146B5E] mx-auto" />
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B]">قصة الكلمات الصعبة 📖</h1>
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B]">قصة الكلمات الصعبة</h1>
         <p className="text-sm font-bold text-[#5C6370]">قصة قصيرة بكلماتك الصعبة، وبعدها أسئلة فهم خفيفة</p>
       </section>
 

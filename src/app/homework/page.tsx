@@ -242,7 +242,7 @@ function HomeworkPageInner() {
       </section>
 
       <section className="mb-8">
-        <h2 className="text-lg font-extrabold text-[#1F242B] mb-3">واجباتي</h2>
+        <h2 className="text-lg font-extrabold text-[#1F242B] mb-3 flex items-center gap-2"><NotebookPen className="w-5 h-5 text-[#C44A20]" aria-hidden="true" /> واجباتي</h2>
         {listFailed ? (
           <RetryCard title="واجباتي" onRetry={loadList} className="mb-0" />
         ) : list === null ? (

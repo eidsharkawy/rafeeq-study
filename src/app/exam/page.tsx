@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckSquare, ChevronLeft, ClipboardList, Clock, History, Square } from "lucide-react";
+import { CheckSquare, ChevronLeft, ClipboardList, Clock, History, Square, BookOpen, CalendarDays, Check, HelpCircle, Layers, Timer } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import type { ExamSubjectOption } from "@/lib/learning";
@@ -106,7 +106,7 @@ export default function ExamSetupPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           <div className="lg:col-span-2 space-y-5">
             <section className="tactile-card rounded-3xl p-5 space-y-3">
-              <h2 className="font-extrabold text-[#1F242B]">١. اختار المادة</h2>
+              <h2 className="font-extrabold text-[#1F242B] flex items-center gap-2"><BookOpen className="w-5 h-5 text-[#7A4FB5]" aria-hidden="true" /> ١. اختار المادة</h2>
               <div className="flex flex-wrap gap-2">
                 {subjects.map((s) => (
                   <button
@@ -126,9 +126,9 @@ export default function ExamSetupPage() {
             {subject && subject.units.length > 0 && (
               <section className="tactile-card rounded-3xl p-5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="font-extrabold text-[#1F242B]">٢. اختار الوحدات</h2>
-                  <button type="button" onClick={() => setUnitIds([])} className="text-xs font-bold text-[#2457A7] cursor-pointer">
-                    {unitIds.length ? "كل الوحدات" : "✓ كل الوحدات"}
+                  <h2 className="font-extrabold text-[#1F242B] flex items-center gap-2"><Layers className="w-5 h-5 text-[#7A4FB5]" aria-hidden="true" /> ٢. اختار الوحدات</h2>
+                  <button type="button" onClick={() => setUnitIds([])} className="text-xs font-bold text-[#2457A7] cursor-pointer inline-flex items-center gap-1 min-h-[36px]">
+                    {!unitIds.length && <Check className="w-3.5 h-3.5" aria-hidden="true" />} كل الوحدات
                   </button>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -154,7 +154,7 @@ export default function ExamSetupPage() {
             )}
 
             <section className="tactile-card rounded-3xl p-5 space-y-3">
-              <h2 className="font-extrabold text-[#1F242B]">٣. عدد الأسئلة</h2>
+              <h2 className="font-extrabold text-[#1F242B] flex items-center gap-2"><HelpCircle className="w-5 h-5 text-[#7A4FB5]" aria-hidden="true" /> ٣. عدد الأسئلة</h2>
               <div className="flex flex-wrap gap-2">
                 {COUNTS.map((c) => (
                   <button
@@ -170,7 +170,7 @@ export default function ExamSetupPage() {
                   </button>
                 ))}
               </div>
-              <h2 className="font-extrabold text-[#1F242B] pt-1">٤. الوقت لكل سؤال</h2>
+              <h2 className="font-extrabold text-[#1F242B] pt-1 flex items-center gap-2"><Timer className="w-5 h-5 text-[#7A4FB5]" aria-hidden="true" /> ٤. الوقت لكل سؤال</h2>
               <div className="flex flex-wrap gap-2">
                 {MOCK_EXAM_SECONDS_OPTIONS.map((sec) => (
                   <button
@@ -209,8 +209,10 @@ export default function ExamSetupPage() {
             <h2 className="font-extrabold text-[#1F242B] flex items-center gap-2">
               <History className="w-4 h-4 text-[#7A4FB5]" /> امتحاناتك اللي فاتت
             </h2>
-            <Link href="/exam-plan" className="block p-3 rounded-2xl bg-[#7A4FB5]/8 border border-[#7A4FB5]/25 text-sm font-extrabold text-[#7A4FB5]">
-              عندك امتحان بتاريخ معين؟ اعمل خطة مذاكرة ذكية لحد يومه ←
+            <Link href="/exam-plan" className="flex items-center gap-2 p-3 rounded-2xl bg-[#7A4FB5]/8 border border-[#7A4FB5]/25 text-sm font-extrabold text-[#7A4FB5]">
+              <CalendarDays className="w-5 h-5 shrink-0" aria-hidden="true" />
+              <span className="flex-1">عندك امتحان بتاريخ معين؟ اعمل خطة مذاكرة ذكية لحد يومه</span>
+              <ChevronLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
             </Link>
             {history.length === 0 ? (
               <p className="text-sm text-[#5C6370]">لسه ما امتحنتش. أول امتحان هيظهر هنا.</p>

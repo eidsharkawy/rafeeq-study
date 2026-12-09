@@ -93,7 +93,7 @@ function BedtimeInner() {
     <div className="max-w-2xl mx-auto space-y-5">
       <section className="tactile-card rounded-3xl p-6 text-center space-y-2">
         <MoonStar className="w-10 h-10 text-[#3B3F8F] mx-auto" />
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B]">راجع قبل ما تنام 🌙</h1>
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B]">راجع قبل ما تنام</h1>
         <p className="text-sm font-bold text-[#5C6370]">
           أسئلة خفيفة من أخطاء النهارده وكلماته — تخلصها وتنام على طول
         </p>

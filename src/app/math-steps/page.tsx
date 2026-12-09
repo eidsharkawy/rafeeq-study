@@ -51,7 +51,7 @@ function Inner() {
     <div className="max-w-2xl mx-auto space-y-5">
       <section className="tactile-card rounded-3xl p-6 text-center space-y-2">
         <Calculator className="w-10 h-10 text-[#2457A7] mx-auto" />
-        <h1 className="text-2xl sm:text-3xl font-extrabold">حل الرياضيات خطوة خطوة 🧮</h1>
+        <h1 className="text-2xl sm:text-3xl font-extrabold">حل الرياضيات خطوة خطوة</h1>
         <p className="text-sm font-bold text-[#5C6370]">مش هديك الإجابة جاهزة — هنمشي مرحلة مرحلة وإنت تحل كل خطوة</p>
       </section>
       <section className="tactile-card rounded-3xl p-5 space-y-4">

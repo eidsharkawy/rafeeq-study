@@ -69,7 +69,7 @@ function Inner() {
     <div className="max-w-2xl mx-auto space-y-5">
       <section className="tactile-card rounded-3xl p-6 text-center space-y-3">
         <Mic className="w-10 h-10 text-[#E05A2B] mx-auto" />
-        <h1 className="text-2xl sm:text-3xl font-extrabold">تقييم نطق الإنجليزي 🎙️</h1>
+        <h1 className="text-2xl sm:text-3xl font-extrabold">تقييم نطق الإنجليزي</h1>
         <p className="text-sm font-bold text-[#5C6370]">اسمع الكلمة من كلماتك، قولها بصوتك، وخد تقييم وتصحيح</p>
         <div className="flex justify-center gap-2">
           {(["word", "sentence"] as const).map((m) => (

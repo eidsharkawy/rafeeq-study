@@ -3,7 +3,7 @@
 import React, { use, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import confetti from "canvas-confetti";
-import { ArrowLeft, CheckCircle2, Send, Swords, XCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Send, Swords, XCircle, Play } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { RewardsCelebration } from "@/components/RewardsCelebration";
@@ -89,7 +89,7 @@ export default function ChallengeRunPage({ params }: { params: Promise<{ id: str
     body = (
       <div className="tactile-card rounded-3xl p-8 text-center space-y-3">
         <div className="font-extrabold text-[#1F242B]">{error}</div>
-        <Link href="/challenges" className="tactile-btn tactile-btn-primary inline-flex px-5 py-2.5 rounded-xl text-sm font-bold">التحديات</Link>
+        <Link href="/challenges" className="tactile-btn tactile-btn-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold"><Swords className="w-4 h-4" aria-hidden="true" /> التحديات</Link>
       </div>
     );
   } else if (result) {
@@ -98,7 +98,7 @@ export default function ChallengeRunPage({ params }: { params: Promise<{ id: str
       <div className="space-y-4" data-testid="challenge-result">
         <RewardsCelebration delayMs={1200} />
         <div className="tactile-card rounded-3xl p-6 sm:p-8 text-center space-y-3">
-          <div className="text-5xl">⚔️</div>
+          <div className="w-16 h-16 mx-auto rounded-3xl bg-[#9A6B16]/12 text-[#9A6B16] flex items-center justify-center"><Swords className="w-8 h-8" aria-hidden="true" /></div>
           <h2 className="text-2xl font-extrabold text-[#1F242B]">خلصت التحدي!</h2>
           <div className="flex flex-wrap justify-center gap-3">
             <div className="px-4 py-3 rounded-2xl bg-[#9A6B16]/10 border border-[#9A6B16]/25">
@@ -147,8 +147,8 @@ export default function ChallengeRunPage({ params }: { params: Promise<{ id: str
         <Swords className="w-12 h-12 text-[#9A6B16] mx-auto" />
         <h2 className="text-xl font-extrabold text-[#1F242B]">جاهز؟</h2>
         <p className="text-sm text-[#5C6370] leading-relaxed">عندك محاولة واحدة بس النهارده، والوقت بيبدأ أول ما تضغط. ركّز وخد نفس عميق 💪</p>
-        <button type="button" onClick={start} data-testid="start-challenge" className="tactile-btn tactile-btn-primary min-h-[48px] px-8 rounded-2xl font-bold cursor-pointer">
-          يلا نبدأ
+        <button type="button" onClick={start} data-testid="start-challenge" className="tactile-btn tactile-btn-primary min-h-[48px] px-8 rounded-2xl font-bold cursor-pointer inline-flex items-center gap-2">
+          <Play className="w-5 h-5" aria-hidden="true" /> يلا نبدأ
         </button>
       </div>
     );
