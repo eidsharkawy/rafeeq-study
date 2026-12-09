@@ -29,6 +29,7 @@ import { AutoCertificatesCard } from "@/components/AutoCertificatesCard";
 import { WeeklyReportPrintCard } from "@/components/parent/WeeklyReportPrintCard";
 import { NextTenParentCard } from "@/components/parent/NextTenParentCard";
 import { TenMoreParentCard } from "@/components/parent/TenMoreParentCard";
+import { WowParentCard } from "@/components/parent/WowParentCard";
 import type { FolderWithStats } from "@/lib/types";
 import { postToServiceWorker } from "@/lib/pwa-client";
 import { isParentTab, parentNavGroups, type ParentTab } from "@/lib/parent-nav";
@@ -271,6 +272,7 @@ function ParentContent() {
           <WeeklyReportPrintCard />
           <NextTenParentCard />
           <TenMoreParentCard />
+          <WowParentCard />
           <WeeklyParentReport key={activeChild?.id || "default"} />
         </div>
       )}

@@ -53,7 +53,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const { access, error } = await requireFolderAccess(id, request);
   if (error) return error;
   const info = getSummaryAudioInfo(id);
-  if (info.state === "ready" && !access.isParent) {
+  if (info.state === "ready" && info.naturalVoice && !access.isParent) {
     return NextResponse.json({ state: "ready" });
   }
   if (info.state === "pending") {

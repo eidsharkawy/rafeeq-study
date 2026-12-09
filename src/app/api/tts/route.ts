@@ -143,7 +143,7 @@ async function synthesize(
       rate: slow ? "-18%" : "+0%",
     });
     if (edgeBuf) {
-      return { buffer: edgeBuf, cacheOnDisk: true, source: "edge-neural" };
+      return { buffer: edgeBuf, cacheOnDisk: !hasElevenLabsKeys(), source: "edge-neural" };
     }
 
     const googleArUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(
@@ -162,7 +162,7 @@ async function synthesize(
     rate: slow ? "-22%" : "+0%",
   });
   if (edgeEnBuf) {
-    return { buffer: edgeEnBuf, cacheOnDisk: true, source: "edge-neural" };
+    return { buffer: edgeEnBuf, cacheOnDisk: !hasElevenLabsKeys(), source: "edge-neural" };
   }
 
   if (!slow) {
@@ -171,7 +171,7 @@ async function synthesize(
     )}&type=${accent === "en-GB" ? 1 : 2}`;
     const youdaoBuf = await fetchAudioBuffer(youdaoUrl);
     if (youdaoBuf) {
-      return { buffer: youdaoBuf, cacheOnDisk: true, source: "youdao" };
+      return { buffer: youdaoBuf, cacheOnDisk: !hasElevenLabsKeys(), source: "youdao" };
     }
   }
 
@@ -180,7 +180,7 @@ async function synthesize(
   )}&tl=${accent}&client=tw-ob${slow ? "&ttsspeed=0.24" : ""}`;
   const googleBuf = await fetchAudioBuffer(googleUrl);
   if (googleBuf) {
-    return { buffer: googleBuf, cacheOnDisk: true, source: "google" };
+    return { buffer: googleBuf, cacheOnDisk: !hasElevenLabsKeys(), source: "google" };
   }
 
   return null;
@@ -231,7 +231,9 @@ export async function GET(request: Request) {
   }
 
   const baseKey = buildTtsCacheKey(accent, text, slow);
-  const cacheKey = hasElevenLabsKeys() ? `el-v2:${baseKey}` : baseKey;
+  // el-v3: el-v2 cache was poisoned with Edge fallbacks saved while the
+  // ElevenLabs quota was empty; a new namespace forces natural-voice audio.
+  const cacheKey = hasElevenLabsKeys() ? `el-v3:${baseKey}` : baseKey;
   const hash = crypto
     .createHash("sha256")
     .update(cacheKey)

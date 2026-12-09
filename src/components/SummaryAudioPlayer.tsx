@@ -8,6 +8,9 @@ export interface SummaryAudioPayload {
   state: "ready" | "pending" | "failed" | "none";
   durationSec: number | null;
   updatedAt: string | null;
+  naturalVoice?: boolean;
+  fallbackReason?: string | null;
+  regenerating?: boolean;
 }
 
 function fmt(sec: number): string {
@@ -51,10 +54,10 @@ export function SummaryAudioPlayer({
     pollRef.current = onPoll;
   }, [onPoll]);
   useEffect(() => {
-    if (!shouldPollSummaryAudio(state)) return;
-    const t = setInterval(() => pollRef.current(), state === "pending" ? 6000 : 15000);
+    if (!shouldPollSummaryAudio(state) && !audio?.regenerating) return;
+    const t = setInterval(() => pollRef.current(), state === "pending" || audio?.regenerating ? 6000 : 15000);
     return () => clearInterval(t);
-  }, [state]);
+  }, [state, audio?.regenerating]);
 
   useEffect(() => {
     setPlaying(false);
@@ -186,7 +189,7 @@ export function SummaryAudioPlayer({
       >
         {speed}x
       </button>
-      {canRebuild && onRebuild && (
+      {(canRebuild || audio?.naturalVoice === false) && onRebuild && (
         <button
           type="button"
           onClick={triggerRebuild}
@@ -197,8 +200,15 @@ export function SummaryAudioPlayer({
           className="tactile-btn tactile-btn-soft min-h-[44px] px-3 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
         >
           {rebuilding ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-          <span>تحديث الصوت</span>
+          <span>{audio?.naturalVoice === false ? "تجديد بالصوت الطبيعي" : "تحديث الصوت"}</span>
         </button>
+      )}
+      {audio?.naturalVoice === false && (
+        <span role="status" className="w-full text-sm font-bold text-[#8A4B00]">
+          {audio.regenerating
+            ? "الصوت الطبيعي بيتجهّز دلوقتي، والصوت الحالي شغال لحد ما الجديد يخلص…"
+            : `${audio.fallbackReason || "ده صوت عادي مؤقت"} — اضغط «تجديد بالصوت الطبيعي» بعد تجديد الرصيد، أو هيتجدد تلقائياً.`}
+        </span>
       )}
       {failed && (
         <span role="alert" className="w-full text-sm font-bold text-[#B42318]">
