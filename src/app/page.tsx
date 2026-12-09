@@ -31,7 +31,8 @@ import { SourceImporter } from "@/components/SourceImporter";
 import { CameraPagesUpload } from "@/components/CameraPagesUpload";
 import { HideBookButton, ShowHiddenToggle } from "@/components/HideBookButton";
 import { useApp } from "@/components/AppProvider";
-import { FolderIcon, SUBJECT_META } from "@/components/SubjectBadge";
+import { SUBJECT_META } from "@/components/SubjectBadge";
+import { FolderCover } from "@/components/FolderCover";
 import { isKgGrade } from "@/lib/grades";
 import { speakEnglish } from "@/lib/tts";
 import type { FolderWithStats, StudyCard, SubjectType, VocabWord } from "@/lib/types";
@@ -682,12 +683,7 @@ export default function HomePage() {
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3.5">
-                      <div
-                        className="w-13 h-13 rounded-2xl flex items-center justify-center shrink-0 text-[#FFFDF9]"
-                        style={{ backgroundColor: folder.color || meta.color }}
-                      >
-                        <FolderIcon icon={folder.icon} subjectType={folder.subject_type} className="w-6 h-6" />
-                      </div>
+                      <FolderCover folder={folder} variant="card" />
                       <div>
                         <div className="text-[11px] font-bold text-[#5C6370]">{meta.label}</div>
                         <h3 className="text-lg sm:text-xl font-extrabold text-[#1F242B] group-hover:text-[#C44A20] transition-colors">

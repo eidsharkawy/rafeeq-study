@@ -2,12 +2,13 @@ import { renderBookPage, type PageSize } from "@/lib/homework-books";
 import { json, loadBook } from "@/lib/homework-server";
 import { allowRequest } from "@/lib/rate-limit";
 
-/** Lazily rendered (and disk-cached) page image. n = PDF page number; ?size=thumb|page */
+/** Lazily rendered (and disk-cached) page image. n = PDF page number; ?size=thumb|cover|page */
 export async function GET(request: Request, ctx: { params: Promise<{ id: string; n: string }> }) {
   const { id, n } = await ctx.params;
   const loaded = await loadBook(request, id);
   if (loaded.error) return loaded.error;
-  const size: PageSize = new URL(request.url).searchParams.get("size") === "page" ? "page" : "thumb";
+  const rawSize = new URL(request.url).searchParams.get("size");
+  const size: PageSize = rawSize === "page" ? "page" : rawSize === "cover" ? "cover" : "thumb";
   const pageNo = Math.round(Number(n));
   if (!allowRequest(`book-page:${loaded.access.childId}`, 600, 60 * 60 * 1000)) {
     return json({ error: "استنى شوية" }, 429);
