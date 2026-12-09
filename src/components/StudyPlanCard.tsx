@@ -55,7 +55,7 @@ export function stepLabel(step: ItemProgress["nextStep"]): string {
   return "ابدأ";
 }
 
-function Chips({ p, threshold }: { p: ItemProgress; threshold: number }) {
+export function PlanChips({ p, threshold }: { p: ItemProgress; threshold: number }) {
   const chip = (ok: boolean, text: string) => (
     <span
       className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${
@@ -138,7 +138,7 @@ export function TodayPlanCard() {
                       {it.overdue && <span className="px-2 py-0.5 rounded-full bg-[#C2410C] text-white">متأخر</span>}
                     </div>
                     <p className={`font-extrabold text-sm sm:text-base mt-1 leading-snug ${done ? "text-[#146B5E] line-through decoration-[#146B5E]/40" : "text-[#1F242B]"}`}>{it.lesson.name}</p>
-                    {it.progress && !done && <Chips p={it.progress} threshold={plan.threshold} />}
+                    {it.progress && !done && <PlanChips p={it.progress} threshold={plan.threshold} />}
                   </div>
                   {done ? (
                     <CheckCircle2 className="w-7 h-7 text-[#146B5E] shrink-0" aria-label="خلّصت" />

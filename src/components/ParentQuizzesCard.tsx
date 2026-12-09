@@ -28,8 +28,8 @@ export interface ChildQuizzes {
 
 export const quizDue = (iso: string) => new Date(iso).toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Riyadh" });
 
-/** "اختبارات من ولي الأمر" on the child home. Renders nothing when the child has no quizzes. */
-export function ParentQuizzesCard() {
+/** The signed-in child's parent quizzes (null while loading / for parents). */
+export function useParentQuizzes(): ChildQuizzes | null {
   const { activeChild, studentAuthenticated, authenticated } = useApp();
   const [data, setData] = useState<ChildQuizzes | null>(null);
 
@@ -44,6 +44,12 @@ export function ParentQuizzesCard() {
       active = false;
     };
   }, [activeChild?.id, studentAuthenticated, authenticated]);
+  return data;
+}
+
+/** "اختبارات من ولي الأمر" on the child home. Renders nothing when the child has no quizzes. */
+export function ParentQuizzesCard() {
+  const data = useParentQuizzes();
 
   if (!data || (data.pending.length === 0 && data.done.length === 0)) return null;
   if (data.pending.length === 0) {

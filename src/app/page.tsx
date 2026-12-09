@@ -16,14 +16,9 @@ import {
   X,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { MyStudyHome } from "@/components/MyStudyHome";
 import { ParentQuizzesCard } from "@/components/ParentQuizzesCard";
-import { TodayPlanCard } from "@/components/StudyPlanCard";
-import { FinalsRevisionCard } from "@/components/FinalsRevisionCard";
-import { WordsOfTheDayCard } from "@/components/WordsOfTheDayCard";
-import { MidyearBreakCard } from "@/components/MidyearBreakCard";
 import { CertificatesCard } from "@/components/CertificatesCard";
-import { ReviewTodayCard } from "@/components/ReviewTodayCard";
-import { DailyReminderCard } from "@/components/DailyReminderCard";
 import { GamificationPanel } from "@/components/GamificationPanel";
 import { LevelsMapCard } from "@/components/LevelsMapCard";
 import { KgHomeCard } from "@/components/KgHomeCard";
@@ -244,89 +239,43 @@ export default function HomePage() {
 
   return (
     <AppShell>
-      {/* Quick Child Avatar Switcher (Parent Only) */}
-      {authenticated && childrenList.length > 1 && (
-        <div className="flex items-center gap-2 overflow-x-auto pb-3 mb-2">
-          <span className="text-xs font-bold text-[#5C6370] shrink-0">من يذاكر الآن؟</span>
-          {childrenList.map((ch) => {
-            const isCurrent = ch.id === activeChild?.id;
-            return (
-              <button
-                key={ch.id}
-                type="button"
-                onClick={() => selectChild(ch.id)}
-                className={`px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold inline-flex items-center gap-2 whitespace-nowrap transition-all cursor-pointer ${
-                  isCurrent
-                    ? "bg-[#1F242B] text-[#FFFDF9] shadow-sm"
-                    : "bg-[#FFFDF9] text-[#1F242B] border border-[#E4D9C8] hover:border-[#2457A7]"
-                }`}
-              >
-                <span className="text-base leading-none">{ch.avatar}</span>
-                <span>{ch.name}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* خطة النهارده: on top of the child's home */}
-      <TodayPlanCard />
-      <FinalsRevisionCard />
-      <MidyearBreakCard />
-      <CertificatesCard />
-      <WordsOfTheDayCard />
-
-      {/* Asymmetric Hero Banner */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 mb-8">
-        <div className="lg:col-span-8 tactile-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between gap-6 relative overflow-hidden">
-          <div className="space-y-2.5 relative z-10">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F2EADB] border border-[#E4D9C8] text-xs font-bold text-[#146B5E]">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>{activeChild?.grade_level || "مذاكرة ذكية وممتعة كل يوم"}</span>
-            </div>
-            <h1 className="text-2xl sm:text-4xl font-extrabold text-[#1F242B] leading-snug flex items-center gap-2.5">
-              {activeChild?.avatar && <span className="text-3xl sm:text-4xl">{activeChild.avatar}</span>}
-              <span>أهلاً يا {activeChild?.name || settings.childName}!</span>
-            </h1>
-            <p className="text-sm sm:text-base text-[#5C6370] max-w-xl leading-relaxed">
-              اضغط على أي كلمة إنجليزية لتسمع نطقها الصحيح، العب ألعاب الحفظ السريعة، واختبر نفسك في كل المواد.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 relative z-10">
-            {stats.weakWordsCount > 0 ? (
-              <Link
-                href="/weak-words"
-                className="tactile-btn tactile-btn-primary px-5 py-3 rounded-2xl text-sm sm:text-base font-bold inline-flex items-center gap-2"
-              >
-                <Sparkles className="w-4 h-4" />
-                <span>راجع الكلمات الصعبة ({stats.weakWordsCount})</span>
-              </Link>
-            ) : firstPlayableEnglish ? (
-              <Link
-                href={`/folder/${firstPlayableEnglish.id}`}
-                className="tactile-btn tactile-btn-primary px-5 py-3 rounded-2xl text-sm sm:text-base font-bold inline-flex items-center gap-2"
-              >
-                <BookOpen className="w-4 h-4" />
-                <span>ابدأ مذاكرة الإنجليزية</span>
-              </Link>
-            ) : null}
-
-            {firstPlayableEnglish && stats.weakWordsCount > 0 && (
-              <Link
-                href={`/folder/${firstPlayableEnglish.id}`}
-                className="tactile-btn tactile-btn-soft px-4 py-3 rounded-2xl text-sm font-bold inline-flex items-center gap-2"
-              >
-                <BookOpen className="w-4 h-4 text-[#2457A7]" />
-                <span>استعرض {firstPlayableEnglish.name}</span>
-              </Link>
+      <MyStudyHome
+        childSwitcher={
+          <>
+            {/* Quick Child Avatar Switcher (Parent Only) */}
+            {authenticated && childrenList.length > 1 && (
+              <div className="flex items-center gap-2 overflow-x-auto pb-3 mb-2">
+                <span className="text-xs font-bold text-[#5C6370] shrink-0">من يذاكر الآن؟</span>
+                {childrenList.map((ch) => {
+                  const isCurrent = ch.id === activeChild?.id;
+                  return (
+                    <button
+                      key={ch.id}
+                      type="button"
+                      onClick={() => selectChild(ch.id)}
+                      className={`px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold inline-flex items-center gap-2 whitespace-nowrap transition-all cursor-pointer ${
+                        isCurrent
+                          ? "bg-[#1F242B] text-[#FFFDF9] shadow-sm"
+                          : "bg-[#FFFDF9] text-[#1F242B] border border-[#E4D9C8] hover:border-[#2457A7]"
+                      }`}
+                    >
+                      <span className="text-base leading-none">{ch.avatar}</span>
+                      <span>{ch.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
             )}
-
+          </>
+        }
+        subjects={
+          <>
+          <div className="flex flex-wrap items-center gap-3 mb-5">
             {canAddSources ? (
               <button
                 type="button"
                 onClick={openAddSources}
-                className="tactile-btn tactile-btn-primary min-h-[44px] px-4 py-3 rounded-2xl text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
+                className="tactile-btn tactile-btn-primary min-h-[48px] px-5 py-3 rounded-2xl text-sm sm:text-base font-extrabold inline-flex items-center gap-2 cursor-pointer"
               >
                 <FilePlus className="w-4 h-4" />
                 <span>إضافة دروس / PDF</span>
@@ -336,413 +285,419 @@ export default function HomePage() {
                 type="button"
                 disabled
                 title="اطلب من ولي الأمر يفتح لك صلاحية الإضافة"
-                className="tactile-btn tactile-btn-soft min-h-[44px] px-4 py-3 rounded-2xl text-sm font-bold inline-flex items-center gap-2 text-[#5C6370] opacity-70 cursor-not-allowed"
+                className="tactile-btn tactile-btn-soft min-h-[48px] px-5 py-3 rounded-2xl text-sm sm:text-base font-extrabold inline-flex items-center gap-2 text-[#5C6370] opacity-70 cursor-not-allowed"
               >
                 <Lock className="w-4 h-4" />
                 <span>إضافة دروس / PDF</span>
               </button>
             )}
-          </div>
-        </div>
-
-        {/* Mastery Summary Card */}
-        <div className="lg:col-span-4 tactile-card rounded-3xl p-6 flex flex-col justify-between gap-4 bg-[#FFFDF9]">
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="text-xs font-bold text-[#5C6370]">تقدم حفظ الكلمات</div>
-              <div className="text-3xl font-extrabold text-[#1F242B] mt-1">
-                {stats.masteredWords}
-                <span className="text-base font-semibold text-[#5C6370]"> / {stats.totalWords}</span>
-              </div>
-            </div>
-            <div className="w-12 h-12 rounded-2xl bg-[#146B5E]/12 text-[#146B5E] flex items-center justify-center">
-              <Trophy className="w-6 h-6" />
-            </div>
+            <p className="text-xs sm:text-sm font-bold text-[#5C6370]">
+              اضغط على أي كلمة إنجليزية لتسمع نطقها الصحيح، العب ألعاب الحفظ السريعة، واختبر نفسك في كل المواد.
+            </p>
           </div>
 
-          <div className="space-y-2">
-            <div className="h-3 rounded-full bg-[#F2EADB] overflow-hidden border border-[#E4D9C8]">
-              <div
-                className="h-full rounded-full bg-[#146B5E] transition-all duration-500"
-                style={{ width: `${masteryPercent}%` }}
-              />
-            </div>
-            <div className="flex items-center justify-between text-xs font-semibold text-[#5C6370]">
-              <span>نسبة الإتقان: {masteryPercent}%</span>
-              <span>{stats.totalStars} نجمة مكتسبة</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* خريطة المستويات: stations unlock with real XP, Rafiq stands on the current one */}
-      <LevelsMapCard />
-
-      {/* Times tables now lives inside the foundation math subject (folder page). */}
-
-      {showAddSources && canAddSources && (
-        <section id="add-sources-panel" className="mb-8 scroll-mt-28">
-          <div className="tactile-card rounded-3xl p-5 sm:p-6 space-y-5 border-2 border-[#C44A20]/30">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B] flex items-center gap-2">
-                  <FilePlus className="w-5 h-5 text-[#C44A20]" />
-                  <span>إضافة دروس / PDF</span>
-                </h2>
-                <p className="text-xs sm:text-sm text-[#5C6370] mt-1">
-                  اختار المادة أو الدرس، وبعدين ارفع PDF أو صور أو اكتب النص.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowAddSources(false)}
-                className="tactile-btn tactile-btn-soft min-h-[44px] min-w-[44px] px-3 rounded-xl inline-flex items-center justify-center cursor-pointer"
-                aria-label="إغلاق"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {addableFolders.length === 0 ? (
-              <p className="text-sm font-bold text-[#5C6370]">
-                مفيش مجلدات لسه. اطلب من ولي الأمر ينشئ المواد أولاً، وبعدها تقدر ترفع الدروس من هنا.
-              </p>
-            ) : (
-              <>
-                <div>
-                  <label htmlFor="home-add-folder" className="block text-xs font-bold text-[#1F242B] mb-1.5">
-                    اختار المادة أو الدرس:
-                  </label>
-                  <select
-                    id="home-add-folder"
-                    value={selectedAddFolder?.id || ""}
-                    onChange={(e) => setAddFolderId(e.target.value)}
-                    className="w-full min-h-[44px] px-3.5 py-3 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] text-sm font-bold outline-none"
-                  >
-                    {addableFolders.map((f) => (
-                      <option key={f.id} value={f.id}>
-                        {addFolderLabel(f)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <CameraPagesUpload
-                  folders={addableFolders.map((f) => ({ id: f.id, label: addFolderLabel(f).replace(/^\S+\s/, "") }))}
-                  defaultFolderId={selectedAddFolder?.id}
-                  canGenerate={Boolean(authenticated || activeChild?.can_generate_ai)}
-                  onSaved={async () => setFoldersNonce((n) => n + 1)}
-                />
-                {selectedAddFolder && (
-                  <SourceImporter
-                    folder={selectedAddFolder}
-                    onSaved={async () => setFoldersNonce((n) => n + 1)}
-                  />
-                )}
-              </>
-            )}
-          </div>
-        </section>
-      )}
-
-      {/* KG1 / KG2 interactive area (feature-flagged + KG grades only) */}
-      <KgHomeCard />
-
-      {/* XP, daily goal, streak & badges */}
-      <GamificationPanel />
-
-      {/* Quizzes the parent sent (feature flag: only shows when the child has some) */}
-      <ParentQuizzesCard />
-
-      {/* Smart review (spaced repetition) */}
-      <ReviewTodayCard />
-      <DailyReminderCard />
-
-      {/* Global Word Search Across All Units & Pages */}
-      <section className="mb-7 tactile-card rounded-3xl p-4 sm:p-5 space-y-3">
-        <div className="relative flex items-center">
-          <Search className="w-4 h-4 text-[#5C6370] absolute right-4 pointer-events-none" />
-          <input
-            type="text"
-            value={globalQuery}
-            onChange={(e) => setGlobalQuery(e.target.value)}
-            placeholder="ابحث عن أي كلمة (إنجليزي أو عربي) لمعرفة في أي وحدة وأي صفحة..."
-            className="w-full pr-11 pl-10 py-3 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] text-sm font-bold text-[#1F242B] placeholder:text-[#8B8172] outline-none focus:border-[#2457A7]"
-          />
-          {globalQuery.trim() && (
-            <button
-              type="button"
-              onClick={() => setGlobalQuery("")}
-              aria-label="مسح البحث"
-              className="absolute left-3 p-1 rounded-lg text-[#5C6370] hover:text-[#1F242B] hover:bg-[#E4D9C8]/50 cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
-        </div>
-
-        {globalQuery.trim() && (
-          <div className="space-y-2 max-h-80 overflow-y-auto pt-1">
-            {searching ? (
-              <div className="text-center py-3 text-xs font-bold text-[#5C6370]">
-                جاري البحث...
-              </div>
-            ) : wordHits.length === 0 && cardHits.length === 0 ? (
-              <div className="text-center py-3 text-xs sm:text-sm font-bold text-[#5C6370]">
-                لا توجد نتائج مطابقة لـ &quot;{globalQuery.trim()}&quot;
-              </div>
-            ) : (
-              <>
-                {wordHits.map((w) => (
-                  <div
-                    key={w.id}
-                    className="p-3 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] flex flex-wrap items-center justify-between gap-2.5"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <button
-                        type="button"
-                        onClick={() => speakEnglish(w.word, { accent: settings.ttsAccent })}
-                        aria-label={`نطق ${w.word}`}
-                        className="w-11 h-11 rounded-xl bg-[#2457A7]/12 text-[#2457A7] hover:bg-[#2457A7] hover:text-[#FFFDF9] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
-                      >
-                        <Volume2 className="w-4 h-4" />
-                      </button>
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-english font-extrabold text-base text-[#1F242B]" dir="ltr">
-                            {w.word}
-                          </span>
-                          <span className="text-[#B5A996]">—</span>
-                          <span className="text-sm font-bold text-[#146B5E]">{w.meaning_ar}</span>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                          {w.source_page != null ? (
-                            <span className="px-2 py-0.5 rounded-full bg-[#2457A7] text-[#FFFDF9] text-[11px] font-extrabold">
-                              صفحة {w.source_page}
-                            </span>
-                          ) : (
-                            <span className="px-2 py-0.5 rounded-full bg-[#E4D9C8] text-[#5C6370] text-[11px] font-bold">
-                              بدون رقم صفحة
-                            </span>
-                          )}
-                          <span className="px-2 py-0.5 rounded-full bg-[#F2EADB] text-[#5C6370] text-[11px] font-bold">
-                            {w.parent_folder_name ? `${w.parent_folder_name} / ` : ""}
-                            {w.folder_name}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <Link
-                      href={`/folder/${w.folder_id}${w.source_page != null ? `?pages=${w.source_page}` : ""}`}
-                      className="tactile-btn tactile-btn-teal px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1 shrink-0"
-                    >
-                      <span>{w.source_page != null ? `فتح صفحة ${w.source_page}` : "فتح الدرس"}</span>
-                      <ArrowLeft className="w-3.5 h-3.5" />
-                    </Link>
+          {showAddSources && canAddSources && (
+            <section id="add-sources-panel" className="mb-8 scroll-mt-28">
+              <div className="tactile-card rounded-3xl p-5 sm:p-6 space-y-5 border-2 border-[#C44A20]/30">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B] flex items-center gap-2">
+                      <FilePlus className="w-5 h-5 text-[#C44A20]" />
+                      <span>إضافة دروس / PDF</span>
+                    </h2>
+                    <p className="text-xs sm:text-sm text-[#5C6370] mt-1">
+                      اختار المادة أو الدرس، وبعدين ارفع PDF أو صور أو اكتب النص.
+                    </p>
                   </div>
-                ))}
-
-                {cardHits.map((c) => (
-                  <div
-                    key={c.id}
-                    className="p-3 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] flex flex-wrap items-center justify-between gap-2.5"
+                  <button
+                    type="button"
+                    onClick={() => setShowAddSources(false)}
+                    className="tactile-btn tactile-btn-soft min-h-[44px] min-w-[44px] px-3 rounded-xl inline-flex items-center justify-center cursor-pointer"
+                    aria-label="إغلاق"
                   >
-                    <div className="min-w-0 flex-1">
-                      <div className="text-sm font-bold text-[#1F242B] truncate">{c.front}</div>
-                      <div className="text-xs text-[#146B5E] truncate mt-0.5">{c.back}</div>
-                      <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                        {c.source_page != null && (
-                          <span className="px-2 py-0.5 rounded-full bg-[#2457A7] text-[#FFFDF9] text-[11px] font-extrabold">
-                            صفحة {c.source_page}
-                          </span>
-                        )}
-                        <span className="px-2 py-0.5 rounded-full bg-[#F2EADB] text-[#5C6370] text-[11px] font-bold">
-                          {c.parent_folder_name ? `${c.parent_folder_name} / ` : ""}
-                          {c.folder_name}
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {addableFolders.length === 0 ? (
+                  <p className="text-sm font-bold text-[#5C6370]">
+                    مفيش مجلدات لسه. اطلب من ولي الأمر ينشئ المواد أولاً، وبعدها تقدر ترفع الدروس من هنا.
+                  </p>
+                ) : (
+                  <>
+                    <div>
+                      <label htmlFor="home-add-folder" className="block text-xs font-bold text-[#1F242B] mb-1.5">
+                        اختار المادة أو الدرس:
+                      </label>
+                      <select
+                        id="home-add-folder"
+                        value={selectedAddFolder?.id || ""}
+                        onChange={(e) => setAddFolderId(e.target.value)}
+                        className="w-full min-h-[44px] px-3.5 py-3 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] text-sm font-bold outline-none"
+                      >
+                        {addableFolders.map((f) => (
+                          <option key={f.id} value={f.id}>
+                            {addFolderLabel(f)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <CameraPagesUpload
+                      folders={addableFolders.map((f) => ({ id: f.id, label: addFolderLabel(f).replace(/^\S+\s/, "") }))}
+                      defaultFolderId={selectedAddFolder?.id}
+                      canGenerate={Boolean(authenticated || activeChild?.can_generate_ai)}
+                      onSaved={async () => setFoldersNonce((n) => n + 1)}
+                    />
+                    {selectedAddFolder && (
+                      <SourceImporter
+                        folder={selectedAddFolder}
+                        onSaved={async () => setFoldersNonce((n) => n + 1)}
+                      />
+                    )}
+                  </>
+                )}
+              </div>
+            </section>
+          )}
+            <KgHomeCard />
+
+          {/* Global Word Search Across All Units & Pages */}
+          <section className="mb-7 tactile-card rounded-3xl p-4 sm:p-5 space-y-3">
+            <div className="relative flex items-center">
+              <Search className="w-4 h-4 text-[#5C6370] absolute right-4 pointer-events-none" />
+              <input
+                type="text"
+                value={globalQuery}
+                onChange={(e) => setGlobalQuery(e.target.value)}
+                placeholder="ابحث عن أي كلمة (إنجليزي أو عربي) لمعرفة في أي وحدة وأي صفحة..."
+                className="w-full pr-11 pl-10 py-3 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] text-sm font-bold text-[#1F242B] placeholder:text-[#8B8172] outline-none focus:border-[#2457A7]"
+              />
+              {globalQuery.trim() && (
+                <button
+                  type="button"
+                  onClick={() => setGlobalQuery("")}
+                  aria-label="مسح البحث"
+                  className="absolute left-3 p-1 rounded-lg text-[#5C6370] hover:text-[#1F242B] hover:bg-[#E4D9C8]/50 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            {globalQuery.trim() && (
+              <div className="space-y-2 max-h-80 overflow-y-auto pt-1">
+                {searching ? (
+                  <div className="text-center py-3 text-xs font-bold text-[#5C6370]">
+                    جاري البحث...
+                  </div>
+                ) : wordHits.length === 0 && cardHits.length === 0 ? (
+                  <div className="text-center py-3 text-xs sm:text-sm font-bold text-[#5C6370]">
+                    لا توجد نتائج مطابقة لـ &quot;{globalQuery.trim()}&quot;
+                  </div>
+                ) : (
+                  <>
+                    {wordHits.map((w) => (
+                      <div
+                        key={w.id}
+                        className="p-3 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] flex flex-wrap items-center justify-between gap-2.5"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <button
+                            type="button"
+                            onClick={() => speakEnglish(w.word, { accent: settings.ttsAccent })}
+                            aria-label={`نطق ${w.word}`}
+                            className="w-11 h-11 rounded-xl bg-[#2457A7]/12 text-[#2457A7] hover:bg-[#2457A7] hover:text-[#FFFDF9] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                          >
+                            <Volume2 className="w-4 h-4" />
+                          </button>
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-english font-extrabold text-base text-[#1F242B]" dir="ltr">
+                                {w.word}
+                              </span>
+                              <span className="text-[#B5A996]">—</span>
+                              <span className="text-sm font-bold text-[#146B5E]">{w.meaning_ar}</span>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                              {w.source_page != null ? (
+                                <span className="px-2 py-0.5 rounded-full bg-[#2457A7] text-[#FFFDF9] text-[11px] font-extrabold">
+                                  صفحة {w.source_page}
+                                </span>
+                              ) : (
+                                <span className="px-2 py-0.5 rounded-full bg-[#E4D9C8] text-[#5C6370] text-[11px] font-bold">
+                                  بدون رقم صفحة
+                                </span>
+                              )}
+                              <span className="px-2 py-0.5 rounded-full bg-[#F2EADB] text-[#5C6370] text-[11px] font-bold">
+                                {w.parent_folder_name ? `${w.parent_folder_name} / ` : ""}
+                                {w.folder_name}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <Link
+                          href={`/folder/${w.folder_id}${w.source_page != null ? `?pages=${w.source_page}` : ""}`}
+                          className="tactile-btn tactile-btn-teal px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1 shrink-0"
+                        >
+                          <span>{w.source_page != null ? `فتح صفحة ${w.source_page}` : "فتح الدرس"}</span>
+                          <ArrowLeft className="w-3.5 h-3.5" />
+                        </Link>
+                      </div>
+                    ))}
+
+                    {cardHits.map((c) => (
+                      <div
+                        key={c.id}
+                        className="p-3 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] flex flex-wrap items-center justify-between gap-2.5"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="text-sm font-bold text-[#1F242B] truncate">{c.front}</div>
+                          <div className="text-xs text-[#146B5E] truncate mt-0.5">{c.back}</div>
+                          <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                            {c.source_page != null && (
+                              <span className="px-2 py-0.5 rounded-full bg-[#2457A7] text-[#FFFDF9] text-[11px] font-extrabold">
+                                صفحة {c.source_page}
+                              </span>
+                            )}
+                            <span className="px-2 py-0.5 rounded-full bg-[#F2EADB] text-[#5C6370] text-[11px] font-bold">
+                              {c.parent_folder_name ? `${c.parent_folder_name} / ` : ""}
+                              {c.folder_name}
+                            </span>
+                          </div>
+                        </div>
+
+                        <Link
+                          href={`/folder/${c.folder_id}${c.source_page != null ? `?pages=${c.source_page}` : ""}`}
+                          className="tactile-btn tactile-btn-teal px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1 shrink-0"
+                        >
+                          <span>{c.source_page != null ? `فتح صفحة ${c.source_page}` : "فتح الدرس"}</span>
+                          <ArrowLeft className="w-3.5 h-3.5" />
+                        </Link>
+                      </div>
+                    ))}
+                  </>
+                )}
+              </div>
+            )}
+          </section>
+          {/* Grade / Root Folder Tabs */}
+          {topLevelFolders.length > 1 && (
+            <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-5">
+              {topLevelFolders.map((grade) => {
+                const active = activeGrade?.id === grade.id;
+                return (
+                  <button
+                    key={grade.id}
+                    type="button"
+                    onClick={() => setSelectedGradeId(grade.id)}
+                    className={`px-4 py-2.5 rounded-2xl text-sm font-bold whitespace-nowrap transition-all cursor-pointer ${
+                      active
+                        ? "bg-[#1F242B] text-[#FFFDF9] shadow-sm"
+                        : "bg-[#FFFDF9] text-[#5C6370] border border-[#E4D9C8] hover:text-[#1F242B]"
+                    }`}
+                  >
+                    {grade.name}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {/* Subjects & Folders Explorer */}
+          <section className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-extrabold text-[#1F242B]">
+                  {activeGrade ? `مواد ${activeGrade.name}` : "المجلدات والمواد الدراسية"}
+                </h2>
+                <p className="text-xs sm:text-sm text-[#5C6370]">
+                  اختر المادة أو الوحدة لتبدأ اللعب والمراجعة
+                </p>
+                {activeGrade?.shared && (
+                  <p className="text-[11px] text-[#146B5E] font-bold mt-1">
+                    📚 مكتبة مشتركة لكل طلاب الصف. أي كتاب مش بتستخدمه اخفيه من عندك بس.
+                  </p>
+                )}
+                <div className="mt-2">
+                  <ShowHiddenToggle
+                    count={hiddenSubjectsCount}
+                    showing={showHidden}
+                    onToggle={() => setShowHidden((v) => !v)}
+                  />
+                </div>
+              </div>
+              {activeGrade && (
+                <Link
+                  href={`/folder/${activeGrade.id}`}
+                  className="text-xs sm:text-sm font-bold text-[#2457A7] hover:underline inline-flex items-center gap-1 min-h-[44px]"
+                >
+                  <span>عرض الكل</span>
+                  <ChevronLeft className="w-4 h-4" />
+                </Link>
+              )}
+            </div>
+
+            {loading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-4">
+                {[1, 2, 3, 4].map((n) => (
+                  <div key={n} className="h-36 rounded-3xl bg-[#F2EADB]/70 animate-pulse" />
+                ))}
+              </div>
+            ) : shownSubjects.length === 0 && hiddenSubjectsCount === 0 ? (
+              <div className="tactile-card rounded-3xl p-8 text-center space-y-3">
+                <FolderOpen className="w-10 h-10 text-[#5C6370] mx-auto" />
+                <div className="font-bold text-lg text-[#1F242B]">لا توجد مجلدات بعد</div>
+                <p className="text-sm text-[#5C6370]">
+                  {authenticated
+                    ? "افتح لوحة ولي الأمر لإضافة صف دراسي أو مادة ورفع الدروس."
+                    : "مفيش مجلدات لسه. اطلب من ولي الأمر ينشئ المواد أولاً، وبعدها تقدر ترفع الدروس من هنا."}
+                </p>
+                {authenticated && (
+                  <Link
+                    href="/parent"
+                    className="tactile-btn tactile-btn-primary inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-bold"
+                  >
+                    <span>الذهاب للوحة ولي الأمر</span>
+                  </Link>
+                )}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+                {shownSubjects.map((folder) => {
+                  const meta = SUBJECT_META[folder.subject_type] || SUBJECT_META.other;
+                  const subUnits = folders.filter((f) => f.parent_id === folder.id);
+                  const totalItems = folder.words_count + folder.cards_count + folder.questions_count;
+
+                  return (
+                    <div key={folder.id} className={`relative ${folder.hidden ? "opacity-60" : ""}`}>
+                    {folder.kind !== "grade" && (
+                      <HideBookButton
+                        folderId={folder.id}
+                        hidden={Boolean(folder.hidden)}
+                        childId={activeChild?.id}
+                        onChange={(h) => setHiddenLocal(folder.id, h)}
+                        className="absolute bottom-3 left-3 z-10"
+                      />
+                    )}
+                    <Link
+                      href={`/folder/${folder.id}`}
+                      className="tactile-card tactile-card-interactive rounded-3xl p-5 sm:p-6 pb-14 flex flex-col justify-between gap-4 group h-full"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-3.5">
+                          <FolderCover folder={folder} variant="card" />
+                          <div>
+                            <div className="text-[11px] font-bold text-[#5C6370]">{meta.label}</div>
+                            <h3 className="text-lg sm:text-xl font-extrabold text-[#1F242B] group-hover:text-[#C44A20] transition-colors">
+                              {folder.name}
+                            </h3>
+                          </div>
+                        </div>
+
+                        <span className="w-9 h-9 rounded-xl bg-[#F2EADB] text-[#5C6370] group-hover:bg-[#C44A20] group-hover:text-[#FFFDF9] flex items-center justify-center transition-colors shrink-0">
+                          <ArrowLeft className="w-4 h-4" />
                         </span>
                       </div>
-                    </div>
 
-                    <Link
-                      href={`/folder/${c.folder_id}${c.source_page != null ? `?pages=${c.source_page}` : ""}`}
-                      className="tactile-btn tactile-btn-teal px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1 shrink-0"
-                    >
-                      <span>{c.source_page != null ? `فتح صفحة ${c.source_page}` : "فتح الدرس"}</span>
-                      <ArrowLeft className="w-3.5 h-3.5" />
-                    </Link>
-                  </div>
-                ))}
-              </>
-            )}
-          </div>
-        )}
-      </section>
+                      {folder.description && (
+                        <p className="text-xs sm:text-sm text-[#5C6370] line-clamp-2">
+                          {folder.description}
+                        </p>
+                      )}
 
-      {/* Grade / Root Folder Tabs */}
-      {topLevelFolders.length > 1 && (
-        <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-5">
-          {topLevelFolders.map((grade) => {
-            const active = activeGrade?.id === grade.id;
-            return (
-              <button
-                key={grade.id}
-                type="button"
-                onClick={() => setSelectedGradeId(grade.id)}
-                className={`px-4 py-2.5 rounded-2xl text-sm font-bold whitespace-nowrap transition-all cursor-pointer ${
-                  active
-                    ? "bg-[#1F242B] text-[#FFFDF9] shadow-sm"
-                    : "bg-[#FFFDF9] text-[#5C6370] border border-[#E4D9C8] hover:text-[#1F242B]"
-                }`}
-              >
-                {grade.name}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Subjects & Folders Explorer */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-[#1F242B]">
-              {activeGrade ? `مواد ${activeGrade.name}` : "المجلدات والمواد الدراسية"}
-            </h2>
-            <p className="text-xs sm:text-sm text-[#5C6370]">
-              اختر المادة أو الوحدة لتبدأ اللعب والمراجعة
-            </p>
-            {activeGrade?.shared && (
-              <p className="text-[11px] text-[#146B5E] font-bold mt-1">
-                📚 مكتبة مشتركة لكل طلاب الصف. أي كتاب مش بتستخدمه اخفيه من عندك بس.
-              </p>
-            )}
-            <div className="mt-2">
-              <ShowHiddenToggle
-                count={hiddenSubjectsCount}
-                showing={showHidden}
-                onToggle={() => setShowHidden((v) => !v)}
-              />
-            </div>
-          </div>
-          {activeGrade && (
-            <Link
-              href={`/folder/${activeGrade.id}`}
-              className="text-xs sm:text-sm font-bold text-[#2457A7] hover:underline inline-flex items-center gap-1 min-h-[44px]"
-            >
-              <span>عرض الكل</span>
-              <ChevronLeft className="w-4 h-4" />
-            </Link>
-          )}
-        </div>
-
-        {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-4">
-            {[1, 2, 3, 4].map((n) => (
-              <div key={n} className="h-36 rounded-3xl bg-[#F2EADB]/70 animate-pulse" />
-            ))}
-          </div>
-        ) : shownSubjects.length === 0 && hiddenSubjectsCount === 0 ? (
-          <div className="tactile-card rounded-3xl p-8 text-center space-y-3">
-            <FolderOpen className="w-10 h-10 text-[#5C6370] mx-auto" />
-            <div className="font-bold text-lg text-[#1F242B]">لا توجد مجلدات بعد</div>
-            <p className="text-sm text-[#5C6370]">
-              {authenticated
-                ? "افتح لوحة ولي الأمر لإضافة صف دراسي أو مادة ورفع الدروس."
-                : "مفيش مجلدات لسه. اطلب من ولي الأمر ينشئ المواد أولاً، وبعدها تقدر ترفع الدروس من هنا."}
-            </p>
-            {authenticated && (
-              <Link
-                href="/parent"
-                className="tactile-btn tactile-btn-primary inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-bold"
-              >
-                <span>الذهاب للوحة ولي الأمر</span>
-              </Link>
-            )}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
-            {shownSubjects.map((folder) => {
-              const meta = SUBJECT_META[folder.subject_type] || SUBJECT_META.other;
-              const subUnits = folders.filter((f) => f.parent_id === folder.id);
-              const totalItems = folder.words_count + folder.cards_count + folder.questions_count;
-
-              return (
-                <div key={folder.id} className={`relative ${folder.hidden ? "opacity-60" : ""}`}>
-                {folder.kind !== "grade" && (
-                  <HideBookButton
-                    folderId={folder.id}
-                    hidden={Boolean(folder.hidden)}
-                    childId={activeChild?.id}
-                    onChange={(h) => setHiddenLocal(folder.id, h)}
-                    className="absolute bottom-3 left-3 z-10"
-                  />
-                )}
-                <Link
-                  href={`/folder/${folder.id}`}
-                  className="tactile-card tactile-card-interactive rounded-3xl p-5 sm:p-6 pb-14 flex flex-col justify-between gap-4 group h-full"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3.5">
-                      <FolderCover folder={folder} variant="card" />
-                      <div>
-                        <div className="text-[11px] font-bold text-[#5C6370]">{meta.label}</div>
-                        <h3 className="text-lg sm:text-xl font-extrabold text-[#1F242B] group-hover:text-[#C44A20] transition-colors">
-                          {folder.name}
-                        </h3>
+                      {/* Quick Stats Pills */}
+                      <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E4D9C8]/70">
+                        {subUnits.length > 0 && (
+                          <span className="px-2.5 py-1 rounded-lg bg-[#F2EADB] text-xs font-bold text-[#1F242B]">
+                            {subUnits.length} {subUnits.length === 1 ? "درس" : "دروس"}
+                          </span>
+                        )}
+                        {folder.words_count > 0 && (
+                          <span className="px-2.5 py-1 rounded-lg bg-[#2457A7]/10 text-xs font-bold text-[#2457A7]">
+                            {folder.words_count} كلمة
+                          </span>
+                        )}
+                        {folder.cards_count > 0 && (
+                          <span className="px-2.5 py-1 rounded-lg bg-[#146B5E]/10 text-xs font-bold text-[#146B5E]">
+                            {folder.cards_count} بطاقة
+                          </span>
+                        )}
+                        {folder.questions_count > 0 && (
+                          <span className="px-2.5 py-1 rounded-lg bg-[#E6A817]/15 text-xs font-bold text-[#8B6207]">
+                            {folder.questions_count} سؤال
+                          </span>
+                        )}
+                        {totalItems === 0 && subUnits.length === 0 && (
+                          <span className="text-xs text-[#5C6370]">
+                            {canAddSources ? "جاهز لإضافة الدروس" : "جاهز لإضافة الدروس بعد ما ولي الأمر يفتح الصلاحية"}
+                          </span>
+                        )}
+                        {folder.hidden && (
+                          <span className="px-2.5 py-1 rounded-lg bg-[#5C6370]/10 text-xs font-bold text-[#5C6370]">
+                            مخفي عندك
+                          </span>
+                        )}
                       </div>
+                    </Link>
                     </div>
-
-                    <span className="w-9 h-9 rounded-xl bg-[#F2EADB] text-[#5C6370] group-hover:bg-[#C44A20] group-hover:text-[#FFFDF9] flex items-center justify-center transition-colors shrink-0">
-                      <ArrowLeft className="w-4 h-4" />
-                    </span>
-                  </div>
-
-                  {folder.description && (
-                    <p className="text-xs sm:text-sm text-[#5C6370] line-clamp-2">
-                      {folder.description}
-                    </p>
-                  )}
-
-                  {/* Quick Stats Pills */}
-                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E4D9C8]/70">
-                    {subUnits.length > 0 && (
-                      <span className="px-2.5 py-1 rounded-lg bg-[#F2EADB] text-xs font-bold text-[#1F242B]">
-                        {subUnits.length} {subUnits.length === 1 ? "درس" : "دروس"}
-                      </span>
-                    )}
-                    {folder.words_count > 0 && (
-                      <span className="px-2.5 py-1 rounded-lg bg-[#2457A7]/10 text-xs font-bold text-[#2457A7]">
-                        {folder.words_count} كلمة
-                      </span>
-                    )}
-                    {folder.cards_count > 0 && (
-                      <span className="px-2.5 py-1 rounded-lg bg-[#146B5E]/10 text-xs font-bold text-[#146B5E]">
-                        {folder.cards_count} بطاقة
-                      </span>
-                    )}
-                    {folder.questions_count > 0 && (
-                      <span className="px-2.5 py-1 rounded-lg bg-[#E6A817]/15 text-xs font-bold text-[#8B6207]">
-                        {folder.questions_count} سؤال
-                      </span>
-                    )}
-                    {totalItems === 0 && subUnits.length === 0 && (
-                      <span className="text-xs text-[#5C6370]">
-                        {canAddSources ? "جاهز لإضافة الدروس" : "جاهز لإضافة الدروس بعد ما ولي الأمر يفتح الصلاحية"}
-                      </span>
-                    )}
-                    {folder.hidden && (
-                      <span className="px-2.5 py-1 rounded-lg bg-[#5C6370]/10 text-xs font-bold text-[#5C6370]">
-                        مخفي عندك
-                      </span>
-                    )}
-                  </div>
-                </Link>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+          </>
+        }
+        mastery={
+          <>
+          <section className="tactile-card rounded-3xl p-5 sm:p-6 mb-7 space-y-4" data-testid="mastery-card">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <div className="text-xs font-bold text-[#5C6370]">تقدم حفظ الكلمات</div>
+                <div className="text-3xl font-extrabold text-[#1F242B] mt-1">
+                  {stats.masteredWords}
+                  <span className="text-base font-semibold text-[#5C6370]"> / {stats.totalWords}</span>
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
+              </div>
+              <div className="w-12 h-12 rounded-2xl bg-[#146B5E]/12 text-[#146B5E] flex items-center justify-center">
+                <Trophy className="w-6 h-6" />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <div className="h-3 rounded-full bg-[#F2EADB] overflow-hidden border border-[#E4D9C8]">
+                <div
+                  className="h-full rounded-full bg-[#146B5E] transition-all duration-500"
+                  style={{ width: `${masteryPercent}%` }}
+                />
+              </div>
+              <div className="flex items-center justify-between text-xs font-semibold text-[#5C6370]">
+                <span>نسبة الإتقان: {masteryPercent}%</span>
+                <span>{stats.totalStars} نجمة مكتسبة</span>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {stats.weakWordsCount > 0 && (
+                <Link
+                  href="/weak-words"
+                  className="tactile-btn tactile-btn-primary px-4 py-2.5 rounded-2xl text-sm font-bold inline-flex items-center gap-2"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>راجع الكلمات الصعبة ({stats.weakWordsCount})</span>
+                </Link>
+              )}
+              {firstPlayableEnglish && (
+                <Link
+                  href={`/folder/${firstPlayableEnglish.id}`}
+                  className="tactile-btn tactile-btn-soft px-4 py-2.5 rounded-2xl text-sm font-bold inline-flex items-center gap-2"
+                >
+                  <BookOpen className="w-4 h-4 text-[#2457A7]" />
+                  <span>استعرض {firstPlayableEnglish.name}</span>
+                </Link>
+              )}
+            </div>
+          </section>
+          </>
+        }
+      />
     </AppShell>
   );
 }
