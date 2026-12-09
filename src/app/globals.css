@@ -606,3 +606,75 @@ html[data-display-mode="kids"] textarea {
     animation: none;
   }
 }
+
+/* ---------- الوضع الليلي + خط أكبر (تفضيلات لكل طفل) ----------
+   Same warm identity, darkened: canvas/surface/border/ink swap through the
+   CSS variables plus the most-used arbitrary hex utilities, so the whole
+   app (kid + parent) follows without touching component markup. */
+html[data-font-scale="large"] { font-size: 18px; }
+html[data-font-scale="xlarge"] { font-size: 20px; }
+html[data-display-mode="kids"][data-font-scale="large"] { font-size: 20px; }
+html[data-display-mode="kids"][data-font-scale="xlarge"] { font-size: 22px; }
+
+html[data-theme="dark"] {
+  --bg-canvas: #171a1f;
+  --bg-surface: #22262e;
+  --bg-recessed: #2b3038;
+  --border-warm: #3d434e;
+  --ink-primary: #f2ede3;
+  --ink-muted: #b9bfc9;
+  color-scheme: dark;
+}
+html[data-theme="dark"] body {
+  background-image:
+    radial-gradient(at 15% 10%, rgba(224, 90, 43, 0.1) 0px, transparent 45%),
+    radial-gradient(at 88% 18%, rgba(20, 107, 94, 0.14) 0px, transparent 45%);
+}
+html[data-theme="dark"] .tactile-card {
+  box-shadow: 0 3px 0 0 #101216, 0 8px 20px -10px rgba(0, 0, 0, 0.55);
+}
+html[data-theme="dark"] .tactile-btn-soft {
+  box-shadow: 0 3px 0 0 #101216;
+}
+html[data-theme="dark"] .tactile-btn-soft:hover { background-color: #2b3038; }
+html[data-theme="dark"] .sum-panel {
+  background: #22262e;
+  border-color: #3d434e;
+}
+html[data-theme="dark"] .sum-text,
+html[data-theme="dark"] .sum-title,
+html[data-theme="dark"] .sum-head-title { color: #f2ede3; }
+html[data-theme="dark"] .sum-head-sub,
+html[data-theme="dark"] .sum-hint { color: #b9bfc9; }
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+  background-color: #22262e;
+  color: #f2ede3;
+}
+/* Common arbitrary-hex utilities used across the app. */
+html[data-theme="dark"] .bg-\[\#FAF6EE\] { background-color: #171a1f; }
+html[data-theme="dark"] .bg-\[\#FFFDF9\] { background-color: #22262e; }
+html[data-theme="dark"] .bg-\[\#F2EADB\] { background-color: #2b3038; }
+html[data-theme="dark"] .bg-\[\#E4D9C8\] { background-color: #3d434e; }
+html[data-theme="dark"] .bg-\[\#1F242B\] { background-color: #f2ede3; }
+html[data-theme="dark"] .text-\[\#1F242B\] { color: #f2ede3; }
+html[data-theme="dark"] .text-\[\#5C6370\] { color: #b9bfc9; }
+html[data-theme="dark"] .bg-\[\#1F242B\].text-\[\#FFFDF9\] { color: #171a1f; }
+html[data-theme="dark"] .border-\[\#E4D9C8\] { border-color: #3d434e; }
+html[data-theme="dark"] .border-\[\#D1C3AE\] { border-color: #4a515d; }
+html[data-theme="dark"] .text-\[\#146B5E\] { color: #4cc9b0; }
+html[data-theme="dark"] .text-\[\#2457A7\] { color: #7fb0f0; }
+html[data-theme="dark"] .text-\[\#C44A20\] { color: #ff9a70; }
+html[data-theme="dark"] .text-\[\#C93B3B\] { color: #ff8a8a; }
+html[data-theme="dark"] .text-\[\#9A6B16\] { color: #f0c35c; }
+html[data-theme="dark"] .text-\[\#7A4FB5\] { color: #c4a3f0; }
+html[data-theme="dark"] .hover\:text-\[\#1F242B\]:hover { color: #f2ede3; }
+html[data-theme="dark"] .hover\:bg-\[\#F2EADB\]:hover { background-color: #2b3038; }
+html[data-theme="dark"] .skeleton-block {
+  background: linear-gradient(100deg, #2b3038 40%, #343a44 50%, #2b3038 60%);
+  background-size: 200% 100%;
+}
+@media print {
+  html[data-theme="dark"] { --bg-canvas: #fff; --bg-surface: #fff; --ink-primary: #1f242b; }
+}

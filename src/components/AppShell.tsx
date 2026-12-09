@@ -25,6 +25,9 @@ import {
   CalendarCheck,
   Headphones,
   ClipboardCheck,
+  Moon,
+  Sun,
+  Type,
 } from "lucide-react";
 import { isKgGrade } from "@/lib/grades";
 import { useApp } from "./AppProvider";
@@ -67,6 +70,10 @@ export function AppShell({
     toggleMute,
     kidsMode,
     toggleKidsMode,
+    theme,
+    fontScale,
+    toggleTheme,
+    cycleFontScale,
     childrenList,
     activeChild,
     selectChild,
@@ -469,6 +476,37 @@ export function AppShell({
               }`}
             >
               <Baby className="w-[16px] h-[16px]" />
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={theme === "dark" ? "الوضع النهاري" : "الوضع الليلي"}
+              aria-pressed={theme === "dark"}
+              aria-label="الوضع الليلي"
+              data-testid="theme-toggle"
+              className={`w-[40px] h-[40px] sm:w-[42px] sm:h-[42px] shrink-0 rounded-[12px] border flex items-center justify-center transition-colors cursor-pointer ${
+                theme === "dark"
+                  ? "bg-[#146B5E]/12 border-[#146B5E]/40 text-[#146B5E]"
+                  : "bg-[#FFFDF9] border-[#E4D9C8] text-[#5C6370] hover:text-[#1F242B]"
+              }`}
+            >
+              {theme === "dark" ? <Sun className="w-[16px] h-[16px]" /> : <Moon className="w-[16px] h-[16px]" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={cycleFontScale}
+              title={`حجم الخط: ${fontScale === "normal" ? "عادي" : fontScale === "large" ? "أكبر" : "كبير جداً"} — دوس للتغيير`}
+              aria-label="حجم الخط"
+              data-testid="font-scale-toggle"
+              className={`hidden sm:flex w-[42px] h-[42px] shrink-0 rounded-[12px] border items-center justify-center transition-colors cursor-pointer ${
+                fontScale !== "normal"
+                  ? "bg-[#146B5E]/12 border-[#146B5E]/40 text-[#146B5E]"
+                  : "bg-[#FFFDF9] border-[#E4D9C8] text-[#5C6370] hover:text-[#1F242B]"
+              }`}
+            >
+              <Type className={fontScale === "xlarge" ? "w-[20px] h-[20px]" : fontScale === "large" ? "w-[18px] h-[18px]" : "w-[16px] h-[16px]"} />
             </button>
 
             <button

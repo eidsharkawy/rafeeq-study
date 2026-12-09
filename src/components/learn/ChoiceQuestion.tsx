@@ -5,6 +5,7 @@ import { CheckCircle2, HelpCircle, XCircle } from "lucide-react";
 import { normalizeAnswer, type PublicQuestion } from "@/lib/learn-shared";
 import { RafiqFace } from "./RafiqFace";
 import { MistakeExplanation } from "./MistakeExplanation";
+import { ReadAloudButton } from "./ReadAloudButton";
 
 const TYPE_LABEL: Record<string, string> = {
   true_false: "صح أم خطأ",
@@ -55,6 +56,7 @@ export function ChoiceQuestion({
             <HelpCircle className="w-3.5 h-3.5" />
             <span>{TYPE_LABEL[question.question_type] || "سؤال"}</span>
           </span>
+          <ReadAloudButton prompt={question.prompt} options={options} questionType={question.question_type} />
           {tag}
         </div>
         <div className="flex items-start gap-3">
