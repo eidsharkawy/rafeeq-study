@@ -29,6 +29,7 @@ interface MaterialQuestion {
 
 interface MaterialUnit {
   id: string;
+  icon?: string;
   titleAr: string;
   titleEn?: string;
   explanation: string;
@@ -191,7 +192,7 @@ export function ensureFoundationSeed(db: DatabaseSync): void {
       const unitName = unit.titleEn ? `${unit.titleAr} (${unit.titleEn})` : unit.titleAr;
       insertFolder.run(
         unitFolderId, subject.folderId, FOUNDATION_LIBRARY_ID, unitName, "unit",
-        subject.subjectType, "", subject.color, subject.icon, "", unitIdx + 1, now
+        subject.subjectType, "", subject.color, unit.icon ?? subject.icon, "", unitIdx + 1, now
       );
       unit.flashcards.forEach((card, i) => {
         insertCard.run(
