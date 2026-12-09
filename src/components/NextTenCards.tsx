@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Bell, BellOff, CalendarClock, ChevronLeft } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { urlBase64ToUint8Array } from "@/lib/next-ten-core";
+import { NewBadge } from "./NewBadge";
 
 const STUDY_TOOL_LINKS = [
   { href: "/assistant", emoji: "🤖", title: "مساعد رفيق الذكي", sub: "مش فاهم دي؟ اشرحها خطوة خطوة" },
@@ -28,7 +29,10 @@ function FeatureTile({ link, className = "" }: { link: (typeof STUDY_TOOL_LINKS)
       className={`rounded-2xl bg-[#F2EADB]/60 hover:bg-[#F2EADB] p-3 flex flex-col items-center justify-center gap-1 text-center min-h-[76px] sm:min-h-[92px] ${className}`}
     >
       <span className="text-2xl leading-none">{link.emoji}</span>
-      <span className="font-extrabold text-[13px] sm:text-sm leading-snug text-[#1F242B]">{link.title}</span>
+      <span className="flex flex-wrap items-center justify-center gap-1 font-extrabold text-[13px] sm:text-sm leading-snug text-[#1F242B]">
+        {link.title}
+        <NewBadge featureId={link.href.slice(1)} />
+      </span>
       <span className="hidden sm:block text-[11px] font-bold leading-snug text-[#5C6370]">{link.sub}</span>
     </Link>
   );
@@ -103,7 +107,10 @@ export function ScheduleTodayCard() {
     >
       <CalendarClock className="w-5 h-5 shrink-0 text-[#2457A7]" />
       <span className="flex-1 min-w-0">
-        <span className="block font-extrabold text-sm text-[#1F242B] truncate">{label}</span>
+        <span className="flex items-center gap-1.5 font-extrabold text-sm text-[#1F242B]">
+          <span className="truncate">{label}</span>
+          <NewBadge featureId="schedule" />
+        </span>
         <span className="block text-xs font-bold text-[#5C6370] truncate">{sub}</span>
       </span>
       <ChevronLeft className="w-4 h-4 shrink-0 text-[#5C6370]" />
@@ -131,7 +138,7 @@ export function ScheduleTodayCard() {
           href="/schedule"
           className="inline-flex min-h-[36px] items-center gap-1 text-xs sm:text-sm font-extrabold text-[#2457A7] hover:underline shrink-0"
         >
-          🗓️ عدّل جدولك <ChevronLeft className="w-4 h-4" />
+          🗓️ عدّل جدولك <NewBadge featureId="schedule" /> <ChevronLeft className="w-4 h-4" />
         </Link>
       </div>
       {blocks.length > 0 && (
