@@ -13,6 +13,13 @@ import {
   synthesizeBlocksWithElevenLabs,
 } from "./elevenlabs";
 import { synthesizeEgyptianSpeechWithGemini } from "./gemini";
+import {
+  normalizeEdgeRate,
+  resolveSummaryAudioState,
+  type SummaryAudioState,
+} from "./summary-audio-core";
+
+export type { SummaryAudioState };
 import { concatAndMasterMp3Clips, transcodeWavToMp3 } from "./media-storage";
 import {
   AR_VOICE,
@@ -170,6 +177,7 @@ function speechForFolder(folderId: string): {
         provider: "gemini-edge",
         ar: AR_VOICE,
         en: EN_VOICE,
+        // hash payload only (kept as-is so ready audio stays fresh); synthesis uses normalizeEdgeRate
         rate: "0%",
         naturalBlocks,
         pieces,
@@ -178,7 +186,6 @@ function speechForFolder(folderId: string): {
   return { pieces, naturalBlocks, hash };
 }
 
-export type SummaryAudioState = "ready" | "pending" | "failed" | "none";
 export interface SummaryAudioInfo {
   state: SummaryAudioState;
   durationSec: number | null;
@@ -226,21 +233,31 @@ export function getSummaryAudioInfo(folderId: string, opts: { schedule?: boolean
   const speech = speechForFolder(folderId);
   if (!speech) return { state: "none", durationSec: null, updatedAt: null };
   const row = getRow(folderId);
-  const fresh = row && row.status === "ready" && row.content_hash === speech.hash && fs.existsSync(summaryAudioPath(row.file_name));
-  if (fresh && row) return { state: "ready", durationSec: row.duration_sec || null, updatedAt: row.updated_at };
-  if (isSummaryAudioPending(folderId)) return { state: "pending", durationSec: null, updatedAt: null };
-  if (opts.schedule) {
-    const failedAt = state().lastFail.get(folderId);
-    if (!failedAt || Date.now() - failedAt > RETRY_AFTER_FAIL_MS) {
-      queueSummaryAudio(folderId);
-      return { state: "pending", durationSec: null, updatedAt: null };
-    }
+  const hasPlayableFile = Boolean(
+    row && row.file_name && fs.existsSync(summaryAudioPath(row.file_name))
+  );
+  const fresh = Boolean(row && row.status === "ready" && row.content_hash === speech.hash && hasPlayableFile);
+  const pending = isSummaryAudioPending(folderId);
+  const failedAt = state().lastFail.get(folderId);
+  const recentlyFailed = Boolean(failedAt && Date.now() - failedAt <= RETRY_AFTER_FAIL_MS);
+  // Queue (re)generation when missing/stale, but a playable older file is
+  // served as ready meanwhile so the bar never waits on regeneration.
+  let queuedNow = false;
+  if (!fresh && !pending && opts.schedule && !recentlyFailed) {
+    queueSummaryAudio(folderId);
+    queuedNow = true;
   }
-  return {
-    state: state().lastFail.has(folderId) || row?.status === "failed" ? "failed" : "none",
-    durationSec: null,
-    updatedAt: null,
-  };
+  const resolved = resolveSummaryAudioState({
+    fresh,
+    hasPlayableFile,
+    pending: pending || queuedNow,
+    recentlyFailed,
+    hasFailedRecord: row?.status === "failed",
+  });
+  if (resolved === "ready" && row) {
+    return { state: "ready", durationSec: row.duration_sec || null, updatedAt: row.updated_at };
+  }
+  return { state: resolved, durationSec: null, updatedAt: null };
 }
 
 export function queueSummaryAudio(folderId: string, opts: { force?: boolean } = {}): void {
@@ -423,7 +440,7 @@ async function generateSummaryAudio(folderId: string): Promise<void> {
     }
     if (items.length === 0) throw new Error("no speech in summary");
     const manifest = path.join(work, "manifest.json");
-    fs.writeFileSync(manifest, JSON.stringify({ rate: "0%", concurrency: 6, items }));
+    fs.writeFileSync(manifest, JSON.stringify({ rate: normalizeEdgeRate("0%"), concurrency: 6, items }));
     const synth = await run(pythonBin(), ["-c", SYNTH_PY, manifest], 10 * 60 * 1000, pythonEnv());
     if (synth.code !== 0) throw new Error(`tts failed: ${synth.stderr.trim().split("\n").slice(-2).join(" | ") || synth.code}`);
 
