@@ -5,6 +5,7 @@ import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { LOOK_CHANGED_EVENT, RafiqAvatar } from "@/components/learn/RafiqAvatar";
 import { RAFIQ_CHARACTERS, type EquippedLook } from "@/lib/rafiq-companion-core";
+import { NewBadge } from "@/components/NewBadge";
 
 interface Item { id: string; name: string; emoji: string; price: number; slot: string; color?: string; owned: boolean; equipped: boolean }
 interface State { xpTotal: number; minted: number; spent: number; balance: number; equipped: Record<string, string>; items: Item[] }
@@ -44,14 +45,14 @@ function Inner() {
           <RafiqAvatar mood="happy" equipped={equipped} showChild className="w-32 sm:w-36" />
         </div>
         <div className="space-y-2" data-testid="character-picker">
-          <div className="font-extrabold text-sm">اختار شخصية رفيقك</div>
+          <div className="flex items-center justify-center gap-1.5 font-extrabold text-sm">اختار شخصية رفيقك <NewBadge featureId="girl-character" /></div>
           <div className="flex justify-center gap-3">
             {RAFIQ_CHARACTERS.map((c) => (
               <button key={c.id} type="button" onClick={() => setCharacter(c.id)}
                 aria-pressed={character === c.id}
                 className={`rounded-3xl border-2 px-4 py-2 font-extrabold min-h-[44px] ${character === c.id ? "border-[#146B5E] bg-[#146B5E]/10 ring-4 ring-[#146B5E]/30" : "border-[#E4D9C8] bg-white"}`}>
                 <RafiqAvatar mood="happy" character={c.id} equipped={{}} className="w-14 mx-auto" />
-                <span className="block text-sm mt-1">{c.id === "girl" ? "👧 رفيقة" : "👦 رفيق"}{character === c.id ? " ✓" : ""}</span>
+                <span className="block text-sm mt-1">{c.id === "girl" ? "👧 رفيقة" : "👦 رفيق"}{character === c.id ? " ✓" : ""}{c.id === "girl" && <> <NewBadge featureId="girl-character" /></>}</span>
               </button>
             ))}
           </div>
