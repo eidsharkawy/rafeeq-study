@@ -3,7 +3,8 @@ import React, { useEffect, useState } from "react";
 import { Map as MapIcon } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
-import { RafiqFace } from "@/components/learn/RafiqFace";
+import { RafiqAvatar } from "@/components/learn/RafiqAvatar";
+import type { EquippedLook } from "@/lib/rafiq-companion-core";
 
 interface Journey {
   subject: { id: string; name: string; color: string };
@@ -13,7 +14,7 @@ interface Journey {
 function Inner() {
   const { activeChild } = useApp();
   const [data, setData] = useState<Journey[] | null>(null);
-  const [look, setLook] = useState<Record<string, { emoji: string }>>({});
+  const [look, setLook] = useState<Record<string, { id?: string; emoji: string }>>({});
   useEffect(() => {
     fetch("/api/learn/journey", { cache: "no-store" }).then((r) => r.json())
       .then((j) => { setData(j.journey || []); setLook(j.look || {}); }).catch(() => setData([]));
@@ -45,9 +46,14 @@ function Inner() {
                     : "bg-white border-[#E4D9C8] opacity-70"}`}>
                     {s.state === "done" ? "🏁" : s.state === "current" ? "📍" : "🔒"}
                     {s.state === "current" && (
-                      <span className="absolute -top-9 right-1/2 translate-x-1/2">
-                        <RafiqFace mood="thinking" feedback={false} showChild={false} className="w-9 h-9" />
-                        {look.hat && <span className="absolute -top-3 right-1/2 translate-x-1/2 text-lg">{look.hat.emoji}</span>}
+                      <span className="absolute -top-12 right-1/2 translate-x-1/2 pt-3">
+                        <RafiqAvatar
+                          mood="thinking"
+                          equipped={Object.fromEntries(
+                            Object.entries(look).filter(([, v]) => v?.id).map(([slot, v]) => [slot, v.id])
+                          ) as EquippedLook}
+                          className="w-9"
+                        />
                       </span>
                     )}
                   </div>

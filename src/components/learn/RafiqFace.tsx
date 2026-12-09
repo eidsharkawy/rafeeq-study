@@ -78,6 +78,10 @@ export function RafiqFace({
     if (!feedback || prev === null || prev === mood) return;
     if (mood !== "happy" && mood !== "sad") return;
     setAnimKey((k) => k + 1);
+    // The floating companion reacts to the same correct/wrong moment.
+    try {
+      window.dispatchEvent(new CustomEvent("rafiq:mood", { detail: { mood } }));
+    } catch { /* non-browser render */ }
     const interacted =
       typeof navigator === "undefined" ||
       !("userActivation" in navigator) ||
