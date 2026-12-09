@@ -10,6 +10,7 @@ import { getDb } from "../db";
 import { scoreChildWeek } from "../sibling-competition-core";
 import {
   checkPrizeClaim,
+  DEFAULT_PRIZE_OPTIONS,
   isPrizeWeekKey,
   rankFamily,
   validatePrizeOptions,
@@ -56,6 +57,17 @@ describe("family ranking core (fair points, ties share rank)", () => {
   it("nobody played -> no leader", () => {
     const empty = scoreChildWeek("a", "الصف الرابع الابتدائي", "2026-12-12", []);
     expect(rankFamily([{ child: { id: "a" }, score: empty }])[0].isLeader).toBe(false);
+  });
+
+  it("default prize options are the family's five rewards", () => {
+    expect([...DEFAULT_PRIZE_OPTIONS]).toEqual([
+      "🍔 عزومة على وجبة من بره",
+      "⚽ يروح الملعب يوم الجمعة",
+      "🎮 يلعب بلايستيشن يوم الخميس",
+      "💵 ياخد 10 ريال",
+      "📱 يلعب شوية على الجوال",
+    ]);
+    expect(validatePrizeOptions([...DEFAULT_PRIZE_OPTIONS]).ok).toBe(true);
   });
 
   it("prize options validation and week keys", () => {

@@ -1,0 +1,88 @@
+"use client";
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { Landmark, NotebookPen } from "lucide-react";
+import { AppShell } from "@/components/AppShell";
+import { useApp } from "@/components/AppProvider";
+import { ChoiceQuestion, Feedback, WowHeader, wowGet, wowPost } from "@/components/WowShared";
+
+interface Item {
+  source_question_id: string; subject_name: string; lesson_name: string;
+  prompt: string; options: string[]; kind: string; note: string; streak: number; mastered: boolean;
+}
+interface State { openMistakes: number; masteredCount: number; items: Item[] }
+
+/** «بنك أسئلة ذكي من أخطاء الطالب»: similar questions to the ones he got
+ *  wrong (new numbers recomputed, or a sibling from the same lesson) until
+ *  3 correct in a row master the idea. */
+function Inner() {
+  const { activeChild } = useApp();
+  const [state, setState] = useState<State | null>(null);
+  const [idx, setIdx] = useState(0);
+  const [feedback, setFeedback] = useState<{ correct: boolean; correct_answer?: string; mastered?: boolean; streak?: number } | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => { void wowGet("smart-bank").then((j) => j && setState(j)); }, [activeChild?.id]);
+
+  const item = state?.items[Math.min(idx, Math.max(0, state.items.length - 1))];
+
+  async function answer(opt: string) {
+    if (!item || busy) return;
+    setBusy(true);
+    const { ok, json } = await wowPost({ action: "smart-bank-answer", sourceQuestionId: item.source_question_id, answer: opt });
+    setBusy(false);
+    if (!ok) { setError(json?.error || "حصلت مشكلة"); return; }
+    setFeedback(json); setState(json);
+  }
+
+  return (
+    <div className="max-w-2xl mx-auto space-y-5">
+      <WowHeader Icon={Landmark} cls="bg-[#2457A7]/10 text-[#2457A7]" featureId="smart-bank"
+        title="بنك أسئلة ذكي من أخطائك"
+        sub="أسئلة شبه اللي غلطت فيها بأرقام وكلمات مختلفة، لحد ما تجيب 3 صح ورا بعض وتتقنها" />
+      {error && <div className="rounded-2xl bg-red-50 border border-red-200 p-4 font-extrabold text-red-700">{error}</div>}
+
+      {state && (
+        <div className="flex flex-wrap gap-2 text-sm font-extrabold">
+          <span className="px-3 py-1.5 rounded-full bg-[#C44A20]/10 text-[#C44A20]">أخطاء مفتوحة: {state.openMistakes}</span>
+          <span className="px-3 py-1.5 rounded-full bg-[#146B5E]/10 text-[#146B5E]">أفكار أتقنتها من البنك: {state.masteredCount}</span>
+        </div>
+      )}
+
+      {state && !state.items.length && (
+        <section className="tactile-card rounded-3xl p-8 text-center space-y-3">
+          <div className="font-extrabold text-xl">دفتر أخطائك فاضي 🎉</div>
+          <p className="font-bold text-[#5C6370]">مفيش أخطاء مفتوحة دلوقتي. لما تغلط في سؤال، البنك هيعملك أسئلة شبهه هنا.</p>
+          <Link href="/mistakes" className="tactile-btn tactile-btn-soft inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-extrabold min-h-[44px]">
+            <NotebookPen className="w-4 h-4" aria-hidden="true" /> دفتر الأخطاء
+          </Link>
+        </section>
+      )}
+
+      {state && item && (
+        <section className="tactile-card rounded-3xl p-5 sm:p-6 space-y-4" data-testid="smart-bank-item">
+          <div className="flex flex-wrap gap-1.5">
+            {state.items.map((it, i) => (
+              <button key={it.source_question_id} type="button" onClick={() => { setIdx(i); setFeedback(null); }}
+                aria-label={`غلطة ${i + 1} في ${it.subject_name}`}
+                className={`px-3 py-2 rounded-full text-xs font-extrabold min-h-[36px] ${i === idx ? "bg-[#2457A7] text-white" : "bg-[#F2EADB] text-[#5C6370]"}`}>
+                {it.subject_name} • سلسلة {it.streak}/3
+              </button>
+            ))}
+          </div>
+          <div className="rounded-2xl bg-[#2457A7]/8 p-3.5 text-sm font-bold text-[#2457A7]">{item.note}</div>
+          {feedback && (
+            <Feedback correct={feedback.correct} correctAnswer={feedback.correct_answer}
+              explanation={feedback.mastered ? "أتقنت الفكرة دي! 3 صح ورا بعض 🎉" : feedback.correct ? `سلسلتك بقت ${feedback.streak}/3 — كمّل!` : "السلسلة اتصفرت، بس الفكرة هتثبت مع التكرار"} />
+          )}
+          <ChoiceQuestion
+            prompt={item.prompt} options={item.options}
+            meta={`${item.subject_name} • ${item.lesson_name}`}
+            disabled={busy} onAnswer={(opt) => void answer(opt)} />
+        </section>
+      )}
+    </div>
+  );
+}
+export default function Page() { return <AppShell><Inner /></AppShell>; }

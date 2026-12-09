@@ -32,3 +32,30 @@ export function resolveSummaryAudioState(input: {
   if (input.recentlyFailed || input.hasFailedRecord) return "failed";
   return "none";
 }
+
+/** True when a stored summary-audio voice label is the natural ElevenLabs voice. */
+export function isNaturalSummaryVoice(voice: string | null | undefined): boolean {
+  return String(voice || "").startsWith("elevenlabs:");
+}
+
+/** How long a fallback (non-ElevenLabs) summary stays before auto-retrying the natural voice. */
+export const FALLBACK_RETRY_AFTER_MS = 6 * 60 * 60 * 1000;
+
+/**
+ * A fallback-voice file is playable but NOT fresh: it must be regenerated
+ * with ElevenLabs once the balance is back. Retry is spaced out so a dead
+ * quota does not trigger a full re-synthesis on every page view; a manual
+ * rebuild button bypasses the wait.
+ */
+export function shouldRetryNaturalVoice(input: {
+  voice: string | null | undefined;
+  hasElevenLabsKeys: boolean;
+  updatedAt: string | null | undefined;
+  nowMs?: number;
+}): boolean {
+  if (!input.hasElevenLabsKeys) return false;
+  if (isNaturalSummaryVoice(input.voice)) return false;
+  const updated = input.updatedAt ? Date.parse(input.updatedAt) : NaN;
+  if (!Number.isFinite(updated)) return true;
+  return (input.nowMs ?? Date.now()) - updated >= FALLBACK_RETRY_AFTER_MS;
+}

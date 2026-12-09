@@ -7,9 +7,13 @@ import {
   DEFAULT_VOICE_EN_US,
   DEFAULT_VOICE_STUDENT,
   DEFAULT_VOICE_TEACHER,
+  classifyElevenLabsError,
+  elevenLabsFallbackReason,
   parseDialogueTurns,
+  parseElevenLabsCreditsRemaining,
   splitTextForElevenLabs,
   type DialogueTurn,
+  type ElevenLabsErrorKind,
   type ElevenLabsVoiceRole,
 } from "./elevenlabs-core";
 import { concatAndMasterMp3Clips } from "./media-storage";
@@ -22,15 +26,20 @@ export {
   DEFAULT_VOICE_EN_US,
   DEFAULT_VOICE_STUDENT,
   DEFAULT_VOICE_TEACHER,
+  classifyElevenLabsError,
+  elevenLabsFallbackReason,
   parseDialogueTurns,
+  parseElevenLabsCreditsRemaining,
   splitTextForElevenLabs,
   type DialogueTurn,
+  type ElevenLabsErrorKind,
   type ElevenLabsVoiceRole,
 };
 
 interface ElevenLabsState {
   keyCursor: number;
   cooldowns: Map<string, number>;
+  lastError: { kind: ElevenLabsErrorKind; detail: string; at: string } | null;
 }
 
 declare global {
@@ -39,7 +48,7 @@ declare global {
 
 function getState(): ElevenLabsState {
   if (!globalThis.__rafeeqElevenLabs) {
-    globalThis.__rafeeqElevenLabs = { keyCursor: 0, cooldowns: new Map() };
+    globalThis.__rafeeqElevenLabs = { keyCursor: 0, cooldowns: new Map(), lastError: null };
   }
   return globalThis.__rafeeqElevenLabs;
 }
@@ -194,28 +203,26 @@ async function callElevenLabsTtsOnce(params: {
   } catch {
     detail = "";
   }
-  const lower = detail.toLowerCase();
+  return { ok: false, kind: classifyElevenLabsError(res.status, detail), status: res.status, detail };
+}
 
-  if (res.status === 401) {
-    return { ok: false, kind: "unauthorized", status: 401, detail };
-  }
-  if (res.status === 402) {
-    return { ok: false, kind: "payment_required", status: 402, detail };
-  }
-  if (
-    res.status === 429 ||
-    lower.includes("too_many_concurrent") ||
-    lower.includes("concurrent")
-  ) {
-    return { ok: false, kind: "rate_limit", status: res.status, detail };
-  }
-  if (lower.includes("quota") || lower.includes("credit") || lower.includes("character_limit")) {
-    return { ok: false, kind: "quota", status: res.status, detail };
-  }
-  if (res.status === 400 || res.status === 404 || lower.includes("model")) {
-    return { ok: false, kind: "model_error", status: res.status, detail };
-  }
-  return { ok: false, kind: "other", status: res.status, detail };
+export interface ElevenLabsLastError {
+  kind: ElevenLabsErrorKind;
+  reasonAr: string;
+  creditsRemaining: number | null;
+  at: string;
+}
+
+/** Why the natural voice last failed (quota etc.), for honest UI instead of silent fallback. */
+export function getElevenLabsLastError(): ElevenLabsLastError | null {
+  const last = getState().lastError;
+  if (!last) return null;
+  return {
+    kind: last.kind,
+    reasonAr: elevenLabsFallbackReason(last.kind),
+    creditsRemaining: parseElevenLabsCreditsRemaining(last.detail),
+    at: last.at,
+  };
 }
 
 export async function synthesizeWithElevenLabs(opts: {
@@ -273,10 +280,13 @@ export async function synthesizeWithElevenLabs(opts: {
         });
 
         if (res.ok) {
+          state.lastError = null;
           state.keyCursor = (keyIdx + 1) % keys.length;
           return { buffer: res.buffer, voiceId: voiceToUse, modelId };
         }
 
+        state.lastError = { kind: res.kind, detail: res.detail.slice(0, 300), at: new Date().toISOString() };
+        console.error(`[elevenlabs] ${res.kind} (${res.status}): ${res.detail.slice(0, 200)}`);
         if (res.kind === "unauthorized") {
           state.cooldowns.set(tag, Date.now() + 60 * 60 * 1000);
           rotateKey = true;

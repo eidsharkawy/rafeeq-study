@@ -61,3 +61,39 @@ describe("shouldPollSummaryAudio", () => {
     expect(shouldPollSummaryAudio("ready")).toBe(false);
   });
 });
+
+import {
+  isNaturalSummaryVoice,
+  shouldRetryNaturalVoice,
+  FALLBACK_RETRY_AFTER_MS,
+} from "../summary-audio-core";
+import {
+  classifyElevenLabsError,
+  parseElevenLabsCreditsRemaining,
+} from "../elevenlabs-core";
+
+describe("natural voice (ElevenLabs) fallback handling", () => {
+  it("quota_exceeded arrives as 401 but is classified as quota, not unauthorized", () => {
+    const detail = '{"detail":{"code":"quota_exceeded","message":"This request exceeds your quota of 10000. You have 0 credits remaining"}}';
+    expect(classifyElevenLabsError(401, detail)).toBe("quota");
+    expect(parseElevenLabsCreditsRemaining(detail)).toBe(0);
+    expect(classifyElevenLabsError(401, "invalid api key")).toBe("unauthorized");
+    expect(classifyElevenLabsError(429, "too_many_concurrent_requests")).toBe("rate_limit");
+  });
+
+  it("only elevenlabs voice labels count as natural", () => {
+    expect(isNaturalSummaryVoice("elevenlabs:eleven_v3:EXAVITQu4vr4xnSDxMaL")).toBe(true);
+    expect(isNaturalSummaryVoice("ar-EG-SalmaNeural+en-US-AriaNeural")).toBe(false);
+    expect(isNaturalSummaryVoice("gemini-tts:Sulafat")).toBe(false);
+    expect(isNaturalSummaryVoice("")).toBe(false);
+  });
+
+  it("fallback audio retries the natural voice after the backoff, not every view", () => {
+    const now = Date.parse("2026-12-09T18:00:00Z");
+    const base = { voice: "ar-EG-SalmaNeural+en-US-AriaNeural", hasElevenLabsKeys: true, nowMs: now };
+    expect(shouldRetryNaturalVoice({ ...base, updatedAt: new Date(now - 1000).toISOString() })).toBe(false);
+    expect(shouldRetryNaturalVoice({ ...base, updatedAt: new Date(now - FALLBACK_RETRY_AFTER_MS).toISOString() })).toBe(true);
+    expect(shouldRetryNaturalVoice({ ...base, voice: "elevenlabs:eleven_v3:x", updatedAt: null })).toBe(false);
+    expect(shouldRetryNaturalVoice({ ...base, hasElevenLabsKeys: false, updatedAt: null })).toBe(false);
+  });
+});

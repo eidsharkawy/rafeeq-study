@@ -1,0 +1,92 @@
+"use client";
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { Award, Megaphone, Printer, Share2, Volume2 } from "lucide-react";
+import { AppShell } from "@/components/AppShell";
+import { useApp } from "@/components/AppProvider";
+import { WowHeader, useRafiqVoice, wowGet } from "@/components/WowShared";
+
+interface Board {
+  weekFrom: string; weekTo: string; script: string;
+  children: Array<{
+    child: { id: string; name: string; avatar: string; grade_level: string };
+    answered: number; accuracy: number; activeDays: number; badges: number; streak: number; level: number;
+    highlights: string[];
+  }>;
+}
+
+/** «لوحة شرف صوتية للعيلة»: Rafiq announces the week's real achievements
+ *  like a presenter; shareable with the family (Web Share / print PDF). */
+function Inner() {
+  const { activeChild } = useApp();
+  const [data, setData] = useState<Board | null>(null);
+  const [shared, setShared] = useState("");
+  const { speaking, speak, stop } = useRafiqVoice();
+
+  useEffect(() => { void wowGet("honor-voice").then((j) => j && setData(j)); }, [activeChild?.id]);
+
+  async function share() {
+    if (!data) return;
+    const text = `لوحة شرف عيلتنا الأسبوع ده 🏆\n${data.script}`;
+    try {
+      if (navigator.share) { await navigator.share({ title: "لوحة شرف العيلة", text }); setShared("اتشاركت ✅"); return; }
+      await navigator.clipboard.writeText(text);
+      setShared("اتنسخت — الصقها وابعتها للعيلة ✅");
+    } catch { setShared(""); }
+  }
+
+  return (
+    <div className="max-w-3xl mx-auto space-y-5">
+      <div className="print:hidden">
+        <WowHeader Icon={Megaphone} cls="bg-[#E6A817]/15 text-[#9A6B16]" featureId="honor-voice"
+          title="لوحة شرف صوتية للعيلة"
+          sub="رفيق المذيع يعلن إنجازات الأسبوع بصوته، من أرقامكم الحقيقية" />
+      </div>
+      {!data ? (
+        <div className="h-64 rounded-3xl bg-[#F2EADB] animate-pulse" />
+      ) : (
+        <>
+          <section className="tactile-card rounded-3xl p-5 sm:p-6 space-y-4 print:hidden" data-testid="honor-voice-script">
+            <p className="font-bold text-[#1F242B] leading-loose">{data.script}</p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => (speaking ? stop() : void speak(data.script))} data-testid="honor-voice-play"
+                className="tactile-btn tactile-btn-teal px-6 py-3 rounded-2xl font-extrabold inline-flex items-center gap-2 min-h-[48px]">
+                <Volume2 className="w-5 h-5" aria-hidden="true" /> {speaking ? "وقف الإعلان" : "اسمع إعلان رفيق"}
+              </button>
+              <button type="button" onClick={() => void share()}
+                className="tactile-btn tactile-btn-soft px-5 py-3 rounded-2xl font-extrabold inline-flex items-center gap-2 min-h-[48px]">
+                <Share2 className="w-4 h-4" aria-hidden="true" /> شارك مع العيلة
+              </button>
+              <button type="button" onClick={() => window.print()}
+                className="tactile-btn px-5 py-3 rounded-2xl font-extrabold inline-flex items-center gap-2 bg-[#2457A7] text-white min-h-[48px]">
+                <Printer className="w-4 h-4" aria-hidden="true" /> اطبع / PDF
+              </button>
+              <Link href="/honor" className="tactile-btn tactile-btn-soft px-5 py-3 rounded-2xl font-extrabold inline-flex items-center gap-2 min-h-[48px]">
+                <Award className="w-4 h-4" aria-hidden="true" /> لوحة الشرف
+              </Link>
+            </div>
+            {shared && <div className="font-extrabold text-[#146B5E]">{shared}</div>}
+          </section>
+          <div className="grid sm:grid-cols-2 gap-4">
+            {data.children.map((c) => (
+              <section key={c.child.id} className="tactile-card rounded-3xl p-6 text-center space-y-3">
+                <div className="text-6xl">{c.child.avatar}</div>
+                <div className="font-extrabold text-2xl">{c.child.name}</div>
+                <div className="text-xs font-bold text-[#5C6370]">{c.child.grade_level} • المستوى {c.level} • من {data.weekFrom} لـ {data.weekTo}</div>
+                <ul className="space-y-2 text-right">
+                  {c.highlights.map((h, i) => <li key={i} className="rounded-2xl bg-[#F2EADB]/70 p-3 font-bold">{h}</li>)}
+                </ul>
+                <div className="grid grid-cols-3 gap-2 text-center font-extrabold">
+                  <div className="rounded-2xl bg-[#146B5E]/10 p-2">{c.answered}<div className="text-[11px] text-[#5C6370]">سؤال</div></div>
+                  <div className="rounded-2xl bg-[#2457A7]/10 p-2">{c.accuracy}%<div className="text-[11px] text-[#5C6370]">دقة</div></div>
+                  <div className="rounded-2xl bg-[#E6A817]/15 p-2">{c.badges}<div className="text-[11px] text-[#5C6370]">شارة</div></div>
+                </div>
+              </section>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+export default function Page() { return <AppShell><Inner /></AppShell>; }
