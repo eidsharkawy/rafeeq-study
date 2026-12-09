@@ -9,6 +9,7 @@ import {
   resolveChildId,
 } from "@/lib/db";
 import type { FolderKind, SubjectType } from "@/lib/types";
+import { ensureFolderCoverBackfill } from "@/lib/book-covers";
 
 export async function GET(request: Request) {
   const access = await resolveChildAccess(request);
@@ -23,6 +24,7 @@ export async function GET(request: Request) {
   }
 
   const childId = access.childId;
+  ensureFolderCoverBackfill();
   const folders = getFoldersWithStats(childId);
   return NextResponse.json({ folders, childId });
 }

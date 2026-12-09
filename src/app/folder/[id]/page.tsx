@@ -42,7 +42,8 @@ import { FolderSources } from "@/components/FolderSources";
 import { FolderYoutube } from "@/components/FolderYoutube";
 import { SourceImporter } from "@/components/SourceImporter";
 import { CameraPagesUpload } from "@/components/CameraPagesUpload";
-import { FolderIcon, SUBJECT_META } from "@/components/SubjectBadge";
+import { SUBJECT_META } from "@/components/SubjectBadge";
+import { FolderCover } from "@/components/FolderCover";
 import { WordCard } from "@/components/WordCard";
 import { estimateSmartQuizCount } from "@/lib/quiz-builder";
 import { speakEnglish } from "@/lib/tts";
@@ -449,12 +450,7 @@ function FolderDetailInner() {
       {/* Folder Hero Header */}
       <section className="tactile-card rounded-3xl p-5 sm:p-7 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-start gap-4">
-          <div
-            className="w-14 h-14 rounded-2xl flex items-center justify-center text-[#FFFDF9] shrink-0"
-            style={{ backgroundColor: folder.color || meta.color }}
-          >
-            <FolderIcon icon={folder.icon} subjectType={folder.subject_type} className="w-7 h-7" />
-          </div>
+          <FolderCover folder={folder} variant="hero" />
           <div>
             <div className="flex flex-wrap items-center gap-2 mb-1">
               <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${meta.bgSoft} ${meta.textColor}`}>
@@ -897,7 +893,6 @@ function FolderDetailInner() {
             {children
               .filter((c) => showHiddenKids || !(hiddenOverride[c.id] ?? c.hidden))
               .map((child) => {
-              const cMeta = SUBJECT_META[child.subject_type] || SUBJECT_META.other;
               const isHidden = Boolean(hiddenOverride[child.id] ?? child.hidden);
               return (
                 <div key={child.id} className={`relative ${isHidden ? "opacity-60" : ""}`}>
@@ -919,12 +914,7 @@ function FolderDetailInner() {
                         className="w-24 h-[4.5rem] object-cover rounded-xl border border-[#E4D9C8] shrink-0"
                       />
                     ) : (
-                      <div
-                        className="w-11 h-11 rounded-xl flex items-center justify-center text-[#FFFDF9] shrink-0"
-                        style={{ backgroundColor: child.color || cMeta.color }}
-                      >
-                        <FolderIcon icon={child.icon} subjectType={child.subject_type} className="w-5 h-5" />
-                      </div>
+                      <FolderCover folder={child} variant="small" />
                     )}
                     <div className="min-w-0">
                       <div className="font-bold text-base text-[#1F242B] truncate group-hover:text-[#C44A20]">
