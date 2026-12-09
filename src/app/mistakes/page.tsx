@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import confetti from "canvas-confetti";
-import { BookX, CheckCircle2, Home, RotateCcw } from "lucide-react";
+import { BookX, CheckCircle2, Home, RotateCcw, BookOpen, ChevronLeft, Layers, Trophy } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { ChoiceQuestion } from "@/components/learn/ChoiceQuestion";
@@ -146,7 +146,9 @@ function MistakesInner() {
               onClick={next}
               className="tactile-btn tactile-btn-primary min-h-[48px] px-6 rounded-2xl font-extrabold cursor-pointer"
             >
-              {index + 1 >= queue.length ? "خلصت المراجعة" : "السؤال اللي بعده"}
+              <span className="inline-flex items-center gap-2">
+                {index + 1 >= queue.length ? <><CheckCircle2 className="w-5 h-5" aria-hidden="true" /> خلصت المراجعة</> : <>السؤال اللي بعده <ChevronLeft className="w-5 h-5" aria-hidden="true" /></>}
+              </span>
             </button>
           </div>
         )}
@@ -167,12 +169,14 @@ function MistakesInner() {
 
       <div className="grid grid-cols-2 gap-3">
         <div className="tactile-card rounded-3xl p-4 text-center">
-          <div className="text-3xl font-extrabold text-[#C93B3B]">{data.openCount}</div>
+          <BookX className="w-6 h-6 mx-auto text-[#C93B3B]" aria-hidden="true" />
+          <div className="text-3xl font-extrabold text-[#C93B3B] mt-1">{data.openCount}</div>
           <div className="text-xs font-extrabold text-[#5C6370] mt-1">لسه محتاجة مراجعة</div>
         </div>
         <div className="tactile-card rounded-3xl p-4 text-center">
-          <div className="text-3xl font-extrabold text-[#146B5E]">{data.masteredCount}</div>
-          <div className="text-xs font-extrabold text-[#5C6370] mt-1">أتقنتها وخرجت من الدفتر 🏆</div>
+          <Trophy className="w-6 h-6 mx-auto text-[#146B5E]" aria-hidden="true" />
+          <div className="text-3xl font-extrabold text-[#146B5E] mt-1">{data.masteredCount}</div>
+          <div className="text-xs font-extrabold text-[#5C6370] mt-1">أتقنتها وخرجت من الدفتر</div>
         </div>
       </div>
 
@@ -198,11 +202,12 @@ function MistakesInner() {
               <button
                 type="button"
                 onClick={() => setSubjectFilter("")}
-                className={`px-3.5 py-2 rounded-full text-xs sm:text-sm font-extrabold min-h-[40px] cursor-pointer ${
+                aria-pressed={!subjectFilter}
+                className={`px-3.5 py-2 rounded-full text-xs sm:text-sm font-extrabold min-h-[40px] cursor-pointer inline-flex items-center gap-1.5 ${
                   !subjectFilter ? "bg-[#1F242B] text-[#FFFDF9]" : "bg-[#FAF6EE] border border-[#E4D9C8] text-[#1F242B]"
                 }`}
               >
-                كل المواد ({data.openCount})
+                <Layers className="w-4 h-4 shrink-0" aria-hidden="true" /> كل المواد ({data.openCount})
               </button>
               {data.subjects
                 .filter((s) => s.open > 0)
@@ -213,11 +218,12 @@ function MistakesInner() {
                       key={key}
                       type="button"
                       onClick={() => setSubjectFilter(key)}
-                      className={`px-3.5 py-2 rounded-full text-xs sm:text-sm font-extrabold min-h-[40px] cursor-pointer ${
+                      aria-pressed={subjectFilter === key}
+                      className={`px-3.5 py-2 rounded-full text-xs sm:text-sm font-extrabold min-h-[40px] cursor-pointer inline-flex items-center gap-1.5 ${
                         subjectFilter === key ? "bg-[#1F242B] text-[#FFFDF9]" : "bg-[#FAF6EE] border border-[#E4D9C8] text-[#1F242B]"
                       }`}
                     >
-                      {s.subject_name} ({s.open})
+                      <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" /> {s.subject_name} ({s.open})
                     </button>
                   );
                 })}
@@ -244,8 +250,8 @@ function MistakesInner() {
                   {i.correct_streak === 1 && <span className="text-[#146B5E]">صح مرة — فاضل مرة ويخرج</span>}
                 </div>
                 <p className="font-extrabold text-[#1F242B] leading-relaxed">{i.question.prompt}</p>
-                <Link href={`/folder/${i.folder_id}`} className="text-xs font-extrabold text-[#2457A7] hover:underline">
-                  افتح الدرس وذاكره
+                <Link href={`/folder/${i.folder_id}`} className="text-xs font-extrabold text-[#2457A7] hover:underline inline-flex items-center gap-1 min-h-[36px]">
+                  <BookOpen className="w-3.5 h-3.5" aria-hidden="true" /> افتح الدرس وذاكره <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
                 </Link>
               </div>
             ))}

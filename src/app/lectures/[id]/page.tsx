@@ -17,6 +17,9 @@ import {
   Star,
   Trash2,
   X,
+  ArrowRight,
+  FileText,
+  Save,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { LectureStatus } from "@/components/LectureStatus";
@@ -316,8 +319,8 @@ export default function LecturePlayerPage() {
       <AppShell>
         <div className="tactile-card rounded-3xl p-6 text-center space-y-3">
           <p className="font-bold text-[#1F242B]">المحاضرة دي مش موجودة أو مش متاحة للحساب ده.</p>
-          <Link href="/lectures" className="text-[#C44A20] font-bold">
-            رجوع للمكتبة
+          <Link href="/lectures" className="text-[#C44A20] font-bold inline-flex items-center gap-2 min-h-[44px]">
+            <ArrowRight className="w-4 h-4" aria-hidden="true" /> رجوع للمكتبة
           </Link>
         </div>
       </AppShell>
@@ -399,9 +402,9 @@ export default function LecturePlayerPage() {
                     seek(0);
                     setResumedFrom(null);
                   }}
-                  className="min-h-[44px] px-2 underline cursor-pointer"
+                  className="min-h-[44px] px-2 underline cursor-pointer inline-flex items-center gap-1.5"
                 >
-                  ابدأ من الأول
+                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> ابدأ من الأول
                 </button>
               </div>
             )}
@@ -487,16 +490,16 @@ export default function LecturePlayerPage() {
                   <button
                     type="button"
                     onClick={() => void saveBookmark()}
-                    className="tactile-btn tactile-btn-primary flex-1 min-h-[44px] rounded-xl text-sm font-extrabold cursor-pointer"
+                    className="tactile-btn tactile-btn-primary flex-1 min-h-[44px] rounded-xl text-sm font-extrabold cursor-pointer inline-flex items-center justify-center gap-2"
                   >
-                    احفظ
+                    <Save className="w-4 h-4" aria-hidden="true" /> احفظ
                   </button>
                   <button
                     type="button"
                     onClick={() => setNoteOpen(false)}
-                    className="tactile-btn tactile-btn-soft min-h-[44px] px-4 rounded-xl text-sm font-bold cursor-pointer"
+                    className="tactile-btn tactile-btn-soft min-h-[44px] px-4 rounded-xl text-sm font-bold cursor-pointer inline-flex items-center gap-2"
                   >
-                    إلغاء
+                    <X className="w-4 h-4" aria-hidden="true" /> إلغاء
                   </button>
                 </div>
               </div>
@@ -554,7 +557,7 @@ export default function LecturePlayerPage() {
             <section className="tactile-card rounded-3xl p-4 sm:p-5 space-y-2">
               {(data.canManage || data.canGenerate) && (
                 <>
-                  <h2 className="font-extrabold text-[#1F242B] text-sm">توليد بالذكاء الاصطناعي</h2>
+                  <h2 className="font-extrabold text-[#1F242B] text-sm flex items-center gap-2"><Sparkles className="w-4 h-4 text-[#7A4FB5]" aria-hidden="true" /> توليد بالذكاء الاصطناعي</h2>
                   {lecture.status === "done" && (
                     <button
                       type="button"
@@ -588,7 +591,7 @@ export default function LecturePlayerPage() {
         {/* Transcript column */}
         <section className="tactile-card rounded-3xl p-4 sm:p-5 mb-8" aria-labelledby="tr-title">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <h2 id="tr-title" className="text-lg font-extrabold text-[#1F242B]">التفريغ</h2>
+            <h2 id="tr-title" className="text-lg font-extrabold text-[#1F242B] flex items-center gap-2"><FileText className="w-5 h-5 text-[#C44A20]" aria-hidden="true" /> التفريغ</h2>
             <label className="inline-flex items-center gap-2 text-xs font-bold text-[#5C6370] min-h-[44px] cursor-pointer">
               <input
                 type="checkbox"

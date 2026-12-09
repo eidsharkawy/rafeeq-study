@@ -1,6 +1,6 @@
 "use client";
 import React, { useCallback, useEffect, useState } from "react";
-import { CalendarClock } from "lucide-react";
+import { CalendarClock, CalendarDays, Pin, School, Sun, Users } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { ScheduleEditor } from "@/components/ScheduleEditor";
@@ -34,7 +34,7 @@ function Inner() {
     <div className="max-w-3xl mx-auto space-y-5">
       <section className="tactile-card rounded-3xl p-6 text-center space-y-2">
         <CalendarClock className="w-10 h-10 text-[#2457A7] mx-auto" />
-        <h1 className="text-2xl sm:text-3xl font-extrabold">جدولي 🗓️</h1>
+        <h1 className="text-2xl sm:text-3xl font-extrabold">جدولي</h1>
         <p className="text-sm font-bold text-[#5C6370]">
           اعمل جدول مدرستك ودروسك بنفسك يا بطل — ضيف وعدّل وامسح براحتك،
           ورفيق هيقترح أنسب وقت للمذاكرة حوالين مواعيدك. ولي الأمر يقدر يشوفه ويعدّله من لوحته كمان.
@@ -43,7 +43,7 @@ function Inner() {
 
       {data && (
         <section className="tactile-card rounded-3xl p-5 space-y-2" data-testid="schedule-today">
-          <h2 className="font-extrabold text-[#1F242B]">يومك النهارده ({WEEKDAYS_AR[data.weekday]})</h2>
+          <h2 className="font-extrabold text-[#1F242B] flex items-center gap-2"><Sun className="w-5 h-5 text-[#C44A20]" aria-hidden="true" /> يومك النهارده ({WEEKDAYS_AR[data.weekday]})</h2>
           {data.isFriday ? (
             <div className="font-bold text-[#146B5E]">الجمعة إجازة 🌴 مفيش مذاكرة النهارده</div>
           ) : (
@@ -53,7 +53,7 @@ function Inner() {
               )}
               {data.today.map((b) => (
                 <div key={b.id} className="flex justify-between rounded-2xl bg-[#2457A7]/8 px-3 py-2 font-bold text-sm">
-                  <span>{b.kind === "school" ? "🏫" : b.kind === "tutor" ? "👨‍🏫" : "📌"} {b.title}</span>
+                  <span className="inline-flex items-center gap-1.5">{b.kind === "school" ? <School className="w-4 h-4 text-[#2457A7] shrink-0" aria-hidden="true" /> : b.kind === "tutor" ? <Users className="w-4 h-4 text-[#146B5E] shrink-0" aria-hidden="true" /> : <Pin className="w-4 h-4 text-[#C44A20] shrink-0" aria-hidden="true" />} {b.title}</span>
                   <span dir="ltr">{b.start}–{b.end}</span>
                 </div>
               ))}
@@ -68,7 +68,7 @@ function Inner() {
       )}
 
       <section className="tactile-card rounded-3xl p-5 space-y-3">
-        <h2 className="font-extrabold text-[#1F242B]">مواعيد الأسبوع</h2>
+        <h2 className="font-extrabold text-[#1F242B] flex items-center gap-2"><CalendarDays className="w-5 h-5 text-[#2457A7]" aria-hidden="true" /> مواعيد الأسبوع</h2>
         {data ? (
           <ScheduleEditor
             mode="child"

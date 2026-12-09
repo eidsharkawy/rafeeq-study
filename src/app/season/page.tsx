@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { Trophy } from "lucide-react";
+import { Trophy, CheckCircle2, Circle, Medal, Star, Target, Users } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 
@@ -27,11 +27,11 @@ function Inner() {
         {data.badgeEarned && <div className="font-extrabold text-[#146B5E]">شارة الموسم في جيبك 🏅</div>}
       </section>
       <section className="tactile-card rounded-3xl p-5 space-y-3">
-        <h2 className="font-extrabold text-lg">مهام الموسم 🎯</h2>
+        <h2 className="font-extrabold text-lg flex items-center gap-2"><Target className="w-5 h-5 text-[#C44A20]" aria-hidden="true" /> مهام الموسم</h2>
         {data.missions.map((m) => (
           <div key={m.id} className="space-y-1">
             <div className="flex justify-between font-bold text-sm">
-              <span>{m.done ? "✅" : "⬜"} {m.label}</span><span>{Math.min(m.value, m.target)}/{m.target}</span>
+              <span className="inline-flex items-center gap-1.5">{m.done ? <CheckCircle2 className="w-4 h-4 text-[#146B5E] shrink-0" aria-hidden="true" /> : <Circle className="w-4 h-4 text-[#5C6370] shrink-0" aria-hidden="true" />} {m.label}</span><span>{Math.min(m.value, m.target)}/{m.target}</span>
             </div>
             <div className="h-3 rounded-full bg-[#F2EADB] overflow-hidden border border-[#E4D9C8]">
               <div className="h-full bg-[#E6A817] rounded-full" style={{ width: `${Math.min(100, (m.value / m.target) * 100)}%` }} />
@@ -41,10 +41,10 @@ function Inner() {
         <p className="text-xs font-bold text-[#5C6370]">خلّص المهام الأربعة وتاخد شارة الموسم 🏅</p>
       </section>
       <section className="tactile-card rounded-3xl p-5 space-y-3">
-        <h2 className="font-extrabold text-lg">ترتيب العيلة (عادل حسب العمر)</h2>
+        <h2 className="font-extrabold text-lg flex items-center gap-2"><Users className="w-5 h-5 text-[#2457A7]" aria-hidden="true" /> ترتيب العيلة (عادل حسب العمر)</h2>
         {data.standings.map((s, i) => (
           <div key={s.child.id} className={`flex items-center gap-3 rounded-2xl p-3 font-extrabold ${s.isMe ? "bg-[#E6A817]/15 ring-2 ring-[#E6A817]/50" : "bg-[#F2EADB]/60"}`}>
-            <span className="text-xl">{i === 0 ? "🥇" : i === 1 ? "🥈" : "⭐"}</span>
+            <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${i === 0 ? "bg-[#E6A817]/20 text-[#9A6B16]" : i === 1 ? "bg-[#5C6370]/12 text-[#5C6370]" : "bg-[#C44A20]/12 text-[#C44A20]"}`}>{i < 2 ? <Medal className="w-5 h-5" aria-hidden="true" /> : <Star className="w-5 h-5" aria-hidden="true" />}</span>
             <span className="text-2xl">{s.child.avatar}</span>
             <span className="flex-1">{s.child.name}{s.isMe ? " (إنت)" : ""}</span>
             <span className="text-sm text-[#5C6370]">{s.answered} سؤال • {s.activeDays} يوم</span>

@@ -1,22 +1,11 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
-import thinkingFace from "../../../assets/رفيق بيفكر.png";
-import happyFace from "../../../assets/رفيق فرحان بالإجابة الصح.png";
-import sadFace from "../../../assets/رفيق حزين بالإجابة الغلط.png";
-import girlThinkingFace from "../../../assets/رفيقة بتفكر.png";
-import girlHappyFace from "../../../assets/رفيقة فرحانة بالإجابة الصح.png";
-import girlSadFace from "../../../assets/رفيقة حزينة بالإجابة الغلط.png";
-import type { RafiqCharacter } from "@/lib/rafiq-companion-core";
+import React, { useEffect, useRef } from "react";
 import { useApp } from "../AppProvider";
 import { playFeedbackSound } from "@/lib/tts";
+import { RafiqAvatar, type RafiqMood } from "./RafiqAvatar";
 
-export type RafiqMood = "thinking" | "happy" | "sad";
-
-const FACES: Record<RafiqCharacter, Record<RafiqMood, typeof thinkingFace>> = {
-  boy: { thinking: thinkingFace, happy: happyFace, sad: sadFace },
-  girl: { thinking: girlThinkingFace, happy: girlHappyFace, sad: girlSadFace },
-};
+export type { RafiqMood };
 
 // Small confetti bursts are throttled globally so rapid correct answers
 // (match pairs, KG tapping) celebrate without flooding the screen.
@@ -71,16 +60,14 @@ export function RafiqFace({
    */
   showChild?: boolean;
 }) {
-  const { soundMuted, activeChild, character } = useApp();
+  const { soundMuted } = useApp();
   const prevMood = useRef<RafiqMood | null>(null);
-  const [animKey, setAnimKey] = useState(0);
 
   useEffect(() => {
     const prev = prevMood.current;
     prevMood.current = mood;
     if (!feedback || prev === null || prev === mood) return;
     if (mood !== "happy" && mood !== "sad") return;
-    setAnimKey((k) => k + 1);
     // The floating companion reacts to the same correct/wrong moment.
     try {
       window.dispatchEvent(new CustomEvent("rafiq:mood", { detail: { mood } }));
@@ -94,32 +81,20 @@ export function RafiqFace({
     if (mood === "happy") smallConfettiBurst();
   }, [mood, feedback, soundMuted]);
 
-  const face = FACES[character][mood];
-  const animClass =
-    animKey === 0 ? "" : mood === "happy" ? "rafiq-pop" : mood === "sad" ? "rafiq-wiggle" : "";
-  const childAvatar = showChild ? activeChild?.avatar?.trim() : "";
+  // Render through RafiqAvatar so the face in questions/cards wears the
+  // child's equipped accessories too, and the jump/wiggle moves the
+  // whole character + accessories as one piece (see RafiqAvatar).
+  // Width utilities only: the avatar box keeps the artwork's aspect
+  // ratio, so height/block/centering utilities are handled here.
   const centered = (className ?? "").includes("mx-auto");
+  const avatarClass =
+    (className ?? "w-20 shrink-0 sm:w-24")
+      .split(/\s+/)
+      .filter((c) => c && !/^(sm:|md:|lg:)?h-/.test(c) && c !== "block" && c !== "mx-auto")
+      .join(" ") || "w-20 shrink-0 sm:w-24";
   return (
-    <span
-      className={`relative inline-flex shrink-0 ${centered ? "mx-auto w-fit" : ""}`.trim()}
-    >
-      <img
-        key={animKey}
-        src={face.src}
-        alt=""
-        aria-hidden="true"
-        className={`${className ?? "w-20 shrink-0 sm:w-24"} ${animClass}`.trim()}
-      />
-      {childAvatar ? (
-        <span
-          role="img"
-          aria-label={`صورة ${activeChild?.name || "الطفل"}`}
-          title={activeChild?.name || undefined}
-          className="absolute -bottom-1 -left-1 flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#E4D9C8] bg-[#FFFDF9] text-lg shadow-sm select-none"
-        >
-          {childAvatar}
-        </span>
-      ) : null}
+    <span className={`relative inline-flex shrink-0 ${centered ? "mx-auto w-fit" : ""}`.trim()}>
+      <RafiqAvatar mood={mood} className={avatarClass} showChild={showChild} />
     </span>
   );
 }

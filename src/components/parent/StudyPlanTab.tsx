@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, ArrowDown, ArrowUp, CalendarCheck, CheckCircle2, Eye, EyeOff, Flame, Lock, Plus, Repeat, RotateCcw, SkipForward, X } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, CalendarCheck, CheckCircle2, Eye, EyeOff, Flame, Lock, Plus, Repeat, RotateCcw, SkipForward, X, CalendarDays, Sun } from "lucide-react";
 import type { ItemProgress, PlanItemView, PlanSettings, TodayPayload } from "@/lib/study-plan";
 import { useApp } from "../AppProvider";
 
@@ -188,7 +188,7 @@ export function StudyPlanTab() {
 
               {data.today && (
                 <section className="tactile-card rounded-2xl p-4 space-y-2" data-testid="plan-today">
-                  <h3 className="font-extrabold text-[#1F242B]">خطة اليوم {data.today.isStudyDay ? "" : "(إجازة من الجدول)"}</h3>
+                  <h3 className="font-extrabold text-[#1F242B] flex items-center gap-2"><Sun className="w-5 h-5 text-[#C44A20]" aria-hidden="true" /> خطة اليوم {data.today.isStudyDay ? "" : "(إجازة من الجدول)"}</h3>
                   {data.today.items.length === 0 ? <p className="text-sm font-bold text-[#5C6370]">لا دروس اليوم.</p> : (
                     <ul className="grid sm:grid-cols-2 gap-2">{data.today.items.map((it) => <ItemRow key={it.id} it={it} showDay={it.day !== data.today!.day} />)}</ul>
                   )}
@@ -197,7 +197,7 @@ export function StudyPlanTab() {
 
               {data.week && (
                 <section className="tactile-card rounded-2xl p-4 space-y-3" data-testid="plan-week">
-                  <h3 className="font-extrabold text-[#1F242B]">هذا الأسبوع ({shortDate(data.week.from)} – {shortDate(data.week.to)})</h3>
+                  <h3 className="font-extrabold text-[#1F242B] flex items-center gap-2"><CalendarDays className="w-5 h-5 text-[#2457A7]" aria-hidden="true" /> هذا الأسبوع ({shortDate(data.week.from)} – {shortDate(data.week.to)})</h3>
                   <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {data.week.days.map((d) => (
                       <div key={d.day} className={`rounded-xl border p-3 space-y-2 ${d.isToday ? "border-[#146B5E] bg-[#F1F9F6]" : "border-[#E4D9C8] bg-[#FFFDF9]"}`} data-testid="plan-week-day">

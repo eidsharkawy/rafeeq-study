@@ -1,4 +1,5 @@
 "use client";
+import { Thermometer, Wind } from "lucide-react";
 
 import React, { useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/AppProvider";
@@ -1155,20 +1156,22 @@ export function HeatTransferScene() {
         <button
           type="button"
           onClick={() => setTab("conduction")}
-          className={`px-3.5 py-2 rounded-xl border text-xs font-extrabold cursor-pointer ${
+          aria-pressed={tab === "conduction"}
+          className={`px-3.5 py-2 min-h-[40px] rounded-xl border text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5 ${
             tab === "conduction" ? "bg-[#C44A20] border-[#C44A20] text-[#FFFDF9]" : "bg-[#FFFDF9] border-[#E4D9C8]"
           }`}
         >
-          1) التوصيل الحراري (ملاعق)
+          <Thermometer className="w-4 h-4 shrink-0" aria-hidden="true" /> 1) التوصيل الحراري (ملاعق)
         </button>
         <button
           type="button"
           onClick={() => setTab("convection")}
-          className={`px-3.5 py-2 rounded-xl border text-xs font-extrabold cursor-pointer ${
+          aria-pressed={tab === "convection"}
+          className={`px-3.5 py-2 min-h-[40px] rounded-xl border text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5 ${
             tab === "convection" ? "bg-[#2457A7] border-[#2457A7] text-[#FFFDF9]" : "bg-[#FFFDF9] border-[#E4D9C8]"
           }`}
         >
-          2) الحمل الحراري (مدفأة وفريزر)
+          <Wind className="w-4 h-4 shrink-0" aria-hidden="true" /> 2) الحمل الحراري (مدفأة وفريزر)
         </button>
       </div>
 

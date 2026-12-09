@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Sparkles, Star } from "lucide-react";
+import { Sparkles, Star, Backpack, Gamepad2, NotebookPen, Palette, Rocket } from "lucide-react";
 import { useApp } from "./AppProvider";
 
 interface KgHomeSummary {
@@ -62,8 +62,8 @@ export function KgHomeCard() {
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>{data.isPreview ? "معاينة رياض الأطفال" : data.grade}</span>
               </div>
-              <h2 className="text-xl sm:text-2xl font-extrabold text-[#1F242B]">
-                🎒 ألعاب رياض الأطفال
+              <h2 className="text-xl sm:text-2xl font-extrabold text-[#1F242B] flex items-center gap-2">
+                <Backpack className="w-6 h-6 text-[#C44A20] shrink-0" aria-hidden="true" /> ألعاب رياض الأطفال
               </h2>
               <p className="text-xs sm:text-sm font-bold text-[#5C6370]">
                 حروف وأرقام وكلمات وألوان — اكتب والعب واجمع النجوم!
@@ -78,19 +78,19 @@ export function KgHomeCard() {
                   href="/kg?library=lib:kg1"
                   className="tactile-btn tactile-btn-primary min-h-[52px] px-5 py-3 rounded-2xl text-sm sm:text-base font-extrabold inline-flex items-center gap-2"
                 >
-                  <span>KG1 🎨</span>
+                  <Palette className="w-5 h-5" aria-hidden="true" /><span>KG1</span>
                 </Link>
                 <Link
                   href="/kg?library=lib:kg2"
                   className="tactile-btn tactile-btn-teal min-h-[52px] px-5 py-3 rounded-2xl text-sm sm:text-base font-extrabold inline-flex items-center gap-2"
                 >
-                  <span>KG2 🚀</span>
+                  <Rocket className="w-5 h-5" aria-hidden="true" /><span>KG2</span>
                 </Link>
                 <Link
                   href={`/kg/write?library=${data.library_id}`}
                   className="tactile-btn tactile-btn-soft min-h-[52px] px-5 py-3 rounded-2xl text-sm sm:text-base font-extrabold inline-flex items-center gap-2"
                 >
-                  <span>✏️ سبورة الكتابة</span>
+                  <NotebookPen className="w-5 h-5" aria-hidden="true" /><span>سبورة الكتابة</span>
                 </Link>
               </>
             ) : (
@@ -99,13 +99,13 @@ export function KgHomeCard() {
                   href="/kg"
                   className="tactile-btn tactile-btn-primary min-h-[56px] px-6 py-3 rounded-2xl text-base sm:text-lg font-extrabold inline-flex items-center gap-2"
                 >
-                  <span>يلا نلعب! 🎨</span>
+                  <Gamepad2 className="w-5 h-5" aria-hidden="true" /><span>يلا نلعب!</span>
                 </Link>
                 <Link
                   href="/kg/write"
                   className="tactile-btn tactile-btn-teal min-h-[56px] px-5 py-3 rounded-2xl text-base sm:text-lg font-extrabold inline-flex items-center gap-2"
                 >
-                  <span>✏️ سبورة الكتابة</span>
+                  <NotebookPen className="w-5 h-5" aria-hidden="true" /><span>سبورة الكتابة</span>
                 </Link>
               </>
             )}

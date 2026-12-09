@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import confetti from "canvas-confetti";
-import { ArrowLeft, CheckCircle2, Home, RotateCcw, Target, Volume2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Home, RotateCcw, Target, Volume2, CalendarCheck, LayoutDashboard, Sprout, Trophy } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { ChoiceQuestion } from "@/components/learn/ChoiceQuestion";
@@ -90,8 +90,8 @@ function FocusReviewInner() {
         <div className="font-extrabold text-xl text-[#1F242B]">مفيش نقاط ضعف محتاجة مراجعة مركزة دلوقتي 🎉</div>
         <p className="text-sm text-[#5C6370]">حل أسئلة في دروسك، واللي تغلط فيه هيتجمع هنا علشان تراجعه.</p>
         <div className="flex flex-wrap justify-center gap-2">
-          <Link href="/daily-review" className="tactile-btn tactile-btn-primary inline-flex px-5 py-2.5 rounded-xl text-sm font-bold">مراجعة اليوم</Link>
-          <Link href="/" className="tactile-btn tactile-btn-soft inline-flex px-5 py-2.5 rounded-xl text-sm font-bold">مذاكرتي</Link>
+          <Link href="/daily-review" className="tactile-btn tactile-btn-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold"><CalendarCheck className="w-4 h-4" aria-hidden="true" /> مراجعة اليوم</Link>
+          <Link href="/" className="tactile-btn tactile-btn-soft inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold"><Home className="w-4 h-4" aria-hidden="true" /> مذاكرتي</Link>
         </div>
       </div>
     );
@@ -105,7 +105,7 @@ function FocusReviewInner() {
       <div className="max-w-2xl mx-auto space-y-5" data-testid="focus-done">
         <RewardsCelebration delayMs={1200} />
         <div className="tactile-card rounded-3xl p-6 sm:p-8 text-center space-y-3">
-          <div className="text-5xl">{pct >= 80 ? "🏆" : pct >= 50 ? "💪" : "🌱"}</div>
+          <div className={`w-16 h-16 mx-auto rounded-3xl flex items-center justify-center ${pct >= 80 ? "bg-[#E6A817]/20 text-[#9A6B16]" : pct >= 50 ? "bg-[#146B5E]/12 text-[#146B5E]" : "bg-[#2457A7]/10 text-[#2457A7]"}`}>{pct >= 80 ? <Trophy className="w-8 h-8" aria-hidden="true" /> : pct >= 50 ? <CheckCircle2 className="w-8 h-8" aria-hidden="true" /> : <Sprout className="w-8 h-8" aria-hidden="true" />}</div>
           <h2 className="text-2xl font-extrabold text-[#1F242B]">خلصت المراجعة المركزة!</h2>
           <div className="flex justify-center gap-3">
             <div className="px-4 py-3 rounded-2xl bg-[#146B5E]/10 border border-[#146B5E]/25">
@@ -135,7 +135,7 @@ function FocusReviewInner() {
         </div>
         {wrong.length > 0 && (
           <div className="tactile-card rounded-3xl p-5 space-y-2">
-            <h3 className="font-extrabold text-[#1F242B]">راجع دول تاني:</h3>
+            <h3 className="font-extrabold text-[#1F242B] flex items-center gap-2"><RotateCcw className="w-5 h-5 text-[#C44A20]" aria-hidden="true" /> راجع دول تاني:</h3>
             {wrong.map(({ item: w }) => (
               <div key={w.kind + w.id} className="p-3 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] text-sm">
                 <div className="font-bold text-[#1F242B]">
@@ -301,7 +301,7 @@ export default function FocusReviewPage() {
           </h1>
           <p className="text-sm text-[#5C6370]">كلمات بيغلط فيها، أسئلة من أضعف المواضيع، وعمليات ضرب واقعة — كلها في جلسة واحدة.</p>
         </div>
-        <Link href="/parent?tab=weekly" className="tactile-btn tactile-btn-soft px-4 py-2.5 rounded-xl text-xs font-bold">اللوحة الذكية</Link>
+        <Link href="/parent?tab=weekly" className="tactile-btn tactile-btn-soft px-4 py-2.5 rounded-xl text-xs font-bold inline-flex items-center gap-2 min-h-[44px]"><LayoutDashboard className="w-4 h-4" aria-hidden="true" /> اللوحة الذكية</Link>
       </section>
       <FocusReviewInner />
     </AppShell>

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ClipboardCheck, Clock } from "lucide-react";
+import { ChevronLeft, ClipboardCheck, Clock, CheckCircle2, Hourglass, RotateCcw } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { quizDue, type ChildQuizItem, type ChildQuizzes } from "@/components/ParentQuizzesCard";
@@ -27,7 +27,7 @@ function Row({ q }: { q: ChildQuizItem }) {
       {done ? (
         <div className="flex items-center gap-2 shrink-0">
           <span className="text-lg font-extrabold" style={{ color: tone(q.pct) }}>{q.score}/{q.total} ({q.pct}%)</span>
-          <span className="px-2.5 py-1 rounded-xl bg-[#7A4FB5]/10 text-[#7A4FB5] text-xs font-extrabold">مراجعة / إعادة ↺</span>
+          <span className="px-2.5 py-1 rounded-xl bg-[#7A4FB5]/10 text-[#7A4FB5] text-xs font-extrabold inline-flex items-center gap-1"><RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> مراجعة / إعادة</span>
         </div>
       ) : (
         <span className="tactile-btn tactile-btn-primary px-4 py-2 rounded-xl text-sm font-bold inline-flex items-center gap-1 shrink-0">
@@ -63,12 +63,12 @@ export default function QuizzesPage() {
       ) : (
         <div className="space-y-5">
           <section className="tactile-card rounded-3xl p-5 space-y-3">
-            <h2 className="font-extrabold text-[#1F242B]">مستنياك ({data.pending.length})</h2>
+            <h2 className="font-extrabold text-[#1F242B] flex items-center gap-2"><Hourglass className="w-5 h-5 text-[#7A4FB5]" aria-hidden="true" /> مستنياك ({data.pending.length})</h2>
             {data.pending.length === 0 ? <p className="text-sm font-bold text-[#5C6370]">مفيش اختبارات مستنياك دلوقتي 🎉</p> : data.pending.map((q) => <Row key={q.assignment_id} q={q} />)}
           </section>
           {data.done.length > 0 && (
             <section className="tactile-card rounded-3xl p-5 space-y-3">
-              <h2 className="font-extrabold text-[#1F242B]">اللي خلّصتها</h2>
+              <h2 className="font-extrabold text-[#1F242B] flex items-center gap-2"><CheckCircle2 className="w-5 h-5 text-[#146B5E]" aria-hidden="true" /> اللي خلّصتها</h2>
               {data.done.map((q) => <Row key={q.assignment_id} q={q} />)}
             </section>
           )}

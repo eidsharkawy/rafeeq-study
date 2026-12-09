@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Flame, Target, Zap } from "lucide-react";
+import { Flame, Target, Zap, Medal } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { RewardsCelebration } from "./RewardsCelebration";
 import type { GamificationSummary } from "@/lib/gamification";
@@ -112,7 +112,7 @@ export function GamificationPanel({ childId, compact = false, celebrate = true, 
       {badgesFolded ? (
         <details className="group">
           <summary className="text-sm font-extrabold text-[#1F242B] cursor-pointer list-none flex items-center justify-between gap-2 min-h-[44px]">
-            <span>الأوسمة ({earnedCount}/{summary.badges.length})</span>
+            <span className="inline-flex items-center gap-2"><Medal className="w-5 h-5 text-[#9A6B16]" aria-hidden="true" /> الأوسمة ({earnedCount}/{summary.badges.length})</span>
             <span className="text-xs font-bold text-[#2457A7] group-open:hidden">شوف أوسمتك</span>
             <span className="text-xs font-bold text-[#2457A7] hidden group-open:inline">اقفل</span>
           </summary>
@@ -120,8 +120,8 @@ export function GamificationPanel({ childId, compact = false, celebrate = true, 
         </details>
       ) : (
       <div>
-        <div className="text-sm font-extrabold text-[#1F242B] mb-2">
-          الأوسمة ({earnedCount}/{summary.badges.length})
+        <div className="text-sm font-extrabold text-[#1F242B] mb-2 flex items-center gap-2">
+          <Medal className="w-5 h-5 text-[#9A6B16]" aria-hidden="true" /> الأوسمة ({earnedCount}/{summary.badges.length})
         </div>
         <BadgesList summary={summary} />
       </div>

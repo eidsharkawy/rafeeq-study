@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import thinkingFace from "../../../assets/رفيق بيفكر.png";
 import happyFace from "../../../assets/رفيق فرحان بالإجابة الصح.png";
 import sadFace from "../../../assets/رفيق حزين بالإجابة الغلط.png";
@@ -33,6 +33,7 @@ interface LookCacheEntry {
   at: number;
 }
 const lookCache = new Map<string, LookCacheEntry>();
+const lookInFlight = new Map<string, Promise<EquippedLook | null>>();
 
 /**
  * The active child's equipped store look, shared by the store preview,
@@ -55,15 +56,25 @@ export function useEquippedLook(enabled = true): EquippedLook {
         setLook(cached.look);
         return;
       }
-      fetch("/api/learn/store", { cache: "no-store" })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((j) => {
-          if (!alive || !j) return;
-          const next: EquippedLook = j.equipped || {};
-          lookCache.set(childId, { look: next, at: Date.now() });
-          setLook(next);
-        })
-        .catch(() => {});
+      let pending = lookInFlight.get(childId);
+      if (!pending || force) {
+        pending = fetch("/api/learn/store", { cache: "no-store" })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((j) => {
+            if (!j) return null;
+            const next: EquippedLook = j.equipped || {};
+            lookCache.set(childId, { look: next, at: Date.now() });
+            return next;
+          })
+          .catch(() => null)
+          .finally(() => {
+            if (lookInFlight.get(childId) === pending) lookInFlight.delete(childId);
+          });
+        lookInFlight.set(childId, pending);
+      }
+      pending.then((next) => {
+        if (alive && next) setLook(next);
+      });
     };
     load(false);
     const onChange = () => load(true);
@@ -234,6 +245,24 @@ export function RafiqAvatar({
   const themeColor = look.theme ? THEME_COLORS[look.theme] : undefined;
   const childAvatar = showChild ? activeChild?.avatar?.trim() : "";
 
+  // Reaction motion (jump on happy, wiggle on sad) lives on ONE wrapper
+  // holding the illustration AND every accessory layer, so the cap /
+  // crown / glasses / outfit badge move with Rafiq — same timing, same
+  // tilt — instead of staying pinned while he moves underneath them.
+  // The gentle bob uses the same wrapper for the same reason.
+  const prevMood = useRef<RafiqMood | null>(null);
+  const [reaction, setReaction] = useState<{ key: number; cls: string } | null>(null);
+  useEffect(() => {
+    const prev = prevMood.current;
+    prevMood.current = mood;
+    if (prev === null || prev === mood) return;
+    if (mood !== "happy" && mood !== "sad") return;
+    setReaction((r) => ({ key: (r?.key ?? 0) + 1, cls: mood === "happy" ? "rafiq-pop" : "rafiq-wiggle" }));
+    const timer = window.setTimeout(() => setReaction(null), 650);
+    return () => window.clearTimeout(timer);
+  }, [mood]);
+  const motionClass = reaction ? reaction.cls : bob ? "rafiq-bob" : "";
+
   const layer = (itemId: string | undefined, z: number) => {
     if (!itemId || !ACCESSORY_ART[itemId]) return null;
     const box = accessoryBox(itemId, mood, characterId);
@@ -262,6 +291,11 @@ export function RafiqAvatar({
       className={`relative inline-block shrink-0 self-start align-top [container-type:inline-size] ${className}`.trim()}
       style={{ aspectRatio: `${anchors.aspect}` }}
     >
+      <span
+        key={reaction?.key ?? 0}
+        data-rafiq-motion={motionClass || undefined}
+        className={`absolute inset-0 ${motionClass}`.trim()}
+      >
       {themeColor && (
         <span
           aria-hidden="true"
@@ -280,7 +314,7 @@ export function RafiqAvatar({
         alt=""
         aria-hidden="true"
         draggable={false}
-        className={`absolute inset-0 h-full w-full select-none ${bob ? "rafiq-bob" : ""}`.trim()}
+        className="absolute inset-0 h-full w-full select-none"
         style={{ zIndex: 10 }}
       />
       {layer(look.outfit, 20)}
@@ -304,6 +338,7 @@ export function RafiqAvatar({
           {childAvatar}
         </span>
       ) : null}
+      </span>
     </span>
   );
 }

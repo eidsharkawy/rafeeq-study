@@ -1,13 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
-import { CalendarClock, Pencil, Plus, Trash2, X } from "lucide-react";
+import { CalendarClock, Pencil, Plus, Trash2, X, Check, Pin, School, Users } from "lucide-react";
 import { WEEKDAYS_AR, type ScheduleBlock } from "@/lib/next-ten-core";
 
 const KINDS = [
-  { id: "school", label: "مدرسة", emoji: "🏫" },
-  { id: "tutor", label: "درس", emoji: "👨‍🏫" },
-  { id: "other", label: "موعد تاني", emoji: "📌" },
+  { id: "school", label: "مدرسة", Icon: School, cls: "text-[#2457A7]" },
+  { id: "tutor", label: "درس", Icon: Users, cls: "text-[#146B5E]" },
+  { id: "other", label: "موعد تاني", Icon: Pin, cls: "text-[#C44A20]" },
 ] as const;
 const TITLE_PRESETS = ["مدرسة", "درس رياضيات", "درس إنجليزي", "درس عربي", "درس علوم", "تحفيظ قرآن", "تمرين"];
 // Study week order: Saturday → Thursday, Friday is rest.
@@ -122,7 +122,7 @@ export function ScheduleEditor({
                 key={b.id}
                 className="flex items-center gap-2 rounded-2xl bg-[#2457A7]/8 px-3 py-2 font-bold text-sm text-[#1F242B]"
               >
-                <span className="text-lg">{KINDS.find((k) => k.id === b.kind)?.emoji || "📌"}</span>
+                {(() => { const kind = KINDS.find((k) => k.id === b.kind) || KINDS[2]; return <span className={`w-9 h-9 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] flex items-center justify-center shrink-0 ${kind.cls}`}><kind.Icon className="w-4 h-4" aria-hidden="true" /></span>; })()}
                 <span className="flex-1 min-w-0 truncate">{b.title}</span>
                 <span dir="ltr" className="shrink-0">{b.start}–{b.end}</span>
                 <button
@@ -193,13 +193,13 @@ export function ScheduleEditor({
                       end: k.id === "school" ? "13:30" : "17:00",
                     })
                   }
-                  className={`min-h-[52px] rounded-2xl border-2 font-extrabold cursor-pointer ${
+                  className={`min-h-[52px] rounded-2xl border-2 font-extrabold cursor-pointer inline-flex items-center justify-center gap-2 ${
                     form.kind === k.id
                       ? "border-[#146B5E] bg-[#146B5E]/10 text-[#146B5E]"
                       : "border-[#E4D9C8] bg-white text-[#1F242B]"
                   }`}
                 >
-                  {k.emoji} {k.label}
+                  <k.Icon className={`w-5 h-5 shrink-0 ${k.cls}`} aria-hidden="true" /> {k.label}
                 </button>
               ))}
             </div>
@@ -277,9 +277,9 @@ export function ScheduleEditor({
             type="button"
             disabled={busy}
             onClick={() => void save()}
-            className="tactile-btn tactile-btn-teal min-h-[52px] w-full rounded-xl px-5 py-3 text-lg font-extrabold cursor-pointer disabled:opacity-50"
+            className="tactile-btn tactile-btn-teal min-h-[52px] w-full rounded-xl px-5 py-3 text-lg font-extrabold cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-2"
           >
-            {form.id ? "احفظ التعديل ✅" : "ضيفه لجدولي ✅"}
+            <Check className="w-5 h-5" aria-hidden="true" /> {form.id ? "احفظ التعديل" : "ضيفه لجدولي"}
           </button>
         </div>
       )}

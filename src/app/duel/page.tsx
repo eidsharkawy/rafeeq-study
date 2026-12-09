@@ -1,6 +1,6 @@
 "use client";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Swords } from "lucide-react";
+import { Swords, BookOpen, KeyRound, Play, Plus, Trophy } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 
@@ -59,29 +59,29 @@ function Inner() {
     <div className="max-w-2xl mx-auto space-y-5">
       <section className="tactile-card rounded-3xl p-6 text-center space-y-2">
         <Swords className="w-10 h-10 text-[#7A4FB5] mx-auto" />
-        <h1 className="text-2xl sm:text-3xl font-extrabold">تحدي أخ مباشر ⚔️</h1>
+        <h1 className="text-2xl sm:text-3xl font-extrabold">تحدي أخ مباشر</h1>
         <p className="text-sm font-bold text-[#5C6370]">اعمل غرفة على مادة وادّي الكود لأخوك، أو ادخل بكود جالك. نفس الأسئلة، والنتيجة فورية</p>
       </section>
       {error && <div className="rounded-2xl bg-red-50 border border-red-200 p-4 font-extrabold text-red-700">{error}</div>}
       {!room && (
         <>
           <section className="tactile-card rounded-3xl p-5 space-y-3">
-            <h2 className="font-extrabold">اعمل تحدي جديد على:</h2>
+            <h2 className="font-extrabold flex items-center gap-2"><Plus className="w-5 h-5 text-[#7A4FB5]" aria-hidden="true" /> اعمل تحدي جديد على:</h2>
             <div className="flex flex-wrap gap-2">
               {subjects.map((s) => (
                 <button key={s.id} type="button" onClick={() => void post({ action: "create", subjectId: s.id })}
-                  className="px-4 py-3 rounded-2xl bg-[#7A4FB5] text-white font-extrabold min-h-[48px]">{s.name} ({s.questions} سؤال)</button>
+                  className="px-4 py-3 rounded-2xl bg-[#7A4FB5] text-white font-extrabold min-h-[48px] inline-flex items-center gap-2"><BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" /> {s.name} ({s.questions} سؤال)</button>
               ))}
               {!subjects.length && <div className="font-bold text-[#5C6370]">مفيش مادة فيها 5 أسئلة اختيار من متعدد لسه</div>}
             </div>
           </section>
           <section className="tactile-card rounded-3xl p-5 space-y-3">
-            <h2 className="font-extrabold">معاك كود؟ ادخل بيه:</h2>
+            <h2 className="font-extrabold flex items-center gap-2"><KeyRound className="w-5 h-5 text-[#146B5E]" aria-hidden="true" /> معاك كود؟ ادخل بيه:</h2>
             <div className="flex gap-2">
               <input dir="ltr" value={joinCode} onChange={(e) => setJoinCode(e.target.value.toUpperCase())} maxLength={6}
                 placeholder="ABC123" className="flex-1 rounded-2xl border-2 border-[#E4D9C8] p-3 font-extrabold text-center text-xl tracking-widest" />
               <button type="button" onClick={() => void post({ action: "join", code: joinCode })}
-                className="tactile-btn tactile-btn-teal px-5 rounded-2xl font-extrabold">ادخل</button>
+                className="tactile-btn tactile-btn-teal px-5 rounded-2xl font-extrabold inline-flex items-center gap-2"><KeyRound className="w-4 h-4" aria-hidden="true" /> ادخل</button>
             </div>
           </section>
         </>
@@ -97,7 +97,7 @@ function Inner() {
           </div>
           {room.status === "done" ? (
             <div className="space-y-3">
-              <div className="text-2xl font-extrabold text-[#146B5E]">🏆 الفائز: {room.winnerName}</div>
+              <div className="text-2xl font-extrabold text-[#146B5E] flex items-center justify-center gap-2"><Trophy className="w-7 h-7 text-[#9A6B16]" aria-hidden="true" /> الفائز: {room.winnerName}</div>
               <div className="text-right space-y-2">
                 {room.questions.map((q, i) => (
                   <div key={i} className="rounded-2xl bg-[#F2EADB]/60 p-3 font-bold text-sm">{q.prompt}<div className="text-[#146B5E] font-extrabold">الإجابة: {q.correct}</div></div>
@@ -105,7 +105,7 @@ function Inner() {
               </div>
             </div>
           ) : !room.myResult ? (
-            <button type="button" onClick={startPlay} className="tactile-btn tactile-btn-teal w-full py-3.5 rounded-2xl font-extrabold text-lg">ابدأ اللعب ▶️</button>
+            <button type="button" onClick={startPlay} className="tactile-btn tactile-btn-teal w-full py-3.5 rounded-2xl font-extrabold text-lg inline-flex items-center justify-center gap-2"><Play className="w-5 h-5" aria-hidden="true" /> ابدأ اللعب</button>
           ) : (
             <div className="font-extrabold text-[#5C6370]">خلصت! مستني أخوك يخلص عشان النتيجة تظهر… (الصفحة بتتحدث لوحدها)</div>
           )}
