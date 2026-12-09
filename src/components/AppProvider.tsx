@@ -10,6 +10,13 @@ import {
   resolveDisplayMode,
   type DisplayMode,
 } from "@/lib/kids-mode";
+import {
+  nextFontScale,
+  parseFontScalePref,
+  parseThemePref,
+  type FontScalePref,
+  type ThemePref,
+} from "@/lib/eight-ideas-core";
 import { StudentLoginGate } from "./StudentLoginGate";
 import { PageSkeleton } from "./PageSkeleton";
 
@@ -47,6 +54,11 @@ interface AppContextValue {
   kidsMode: boolean;
   displayMode: DisplayMode;
   toggleKidsMode: () => void;
+  /** الوضع الليلي وحجم الخط — محفوظة لكل طفل على السيرفر. */
+  theme: ThemePref;
+  fontScale: FontScalePref;
+  toggleTheme: () => void;
+  cycleFontScale: () => void;
   refreshState: () => Promise<void>;
 }
 
@@ -97,6 +109,10 @@ const AppContext = createContext<AppContextValue>({
   kidsMode: false,
   displayMode: "standard",
   toggleKidsMode: () => {},
+  theme: "light",
+  fontScale: "normal",
+  toggleTheme: () => {},
+  cycleFontScale: () => {},
   refreshState: async () => {},
 });
 
@@ -118,6 +134,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [activeChildId, setActiveChildId] = useState<string>("");
   const [soundMuted, setSoundMuted] = useState(false);
   const [displayOverride, setDisplayOverride] = useState<DisplayMode | null>(null);
+  const [theme, setTheme] = useState<ThemePref>("light");
+  const [fontScale, setFontScale] = useState<FontScalePref>("normal");
 
   const refreshState = useCallback(async () => {
     try {
@@ -297,6 +315,53 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [displayMode, activeChildId]);
 
+  // الوضع الليلي والخط الأكبر: تفضيلات لكل طفل محفوظة على السيرفر،
+  // وتتطبق على البرنامج كله من خلال data-theme / data-font-scale.
+  useEffect(() => {
+    if (!activeChildId) return;
+    let alive = true;
+    fetch("/api/display-prefs", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (!alive || !j) return;
+        setTheme(parseThemePref(j.theme));
+        setFontScale(parseFontScalePref(j.fontScale));
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [activeChildId]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.fontScale = fontScale;
+  }, [theme, fontScale]);
+
+  const saveDisplayPrefs = useCallback((next: { theme: ThemePref; fontScale: FontScalePref }) => {
+    fetch("/api/display-prefs", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(next),
+    }).catch(() => {});
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => {
+      const next: ThemePref = prev === "dark" ? "light" : "dark";
+      saveDisplayPrefs({ theme: next, fontScale });
+      return next;
+    });
+  }, [fontScale, saveDisplayPrefs]);
+
+  const cycleFontScale = useCallback(() => {
+    setFontScale((prev) => {
+      const next = nextFontScale(prev);
+      saveDisplayPrefs({ theme, fontScale: next });
+      return next;
+    });
+  }, [theme, saveDisplayPrefs]);
+
   const isPublicAuthRoute = Boolean(
     pathname?.startsWith("/parent") ||
       pathname?.startsWith("/login") ||
@@ -332,6 +397,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         kidsMode: displayMode === "kids",
         displayMode,
         toggleKidsMode,
+        theme,
+        fontScale,
+        toggleTheme,
+        cycleFontScale,
         refreshState,
       }}
     >
