@@ -41,7 +41,7 @@ import { DictationCard } from "./DictationCard";
 import { WordStoryCard } from "./WordStoryCard";
 import { FamilyChallengeCard } from "./FamilyChallengeCard";
 import { AutoCertificatesCard } from "./AutoCertificatesCard";
-import { NextTenHubCard, PushCard, ScheduleTodayCard } from "./NextTenCards";
+import { ProgressFeaturesCard, PushCard, ScheduleTodayCard, StudyToolsCard } from "./NextTenCards";
 import {
   HOME_TABS,
   buildQuickChips,
@@ -513,6 +513,9 @@ export function MyStudyHome({
             </>
           )}
 
+          {/* «جدولي» compact: strip link, or small card when an appointment is today */}
+          <ScheduleTodayCard />
+
           {/* Small levels strip → full map lives in «تقدمي» */}
           {gamification && (
             <button
@@ -541,8 +544,6 @@ export function MyStudyHome({
             </button>
           )}
 
-          <ScheduleTodayCard />
-          <NextTenHubCard />
           <ExamStudyPlanCard />
           <ParentRewardCard />
           <MistakesCard />
@@ -556,6 +557,7 @@ export function MyStudyHome({
 
       {tab === "subjects" && (
         <section className="pb-4" data-testid="home-panel-subjects" role="tabpanel">
+          <StudyToolsCard />
           {subjects}
         </section>
       )}
@@ -571,6 +573,7 @@ export function MyStudyHome({
               صفحة المستويات <ChevronLeft className="w-4 h-4" />
             </Link>
           </div>
+          <ProgressFeaturesCard />
           <LevelsMapCard variant="full" />
           <GamificationPanel badgesFolded celebrate={false} />
           {mastery}
