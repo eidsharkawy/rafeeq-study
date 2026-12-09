@@ -6,6 +6,7 @@ import path from "node:path";
 import { getDb, getLessonSummary } from "./db";
 import {
   getElevenLabsConfigSignature,
+  getElevenLabsLastError,
   getElevenLabsLongModel,
   getElevenLabsVoice,
   hasElevenLabsKeys,
@@ -14,8 +15,10 @@ import {
 } from "./elevenlabs";
 import { synthesizeEgyptianSpeechWithGemini } from "./gemini";
 import {
+  isNaturalSummaryVoice,
   normalizeEdgeRate,
   resolveSummaryAudioState,
+  shouldRetryNaturalVoice,
   type SummaryAudioState,
 } from "./summary-audio-core";
 
@@ -190,6 +193,14 @@ export interface SummaryAudioInfo {
   state: SummaryAudioState;
   durationSec: number | null;
   updatedAt: string | null;
+  /** Stored voice label, e.g. "elevenlabs:eleven_v3:…" or "ar-EG-SalmaNeural+…". */
+  voice: string | null;
+  /** True only when the playable file is the natural ElevenLabs voice. */
+  naturalVoice: boolean;
+  /** Why the natural voice is not in use yet (quota etc.) — never silent. */
+  fallbackReason: string | null;
+  /** A natural-voice regeneration is queued/running; old audio keeps playing. */
+  regenerating: boolean;
 }
 
 interface AudioRow {
@@ -198,6 +209,7 @@ interface AudioRow {
   content_hash: string;
   duration_sec: number;
   size_bytes: number;
+  voice: string;
   status: string;
   error: string;
   updated_at: string;
@@ -231,19 +243,33 @@ export function isSummaryAudioPending(folderId: string): boolean {
 /** Computes the status of a folder's audio. With schedule=true it also queues generation when missing or stale. */
 export function getSummaryAudioInfo(folderId: string, opts: { schedule?: boolean } = {}): SummaryAudioInfo {
   const speech = speechForFolder(folderId);
-  if (!speech) return { state: "none", durationSec: null, updatedAt: null };
+  const empty = { voice: null, naturalVoice: false, fallbackReason: null, regenerating: false };
+  if (!speech) return { state: "none", durationSec: null, updatedAt: null, ...empty };
   const row = getRow(folderId);
   const hasPlayableFile = Boolean(
     row && row.file_name && fs.existsSync(summaryAudioPath(row.file_name))
   );
-  const fresh = Boolean(row && row.status === "ready" && row.content_hash === speech.hash && hasPlayableFile);
+  const naturalVoice = isNaturalSummaryVoice(row?.voice);
+  // A fallback-voice file (Edge/Gemini) is playable but never "fresh" while
+  // ElevenLabs keys exist: it must be regenerated with the natural voice
+  // once the balance is back. (Previously the fallback was persisted under
+  // the ElevenLabs hash, so it looked fresh and never retried.)
+  const fresh = Boolean(
+    row && row.status === "ready" && row.content_hash === speech.hash && hasPlayableFile &&
+    (!hasElevenLabsKeys() || naturalVoice)
+  );
   const pending = isSummaryAudioPending(folderId);
   const failedAt = state().lastFail.get(folderId);
   const recentlyFailed = Boolean(failedAt && Date.now() - failedAt <= RETRY_AFTER_FAIL_MS);
-  // Queue (re)generation when missing/stale, but a playable older file is
-  // served as ready meanwhile so the bar never waits on regeneration.
+  const contentStale = Boolean(row && row.content_hash !== speech.hash);
+  const fallbackRetryDue = hasPlayableFile && !naturalVoice && shouldRetryNaturalVoice({
+    voice: row?.voice, hasElevenLabsKeys: hasElevenLabsKeys(), updatedAt: row?.updated_at,
+  });
   let queuedNow = false;
-  if (!fresh && !pending && opts.schedule && !recentlyFailed) {
+  if (
+    !fresh && !pending && opts.schedule && !recentlyFailed &&
+    (!hasPlayableFile || contentStale || fallbackRetryDue)
+  ) {
     queueSummaryAudio(folderId);
     queuedNow = true;
   }
@@ -254,10 +280,20 @@ export function getSummaryAudioInfo(folderId: string, opts: { schedule?: boolean
     recentlyFailed,
     hasFailedRecord: row?.status === "failed",
   });
+  const fallbackReason = hasPlayableFile && !naturalVoice && hasElevenLabsKeys()
+    ? row?.error || getElevenLabsLastError()?.reasonAr ||
+      "ده صوت عادي مؤقت — الصوت الطبيعي (ElevenLabs) هيتجدد تلقائياً أول ما يبقى متاح"
+    : null;
+  const extra = {
+    voice: row?.voice || null,
+    naturalVoice,
+    fallbackReason,
+    regenerating: pending || queuedNow,
+  };
   if (resolved === "ready" && row) {
-    return { state: "ready", durationSec: row.duration_sec || null, updatedAt: row.updated_at };
+    return { state: "ready", durationSec: row.duration_sec || null, updatedAt: row.updated_at, ...extra };
   }
-  return { state: resolved, durationSec: null, updatedAt: null };
+  return { state: resolved, durationSec: null, updatedAt: null, ...extra };
 }
 
 export function queueSummaryAudio(folderId: string, opts: { force?: boolean } = {}): void {
@@ -310,7 +346,8 @@ async function persistSummaryAudioFile(
   folderId: string,
   hash: string,
   mp3FilePath: string,
-  voiceLabel: string
+  voiceLabel: string,
+  errorNote = ""
 ): Promise<void> {
   let duration = 0;
   try {
@@ -337,12 +374,12 @@ async function persistSummaryAudioFile(
   getDb()
     .prepare(
       `INSERT INTO summary_audio (folder_id, file_name, content_hash, duration_sec, size_bytes, voice, status, error, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, 'ready', '', ?, ?)
+       VALUES (?, ?, ?, ?, ?, ?, 'ready', ?, ?, ?)
        ON CONFLICT(folder_id) DO UPDATE SET file_name = excluded.file_name, content_hash = excluded.content_hash,
          duration_sec = excluded.duration_sec, size_bytes = excluded.size_bytes, voice = excluded.voice,
-         status = 'ready', error = '', updated_at = excluded.updated_at`
+         status = 'ready', error = excluded.error, updated_at = excluded.updated_at`
     )
-    .run(folderId, fileName, hash, duration, size, voiceLabel, now, now);
+    .run(folderId, fileName, hash, duration, size, voiceLabel, errorNote.slice(0, 300), now, now);
   if (previous?.file_name && previous.file_name !== fileName) {
     try {
       fs.unlinkSync(summaryAudioPath(previous.file_name));
@@ -357,6 +394,11 @@ async function generateSummaryAudio(folderId: string): Promise<void> {
   const speech = speechForFolder(folderId);
   if (!speech) return;
   const { hash } = speech;
+  const existing = getRow(folderId);
+  const hasPlayableFile = Boolean(
+    existing && existing.file_name && fs.existsSync(summaryAudioPath(existing.file_name))
+  );
+  let elevenLabsReason = "";
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "rafeeq-sumaudio-"));
   try {
     // Tier 1: ElevenLabs human-like neural narration (Egyptian Arabic flow)
@@ -384,6 +426,18 @@ async function generateSummaryAudio(folderId: string): Promise<void> {
           outEl,
           `elevenlabs:${elRes.modelId}:${elRes.voiceId}`
         );
+        return;
+      }
+      // ElevenLabs failed (quota etc.): record WHY — never fall back silently.
+      elevenLabsReason = getElevenLabsLastError()?.reasonAr ||
+        "الصوت الطبيعي (ElevenLabs) ما اشتغلش المرة دي، هنحاول تاني تلقائياً";
+      console.error(`[summary-audio] ${folderId} elevenlabs failed: ${elevenLabsReason}`);
+      if (hasPlayableFile && existing && existing.content_hash === hash) {
+        // Keep the old audio playing; just stamp the reason + time so the
+        // natural-voice retry is spaced out (see shouldRetryNaturalVoice)
+        // instead of re-synthesizing a fallback on every attempt.
+        getDb().prepare("UPDATE summary_audio SET error = ?, updated_at = ? WHERE folder_id = ?")
+          .run(elevenLabsReason.slice(0, 300), new Date().toISOString(), folderId);
         return;
       }
     }
@@ -416,7 +470,7 @@ async function generateSummaryAudio(folderId: string): Promise<void> {
           if (mastered.length >= 2000) {
             const outGem = path.join(work, "final-gemini.mp3");
             fs.writeFileSync(outGem, mastered);
-            await persistSummaryAudioFile(folderId, hash, outGem, "gemini-tts:Sulafat");
+            await persistSummaryAudioFile(folderId, hash, outGem, "gemini-tts:Sulafat", elevenLabsReason);
             return;
           }
         }
@@ -476,7 +530,7 @@ async function generateSummaryAudio(folderId: string): Promise<void> {
     );
     if (concat.code !== 0 || !fs.existsSync(out)) throw new Error("ffmpeg concat failed");
 
-    await persistSummaryAudioFile(folderId, hash, out, `${AR_VOICE}+${EN_VOICE}`);
+    await persistSummaryAudioFile(folderId, hash, out, `${AR_VOICE}+${EN_VOICE}`, elevenLabsReason);
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
   }
