@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { requireParentSession } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import {
-  addScheduleBlock, assistantParentView, deleteScheduleBlock, honorBoard,
+  addScheduleBlock, assistantParentView, deleteScheduleBlock, honorBoard, updateScheduleBlock,
   listSchedule, parentOwnsChild, pushDeviceCount, setAssistantEnabled,
 } from "@/lib/next-ten";
 export const dynamic = "force-dynamic";
@@ -34,6 +34,11 @@ export async function POST(request: Request) {
   }
   if (body.action === "schedule-add") {
     const r = addScheduleBlock(childId, body);
+    if (!r.ok) return NextResponse.json({ error: r.error }, { status: 400 });
+    return NextResponse.json({ ok: true, schedule: listSchedule(childId) });
+  }
+  if (body.action === "schedule-update") {
+    const r = updateScheduleBlock(childId, String(body.id || ""), body);
     if (!r.ok) return NextResponse.json({ error: r.error }, { status: 400 });
     return NextResponse.json({ ok: true, schedule: listSchedule(childId) });
   }

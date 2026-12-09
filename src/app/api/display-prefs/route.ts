@@ -21,6 +21,10 @@ export async function PUT(request: Request) {
       body.fontScale === "normal" || body.fontScale === "large" || body.fontScale === "xlarge"
         ? body.fontScale
         : undefined,
+    companion:
+      body.companion === "full" || body.companion === "mini" || body.companion === "hidden"
+        ? body.companion
+        : undefined,
   });
   return NextResponse.json(prefs);
 }
