@@ -8,7 +8,7 @@ import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import type { ExamSubjectOption } from "@/lib/learning";
 import { RafiqFace } from "@/components/learn/RafiqFace";
-import { MOCK_EXAM_SECONDS_OPTIONS, type MockExamDefaults } from "@/lib/mock-exam-core";
+import { MOCK_EXAM_SECONDS_OPTIONS, mockExamGrade, type MockExamDefaults } from "@/lib/mock-exam-core";
 
 interface HistoryRow {
   id: string;
@@ -209,6 +209,9 @@ export default function ExamSetupPage() {
             <h2 className="font-extrabold text-[#1F242B] flex items-center gap-2">
               <History className="w-4 h-4 text-[#7A4FB5]" /> امتحاناتك اللي فاتت
             </h2>
+            <Link href="/exam-plan" className="block p-3 rounded-2xl bg-[#7A4FB5]/8 border border-[#7A4FB5]/25 text-sm font-extrabold text-[#7A4FB5]">
+              عندك امتحان بتاريخ معين؟ اعمل خطة مذاكرة ذكية لحد يومه ←
+            </Link>
             {history.length === 0 ? (
               <p className="text-sm text-[#5C6370]">لسه ما امتحنتش. أول امتحان هيظهر هنا.</p>
             ) : (
@@ -220,7 +223,7 @@ export default function ExamSetupPage() {
                       <span className="text-[#5C6370]">{new Date(h.started_at).toLocaleDateString("ar-EG", { day: "numeric", month: "short" })}</span>
                       {h.status === "done" ? (
                         <span className={h.pct >= 85 ? "text-[#146B5E]" : h.pct >= 60 ? "text-[#9A6B16]" : "text-[#C93B3B]"}>
-                          {h.score}/{h.total} ({h.pct}%)
+                          {h.score}/{h.total} ({h.pct}%) • {mockExamGrade(h.pct).label}
                         </span>
                       ) : (
                         <span className="text-[#2457A7]">لسه ما خلصش</span>

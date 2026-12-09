@@ -3,13 +3,13 @@
 import React, { use, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import confetti from "canvas-confetti";
-import { AlertTriangle, ArrowLeft, ArrowRight, CalendarCheck, CheckCircle2, ClipboardList, Clock, Send, Target, XCircle } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, CalendarCheck, ClipboardList, Clock, Send, Target } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { RewardsCelebration } from "@/components/RewardsCelebration";
 import { ChoiceQuestion } from "@/components/learn/ChoiceQuestion";
 import { RafiqFace } from "@/components/learn/RafiqFace";
-import { MistakeExplanation } from "@/components/learn/MistakeExplanation";
-import { shouldAutoSubmitMockExam } from "@/lib/mock-exam-core";
+import { mockExamGrade, shouldAutoSubmitMockExam } from "@/lib/mock-exam-core";
+import { MockExamAnswerSheet } from "@/components/MockExamAnswerSheet";
 import { formatClock } from "@/lib/learn-shared";
 import type { ExamReport, PublicExamQuestion } from "@/lib/learning";
 
@@ -20,6 +20,7 @@ interface ExamPayload {
   total: number;
   time_limit_sec: number;
   started_at: string;
+  finished_at?: string | null;
   units: Array<{ id: string; name: string }>;
   questions?: PublicExamQuestion[];
   seconds_left?: number;
@@ -30,34 +31,47 @@ interface ExamPayload {
 
 function Report({ exam }: { exam: ExamPayload }) {
   const r = exam.report!;
+  const grade = mockExamGrade(r.pct);
+  const [sheetHeader, setSheetHeader] = useState<{ childName: string; gradeLevel: string; finishedAt: string | null } | null>(null);
   useEffect(() => {
     if (r.pct >= 70) confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
   }, [r.pct]);
-  const tone = r.pct >= 85 ? "#146B5E" : r.pct >= 60 ? "#9A6B16" : "#C93B3B";
+  useEffect(() => {
+    // ورقة الإجابة من السيرفر فيها اسم الطفل وتاريخ التسليم (ولي الأمر بيفتح بـ ?childId=).
+    const childId = new URLSearchParams(window.location.search).get("childId");
+    fetch(`/api/learn/exam/${exam.id}/answer-sheet${childId ? `?childId=${encodeURIComponent(childId)}` : ""}`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((j) => j?.answerSheet && setSheetHeader(j.answerSheet))
+      .catch(() => null);
+  }, [exam.id]);
+  const tone = grade.color;
   return (
     <div className="space-y-5" data-testid="exam-report">
-      <RewardsCelebration delayMs={1500} />
-      <section className="tactile-card rounded-3xl p-6 sm:p-8 grid grid-cols-1 sm:grid-cols-3 gap-5 items-center">
+      <div className="no-print"><RewardsCelebration delayMs={1500} /></div>
+      <section className="no-print tactile-card rounded-3xl p-6 sm:p-8 grid grid-cols-1 sm:grid-cols-3 gap-5 items-center">
         <div className="sm:col-span-2 space-y-1.5">
           <RafiqFace mood={r.pct >= 60 ? "happy" : "sad"} feedback={false} className="w-16 shrink-0 sm:w-20" />
           <div className="text-xs font-bold text-[#7A4FB5]">نتيجة الامتحان</div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-[#1F242B]">{exam.title}</h1>
           <p className="text-sm text-[#5C6370]">
-            {r.pct >= 85 ? "ممتاز! إنت جاهز للامتحان 🌟" : r.pct >= 60 ? "كويس، ركّز على الوحدات اللي تحت دي وهتبقى ممتاز" : "محتاج مراجعة شوية، ابدأ بالوحدات الضعيفة"}
+            {grade.message}
           </p>
           <div className="flex flex-wrap gap-2 text-xs font-bold text-[#5C6370] pt-1">
             <span className="px-2.5 py-1 rounded-full bg-[#F2EADB] inline-flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> {formatClock(exam.duration_sec || 0)}</span>
             <span className="px-2.5 py-1 rounded-full bg-[#9A6B16]/12 text-[#9A6B16]">+{r.xp} XP</span>
             {r.timedOut && <span className="px-2.5 py-1 rounded-full bg-[#C93B3B]/10 text-[#C93B3B]">الوقت خلص</span>}
+            <span className="px-2.5 py-1 rounded-full font-extrabold" style={{ background: `${grade.color}1f`, color: grade.color }} data-testid="exam-grade-chip">
+              التقدير: {grade.label}
+            </span>
           </div>
         </div>
         <div className="mx-auto w-32 h-32 rounded-full flex flex-col items-center justify-center border-[10px]" style={{ borderColor: tone }}>
           <div className="text-3xl font-extrabold" style={{ color: tone }}>{r.pct}%</div>
-          <div className="text-xs font-bold text-[#5C6370]">{exam.score}/{exam.total}</div>
+          <div className="text-xs font-bold text-[#5C6370]">{exam.score}/{exam.total} • {grade.label}</div>
         </div>
       </section>
 
-      <section className="tactile-card rounded-3xl p-5 sm:p-6 space-y-3">
+      <section className="no-print tactile-card rounded-3xl p-5 sm:p-6 space-y-3">
         <h2 className="font-extrabold text-[#1F242B] flex items-center gap-2"><Target className="w-5 h-5 text-[#2457A7]" /> درجتك في كل وحدة</h2>
         <div className="space-y-2.5">
           {r.units.map((u) => {
@@ -78,7 +92,7 @@ function Report({ exam }: { exam: ExamPayload }) {
       </section>
 
       {(r.weakUnits.length > 0 || r.wrong.length > 0) && (
-        <section className="tactile-card rounded-3xl p-5 sm:p-6 space-y-3 border-2 border-[#C93B3B]/20">
+        <section className="no-print tactile-card rounded-3xl p-5 sm:p-6 space-y-3 border-2 border-[#C93B3B]/20">
           <h2 className="font-extrabold text-[#1F242B] flex items-center gap-2"><AlertTriangle className="w-5 h-5 text-[#C93B3B]" /> نقط الضعف</h2>
           {r.weakUnits.length > 0 ? (
             <div className="flex flex-wrap gap-2">
@@ -105,42 +119,19 @@ function Report({ exam }: { exam: ExamPayload }) {
       )}
 
       {(r.review?.length || r.wrong.length) > 0 && (
-        <section className="tactile-card rounded-3xl p-5 sm:p-6 space-y-3" data-testid="exam-review">
-          <h2 className="font-extrabold text-[#1F242B]">مراجعة كل سؤال</h2>
-          {(r.review?.length
-            ? r.review
-            : r.wrong.map((w) => ({ ...w, correct: false }))
-          ).map((w, i) => (
-            <div
-              key={w.id}
-              className={`p-4 rounded-2xl border space-y-1.5 text-sm ${
-                w.correct ? "bg-[#146B5E]/5 border-[#146B5E]/25" : "bg-[#FAF6EE] border-[#E4D9C8]"
-              }`}
-            >
-              <div className="text-[11px] font-bold text-[#5C6370] flex items-center justify-between gap-2">
-                <span>{i + 1}. {w.unit_name}</span>
-                <span className={w.correct ? "text-[#146B5E]" : "text-[#C93B3B]"}>{w.correct ? "صح ✓" : "غلط ✗"}</span>
-              </div>
-              <div className="font-bold text-[#1F242B] leading-relaxed">{w.prompt}</div>
-              {w.correct ? (
-                <div className="flex items-start gap-1.5 text-[#146B5E] font-bold"><CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" /> إجابتك: {w.given}</div>
-              ) : (
-                <>
-                  <div className="flex items-start gap-1.5 text-[#C93B3B] font-bold"><XCircle className="w-4 h-4 mt-0.5 shrink-0" /> إجابتك: {w.given || "ما جاوبتش"}</div>
-                  <div className="flex items-start gap-1.5 text-[#146B5E] font-bold"><CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" /> الصح: {w.correct_answer}</div>
-                </>
-              )}
-              {!w.correct && w.given ? (
-                <MistakeExplanation kind="question" id={w.id} chosen={w.given} fallbackCorrect={w.correct_answer} />
-              ) : (
-                w.explanation_ar && <div className="text-[#5C6370] leading-relaxed">{w.explanation_ar}</div>
-              )}
-            </div>
-          ))}
-        </section>
+        <MockExamAnswerSheet
+          header={{
+            title: exam.title,
+            childName: sheetHeader?.childName,
+            gradeLevel: sheetHeader?.gradeLevel,
+            finishedAt: sheetHeader?.finishedAt ?? exam.finished_at,
+            durationLabel: formatClock(exam.duration_sec || 0),
+          }}
+          review={r.review?.length ? r.review : r.wrong.map((w) => ({ ...w, correct: false }))}
+        />
       )}
 
-      <div className="flex flex-wrap gap-2">
+      <div className="no-print flex flex-wrap gap-2">
         <Link href="/exam" className="tactile-btn tactile-btn-soft min-h-[44px] px-5 rounded-2xl font-bold inline-flex items-center">امتحان جديد</Link>
         <Link href="/" className="tactile-btn tactile-btn-soft min-h-[44px] px-5 rounded-2xl font-bold inline-flex items-center">مذاكرتي</Link>
       </div>
@@ -294,7 +285,8 @@ export default function ExamPage({ params }: { params: Promise<{ id: string }> }
   const [missing, setMissing] = useState(false);
 
   useEffect(() => {
-    fetch(`/api/learn/exam/${id}`, { cache: "no-store" })
+    const childId = new URLSearchParams(window.location.search).get("childId");
+    fetch(`/api/learn/exam/${id}${childId ? `?childId=${encodeURIComponent(childId)}` : ""}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error("x"))))
       .then((j) => setExam(j.exam))
       .catch(() => setMissing(true));

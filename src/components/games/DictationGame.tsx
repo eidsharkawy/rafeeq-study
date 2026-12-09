@@ -1,9 +1,17 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Lightbulb, Turtle, Volume2 } from "lucide-react";
-import { playFeedbackSound, speakEnglish } from "@/lib/tts";
-import { letterDiff, normalizeAnswer, similarity } from "@/lib/text-match";
+import { playFeedbackSound, speakArabicAudio, speakEnglish } from "@/lib/tts";
+import {
+  buildDictationDeck,
+  checkDictation,
+  dictationLetterDiff,
+  normalizeArabicDictation,
+  type DictationItem,
+  type DictationLang,
+} from "@/lib/dictation-core";
+import { normalizeAnswer } from "@/lib/text-match";
 import type { VocabWord } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
@@ -11,60 +19,109 @@ import { ReportButton } from "@/components/ReportButton";
 import { RafiqFace } from "../learn/RafiqFace";
 import { MistakeExplanation } from "../learn/MistakeExplanation";
 
-/** Dictation: hear the word (existing TTS), type it, get instant feedback. */
+/**
+ * Dictation: hear the word, type it, get instant feedback.
+ * English was the original mode (folder/weak-words play). It now also
+ * dictates Arabic — the target is the word's cleaned Arabic meaning (or
+ * the word itself for Arabic-subject words) spoken with the Arabic TTS —
+ * and a mixed deck alternating both. Callers may pass a ready `items`
+ * deck (from /api/learn/dictation) plus `onAnswer` for server-checked
+ * progress; without them the classic word-progress POST is used.
+ */
 export function DictationGame({
   words,
   folderId,
   backHref,
+  lang = "en",
+  items,
+  onAnswer,
 }: {
   words: VocabWord[];
   folderId: string | null;
   backHref: string;
+  lang?: DictationLang;
+  items?: DictationItem[];
+  onAnswer?: (item: DictationItem, correct: boolean, typed: string) => void;
 }) {
   const { settings, soundMuted, refreshState } = useApp();
-  const [deck, setDeck] = useState<VocabWord[]>(() =>
-    words.filter((w) => /^[a-zA-Z\s'’-]+$/.test(w.word.trim()))
+  const buildDeck = useCallback(
+    () => items ?? buildDictationDeck(words, lang, Math.max(words.length, 1)),
+    [items, words, lang]
   );
+  const [deck, setDeck] = useState<DictationItem[]>(buildDeck);
   const [index, setIndex] = useState(0);
   const [typed, setTyped] = useState("");
   const [checked, setChecked] = useState<"idle" | "correct" | "wrong">("idle");
   const [hintLevel, setHintLevel] = useState(0);
   const [score, setScore] = useState(0);
-  const [wrongWords, setWrongWords] = useState<VocabWord[]>([]);
+  const [wrongItems, setWrongItems] = useState<DictationItem[]>([]);
   const [finished, setFinished] = useState(false);
   const [starsEarned, setStarsEarned] = useState(0);
   const [startedAt] = useState(() => Date.now());
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const usableDeck = deck.length > 0 ? deck : words;
-  const current = usableDeck[index];
+  const current = deck[index];
+
+  const speak = useCallback(
+    (item: DictationItem, slow = false) => {
+      if (item.lang === "en") {
+        speakEnglish(item.speak_text, { slow, accent: settings.ttsAccent });
+        return;
+      }
+      void speakArabicAudio(item.speak_text, { slow }).then((r) => {
+        if (r.spoken || r.cancelled) return;
+        // Server Arabic TTS unavailable: fall back to a device Arabic voice.
+        try {
+          const synth = window.speechSynthesis;
+          if (!synth) return;
+          synth.cancel();
+          const utter = new SpeechSynthesisUtterance(item.speak_text);
+          utter.lang = "ar-EG";
+          utter.rate = slow ? 0.65 : 0.9;
+          const voice = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith("ar"));
+          if (voice) utter.voice = voice;
+          synth.speak(utter);
+        } catch {
+          /* no voice at all: hint still lets the child play */
+        }
+      });
+    },
+    [settings.ttsAccent]
+  );
 
   useEffect(() => {
     if (!finished && current) {
-      speakEnglish(current.word, { accent: settings.ttsAccent });
+      speak(current);
       inputRef.current?.focus();
     }
-  }, [index, current, finished, settings.ttsAccent]);
+  }, [index, current, finished, speak]);
 
   const handleCheck = () => {
     if (!current || checked !== "idle" || !typed.trim()) return;
-    const isCorrect = normalizeAnswer(typed) === normalizeAnswer(current.word);
-    setChecked(isCorrect ? "correct" : "wrong");
-    playFeedbackSound(isCorrect ? "correct" : "wrong", !soundMuted);
-    if (isCorrect) setScore((s) => s + 1);
+    const result = checkDictation(typed, current.target, current.lang);
+    setChecked(result.correct ? "correct" : "wrong");
+    playFeedbackSound(result.correct ? "correct" : "wrong", !soundMuted);
+    if (result.correct) setScore((s) => s + 1);
     else {
-      setWrongWords((prev) => [...prev, current]);
-      speakEnglish(current.word, { slow: true, accent: settings.ttsAccent });
+      setWrongItems((prev) => [...prev, current]);
+      speak(current, true);
     }
-    fetch(`/api/words/${current.id}/progress`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ correct: isCorrect, mode: "dictation" }),
-    }).catch(() => {});
+    if (onAnswer) {
+      onAnswer(current, result.correct, typed);
+    } else {
+      fetch(`/api/words/${current.word_id}/progress`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          correct: result.correct,
+          mode: current.lang === "ar" ? "dictation-ar" : "dictation",
+        }),
+      }).catch(() => {});
+    }
   };
 
   const handleNext = async () => {
-    if (index + 1 >= usableDeck.length) {
+    if (index + 1 >= deck.length) {
       setFinished(true);
       playFeedbackSound("complete", !soundMuted);
       const res = await fetch("/api/practice", {
@@ -74,7 +131,7 @@ export function DictationGame({
           folder_id: folderId,
           mode: "dictation",
           score,
-          total: usableDeck.length,
+          total: deck.length,
           duration_sec: Math.round((Date.now() - startedAt) / 1000),
         }),
       }).catch(() => null);
@@ -91,14 +148,14 @@ export function DictationGame({
     }
   };
 
-  const restart = (list: VocabWord[]) => {
+  const restart = (list: DictationItem[]) => {
     setDeck(list);
     setIndex(0);
     setTyped("");
     setHintLevel(0);
     setChecked("idle");
     setScore(0);
-    setWrongWords([]);
+    setWrongItems([]);
     setFinished(false);
   };
 
@@ -106,33 +163,37 @@ export function DictationGame({
     return (
       <GameCompleteScreen
         score={score}
-        total={usableDeck.length}
+        total={deck.length}
         starsEarned={starsEarned}
         backHref={backHref}
-        wrongCount={wrongWords.length}
-        onRetryWrong={() => restart(wrongWords)}
-        onRetryAll={() => restart(words)}
+        wrongCount={wrongItems.length}
+        onRetryWrong={() => restart(wrongItems)}
+        onRetryAll={() => restart(buildDeck())}
       />
     );
   }
 
   if (!current) return null;
-  const target = normalizeAnswer(current.word);
+  const isAr = current.lang === "ar";
+  const displayTarget = isAr ? normalizeArabicDictation(current.target) : normalizeAnswer(current.target);
+  const check = checked === "wrong" ? checkDictation(typed, current.target, current.lang) : null;
 
   return (
     <div className="max-w-2xl mx-auto space-y-5">
       <div className="flex items-center justify-between text-xs font-bold text-[#5C6370]">
-        <span>الكلمة {index + 1} من {usableDeck.length}</span>
-        <span className="inline-flex items-center gap-2"><span>الإجابات الصحيحة: {score}</span><ReportButton itemType="word" itemId={current.id} /></span>
+        <span>الكلمة {index + 1} من {deck.length}</span>
+        <span className="inline-flex items-center gap-2"><span>الإجابات الصحيحة: {score}</span><ReportButton itemType="word" itemId={current.word_id} /></span>
       </div>
 
       <div className="tactile-card rounded-3xl p-6 text-center space-y-4">
-        <div className="text-sm font-bold text-[#5C6370]">اسمع الكلمة واكتبها بالإنجليزي ✍️</div>
+        <div className="text-sm font-bold text-[#5C6370]">
+          {isAr ? "اسمع الكلمة واكتبها بالعربي ✍️" : "اسمع الكلمة واكتبها بالإنجليزي ✍️"}
+        </div>
         <div className="flex items-center justify-center gap-2">
           <RafiqFace mood={checked === "correct" ? "happy" : checked === "wrong" ? "sad" : "thinking"} />
           <button
             type="button"
-            onClick={() => speakEnglish(current.word, { accent: settings.ttsAccent })}
+            onClick={() => speak(current)}
             className="tactile-btn tactile-btn-primary w-20 h-20 rounded-3xl inline-flex items-center justify-center cursor-pointer"
             aria-label="اسمع الكلمة"
           >
@@ -140,21 +201,28 @@ export function DictationGame({
           </button>
           <button
             type="button"
-            onClick={() => speakEnglish(current.word, { slow: true, accent: settings.ttsAccent })}
+            onClick={() => speak(current, true)}
             className="tactile-btn tactile-btn-soft px-3 py-2 min-h-[44px] rounded-xl text-xs font-bold text-[#5C6370] inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Turtle className="w-4 h-4" />
             <span>ببطء</span>
           </button>
         </div>
-        {hintLevel >= 1 && (
+        {hintLevel >= 1 && current.hint && (
           <div className="text-lg font-extrabold text-[#1F242B]">
-            {current.emoji || "📝"} {current.meaning_ar}
+            {current.emoji || "📝"}{" "}
+            <span className={isAr ? "font-english" : ""} dir={isAr ? "ltr" : undefined}>
+              {current.hint}
+            </span>
           </div>
         )}
         {hintLevel >= 2 && (
           <div className="text-sm font-bold text-[#146B5E]">
-            تبدأ بحرف <span className="font-english text-lg" dir="ltr">{target[0]}</span> • عدد الحروف {target.replace(/\s/g, "").length}
+            تبدأ بحرف{" "}
+            <span className={isAr ? "text-lg" : "font-english text-lg"} dir={isAr ? undefined : "ltr"}>
+              {displayTarget[0]}
+            </span>{" "}
+            • عدد الحروف {displayTarget.replace(/\s/g, "").length}
           </div>
         )}
       </div>
@@ -172,13 +240,16 @@ export function DictationGame({
           value={typed}
           onChange={(e) => checked === "idle" && setTyped(e.target.value)}
           readOnly={checked !== "idle"}
-          dir="ltr"
+          dir={isAr ? "rtl" : "ltr"}
+          lang={isAr ? "ar" : "en"}
           autoComplete="off"
           autoCorrect="off"
           autoCapitalize="none"
           spellCheck={false}
-          placeholder="type here..."
-          className={`w-full text-center font-english font-extrabold text-2xl sm:text-3xl px-4 py-4 rounded-2xl border-2 outline-none bg-[#FFFDF9] transition-colors ${
+          placeholder={isAr ? "اكتب هنا..." : "type here..."}
+          className={`w-full text-center font-extrabold text-2xl sm:text-3xl px-4 py-4 rounded-2xl border-2 outline-none bg-[#FFFDF9] transition-colors ${
+            isAr ? "" : "font-english"
+          } ${
             checked === "correct"
               ? "border-[#146B5E] bg-[#146B5E]/10"
               : checked === "wrong"
@@ -190,16 +261,18 @@ export function DictationGame({
         {checked === "correct" && (
           <div className="text-center text-base font-extrabold text-[#146B5E]">صح! برافو عليك 🎉</div>
         )}
-        {checked === "wrong" && (
+        {checked === "wrong" && check && (
           <div className="text-center space-y-1.5">
             <div className="text-sm font-bold text-[#C93B3B]">
-              {similarity(typed, current.word) >= 0.6 ? "قريب جداً!" : "ولا يهمك!"} الكتابة الصحيحة:
+              {check.near ? check.near_hint || "قريب جداً!" : "ولا يهمك!"} الكتابة الصحيحة:
             </div>
-            <div className="flex justify-center gap-1 flex-wrap" dir="ltr">
-              {letterDiff(typed, current.word).map((l, i) => (
+            <div className="flex justify-center gap-1 flex-wrap" dir={isAr ? "rtl" : "ltr"}>
+              {dictationLetterDiff(typed, current.target, current.lang).map((l, i) => (
                 <span
                   key={i}
-                  className={`w-8 h-10 rounded-lg font-english font-extrabold text-xl flex items-center justify-center border-2 ${
+                  className={`w-8 h-10 rounded-lg font-extrabold text-xl flex items-center justify-center border-2 ${
+                    isAr ? "" : "font-english"
+                  } ${
                     l.ch === " "
                       ? "border-transparent"
                       : l.ok
@@ -211,17 +284,17 @@ export function DictationGame({
                 </span>
               ))}
             </div>
-            <div className="text-xs text-[#5C6370]">{current.meaning_ar}</div>
+            {current.hint && <div className="text-xs text-[#5C6370]">{current.hint}</div>}
           </div>
         )}
-        {checked === "wrong" && typed.trim() && (
+        {checked === "wrong" && typed.trim() && !isAr && (
           <MistakeExplanation
-            key={`${current.id}:${typed}`}
+            key={`${current.word_id}:${typed}`}
             kind="word"
-            id={current.id}
+            id={current.word_id}
             chosen={typed}
             direction="ar_to_en"
-            fallbackCorrect={current.word}
+            fallbackCorrect={current.target}
           />
         )}
 
@@ -233,7 +306,7 @@ export function DictationGame({
             className="tactile-btn tactile-btn-soft px-4 py-2.5 rounded-xl text-sm font-bold text-[#9A6B16] inline-flex items-center gap-1.5 disabled:opacity-45 cursor-pointer"
           >
             <Lightbulb className="w-4 h-4" />
-            <span>{hintLevel === 0 ? "تلميح: المعنى" : "تلميح: أول حرف"}</span>
+            <span>{hintLevel === 0 ? (isAr ? "تلميح: الكلمة بالإنجليزي" : "تلميح: المعنى") : "تلميح: أول حرف"}</span>
           </button>
           {checked === "idle" ? (
             <button
@@ -248,7 +321,7 @@ export function DictationGame({
               type="submit"
               className="tactile-btn tactile-btn-primary px-6 py-3 rounded-2xl text-sm sm:text-base font-bold inline-flex items-center gap-2 cursor-pointer"
             >
-              <span>{index + 1 >= usableDeck.length ? "عرض النتيجة" : "التالي"}</span>
+              <span>{index + 1 >= deck.length ? "عرض النتيجة" : "التالي"}</span>
               <ArrowLeft className="w-4 h-4" />
             </button>
           )}
