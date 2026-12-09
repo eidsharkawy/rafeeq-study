@@ -7,11 +7,14 @@ import { RewardsCelebration } from "./RewardsCelebration";
 import type { GamificationSummary } from "@/lib/gamification";
 import { CardSkeleton, RetryCard } from "./RetryCard";
 
-/** XP, daily goal, streak and badges. Used on the child home and (read-only) in the parent area. */
-export function GamificationPanel({ childId, compact = false, celebrate = true }: { childId?: string; compact?: boolean; celebrate?: boolean }) {
+/** XP / daily-goal / streak / badges summary for the active (or given) child. */
+export function useGamificationSummary(childId?: string): {
+  summary: GamificationSummary | null;
+  failed: boolean;
+  reload: () => void;
+} {
   const { activeChild } = useApp();
   const [summary, setSummary] = useState<GamificationSummary | null>(null);
-
   const [failed, setFailed] = useState(false);
 
   const load = useCallback(() => {
@@ -33,16 +36,20 @@ export function GamificationPanel({ childId, compact = false, celebrate = true }
     load();
   }, [load, activeChild?.id]);
 
+  return { summary, failed, reload: load };
+}
+
+/** XP, daily goal, streak and badges. Used on the child home and (read-only) in the parent area. */
+export function GamificationPanel({ childId, compact = false, celebrate = true, badgesFolded = false }: { childId?: string; compact?: boolean; celebrate?: boolean; badgesFolded?: boolean }) {
+  const { summary, failed, reload: load } = useGamificationSummary(childId);
+
   const spacing = compact ? "" : "mb-7";
   if (!summary && failed) {
     return (
       <RetryCard
         title="نقاطك وأوسمتك"
         className={spacing}
-        onRetry={() => {
-          setFailed(false);
-          load();
-        }}
+        onRetry={load}
       />
     );
   }
@@ -102,10 +109,29 @@ export function GamificationPanel({ childId, compact = false, celebrate = true }
         </div>
       </div>
 
+      {badgesFolded ? (
+        <details className="group">
+          <summary className="text-sm font-extrabold text-[#1F242B] cursor-pointer list-none flex items-center justify-between gap-2 min-h-[44px]">
+            <span>الأوسمة ({earnedCount}/{summary.badges.length})</span>
+            <span className="text-xs font-bold text-[#2457A7] group-open:hidden">شوف أوسمتك</span>
+            <span className="text-xs font-bold text-[#2457A7] hidden group-open:inline">اقفل</span>
+          </summary>
+          <BadgesList summary={summary} />
+        </details>
+      ) : (
       <div>
         <div className="text-sm font-extrabold text-[#1F242B] mb-2">
           الأوسمة ({earnedCount}/{summary.badges.length})
         </div>
+        <BadgesList summary={summary} />
+      </div>
+      )}
+    </section>
+  );
+}
+
+function BadgesList({ summary }: { summary: GamificationSummary }) {
+  return (
         <div className="flex flex-wrap gap-2">
           {summary.badges.map((b) => (
             <div
@@ -122,7 +148,5 @@ export function GamificationPanel({ childId, compact = false, celebrate = true }
             </div>
           ))}
         </div>
-      </div>
-    </section>
   );
 }

@@ -18,7 +18,8 @@ function dayLabel(day: string | null): string {
  * قبل ٨ يناير بتظهر كخطة جاية من غير مجموعات، والجمعة وأيام الراحة مفيهاش حاجة،
  * ويوم المجموعة بيفتح مجموعة قصيرة. مفيش ضغط: اليوم اللي يفوت بيعدي عادي.
  */
-export function MidyearBreakCard() {
+/** Midyear-break payload for the active child (null while loading). */
+export function useMidyearBreak(): MidyearChildPayload | null {
   const { activeChild } = useApp();
   const [loaded, setLoaded] = useState<{ childId: string | undefined; data: MidyearChildPayload } | null>(null);
   const data = loaded && loaded.childId === activeChild?.id ? loaded.data : null;
@@ -34,21 +35,31 @@ export function MidyearBreakCard() {
       alive = false;
     };
   }, [activeChild?.id]);
+  return data;
+}
+
+/** The card's Arabic explanation for the current break state. */
+export function midyearMessage(data: MidyearChildPayload): string {
+  const done = data.set?.status === "done";
+  const daysLabel = data.settings.days.map((d) => AR_WEEKDAYS[d]).join(" و");
+  return data.state === "upcoming"
+    ? `بعد الامتحانات هنكمل على خفيف: مجموعة قصيرة ${daysLabel} بس، والجمعة إجازة دايمًا. أول مجموعة ${dayLabel(data.next_day)}.`
+    : data.state === "friday"
+      ? "النهارده الجمعة إجازة 🎉 مفيش مجموعة النهارده."
+      : data.state === "rest"
+        ? `النهارده راحة. مجموعتك الجاية ${dayLabel(data.next_day)}، ولو فاتك يوم عادي خالص — مفيش تعويض ولا خصم.`
+        : done
+          ? "برافو عليك 🎉 خلصت مجموعة الإجازة بتاعة النهارده. ارتاح بقى!"
+          : `مجموعة خفيفة قصيرة (${data.set?.items.length ?? 0} أسئلة) من الحاجات اللي محتاجة تقوية. على مهلك، مفيش وقت ولا ضغط.`;
+}
+
+export function MidyearBreakCard() {
+  const data = useMidyearBreak();
 
   if (!data || data.state === "disabled" || data.state === "ended") return null;
 
   const done = data.set?.status === "done";
-  const daysLabel = data.settings.days.map((d) => AR_WEEKDAYS[d]).join(" و");
-  const message =
-    data.state === "upcoming"
-      ? `بعد الامتحانات هنكمل على خفيف: مجموعة قصيرة ${daysLabel} بس، والجمعة إجازة دايمًا. أول مجموعة ${dayLabel(data.next_day)}.`
-      : data.state === "friday"
-        ? "النهارده الجمعة إجازة 🎉 مفيش مجموعة النهارده."
-        : data.state === "rest"
-          ? `النهارده راحة. مجموعتك الجاية ${dayLabel(data.next_day)}، ولو فاتك يوم عادي خالص — مفيش تعويض ولا خصم.`
-          : done
-            ? "برافو عليك 🎉 خلصت مجموعة الإجازة بتاعة النهارده. ارتاح بقى!"
-            : `مجموعة خفيفة قصيرة (${data.set?.items.length ?? 0} أسئلة) من الحاجات اللي محتاجة تقوية. على مهلك، مفيش وقت ولا ضغط.`;
+  const message = midyearMessage(data);
 
   return (
     <section className="mb-6" data-testid="midyear-break-card">
