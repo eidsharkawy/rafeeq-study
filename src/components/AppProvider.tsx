@@ -17,7 +17,7 @@ import {
   type FontScalePref,
   type ThemePref,
 } from "@/lib/eight-ideas-core";
-import { parseCompanionMode, type CompanionMode } from "@/lib/rafiq-companion-core";
+import { parseCompanionMode, parseRafiqCharacter, type CompanionMode, type RafiqCharacter } from "@/lib/rafiq-companion-core";
 import { StudentLoginGate } from "./StudentLoginGate";
 import { PageSkeleton } from "./PageSkeleton";
 
@@ -63,6 +63,9 @@ interface AppContextValue {
   /** Floating Rafiq companion size/visibility, saved per child on the server. */
   companionMode: CompanionMode;
   setCompanionMode: (mode: CompanionMode) => void;
+  /** Companion character per child: boy (default) or girl. */
+  character: RafiqCharacter;
+  setCharacter: (character: RafiqCharacter) => void;
   refreshState: () => Promise<void>;
 }
 
@@ -119,6 +122,8 @@ const AppContext = createContext<AppContextValue>({
   cycleFontScale: () => {},
   companionMode: "full",
   setCompanionMode: () => {},
+  character: "boy",
+  setCharacter: () => {},
   refreshState: async () => {},
 });
 
@@ -143,6 +148,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<ThemePref>("light");
   const [fontScale, setFontScale] = useState<FontScalePref>("normal");
   const [companionMode, setCompanionModeState] = useState<CompanionMode>("full");
+  const [character, setCharacterState] = useState<RafiqCharacter>("boy");
 
   const refreshState = useCallback(async () => {
     try {
@@ -334,6 +340,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setTheme(parseThemePref(j.theme));
         setFontScale(parseFontScalePref(j.fontScale));
         setCompanionModeState(parseCompanionMode(j.companion));
+        setCharacterState(parseRafiqCharacter(j.character));
       })
       .catch(() => {});
     return () => {
@@ -379,6 +386,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }).catch(() => {});
   }, []);
 
+  const setCharacter = useCallback((next: RafiqCharacter) => {
+    setCharacterState(next);
+    fetch("/api/display-prefs", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ character: next }),
+    }).catch(() => {});
+  }, []);
+
   const isPublicAuthRoute = Boolean(
     pathname?.startsWith("/parent") ||
       pathname?.startsWith("/login") ||
@@ -420,6 +436,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         cycleFontScale,
         companionMode,
         setCompanionMode,
+        character,
+        setCharacter,
         refreshState,
       }}
     >

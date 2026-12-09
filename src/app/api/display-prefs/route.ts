@@ -25,6 +25,7 @@ export async function PUT(request: Request) {
       body.companion === "full" || body.companion === "mini" || body.companion === "hidden"
         ? body.companion
         : undefined,
+    character: body.character === "girl" || body.character === "boy" ? body.character : undefined,
   });
   return NextResponse.json(prefs);
 }

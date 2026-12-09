@@ -18,6 +18,15 @@
  */
 
 export type RafiqMood = "thinking" | "happy" | "sad";
+/** Selectable companion character per child. Default stays the boy. */
+export type RafiqCharacter = "boy" | "girl";
+export const RAFIQ_CHARACTERS: Array<{ id: RafiqCharacter; name: string }> = [
+  { id: "boy", name: "رفيق" },
+  { id: "girl", name: "رفيقة" },
+];
+export function parseRafiqCharacter(value: unknown): RafiqCharacter {
+  return value === "girl" ? "girl" : "boy";
+}
 export type AccessorySlot = "hat" | "glasses" | "outfit" | "theme";
 export type EquippedLook = Partial<Record<AccessorySlot, string>>;
 
@@ -75,6 +84,45 @@ export const RAFIQ_ANCHORS: Record<RafiqMood, MoodAnchors> = {
   },
 };
 
+/**
+ * Measured on assets/رفيقة *.png (800px wide, braids + pink bows):
+ *  happy    800×867   head x 3–68,  y 11–71 · eyes x 18–58, y 37–55
+ *  thinking 800×1029  head x 3–85,  y 2–64  · eyes x 24–69, y 31–49
+ *  sad      800×1200  head x 2–96,  y 2–61  · eyes x 29–75, y 38–49
+ * Braids hang beside the torso, so outfit badges sit a little higher /
+ * narrower than on the boy to stay on the hoodie chest.
+ */
+export const RAFIQA_ANCHORS: Record<RafiqMood, MoodAnchors> = {
+  happy: {
+    aspect: 800 / 867,
+    head: { cx: 35.5, top: 11, width: 65, bottom: 71 },
+    eyes: { cx: 38, cy: 46, width: 40, top: 37 },
+    torso: { cx: 43, cy: 87, width: 56 },
+    foreheadY: 27,
+    tilt: -6,
+  },
+  thinking: {
+    aspect: 800 / 1029,
+    head: { cx: 44, top: 2, width: 82, bottom: 64 },
+    eyes: { cx: 46.5, cy: 40, width: 45, top: 31 },
+    torso: { cx: 52, cy: 87, width: 80 },
+    foreheadY: 21,
+    tilt: -3,
+  },
+  sad: {
+    aspect: 800 / 1200,
+    head: { cx: 49, top: 2, width: 94, bottom: 61 },
+    eyes: { cx: 52, cy: 43.5, width: 46, top: 38 },
+    torso: { cx: 50, cy: 79, width: 78 },
+    foreheadY: 24,
+    tilt: 1,
+  },
+};
+
+export function anchorsFor(character: RafiqCharacter, mood: RafiqMood): MoodAnchors {
+  return character === "girl" ? RAFIQA_ANCHORS[mood] : RAFIQ_ANCHORS[mood];
+}
+
 export interface AccessoryArtSpec {
   slot: AccessorySlot;
   /** SVG viewBox width / height of the drawn layer */
@@ -125,10 +173,10 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
  * box — so it scales losslessly to any rendered size.
  * Returns null for theme colours and unknown ids.
  */
-export function accessoryBox(itemId: string, mood: RafiqMood): AccessoryBox | null {
+export function accessoryBox(itemId: string, mood: RafiqMood, character: RafiqCharacter = "boy"): AccessoryBox | null {
   const art = ACCESSORY_ART[itemId];
   if (!art) return null;
-  const a = RAFIQ_ANCHORS[mood];
+  const a = anchorsFor(character, mood);
   const anchor =
     art.slot === "hat" ? a.head : art.slot === "glasses" ? a.eyes : a.torso;
   const width = anchor.width * art.widthFactor;
