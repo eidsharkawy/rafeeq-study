@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="ورقة برجراف وقلم رصاص ونجوم">
+<title>ورقة برجراف وقلم رصاص ونجوم</title><rect width="400" height="300" rx="28" fill="#FAF3E3"/>
+<circle cx="342" cy="52" r="34" fill="#2457A7" opacity=".18"/><circle cx="342" cy="52" r="22" fill="#2457A7" opacity=".28"/>
+<path d="M0 252 Q110 214 220 244 T400 238 V300 H0 Z" fill="#2457A7" opacity=".18"/>
+<path d="M0 272 Q130 240 260 266 T400 262 V300 H0 Z" fill="#2457A7" opacity=".22"/><circle cx="36" cy="42" r="6" fill="#E6A817" opacity=".55"/><circle cx="78" cy="28" r="6" fill="#C44A20" opacity=".55"/><circle cx="330" cy="36" r="6" fill="#146B5E" opacity=".55"/><circle cx="366" cy="78" r="6" fill="#E6A817" opacity=".55"/><circle cx="52" cy="96" r="6" fill="#2457A7" opacity=".55"/><circle cx="352" cy="150" r="6" fill="#7A4FB5" opacity=".55"/><circle cx="30" cy="190" r="6" fill="#146B5E" opacity=".55"/><circle cx="374" cy="214" r="6" fill="#C44A20" opacity=".55"/>
+<rect x="92" y="42" width="196" height="216" rx="16" fill="#FFFDF9" stroke="#2457A7" stroke-width="7"/>
+<path d="M92 58 a16 16 0 0 1 16-16 h164 a16 16 0 0 1 16 16 v18 H92 Z" fill="#2457A7"/>
+<circle cx="122" cy="59" r="6" fill="#FFFDF9"/><circle cx="190" cy="59" r="6" fill="#FFFDF9"/><circle cx="258" cy="59" r="6" fill="#FFFDF9"/>
+<path d="M118 104 h144" stroke="#C44A20" stroke-width="11" stroke-linecap="round"/>
+<path d="M118 138 h112 M118 166 h132 M118 194 h96" stroke="#2457A7" stroke-width="9" stroke-linecap="round" opacity=".55"/>
+<path d="M118 228 h124" stroke="#146B5E" stroke-width="11" stroke-linecap="round"/>
+<g transform="rotate(32 300 190)">
+<rect x="284" y="96" width="32" height="128" rx="7" fill="#E6A817" stroke="#1F242B" stroke-width="5"/>
+<path d="M284 224 h32 l-16 34 Z" fill="#F2D8B3" stroke="#1F242B" stroke-width="5" stroke-linejoin="round"/>
+<path d="M294 246 l6 12 6-12 Z" fill="#1F242B"/>
+<rect x="284" y="96" width="32" height="20" rx="7" fill="#C44A20" stroke="#1F242B" stroke-width="5"/>
+</g>
+<path d="M66 128 l5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1 Z" fill="#E6A817" stroke="#1F242B" stroke-width="3" stroke-linejoin="round"/>
+<path d="M322 238 l4 10 11 1-8 7 2 11-9-6-9 6 2-11-8-7 11-1 Z" fill="#E6A817" stroke="#1F242B" stroke-width="3" stroke-linejoin="round"/>
+</svg>

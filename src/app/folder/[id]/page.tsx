@@ -62,6 +62,7 @@ import { ReportButton } from "@/components/ReportButton";
 import { TimesHub } from "@/components/times/TimesHub";
 import { foundationArtForFolder, isFoundationMathSubjectId } from "@/lib/foundation";
 import { FoundationArt } from "@/components/FoundationArt";
+import { NewBadge } from "@/components/NewBadge";
 
 interface FolderPayload {
   folder: FolderWithStats;
@@ -463,7 +464,10 @@ function FolderDetailInner() {
                 </span>
               )}
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B]">{folder.name}</h1>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B] flex flex-wrap items-center gap-2">
+              {folder.name}
+              {folder.id === "foundation-english-paragraph-writing" && <NewBadge featureId="paragraph-writing" />}
+            </h1>
             {folder.description && (
               <p className="text-sm text-[#5C6370] mt-1">{folder.description}</p>
             )}
@@ -918,8 +922,9 @@ function FolderDetailInner() {
                       <FolderCover folder={child} variant="small" />
                     )}
                     <div className="min-w-0">
-                      <div className="font-bold text-base text-[#1F242B] truncate group-hover:text-[#C44A20]">
-                        {child.name}
+                      <div className="font-bold text-base text-[#1F242B] group-hover:text-[#C44A20] flex flex-wrap items-center gap-1.5">
+                        <span className="truncate">{child.name}</span>
+                        {child.id === "foundation-english-paragraph-writing" && <NewBadge featureId="paragraph-writing" />}
                       </div>
                       <div className="text-xs text-[#5C6370] mt-0.5">
                         {child.words_count > 0 && `${child.words_count} كلمة `}

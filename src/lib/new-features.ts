@@ -31,6 +31,7 @@ export const NEW_FEATURES: Record<string, string> = {
   "smart-reminder": "2026-12-09", // تذكير ذكي حسب الجدول
   "word-sprint": "2026-12-09", // تحدي الكلمات في دقيقة
   "weekly-voice-summary": "2026-12-09", // ملخص صوتي أسبوعي للطفل
+  "paragraph-writing": "2026-12-09", // وحدة كتابة البرجراف في تأسيس الإنجليزية
 };
 
 export type NewFeatureId = keyof typeof NEW_FEATURES;
