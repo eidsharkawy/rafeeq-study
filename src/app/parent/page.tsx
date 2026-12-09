@@ -5,31 +5,36 @@ import { useSearchParams } from "next/navigation";
 import { BarChart3, CalendarCheck, CalendarDays, ClipboardList, Flag, FolderTree, NotebookPen, Plus, Settings, ShieldCheck, Sparkles, Users, Library, TrendingUp } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
-import { AdminParentsTab } from "@/components/parent/AdminParentsTab";
-import { AiStudioTab } from "@/components/parent/AiStudioTab";
-import { ChildrenManagerTab } from "@/components/parent/ChildrenManagerTab";
-import { FoldersManagerTab } from "@/components/parent/FoldersManagerTab";
-import { HomeworkTab } from "@/components/parent/HomeworkTab";
-import { ParentQuizzesTab } from "@/components/parent/ParentQuizzesTab";
-import { StudyPlanTab } from "@/components/parent/StudyPlanTab";
+import dynamic from "next/dynamic";
 import { PinGate } from "@/components/parent/PinGate";
-import { ReportsTab } from "@/components/parent/ReportsTab";
-import { ProgressReportTab } from "@/components/parent/ProgressReportTab";
-import { SettingsTab } from "@/components/parent/SettingsTab";
-import { WeeklyParentReport } from "@/components/parent/WeeklyParentReport";
-import { SmartDashboard } from "@/components/parent/SmartDashboard";
-import { MockExamsCard } from "@/components/parent/MockExamsCard";
-import { SiblingCompetitionCard } from "@/components/SiblingCompetitionCard";
-import { WordsOfTheDayParentCard } from "@/components/parent/WordsOfTheDayParentCard";
-import { MidyearBreakParentCard } from "@/components/parent/MidyearBreakParentCard";
-import { CertificatesParentCard } from "@/components/parent/CertificatesParentCard";
-import { InactivityBanner, ParentInsightsCards } from "@/components/parent/ParentInsightsCards";
-import { FamilyChallengeCard } from "@/components/FamilyChallengeCard";
-import { AutoCertificatesCard } from "@/components/AutoCertificatesCard";
-import { WeeklyReportPrintCard } from "@/components/parent/WeeklyReportPrintCard";
-import { NextTenParentCard } from "@/components/parent/NextTenParentCard";
-import { TenMoreParentCard } from "@/components/parent/TenMoreParentCard";
-import { WowParentCard } from "@/components/parent/WowParentCard";
+
+// Lazy tabs: only the open tab's code downloads, not all of them up front.
+const AdminParentsTab = dynamic(() => import("@/components/parent/AdminParentsTab").then((m) => m.AdminParentsTab), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
+const AiStudioTab = dynamic(() => import("@/components/parent/AiStudioTab").then((m) => m.AiStudioTab), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
+const ChildrenManagerTab = dynamic(() => import("@/components/parent/ChildrenManagerTab").then((m) => m.ChildrenManagerTab), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
+const FoldersManagerTab = dynamic(() => import("@/components/parent/FoldersManagerTab").then((m) => m.FoldersManagerTab), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
+const HomeworkTab = dynamic(() => import("@/components/parent/HomeworkTab").then((m) => m.HomeworkTab), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
+const ParentQuizzesTab = dynamic(() => import("@/components/parent/ParentQuizzesTab").then((m) => m.ParentQuizzesTab), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
+const StudyPlanTab = dynamic(() => import("@/components/parent/StudyPlanTab").then((m) => m.StudyPlanTab), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
+const ReportsTab = dynamic(() => import("@/components/parent/ReportsTab").then((m) => m.ReportsTab), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
+const ProgressReportTab = dynamic(() => import("@/components/parent/ProgressReportTab").then((m) => m.ProgressReportTab), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
+const SettingsTab = dynamic(() => import("@/components/parent/SettingsTab").then((m) => m.SettingsTab), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
+const WeeklyParentReport = dynamic(() => import("@/components/parent/WeeklyParentReport").then((m) => m.WeeklyParentReport), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
+const SmartDashboard = dynamic(() => import("@/components/parent/SmartDashboard").then((m) => m.SmartDashboard), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
+const MockExamsCard = dynamic(() => import("@/components/parent/MockExamsCard").then((m) => m.MockExamsCard), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
+const SiblingCompetitionCard = dynamic(() => import("@/components/SiblingCompetitionCard").then((m) => m.SiblingCompetitionCard), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
+const WordsOfTheDayParentCard = dynamic(() => import("@/components/parent/WordsOfTheDayParentCard").then((m) => m.WordsOfTheDayParentCard), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
+const MidyearBreakParentCard = dynamic(() => import("@/components/parent/MidyearBreakParentCard").then((m) => m.MidyearBreakParentCard), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
+const CertificatesParentCard = dynamic(() => import("@/components/parent/CertificatesParentCard").then((m) => m.CertificatesParentCard), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
+const FamilyChallengeCard = dynamic(() => import("@/components/FamilyChallengeCard").then((m) => m.FamilyChallengeCard), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
+const AutoCertificatesCard = dynamic(() => import("@/components/AutoCertificatesCard").then((m) => m.AutoCertificatesCard), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
+const WeeklyReportPrintCard = dynamic(() => import("@/components/parent/WeeklyReportPrintCard").then((m) => m.WeeklyReportPrintCard), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
+const NextTenParentCard = dynamic(() => import("@/components/parent/NextTenParentCard").then((m) => m.NextTenParentCard), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
+const TenMoreParentCard = dynamic(() => import("@/components/parent/TenMoreParentCard").then((m) => m.TenMoreParentCard), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
+const WowParentCard = dynamic(() => import("@/components/parent/WowParentCard").then((m) => m.WowParentCard), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
+const PerfInsightsCard = dynamic(() => import("@/components/parent/PerfInsightsCard").then((m) => m.PerfInsightsCard), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
+import { InactivityBanner } from "@/components/parent/ParentInsightsCards";
+const ParentInsightsCards = dynamic(() => import("@/components/parent/ParentInsightsCards").then((m) => m.ParentInsightsCards), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
 import type { FolderWithStats } from "@/lib/types";
 import { postToServiceWorker } from "@/lib/pwa-client";
 import { isParentTab, parentNavGroups, type ParentTab } from "@/lib/parent-nav";
@@ -260,6 +265,7 @@ function ParentContent() {
 
       {tab === "weekly" && (
         <div className="space-y-8">
+          <PerfInsightsCard />
           <ParentInsightsCards />
           <SmartDashboard />
           <WordsOfTheDayParentCard />

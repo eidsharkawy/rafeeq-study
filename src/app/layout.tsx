@@ -3,8 +3,12 @@ import { Cairo, Plus_Jakarta_Sans, Readex_Pro } from "next/font/google";
 import "./globals.css";
 import { AppProvider } from "@/components/AppProvider";
 import { PwaRegister } from "@/components/PwaRegister";
-import { InstallPrompt } from "@/components/InstallPrompt";
-import { FloatingCompanion } from "@/components/FloatingCompanion";
+import dynamic from "next/dynamic";
+import { PerfMonitor } from "@/components/PerfMonitor";
+
+// Floating extras load after the page itself, not in the critical bundle.
+const InstallPrompt = dynamic(() => import("@/components/InstallPrompt").then((m) => m.InstallPrompt));
+const FloatingCompanion = dynamic(() => import("@/components/FloatingCompanion").then((m) => m.FloatingCompanion));
 
 const cairo = Cairo({
   subsets: ["arabic", "latin"],
@@ -63,6 +67,7 @@ export default function RootLayout({
       <body className="antialiased selection:bg-[#C44A20]/20 selection:text-[#1F242B]">
         <AppProvider>{children}<FloatingCompanion /></AppProvider>
         <PwaRegister />
+        <PerfMonitor />
         <InstallPrompt />
       </body>
     </html>
