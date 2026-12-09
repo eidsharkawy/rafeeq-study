@@ -45,6 +45,7 @@ import { WordStoryCard } from "./WordStoryCard";
 import { FamilyChallengeCard } from "./FamilyChallengeCard";
 import { AutoCertificatesCard } from "./AutoCertificatesCard";
 import { ProgressFeaturesCard, PushCard, ScheduleTodayCard, StudyToolsCard } from "./NextTenCards";
+import { ProgressTenMoreCards, SmartReminderCard, TodayTenMoreTiles } from "./TenMoreCards";
 import {
   HOME_TABS,
   buildQuickChips,
@@ -558,6 +559,7 @@ export function MyStudyHome({
             </button>
           )}
 
+          <TodayTenMoreTiles />
           <ExamStudyPlanCard />
           <ParentRewardCard />
           <MistakesCard />
@@ -588,12 +590,14 @@ export function MyStudyHome({
             </Link>
           </div>
           <ProgressFeaturesCard />
+          <ProgressTenMoreCards />
           <LevelsMapCard variant="full" />
           <GamificationPanel badgesFolded celebrate={false} />
           {mastery}
           <AutoCertificatesCard variant="child" />
           <CertificatesCard />
           <DailyReminderCard />
+          <SmartReminderCard />
           <PushCard />
         </section>
       )}

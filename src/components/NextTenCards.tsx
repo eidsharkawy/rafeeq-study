@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Bell, BellOff, CalendarClock, ChevronLeft, Bot, Calculator, Map as MapIcon, Medal, Mic, Pin, School, ShoppingBag, Swords, Trophy, Users, Wrench } from "lucide-react";
+import { Bell, BellOff, BookOpen, CalendarClock, ChevronLeft, Bot, Calculator, Map as MapIcon, Medal, Mic, Pin, School, ShoppingBag, Swords, Trophy, Users, Wrench } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { urlBase64ToUint8Array } from "@/lib/next-ten-core";
 import { NewBadge } from "./NewBadge";
@@ -11,6 +11,7 @@ const STUDY_TOOL_LINKS = [
   { href: "/assistant", Icon: Bot, cls: "bg-[#146B5E]/12 text-[#146B5E]", title: "مساعد رفيق الذكي", sub: "مش فاهم دي؟ اشرحها خطوة خطوة" },
   { href: "/pronunciation", Icon: Mic, cls: "bg-[#C44A20]/12 text-[#C44A20]", title: "تقييم النطق", sub: "انطق كلماتك وخد تقييم" },
   { href: "/math-steps", Icon: Calculator, cls: "bg-[#2457A7]/10 text-[#2457A7]", title: "رياضيات خطوة خطوة", sub: "مسألة نص أو صورة" },
+  { href: "/arabic-reading", Icon: BookOpen, cls: "bg-[#B85C38]/12 text-[#B85C38]", title: "قراءة جهرية بالعربي", sub: "اقرأ فقرة من درسك بصوتك" },
 ];
 
 const PROGRESS_LINKS = [
@@ -47,7 +48,7 @@ export function StudyToolsCard() {
       <h2 className="font-extrabold text-[#1F242B] text-sm sm:text-base flex items-center gap-2">
         <Wrench className="w-5 h-5 text-[#2457A7]" aria-hidden="true" /> أدوات مذاكرة
       </h2>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {STUDY_TOOL_LINKS.map((l) => (
           <FeatureTile key={l.href} link={l} />
         ))}

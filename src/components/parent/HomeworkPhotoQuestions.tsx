@@ -39,16 +39,21 @@ export function HomeworkPhotoQuestions({
   defaultChildId,
   onCreated,
   onCancel,
+  variant = "homework",
 }: {
   kids: HomeworkChildOpt[];
   defaultChildId: string;
   onCreated: (msg: string) => void;
   onCancel: () => void;
+  /** "board": صورة سبورة الفصل — أسئلة مراجعة لنفس اليوم، نفس بوابة الاعتماد وعدم تخزين الصورة. */
+  variant?: "homework" | "board";
 }) {
+  const isBoard = variant === "board";
+  const photoLabel = isBoard ? "سبورة الفصل" : "صفحة الواجب";
   const [childIds, setChildIds] = useState<string[]>(defaultChildId ? [defaultChildId] : []);
   const [subjects, setSubjects] = useState<SubjectOpt[] | null>(null);
   const [subjectId, setSubjectId] = useState("");
-  const [title, setTitle] = useState("أسئلة من صورة الواجب");
+  const [title, setTitle] = useState(isBoard ? "أسئلة مراجعة من سبورة النهارده" : "أسئلة من صورة الواجب");
   const [mode, setMode] = useState<"image" | "text">("image");
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
@@ -99,12 +104,13 @@ export function HomeworkPhotoQuestions({
   const propose = async () => {
     setError("");
     if (!firstChild) return setError("اختر طفل واحد على الأقل");
-    if (mode === "image" && !file) return setError("ارفع صورة صفحة الواجب الأول");
-    if (mode === "text" && !text.trim()) return setError("الصق نص الواجب الأول");
+    if (mode === "image" && !file) return setError(`ارفع صورة ${photoLabel} الأول`);
+    if (mode === "text" && !text.trim()) return setError(isBoard ? "الصق نص السبورة الأول" : "الصق نص الواجب الأول");
     setBusy(true);
     const form = new FormData();
     form.set("child_id", firstChild);
     form.set("count", String(count));
+    form.set("kind", variant);
     if (mode === "image" && file) form.set("file", file);
     if (mode === "text") form.set("text", text);
     const res = await fetch("/api/parent-quizzes/homework-photo", { method: "POST", body: form }).catch(() => null);
@@ -136,7 +142,8 @@ export function HomeworkPhotoQuestions({
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        title: title.trim() || "أسئلة من صورة الواجب",
+        title: title.trim() || (isBoard ? "أسئلة مراجعة من سبورة النهارده" : "أسئلة من صورة الواجب"),
+        ...(isBoard ? { due_date: new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(new Date()) } : {}),
         subject_id: subjectId,
         child_ids: childIds,
         questions: approved.map((q) => ({
@@ -159,13 +166,13 @@ export function HomeworkPhotoQuestions({
     <div className="space-y-5" data-testid="homework-photo">
       <section className="tactile-card rounded-3xl p-5 space-y-3">
         <h3 className="font-extrabold text-[#1F242B] inline-flex items-center gap-2">
-          <Camera className="w-5 h-5 text-[#7A4FB5]" /> أسئلة من صورة الواجب
+          <Camera className="w-5 h-5 text-[#7A4FB5]" /> {isBoard ? "أسئلة من صورة السبورة" : "أسئلة من صورة الواجب"}
         </h3>
         <div className="rounded-2xl bg-[#9A6B16]/10 border border-[#9A6B16]/30 px-4 py-3 text-xs font-bold text-[#1F242B] leading-relaxed">
-          إزاي بتشتغل وحدودها: الصورة بتتبعت لخدمة Google Gemini (الذكاء الاصطناعي المضبوط في التطبيق) عشان تقرا الصفحة وتقترح أسئلة،
+          إزاي بتشتغل وحدودها: الصورة بتتبعت لخدمة Google Gemini (الذكاء الاصطناعي المضبوط في التطبيق) عشان تقرا {isBoard ? "السبورة" : "الصفحة"} وتقترح أسئلة{isBoard ? " مراجعة لنفس اليوم" : ""}،
           والصورة نفسها <b>مش بتتحفظ على السيرفر</b>. الاقتراحات دي مسودة بس — <b>مفيش سؤال بيوصل للطفل غير بعد ما تراجعه وتعلّم عليه «اعتماد» بنفسك</b>.
           جودة الأسئلة بتعتمد على وضوح الصورة، وممكن الذكاء الاصطناعي يغلط في القراءة أو الإجابة، فمراجعتك ضرورية.
-          بديل من غير أي خدمة خارجية: الصق نص الواجب وهنطلع أسئلة بقواعد بسيطة محليًا (تعريفات، أو سؤال واختيارات مع علامة * على الصح، أو «صح أم خطأ: ...») — النص اللي مش بالصيغ دي مش هيطلع منه أسئلة.
+          بديل من غير أي خدمة خارجية: الصق نص {isBoard ? "السبورة" : "الواجب"} وهنطلع أسئلة بقواعد بسيطة محليًا (تعريفات، أو سؤال واختيارات مع علامة * على الصح، أو «صح أم خطأ: ...») — النص اللي مش بالصيغ دي مش هيطلع منه أسئلة.
         </div>
         <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} className={inputCls} data-testid="hw-title" aria-label="عنوان الاختبار" />
         <div className="flex flex-wrap gap-2">
@@ -219,7 +226,7 @@ export function HomeworkPhotoQuestions({
       <section className="tactile-card rounded-3xl p-5 space-y-3">
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => setMode("image")} data-testid="hw-mode-image" className={`min-h-[44px] px-4 rounded-2xl border-2 text-sm font-bold cursor-pointer ${mode === "image" ? "border-[#7A4FB5] bg-[#7A4FB5]/10 text-[#7A4FB5]" : "border-[#E4D9C8] bg-[#FFFDF9] text-[#1F242B]"}`}>
-            صورة الواجب (Gemini)
+            {isBoard ? "صورة السبورة (Gemini)" : "صورة الواجب (Gemini)"}
           </button>
           <button type="button" onClick={() => setMode("text")} data-testid="hw-mode-text" className={`min-h-[44px] px-4 rounded-2xl border-2 text-sm font-bold cursor-pointer ${mode === "text" ? "border-[#7A4FB5] bg-[#7A4FB5]/10 text-[#7A4FB5]" : "border-[#E4D9C8] bg-[#FFFDF9] text-[#1F242B]"}`}>
             لصق نص (محلي، بدون خدمة خارجية)
@@ -246,11 +253,11 @@ export function HomeworkPhotoQuestions({
               onChange={(e) => pickFile(e.target.files?.[0] || null)}
             />
             <button type="button" onClick={() => fileRef.current?.click()} className="tactile-btn tactile-btn-soft min-h-[48px] px-5 rounded-2xl text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer" data-testid="hw-pick">
-              <ImagePlus className="w-4 h-4" /> {file ? "غيّر الصورة" : "صوّر أو اختر صورة صفحة الواجب"}
+              <ImagePlus className="w-4 h-4" /> {file ? "غيّر الصورة" : `صوّر أو اختر صورة ${photoLabel}`}
             </button>
             {preview && (
               // local object-URL preview only; the photo is not stored anywhere
-              <img src={preview} alt="معاينة صورة الواجب" className="max-h-80 w-auto rounded-2xl border border-[#E4D9C8]" data-testid="hw-preview" />
+              <img src={preview} alt={`معاينة صورة ${photoLabel}`} className="max-h-80 w-auto rounded-2xl border border-[#E4D9C8]" data-testid="hw-preview" />
             )}
             <p className="text-xs text-[#5C6370]">بالضغط على «اقترح أسئلة» الصورة هتتبعت لـ Google Gemini للقراءة فقط، ومش هتتحفظ على سيرفر رفيق.</p>
           </div>
@@ -260,7 +267,7 @@ export function HomeworkPhotoQuestions({
             onChange={(e) => setText(e.target.value)}
             rows={8}
             maxLength={20000}
-            placeholder={"الصق نص الواجب هنا. صيغ بتشتغل:\nالفاعل هو الاسم المرفوع الذي قام بالفعل.\nالمفعول به هو الاسم المنصوب الذي وقع عليه الفعل.\nأو: صح أم خطأ: الشمس تشرق من الشرق\nأو سؤال واختيارات تحته مع علامة * على الإجابة الصحيحة"}
+            placeholder={isBoard ? "الصق نص السبورة هنا. صيغ بتشتغل:\nالفاعل هو الاسم المرفوع الذي قام بالفعل.\nالمفعول به هو الاسم المنصوب الذي وقع عليه الفعل.\nأو: صح أم خطأ: الشمس تشرق من الشرق" : "الصق نص الواجب هنا. صيغ بتشتغل:\nالفاعل هو الاسم المرفوع الذي قام بالفعل.\nالمفعول به هو الاسم المنصوب الذي وقع عليه الفعل.\nأو: صح أم خطأ: الشمس تشرق من الشرق\nأو سؤال واختيارات تحته مع علامة * على الإجابة الصحيحة"}
             className={inputCls}
             data-testid="hw-text"
           />

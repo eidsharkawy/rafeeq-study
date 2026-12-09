@@ -44,6 +44,7 @@ export async function POST(request: Request) {
   }
 
   const count = Math.max(3, Math.min(15, Math.round(Number(form.get("count")) || 8)));
+  const isBoard = String(form.get("kind") || "") === "board";
   const text = String(form.get("text") || "").trim();
   const file = form.get("file");
 
@@ -121,10 +122,10 @@ export async function POST(request: Request) {
               parts: [
                 { inlineData: { mimeType: file.type, data } },
                 {
-                  text: `دي صورة صفحة واجب مدرسي. اعمل الآتي:
-1) extracted_text: انسخ نص الصفحة كما هو باختصار (العناوين والأسئلة والنقاط المهمة).
-2) questions: اقترح ${count} سؤال اختيار من متعدد أو صح وخطأ من محتوى الصفحة فقط، مناسب لمستوى الصفحة. كل سؤال: prompt، options (من 2 لـ 4 اختيارات، وللصح والخطأ اكتب ["صح","خطأ"] بالضبط)، correct_index (رقم الاختيار الصحيح بدءًا من 0)، explanation قصير، kind ("mcq" أو "true_false").
-ما تخترعش معلومات مش في الصفحة. لو الصفحة مش واضحة أو مش واجب، رجّع questions فاضية.`,
+                  text: `دي صورة ${isBoard ? "سبورة فصل مدرسي من درس النهارده" : "صفحة واجب مدرسي"}. اعمل الآتي:
+1) extracted_text: انسخ نص ${isBoard ? "السبورة" : "الصفحة"} كما هو باختصار (العناوين والأسئلة والنقاط المهمة).
+2) questions: اقترح ${count} سؤال ${isBoard ? "مراجعة لنفس اليوم " : ""}اختيار من متعدد أو صح وخطأ من محتوى ${isBoard ? "السبورة" : "الصفحة"} فقط، مناسب لمستوى ${isBoard ? "الدرس" : "الصفحة"}. كل سؤال: prompt، options (من 2 لـ 4 اختيارات، وللصح والخطأ اكتب ["صح","خطأ"] بالضبط)، correct_index (رقم الاختيار الصحيح بدءًا من 0)، explanation قصير، kind ("mcq" أو "true_false").
+ما تخترعش معلومات مش في ${isBoard ? "السبورة" : "الصفحة"}. لو ${isBoard ? "السبورة" : "الصفحة"} مش واضحة أو مش ${isBoard ? "سبورة درس" : "واجب"}، رجّع questions فاضية.`,
                 },
               ],
             },
