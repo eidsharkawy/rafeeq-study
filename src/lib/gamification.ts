@@ -149,6 +149,25 @@ export function awardSessionXp(childId: string, sessionId: string, score: number
   return xp;
 }
 
+/**
+ * مكافأة هزيمة الشرير في «معركة رفيق والشرير»: مرة واحدة لكل مجموعة
+ * أسئلة في اليوم (نفس setKey لا تتكرر حتى مع إعادة التحميل)،
+ * وبسقف يومي حتى لا تُستغل بتكرار مجموعات كتير.
+ */
+export function awardBattleXp(
+  childId: string,
+  setKey: string,
+  xp: number
+): { xp: number; already: boolean } {
+  const ref = setKey.slice(0, 80);
+  const existing = getDb()
+    .prepare("SELECT id FROM xp_events WHERE child_id = ? AND kind = 'battle' AND ref = ? AND day = ?")
+    .get(childId, ref, dayKey()) as { id: number } | undefined;
+  if (existing) return { xp: 0, already: true };
+  const granted = awardActivityXp(childId, "battle", xp, ref, 90);
+  return { xp: granted, already: granted === 0 };
+}
+
 /** XP for a learning activity (review, exam, challenge), capped per kind per day. Returns granted XP. */
 export function awardActivityXp(childId: string, kind: string, xp: number, ref: string, dailyCap = 150): number {
   const earned = sumXp(childId, "AND day = ? AND kind = ?", dayKey(), kind);

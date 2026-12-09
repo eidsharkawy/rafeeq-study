@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { CheckCircle2, HelpCircle, XCircle, Check } from "lucide-react";
 import { normalizeAnswer, type PublicQuestion } from "@/lib/learn-shared";
 import { RafiqFace } from "./RafiqFace";
 import { MistakeExplanation } from "./MistakeExplanation";
 import { ReadAloudButton } from "./ReadAloudButton";
+import { useBattleReporter } from "./BattleArena";
 
 const TYPE_LABEL: Record<string, string> = {
   true_false: "صح أم خطأ",
@@ -47,6 +48,15 @@ export function ChoiceQuestion({
   const correct =
     reveal !== undefined && normalizeAnswer(value) === normalizeAnswer(reveal);
   const mood = reveal === undefined ? "thinking" : correct ? "happy" : "sad";
+
+  // «معركة رفيق والشرير»: بلّغ الساحة مرة واحدة عند ظهور نتيجة الإجابة.
+  const battle = useBattleReporter();
+  const reportedRef = useRef(false);
+  useEffect(() => {
+    if (!battle || reveal === undefined || reportedRef.current || !value.trim()) return;
+    reportedRef.current = true;
+    battle.reportAnswer(correct, question.id);
+  }, [battle, reveal, correct, value, question.id]);
 
   return (
     <div className="space-y-4">

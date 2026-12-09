@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { isKgGrade } from "@/lib/grades";
 import { useApp } from "./AppProvider";
+import { BackButton } from "./BackButton";
 
 /**
  * Header sizing note: every size in the top bar (and the shared
@@ -550,6 +551,8 @@ export function AppShell({
           so card edges align with the bar in both display modes. */}
       {!isParentShell && <PlanBanner />}
       <main className="flex-1 max-w-[1200px] 2xl:max-w-[1488px] w-full mx-auto px-[16px] sm:px-[24px] pt-[20px] sm:pt-[28px]">
+        {/* زرار رجوع موحّد أعلى كل صفحة فرعية (مخفي في الرئيسية/الطباعة). */}
+        <BackButton />
         {isParentShell ? children : <PlanLockGate>{children}</PlanLockGate>}
       </main>
 

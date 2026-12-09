@@ -7,6 +7,7 @@ import { BookX, CheckCircle2, Home, RotateCcw, BookOpen, ChevronLeft, Layers, Tr
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { ChoiceQuestion } from "@/components/learn/ChoiceQuestion";
+import { BattleProvider } from "@/components/learn/BattleArena";
 import { playFeedbackSound } from "@/lib/tts";
 
 interface MistakeItem {
@@ -117,6 +118,11 @@ function MistakesInner() {
             {index + 1} / {queue.length} — {current.subject_name} · {current.lesson_name}
           </span>
         </div>
+        <BattleProvider
+          total={queue.length}
+          setKey={"mistakes:" + queue.map((q) => q.question_id).join(",")}
+          lastResult={reveal !== undefined && lastResult ? { key: current.question_id, correct: lastResult.correct } : null}
+        />
         <ChoiceQuestion
           key={current.question_id}
           question={current.question}

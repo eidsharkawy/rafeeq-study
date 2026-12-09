@@ -36,6 +36,8 @@ describe("isFeatureNew «جديد» badge window", () => {
     expect(Object.keys(NEW_FEATURES).sort()).toEqual(
       [
         "assistant",
+        "back-button",
+        "battle",
         "duel",
         "girl-character",
         "honor",

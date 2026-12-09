@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import { ArrowLeft, CheckCircle2, HelpCircle, XCircle } from "lucide-react";
 import { ensureChoiceQuestion, isCorruptChoiceQuestion } from "@/lib/quiz-choice-helper";
 import { RafiqFace } from "../learn/RafiqFace";
+import { BattleProvider } from "../learn/BattleArena";
 import { MistakeExplanation } from "../learn/MistakeExplanation";
 import { playFeedbackSound } from "@/lib/tts";
 import type { QuizQuestion } from "@/lib/types";
@@ -169,6 +170,12 @@ export function SubjectQuizGame({
           style={{ width: `${Math.round(((index + 1) / activeQs.length) * 100)}%` }}
         />
       </div>
+
+      <BattleProvider
+        total={activeQs.length}
+        setKey={"subject-quiz:" + (folderId || "quiz") + ":" + activeQs.map((q) => q.id).join(",")}
+        lastResult={submitted ? { key: current.id + ":" + attemptSeed, correct: isCorrect } : null}
+      />
 
       {/* Question Prompt */}
       <div className="tactile-card rounded-3xl p-6 sm:p-8 space-y-3">

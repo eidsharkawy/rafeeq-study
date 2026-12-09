@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { BookOpen, CheckCircle2, ChevronRight, Clock3, LibraryBig, Sparkles } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { NewBadge } from "@/components/NewBadge";
+import { registerBackHandler } from "@/lib/back-nav";
 
 interface StoryView {
   id: string;
@@ -32,6 +33,17 @@ export default function StoriesPage() {
       .then((d) => { if (d) { setStories(d.stories || []); setReadToday(d.readToday || []); } })
       .catch(() => undefined);
   }, []);
+
+  // قصة مفتوحة = خطوة داخلية: أول ضغطة «رجوع» تقفلها وترجع لقائمة
+  // القصص، والضغطة اللي بعدها ترجع خطوة في تاريخ التنقل.
+  useEffect(() => {
+    if (!openId) return;
+    window.scrollTo({ top: 0 });
+    return registerBackHandler(() => {
+      setOpenId(null);
+      return true;
+    });
+  }, [openId]);
 
   const visible = useMemo(() => stories.filter((s) => lang === "all" || s.lang === lang), [stories, lang]);
   const open = stories.find((s) => s.id === openId) || null;
@@ -101,9 +113,6 @@ export default function StoriesPage() {
           </>
         ) : (
           <article className="space-y-4">
-            <button type="button" onClick={() => setOpenId(null)} className="inline-flex items-center gap-1 font-extrabold text-[#2457A7] min-h-[44px] cursor-pointer">
-              <ChevronRight className="w-4 h-4" /> كل القصص
-            </button>
             <div className="tactile-card rounded-3xl p-5 sm:p-6 space-y-4">
               <h2 className="text-xl font-extrabold text-[#1F242B]" dir={open.lang === "en" ? "ltr" : "rtl"}>{open.title}</h2>
               <div dir={open.lang === "en" ? "ltr" : "rtl"} className={open.lang === "en" ? "text-left" : ""}>
@@ -141,10 +150,19 @@ export default function StoriesPage() {
                 </div>
               ))}
               {result ? (
-                <p className="text-center font-extrabold text-[#146B5E]">
-                  جاوبت {result.correct} من {result.total} صح
-                  {result.xp > 0 ? ` وخدت +${result.xp} XP` : result.alreadyToday ? " — نقاط النهارده اتاخدت قبل كده" : ""}
-                </p>
+                <div className="space-y-3">
+                  <p className="text-center font-extrabold text-[#146B5E]">
+                    جاوبت {result.correct} من {result.total} صح
+                    {result.xp > 0 ? ` وخدت +${result.xp} XP` : result.alreadyToday ? " — نقاط النهارده اتاخدت قبل كده" : ""}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setOpenId(null)}
+                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-3xl bg-[#FFFDF9] border-2 border-[#E4D9C8] py-4 font-extrabold text-[#1F242B] min-h-[52px] cursor-pointer"
+                  >
+                    <ChevronRight className="w-5 h-5 text-[#C44A20]" aria-hidden="true" /> رجوع للقصص
+                  </button>
+                </div>
               ) : (
                 <button
                   type="button"
