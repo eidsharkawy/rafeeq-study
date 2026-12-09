@@ -31,6 +31,10 @@ export function GameCompleteScreen({
   const accuracy = total > 0 ? Math.round((score / total) * 100) : 100;
 
   useEffect(() => {
+    // Floating Rafiq celebrates the finished task too.
+    try {
+      window.dispatchEvent(new CustomEvent("rafiq:celebrate"));
+    } catch { /* non-browser render */ }
     if (accuracy >= 60) {
       confetti({
         particleCount: 70,

@@ -17,6 +17,7 @@ import {
   type FontScalePref,
   type ThemePref,
 } from "@/lib/eight-ideas-core";
+import { parseCompanionMode, type CompanionMode } from "@/lib/rafiq-companion-core";
 import { StudentLoginGate } from "./StudentLoginGate";
 import { PageSkeleton } from "./PageSkeleton";
 
@@ -59,6 +60,9 @@ interface AppContextValue {
   fontScale: FontScalePref;
   toggleTheme: () => void;
   cycleFontScale: () => void;
+  /** Floating Rafiq companion size/visibility, saved per child on the server. */
+  companionMode: CompanionMode;
+  setCompanionMode: (mode: CompanionMode) => void;
   refreshState: () => Promise<void>;
 }
 
@@ -113,6 +117,8 @@ const AppContext = createContext<AppContextValue>({
   fontScale: "normal",
   toggleTheme: () => {},
   cycleFontScale: () => {},
+  companionMode: "full",
+  setCompanionMode: () => {},
   refreshState: async () => {},
 });
 
@@ -136,6 +142,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [displayOverride, setDisplayOverride] = useState<DisplayMode | null>(null);
   const [theme, setTheme] = useState<ThemePref>("light");
   const [fontScale, setFontScale] = useState<FontScalePref>("normal");
+  const [companionMode, setCompanionModeState] = useState<CompanionMode>("full");
 
   const refreshState = useCallback(async () => {
     try {
@@ -326,6 +333,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (!alive || !j) return;
         setTheme(parseThemePref(j.theme));
         setFontScale(parseFontScalePref(j.fontScale));
+        setCompanionModeState(parseCompanionMode(j.companion));
       })
       .catch(() => {});
     return () => {
@@ -361,6 +369,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return next;
     });
   }, [theme, saveDisplayPrefs]);
+
+  const setCompanionMode = useCallback((mode: CompanionMode) => {
+    setCompanionModeState(mode);
+    fetch("/api/display-prefs", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ companion: mode }),
+    }).catch(() => {});
+  }, []);
 
   const isPublicAuthRoute = Boolean(
     pathname?.startsWith("/parent") ||
@@ -401,6 +418,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         fontScale,
         toggleTheme,
         cycleFontScale,
+        companionMode,
+        setCompanionMode,
         refreshState,
       }}
     >

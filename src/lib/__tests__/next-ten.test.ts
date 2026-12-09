@@ -16,7 +16,7 @@ import {
 import {
   addScheduleBlock, askAssistant, buyStoreItem, createDuel, equipStoreItem,
   honorBoard, joinDuel, journeyMap, parentOwnsChild, recordPronunciation,
-  savePushSubscription, seasonForChild, setAssistantEnabled, storeState,
+  deleteScheduleBlock, listSchedule, savePushSubscription, seasonForChild, setAssistantEnabled, storeState, updateScheduleBlock,
   submitDuel, todaySchedule,
 } from "../next-ten";
 import { encryptPushPayload, getOrCreateVapidKeys } from "../push-server";
@@ -148,6 +148,24 @@ describe("6 schedule", () => {
     const sat = todaySchedule("hazem", "2026-12-12");
     expect(sat.weekday).toBe(6);
     expect(sat.today).toHaveLength(2);
+  });
+  it("student edits own schedule; another child cannot touch it", () => {
+    const mine = listSchedule("hazem")[0];
+    // Owner (student or their parent) can edit.
+    expect(updateScheduleBlock("hazem", mine.id,
+      { weekday: 0, title: "مدرسة (معدّلة)", kind: "school", start: "07:30", end: "13:00" }).ok).toBe(true);
+    expect(listSchedule("hazem").find((b) => b.id === mine.id)?.title).toBe("مدرسة (معدّلة)");
+    // A sibling's id scope cannot update or delete it.
+    expect(updateScheduleBlock("hudhaifa", mine.id,
+      { weekday: 0, title: "اختراق", kind: "other", start: "08:00", end: "09:00" }).ok).toBe(false);
+    deleteScheduleBlock("hudhaifa", mine.id);
+    expect(listSchedule("hazem").some((b) => b.id === mine.id)).toBe(true);
+    // Invalid edits are rejected and leave the row untouched.
+    expect(updateScheduleBlock("hazem", mine.id,
+      { weekday: 0, title: "غلط", kind: "school", start: "13:00", end: "07:00" }).ok).toBe(false);
+    expect(listSchedule("hazem").find((b) => b.id === mine.id)?.start).toBe("07:30");
+    // Empty schedule → no study-window suggestion yet.
+    expect(todaySchedule("hudhaifa", "2026-12-12").windows).toEqual([]);
   });
 });
 

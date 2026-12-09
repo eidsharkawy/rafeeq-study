@@ -2,9 +2,10 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Bot, CalendarClock, Send, Trash2 } from "lucide-react";
+import { Bot, CalendarClock, Send } from "lucide-react";
 import { PushCard } from "../NextTenCards";
-import { WEEKDAYS_AR, type ScheduleBlock } from "@/lib/next-ten-core";
+import type { ScheduleBlock } from "@/lib/next-ten-core";
+import { ScheduleEditor } from "../ScheduleEditor";
 
 interface ChildRow { id: string; name: string; avatar: string; grade_level: string; schedule: ScheduleBlock[] }
 interface Data {
@@ -20,11 +21,10 @@ interface Data {
 export function NextTenParentCard() {
   const [data, setData] = useState<Data | null>(null);
   const [msg, setMsg] = useState("");
-  const [form, setForm] = useState({ childId: "", weekday: 6, title: "", kind: "school", start: "07:00", end: "13:30" });
 
   const load = useCallback(() => {
     fetch("/api/parent/next-ten", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null))
-      .then((j) => { setData(j); if (j?.children?.[0]) setForm((f) => ({ ...f, childId: f.childId || j.children[0].id })); })
+      .then((j) => setData(j))
       .catch(() => {});
   }, []);
   useEffect(load, [load]);
@@ -80,42 +80,20 @@ export function NextTenParentCard() {
 
       <div className="tactile-card rounded-3xl p-5 space-y-4">
         <h3 className="font-extrabold flex items-center gap-2"><CalendarClock className="w-5 h-5 text-[#2457A7]" /> جدول المدرسة والدروس</h3>
+        <p className="text-xs font-bold text-[#5C6370]">
+          الطالب يقدر يعمل جدوله ويعدّله بنفسه من حسابه (صفحة «جدولي»)، وإنت تقدر تشوفه وتعدّله هنا —
+          أي تعديل من أي طرف بيظهر عند التاني. المواعيد بتظهر في «يومك النهارده» ورفيق بيقترح وقت المذاكرة حواليها. الجمعة إجازة.
+        </p>
         {data.children.map((c) => (
-          <div key={c.id} className="space-y-1">
-            <div className="font-extrabold">{c.avatar} {c.name}</div>
-            {c.schedule.length === 0 && <div className="text-sm font-bold text-[#5C6370]">مفيش مواعيد لسه</div>}
-            {c.schedule.map((b) => (
-              <div key={b.id} className="flex items-center justify-between rounded-2xl bg-[#F2EADB]/60 px-3 py-2 font-bold text-sm">
-                <span>{WEEKDAYS_AR[b.weekday]} — {b.title} ({b.kind === "school" ? "مدرسة" : b.kind === "tutor" ? "درس خصوصي" : "موعد"}) <span dir="ltr">{b.start}–{b.end}</span></span>
-                <button type="button" aria-label="احذف" onClick={() => void post({ action: "schedule-delete", childId: c.id, id: b.id })}
-                  className="p-2 text-red-600 min-h-[44px] min-w-[44px]"><Trash2 className="w-4 h-4" /></button>
-              </div>
-            ))}
-          </div>
+          <ScheduleEditor
+            key={c.id}
+            mode="parent"
+            childId={c.id}
+            childName={`${c.avatar} ${c.name}`}
+            blocks={c.schedule}
+            onChanged={() => load()}
+          />
         ))}
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-          <select value={form.childId} onChange={(e) => setForm({ ...form, childId: e.target.value })}
-            className="rounded-2xl border-2 border-[#E4D9C8] p-3 font-bold bg-white min-h-[48px]">
-            {data.children.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-          <select value={form.weekday} onChange={(e) => setForm({ ...form, weekday: Number(e.target.value) })}
-            className="rounded-2xl border-2 border-[#E4D9C8] p-3 font-bold bg-white min-h-[48px]">
-            {WEEKDAYS_AR.map((d, i) => <option key={d} value={i}>{d}</option>)}
-          </select>
-          <select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}
-            className="rounded-2xl border-2 border-[#E4D9C8] p-3 font-bold bg-white min-h-[48px]">
-            <option value="school">مدرسة 🏫</option><option value="tutor">درس خصوصي 👨‍🏫</option><option value="other">موعد تاني 📌</option>
-          </select>
-          <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="الاسم (مدرسة / درس رياضيات)"
-            className="rounded-2xl border-2 border-[#E4D9C8] p-3 font-bold col-span-2 sm:col-span-1" />
-          <input type="time" value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })}
-            className="rounded-2xl border-2 border-[#E4D9C8] p-3 font-bold" />
-          <input type="time" value={form.end} onChange={(e) => setForm({ ...form, end: e.target.value })}
-            className="rounded-2xl border-2 border-[#E4D9C8] p-3 font-bold" />
-        </div>
-        <button type="button" onClick={() => void post({ action: "schedule-add", ...form }).then((ok) => ok && setForm({ ...form, title: "" }))}
-          className="tactile-btn tactile-btn-teal px-5 py-2.5 rounded-xl font-extrabold min-h-[44px]">ضيف الموعد</button>
-        <p className="text-xs font-bold text-[#5C6370]">المواعيد بتظهر في يوم الطفل، ورفيق بيقترح وقت المذاكرة حواليها. الجمعة إجازة.</p>
       </div>
 
       <PushCard role="parent" />
