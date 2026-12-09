@@ -20,15 +20,18 @@ import {
   ShieldCheck,
   LibraryBig,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { AppShell } from "@/components/AppShell";
+
+// Heavy below-the-fold cards load after the main shell, not with it.
+const ParentQuizzesCard = dynamic(() => import("@/components/ParentQuizzesCard").then((m) => m.ParentQuizzesCard));
+const CertificatesCard = dynamic(() => import("@/components/CertificatesCard").then((m) => m.CertificatesCard));
+const GamificationPanel = dynamic(() => import("@/components/GamificationPanel").then((m) => m.GamificationPanel));
+const LevelsMapCard = dynamic(() => import("@/components/LevelsMapCard").then((m) => m.LevelsMapCard));
+const KgHomeCard = dynamic(() => import("@/components/KgHomeCard").then((m) => m.KgHomeCard));
+const SourceImporter = dynamic(() => import("@/components/SourceImporter").then((m) => m.SourceImporter));
+const CameraPagesUpload = dynamic(() => import("@/components/CameraPagesUpload").then((m) => m.CameraPagesUpload));
 import { MyStudyHome } from "@/components/MyStudyHome";
-import { ParentQuizzesCard } from "@/components/ParentQuizzesCard";
-import { CertificatesCard } from "@/components/CertificatesCard";
-import { GamificationPanel } from "@/components/GamificationPanel";
-import { LevelsMapCard } from "@/components/LevelsMapCard";
-import { KgHomeCard } from "@/components/KgHomeCard";
-import { SourceImporter } from "@/components/SourceImporter";
-import { CameraPagesUpload } from "@/components/CameraPagesUpload";
 import { HideBookButton, ShowHiddenToggle } from "@/components/HideBookButton";
 import { useApp } from "@/components/AppProvider";
 import { SUBJECT_META } from "@/components/SubjectBadge";

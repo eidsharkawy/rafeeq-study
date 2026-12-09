@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  experimental: { optimizePackageImports: ["lucide-react"] },
   output: "standalone",
   serverExternalPackages: ["node:sqlite", "@napi-rs/canvas", "pdfjs-dist"],
   // Bundled Arabic/Latin fonts used to render "فيديو شرح" slides on the server
@@ -33,6 +34,20 @@ const nextConfig: NextConfig = {
           { key: "Service-Worker-Allowed", value: "/" },
           { key: "Content-Type", value: "application/javascript; charset=utf-8" },
         ],
+      },
+      {
+        // Static public assets (icons, foundation art, times audio) rarely
+        // change; long cache keeps repeat page opens off the network.
+        source: "/icons/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=2592000, immutable" }],
+      },
+      {
+        source: "/foundation/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800" }],
+      },
+      {
+        source: "/audio/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800" }],
       },
       {
         source: "/manifest.webmanifest",

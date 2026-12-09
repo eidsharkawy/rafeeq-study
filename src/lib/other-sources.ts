@@ -1,4 +1,4 @@
-import { getDb } from "./db";
+import { getDb, invalidateFoldersCache } from "./db";
 import {
   OTHER_SOURCES_DESCRIPTION,
   OTHER_SOURCES_UNIT_NAME,
@@ -94,6 +94,7 @@ export function ensureOtherSourcesUnit(folderId: string): Folder | null {
     Number(maxOrder.m) + 1,
     now
   );
+  invalidateFoldersCache();
   return findOtherSourcesUnit(subject.id);
 }
 
