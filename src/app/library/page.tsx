@@ -97,17 +97,17 @@ export default function LibraryPage() {
 
   return (
     <AppShell>
-      <section className="tactile-card rounded-3xl p-5 sm:p-8 mb-6">
+      <section className="tactile-card rounded-3xl p-4 sm:p-8 mb-4 sm:mb-6">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#146B5E]/10 text-[#146B5E] text-xs font-bold mb-2">
           <Library className="w-3.5 h-3.5" />
           <span>المكتبة</span>
         </div>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B]">
+            <h1 className="text-xl sm:text-3xl font-extrabold text-[#1F242B] [overflow-wrap:anywhere]">
               كتب {activeChild?.grade_level ? activeChild.grade_level : "الصف"}
             </h1>
-            <p className="text-sm text-[#5C6370] leading-relaxed mt-1.5">
+            <p className="text-[13px] sm:text-sm text-[#5C6370] leading-relaxed mt-1.5">
               كل كتاب PDF بيترفع بيتحفظ هنا مرة واحدة، ويظهر لكل طلاب نفس الصف. تقدر تفتحه أو تنزّله، أو تحل واجب من صفحاته على طول.
             </p>
           </div>
@@ -115,7 +115,7 @@ export default function LibraryPage() {
             type="button"
             onClick={() => fileRef.current?.click()}
             disabled={pct !== null}
-            className="tactile-btn tactile-btn-primary min-h-[48px] px-5 rounded-2xl text-sm font-extrabold inline-flex items-center gap-2 disabled:opacity-60 cursor-pointer"
+            className="tactile-btn tactile-btn-primary min-h-[48px] px-4 sm:px-5 rounded-2xl text-sm font-extrabold inline-flex items-center gap-2 disabled:opacity-60 cursor-pointer shrink-0"
           >
             {pct !== null ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileUp className="w-4 h-4" />}
             <span>{pct !== null ? `بيرفع ${pct}%` : "ضيف كتاب PDF"}</span>
@@ -134,11 +134,11 @@ export default function LibraryPage() {
 
         {pending && (
           <div className="mt-4 rounded-2xl border-2 border-[#E4D9C8] bg-[#FAF6EE] p-3 sm:p-4 space-y-3">
-            <div className="text-xs font-bold text-[#5C6370]">
+            <div className="text-xs font-bold text-[#5C6370] [overflow-wrap:anywhere]">
               {pending.file.name} — {(pending.file.size / (1024 * 1024)).toFixed(1)} ميجا
             </div>
             <div className="flex flex-wrap gap-3">
-              <label className="flex flex-col gap-1 text-xs font-bold text-[#5C6370] flex-1 min-w-[200px]">
+              <label className="flex flex-col gap-1 text-xs font-bold text-[#5C6370] flex-1 min-w-0 basis-[180px]">
                 <span>اسم الكتاب</span>
                 <input
                   value={pending.title}
@@ -199,24 +199,24 @@ export default function LibraryPage() {
           لسه مفيش كتب في مكتبة الصف. ضيف أول كتاب PDF 📚
         </div>
       ) : (
-        <div className="space-y-7 mb-8">
+        <div className="space-y-5 sm:space-y-7 mb-8">
           {groups.map(([subj, list]) => (
             <section key={subj}>
-              <h2 className="text-lg font-extrabold mb-3 flex items-center gap-2" style={{ color: SUBJECT_COLORS[subj] || "#5C6370" }}>
+              <h2 className="text-base sm:text-lg font-extrabold mb-2 sm:mb-3 flex items-center gap-2" style={{ color: SUBJECT_COLORS[subj] || "#5C6370" }}>
                 <BookOpen className="w-5 h-5" />
                 <span>{subj === "other" ? "كتب تانية" : SUBJECT_LABELS[subj] || "كتب تانية"}</span>
                 <span className="text-xs font-bold text-[#5C6370]">({list.length})</span>
               </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-[10px] sm:gap-[12px]">
                 {list.map((b) => (
-                  <div key={b.id} className="tactile-card rounded-2xl p-3 flex gap-3">
+                  <div key={b.id} className="tactile-card rounded-2xl p-[10px] sm:p-[12px] flex flex-col gap-[8px] min-w-0 overflow-hidden">
                     <img
                       src={`/api/books/${b.id}/page/1?size=thumb`}
                       alt=""
                       loading="lazy"
-                      className="w-20 h-28 object-cover object-top rounded-xl border border-[#E4D9C8] bg-[#F2EADB] shrink-0"
+                      className="w-full h-[80px] sm:h-[128px] object-cover object-top rounded-xl border border-[#E4D9C8] bg-[#F2EADB] shrink-0"
                     />
-                    <div className="min-w-0 flex-1 flex flex-col gap-2">
+                    <div className="min-w-0 flex-1 flex flex-col gap-[6px]">
                       {editing?.id === b.id ? (
                         <div className="space-y-2">
                           <input
@@ -256,7 +256,7 @@ export default function LibraryPage() {
                               type="button"
                               onClick={() => setEditing(null)}
                               aria-label="إلغاء"
-                              className="tactile-btn tactile-btn-soft min-h-[44px] w-11 rounded-xl inline-flex items-center justify-center cursor-pointer"
+                              className="tactile-btn tactile-btn-soft min-h-[42px] px-2 rounded-xl text-[13px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
                             >
                               <X className="w-4 h-4" />
                             </button>
@@ -265,31 +265,31 @@ export default function LibraryPage() {
                       ) : (
                         <>
                           <div>
-                            <div className="font-extrabold text-[#1F242B] leading-snug">{b.title}</div>
-                            <div className="text-xs text-[#5C6370] mt-1">
+                            <div className="font-extrabold text-[#1F242B] text-[14px] leading-[20px] line-clamp-2 [overflow-wrap:anywhere]" title={b.title}>{b.title}</div>
+                            <div className="text-[11px] sm:text-xs text-[#5C6370] mt-0.5">
                               {b.page_count} صفحة • {b.size_mb} ميجا
                             </div>
                           </div>
-                          <div className="flex flex-wrap gap-2 mt-auto">
+                          <div className="rafiq-library-actions grid grid-cols-2 gap-[6px] mt-auto pt-[4px]">
                             <a
                               href={`/api/books/${b.id}/file`}
                               target="_blank"
                               rel="noopener"
-                              className="tactile-btn tactile-btn-soft min-h-[44px] px-3 rounded-xl text-sm font-bold inline-flex items-center gap-1.5"
+                              className="tactile-btn tactile-btn-soft min-h-[42px] px-2 rounded-xl text-[13px] font-bold inline-flex items-center justify-center gap-1"
                             >
                               <ExternalLink className="w-4 h-4" />
                               <span>افتح</span>
                             </a>
                             <a
                               href={`/api/books/${b.id}/file?download=1`}
-                              className="tactile-btn tactile-btn-soft min-h-[44px] px-3 rounded-xl text-sm font-bold inline-flex items-center gap-1.5"
+                              className="tactile-btn tactile-btn-soft min-h-[42px] px-2 rounded-xl text-[13px] font-bold inline-flex items-center justify-center gap-1"
                             >
                               <Download className="w-4 h-4" />
                               <span>نزّل</span>
                             </a>
                             <Link
                               href={`/homework?book=${encodeURIComponent(b.id)}`}
-                              className="tactile-btn tactile-btn-primary min-h-[44px] px-3 rounded-xl text-sm font-bold inline-flex items-center gap-1.5"
+                              className="tactile-btn tactile-btn-primary min-h-[42px] px-2 rounded-xl text-[13px] font-bold inline-flex items-center justify-center gap-1 col-span-2"
                             >
                               <NotebookPen className="w-4 h-4" />
                               <span>حل واجب منه</span>
@@ -302,17 +302,17 @@ export default function LibraryPage() {
                                   onClick={() =>
                                     setEditing({ id: b.id, title: b.title, subject: b.subject_type || "other", first: String((b.page_offset || 0) + 1) })
                                   }
-                                  className="tactile-btn tactile-btn-soft min-h-[44px] w-11 rounded-xl inline-flex items-center justify-center cursor-pointer"
+                                  className="tactile-btn tactile-btn-soft min-h-[42px] px-2 rounded-xl text-[13px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
                                 >
-                                  <Pencil className="w-4 h-4" />
+                                  <Pencil className="w-4 h-4" /> تعديل
                                 </button>
                                 <button
                                   type="button"
                                   aria-label="حذف"
                                   onClick={() => remove(b)}
-                                  className="tactile-btn tactile-btn-soft min-h-[44px] w-11 rounded-xl inline-flex items-center justify-center text-[#C93B3B] cursor-pointer"
+                                  className="tactile-btn tactile-btn-soft min-h-[42px] px-2 rounded-xl text-[13px] font-bold inline-flex items-center justify-center gap-1 text-[#C93B3B] cursor-pointer"
                                 >
-                                  <Trash2 className="w-4 h-4" />
+                                  <Trash2 className="w-4 h-4" /> حذف
                                 </button>
                               </>
                             )}

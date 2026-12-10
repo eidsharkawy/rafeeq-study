@@ -97,7 +97,7 @@ export default function StoriesPage() {
                 >
                   <span className="flex items-center gap-2">
                     <BookOpen className="w-5 h-5 text-[#146B5E] shrink-0" aria-hidden="true" />
-                    <span className="font-extrabold text-[#1F242B]" dir={s.lang === "en" ? "ltr" : "rtl"}>{s.title}</span>
+                    <span className="font-extrabold text-[#1F242B] min-w-0 [overflow-wrap:anywhere]" dir={s.lang === "en" ? "ltr" : "rtl"}>{s.title}</span>
                     {readToday.includes(s.id) && <CheckCircle2 className="w-5 h-5 text-[#146B5E] shrink-0" aria-label="قريتها النهارده" />}
                   </span>
                   <span className="block text-sm font-bold text-[#5C6370]">{s.teaser}</span>
