@@ -8,7 +8,7 @@
  */
 
 /** Bump together with VERSION in public/sw.js. */
-export const OFFLINE_SW_VERSION = "v5";
+export const OFFLINE_SW_VERSION = "v6";
 
 /** GET endpoints whose last successful response may be served offline (per-user cache). */
 export const CACHEABLE_API_PATTERNS: readonly RegExp[] = [
