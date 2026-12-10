@@ -26,3 +26,25 @@ export function resolveDisplayMode(
 export function displayModeStorageKey(childId: string | null | undefined): string {
   return `rafeeq-display-mode:${childId || "default"}`;
 }
+
+/**
+ * UI density (UI review 2026-12-10): «بسيط» for younger children is not
+ * just a bigger font — fewer cards on screen, core features first, the
+ * rest folded behind one tap, bigger touch targets and text floor.
+ * «كامل» for older children keeps the full density. Derived from the
+ * same display mode so the existing «وضع الصغيرين» toggle (auto from
+ * grade, manual override saved per child) drives both.
+ */
+export type UiDensity = "simple" | "full";
+
+export function resolveUiDensity(
+  gradeLevel: string | null | undefined,
+  override?: DisplayMode | null
+): UiDensity {
+  return resolveDisplayMode(gradeLevel, override) === "kids" ? "simple" : "full";
+}
+
+/** How many of today's tasks stay unfolded before «باقي مهام النهارده». */
+export function visibleTaskLimit(density: UiDensity): number {
+  return density === "simple" ? 3 : 6;
+}

@@ -1149,7 +1149,7 @@ export function BookSplitterPanel({
                             )
                           )
                         }
-                        className="w-4 h-4 accent-[#E05A2B] shrink-0"
+                        className="w-4 h-4 accent-[#C44A20] shrink-0"
                       />
                       <input
                         type="text"

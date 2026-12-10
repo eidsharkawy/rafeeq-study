@@ -117,7 +117,7 @@ export function TodayPlanCard() {
             </h2>
             <div className="flex items-center gap-3 text-xs font-bold text-[#5C6370]">
               {plan.streak > 0 && (
-                <span className="inline-flex items-center gap-1 text-[#C2410C]">
+                <span className="inline-flex items-center gap-1 text-[#C44A20]">
                   <Flame className="w-4 h-4" /> {plan.streak} {plan.streak === 1 ? "يوم" : "أيام"} ورا بعض
                 </span>
               )}
@@ -131,11 +131,11 @@ export function TodayPlanCard() {
             {plan.items.map((it) => {
               const done = it.status === "done";
               return (
-                <li key={it.id} data-testid="plan-item" className={`rounded-2xl border p-3.5 flex items-center justify-between gap-3 ${done ? "bg-[#F1F9F6] border-[#146B5E]/20" : it.overdue ? "bg-[#FFF3F0] border-[#C2410C]/30" : "bg-[#FFFDF9] border-[#E4D9C8]"}`}>
+                <li key={it.id} data-testid="plan-item" className={`rounded-2xl border p-3.5 flex items-center justify-between gap-3 ${done ? "bg-[#F1F9F6] border-[#146B5E]/20" : it.overdue ? "bg-[#FFF3F0] border-[#C44A20]/30" : "bg-[#FFFDF9] border-[#E4D9C8]"}`}>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center flex-wrap gap-1.5 text-[11px] font-bold">
                       <span className="px-2 py-0.5 rounded-full text-white" style={{ background: it.subject.color }}>{it.subject.name.length > 26 ? `${it.subject.name.slice(0, 26)}…` : it.subject.name}</span>
-                      {it.overdue && <span className="px-2 py-0.5 rounded-full bg-[#C2410C] text-white">متأخر</span>}
+                      {it.overdue && <span className="px-2 py-0.5 rounded-full bg-[#C44A20] text-white">متأخر</span>}
                     </div>
                     <p className={`font-extrabold text-sm sm:text-base mt-1 leading-snug ${done ? "text-[#146B5E] line-through decoration-[#146B5E]/40" : "text-[#1F242B]"}`}>{it.lesson.name}</p>
                     {it.progress && !done && <PlanChips p={it.progress} threshold={plan.threshold} />}

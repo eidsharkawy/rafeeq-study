@@ -85,7 +85,7 @@ export function GamificationPanel({ childId, compact = false, celebrate = true, 
               : `باقي ${summary.goalRemaining ?? goalTarget - goalCurrent} ${summary.goalUnitLabel || goalUnit} على هدف النهارده`}
           </div>
         </div>
-        <div className="p-4 rounded-2xl bg-[#C44A20]/8 border border-[#E05A2B]/25 flex items-center gap-3">
+        <div className="p-4 rounded-2xl bg-[#C44A20]/8 border border-[#C44A20]/25 flex items-center gap-3">
           <Flame className="w-9 h-9 text-[#C44A20] shrink-0" />
           <div>
             <div className="text-2xl font-extrabold text-[#1F242B]">{summary.streak} يوم</div>

@@ -1,20 +1,37 @@
 "use client";
 
-import React from "react";
-import { isFeatureNew } from "@/lib/new-features";
+import React, { useEffect, useState } from "react";
+import {
+  FEATURE_SEEN_EVENT,
+  readSeenFeatures,
+  shouldShowNewBadge,
+} from "@/lib/new-features";
+import { useApp } from "./AppProvider";
 
 /**
- * Small «جديد» pill shown next to a feature's name for its first two
- * weeks (see src/lib/new-features.ts). Renders nothing once the window
- * passes or for unregistered features, so it never crowds the layout.
+ * «جديد» pill, anti-clutter edition: only the five most recently
+ * launched features (inside their two-week window) can wear it, and
+ * opening the feature once retires it for that child. Everywhere else
+ * it renders nothing, so the layout never crowds.
  */
 export function NewBadge({ featureId, className = "" }: { featureId: string; className?: string }) {
-  if (!isFeatureNew(featureId)) return null;
+  const { activeChild } = useApp();
+  const childId = activeChild?.id;
+  const [seen, setSeen] = useState<ReadonlySet<string>>(() => new Set());
+
+  useEffect(() => {
+    setSeen(readSeenFeatures(childId));
+    const onSeen = () => setSeen(readSeenFeatures(childId));
+    window.addEventListener(FEATURE_SEEN_EVENT, onSeen);
+    return () => window.removeEventListener(FEATURE_SEEN_EVENT, onSeen);
+  }, [childId]);
+
+  if (!shouldShowNewBadge(featureId, { seen })) return null;
   return (
     <span
       data-testid={`new-badge-${featureId}`}
       aria-label="ميزة جديدة"
-      className={`inline-flex shrink-0 items-center rounded-full bg-[#E05A2B] px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-white ${className}`}
+      className={`ds-badge-new ${className}`}
     >
       جديد
     </span>

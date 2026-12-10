@@ -7,7 +7,6 @@ import {
   BookOpen,
   ChevronLeft,
   FilePlus,
-  FolderOpen,
   Lock,
   Search,
   Sparkles,
@@ -17,7 +16,6 @@ import {
   Blocks,
   GraduationCap,
   Library,
-  ShieldCheck,
   LibraryBig,
 } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -32,6 +30,7 @@ const KgHomeCard = dynamic(() => import("@/components/KgHomeCard").then((m) => m
 const SourceImporter = dynamic(() => import("@/components/SourceImporter").then((m) => m.SourceImporter));
 const CameraPagesUpload = dynamic(() => import("@/components/CameraPagesUpload").then((m) => m.CameraPagesUpload));
 import { MyStudyHome } from "@/components/MyStudyHome";
+import { RafiqState } from "@/components/RafiqState";
 import { HideBookButton, ShowHiddenToggle } from "@/components/HideBookButton";
 import { useApp } from "@/components/AppProvider";
 import { SUBJECT_META } from "@/components/SubjectBadge";
@@ -403,9 +402,13 @@ export default function HomePage() {
                     جاري البحث...
                   </div>
                 ) : wordHits.length === 0 && cardHits.length === 0 ? (
-                  <div className="text-center py-3 text-xs sm:text-sm font-bold text-[#5C6370]">
-                    لا توجد نتائج مطابقة لـ &quot;{globalQuery.trim()}&quot;
-                  </div>
+                  <RafiqState
+                    kind="empty"
+                    compact
+                    title={`ملقيتش «${globalQuery.trim()}» في كلماتك`}
+                    body="جرّب كلمة تانية، أو دور على ميزة بالاسم من صفحة «اكتشف»."
+                    action={{ label: "روح لاكتشف", href: "/discover" }}
+                  />
                 ) : (
                   <>
                     {wordHits.map((w) => (
@@ -564,24 +567,16 @@ export default function HomePage() {
                 ))}
               </div>
             ) : shownSubjects.length === 0 && hiddenSubjectsCount === 0 ? (
-              <div className="tactile-card rounded-3xl p-8 text-center space-y-3">
-                <FolderOpen className="w-10 h-10 text-[#5C6370] mx-auto" />
-                <div className="font-bold text-lg text-[#1F242B]">لا توجد مجلدات بعد</div>
-                <p className="text-sm text-[#5C6370]">
-                  {authenticated
-                    ? "افتح لوحة ولي الأمر لإضافة صف دراسي أو مادة ورفع الدروس."
-                    : "مفيش مجلدات لسه. اطلب من ولي الأمر ينشئ المواد أولاً، وبعدها تقدر ترفع الدروس من هنا."}
-                </p>
-                {authenticated && (
-                  <Link
-                    href="/parent"
-                    className="tactile-btn tactile-btn-primary inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-bold"
-                  >
-                    <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-                    <span>الذهاب للوحة ولي الأمر</span>
-                  </Link>
-                )}
-              </div>
+              <RafiqState
+                kind="empty"
+                title="لسه مفيش مواد هنا"
+                body={
+                  authenticated
+                    ? "افتح لوحة ولي الأمر لإضافة صف دراسي أو مادة ورفع الدروس، وهتظهر هنا على طول."
+                    : "اطلب من ولي الأمر ينشئ المواد أولاً، وبعدها تقدر ترفع الدروس وتلعب من هنا."
+                }
+                action={authenticated ? { label: "الذهاب للوحة ولي الأمر", href: "/parent" } : undefined}
+              />
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                 {shownSubjects.map((folder) => {

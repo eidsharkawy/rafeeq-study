@@ -100,11 +100,11 @@ export function StudyPlanTab() {
   );
 
   const ItemRow = ({ it, showDay }: { it: PlanItemView; showDay?: boolean }) => (
-    <li className={`rounded-xl border p-3 text-sm ${it.status === "done" ? "bg-[#F1F9F6] border-[#146B5E]/20" : it.overdue ? "bg-[#FFF3F0] border-[#C2410C]/30" : it.status === "pending" ? "bg-[#FFFDF9] border-[#E4D9C8]" : "bg-[#F6F1E7] border-[#E4D9C8] opacity-80"}`} data-testid="plan-parent-item">
+    <li className={`rounded-xl border p-3 text-sm ${it.status === "done" ? "bg-[#F1F9F6] border-[#146B5E]/20" : it.overdue ? "bg-[#FFF3F0] border-[#C44A20]/30" : it.status === "pending" ? "bg-[#FFFDF9] border-[#E4D9C8]" : "bg-[#F6F1E7] border-[#E4D9C8] opacity-80"}`} data-testid="plan-parent-item">
       <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold mb-1">
         <span className="px-2 py-0.5 rounded-full text-white" style={{ background: it.subject.color }}>{it.subject.name.length > 22 ? `${it.subject.name.slice(0, 22)}…` : it.subject.name}</span>
         {showDay && <span className="text-[#5C6370]">{it.weekday} {shortDate(it.day)}</span>}
-        {it.overdue && <span className="px-2 py-0.5 rounded-full bg-[#C2410C] text-white">متأخر</span>}
+        {it.overdue && <span className="px-2 py-0.5 rounded-full bg-[#C44A20] text-white">متأخر</span>}
         <span className="px-2 py-0.5 rounded-full bg-[#F2EADB] text-[#5C6370]">{STATUS_LABEL[it.status] || it.status}</span>
         {it.origin !== "auto" && <span className="px-2 py-0.5 rounded-full bg-[#E8EEF9] text-[#2457A7]">{it.origin === "swap" ? "بديل" : "يدوي"}</span>}
       </div>
@@ -159,7 +159,7 @@ export function StudyPlanTab() {
       )}
 
       {loading && <p className="text-sm font-bold text-[#5C6370]">جاري التحميل…</p>}
-      {msg && <p className="text-sm font-bold text-[#C2410C]" role="alert">{msg}</p>}
+      {msg && <p className="text-sm font-bold text-[#C44A20]" role="alert">{msg}</p>}
 
       {data && (
         <>
@@ -171,17 +171,17 @@ export function StudyPlanTab() {
           ) : (
             <>
               <section className="grid grid-cols-2 lg:grid-cols-4 gap-3" data-testid="plan-stats">
-                <Stat label="سلسلة الأيام الكاملة" value={String(data.streak)} icon={<Flame className="w-5 h-5 text-[#C2410C]" />} />
+                <Stat label="سلسلة الأيام الكاملة" value={String(data.streak)} icon={<Flame className="w-5 h-5 text-[#C44A20]" />} />
                 <Stat label="اليوم" value={data.today ? `${data.today.done} / ${data.today.total}` : "—"} icon={<CalendarCheck className="w-5 h-5 text-[#146B5E]" />} />
                 <Stat label="هذا الأسبوع" value={data.week ? `${data.week.done} / ${data.week.planned}` : "—"} icon={<CheckCircle2 className="w-5 h-5 text-[#2457A7]" />} />
-                <Stat label="دروس متأخرة" value={String(data.overdue.length)} icon={<AlertTriangle className="w-5 h-5 text-[#C2410C]" />} warn={data.overdue.length > 0} />
+                <Stat label="دروس متأخرة" value={String(data.overdue.length)} icon={<AlertTriangle className="w-5 h-5 text-[#C44A20]" />} warn={data.overdue.length > 0} />
               </section>
 
               {!data.visibleToChild && <p className="text-xs font-bold text-[#9A6B16]">ملاحظة: الجدول لن يظهر عند الطفل إلا لو حسابك هو المالك أو فعّلت الميزة للجميع.</p>}
 
               {data.overdue.length > 0 && (
-                <section className="tactile-card rounded-2xl p-4 space-y-2 border-2 border-[#C2410C]/25" data-testid="plan-overdue">
-                  <h3 className="font-extrabold text-[#C2410C] flex items-center gap-2"><AlertTriangle className="w-5 h-5" /> دروس متأخرة ({data.overdue.length})</h3>
+                <section className="tactile-card rounded-2xl p-4 space-y-2 border-2 border-[#C44A20]/25" data-testid="plan-overdue">
+                  <h3 className="font-extrabold text-[#C44A20] flex items-center gap-2"><AlertTriangle className="w-5 h-5" /> دروس متأخرة ({data.overdue.length})</h3>
                   <ul className="grid sm:grid-cols-2 gap-2">{data.overdue.map((it) => <ItemRow key={it.id} it={it} showDay />)}</ul>
                 </section>
               )}
@@ -242,7 +242,7 @@ export function StudyPlanTab() {
 
 function Stat({ label, value, icon, warn }: { label: string; value: string; icon: React.ReactNode; warn?: boolean }) {
   return (
-    <div className={`tactile-card rounded-2xl p-4 flex items-center gap-3 ${warn ? "border-2 border-[#C2410C]/30" : ""}`}>
+    <div className={`tactile-card rounded-2xl p-4 flex items-center gap-3 ${warn ? "border-2 border-[#C44A20]/30" : ""}`}>
       {icon}
       <div><p dir="ltr" className="text-xl font-extrabold text-[#1F242B] leading-none text-right">{value}</p><p className="text-[11px] font-bold text-[#5C6370] mt-1">{label}</p></div>
     </div>

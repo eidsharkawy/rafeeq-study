@@ -22,7 +22,7 @@ const C = {
   line: "#E4D9C8",
   blue: "#2457A7",
   teal: "#146B5E",
-  orange: "#E05A2B",
+  orange: "#C44A20",
   gold: "#9A6B16",
 };
 const ACCENTS = [C.blue, C.teal, C.orange, C.gold];

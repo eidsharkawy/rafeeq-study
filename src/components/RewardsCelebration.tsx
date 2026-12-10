@@ -42,8 +42,8 @@ export function RewardsCelebration({ delayMs = 0, onSeen }: { delayMs?: number; 
     playFeedbackSound("correct", !soundMuted);
     const end = Date.now() + 900;
     const frame = () => {
-      confetti({ particleCount: 6, angle: 60, spread: 70, origin: { x: 0 }, colors: ["#E05A2B", "#E6A817", "#146B5E", "#2457A7"] });
-      confetti({ particleCount: 6, angle: 120, spread: 70, origin: { x: 1 }, colors: ["#E05A2B", "#E6A817", "#146B5E", "#2457A7"] });
+      confetti({ particleCount: 6, angle: 60, spread: 70, origin: { x: 0 }, colors: ["#C44A20", "#E6A817", "#146B5E", "#2457A7"] });
+      confetti({ particleCount: 6, angle: 120, spread: 70, origin: { x: 1 }, colors: ["#C44A20", "#E6A817", "#146B5E", "#2457A7"] });
       if (Date.now() < end) requestAnimationFrame(frame);
     };
     frame();
