@@ -1,5 +1,5 @@
 /**
- * منطق «معركة رفيق والشرير» — حسابات صافية قابلة للاختبار.
+ * منطق «معركة رفيق ومشرط الشرير» — حسابات صافية قابلة للاختبار.
  *
  * الشرير يقوى مع حجم مجموعة الأسئلة: كل ما الأسئلة تكتر، الشرير
  * يكبر ودمه يزيد وضربته توجع أكتر، والمكافأة تكبر معاه.
@@ -8,7 +8,10 @@
 
 export interface VillainTier {
   tier: number;
+  /** الاسم الأساسي الثابت في كل المستويات */
   name: string;
+  /** لقب المستوى (يظهر كشارة جنب الاسم، مش بديل عنه) */
+  title: string;
   /** لون جسم الشرير */
   color: string;
   dark: string;
@@ -19,10 +22,10 @@ export interface VillainTier {
 }
 
 export const VILLAIN_TIERS: VillainTier[] = [
-  { tier: 1, name: "وحش الكسل", color: "#7A4FB5", dark: "#5E3A8C", hitDamage: 15, rewardXp: 15 },
-  { tier: 2, name: "عفريت النسيان", color: "#2457A7", dark: "#1B427E", hitDamage: 20, rewardXp: 20 },
-  { tier: 3, name: "تنين التشتت", color: "#C93B3B", dark: "#9E2B2B", hitDamage: 25, rewardXp: 25 },
-  { tier: 4, name: "ملك الشريرين", color: "#3A3F4A", dark: "#23262E", hitDamage: 30, rewardXp: 30 },
+  { tier: 1, name: "مشرط الشرير", title: "وحش الكسل", color: "#7A4FB5", dark: "#5E3A8C", hitDamage: 15, rewardXp: 15 },
+  { tier: 2, name: "مشرط الشرير", title: "عفريت النسيان", color: "#2457A7", dark: "#1B427E", hitDamage: 20, rewardXp: 20 },
+  { tier: 3, name: "مشرط الشرير", title: "تنين التشتت", color: "#C93B3B", dark: "#9E2B2B", hitDamage: 25, rewardXp: 25 },
+  { tier: 4, name: "مشرط الشرير", title: "ملك الشريرين", color: "#3A3F4A", dark: "#23262E", hitDamage: 30, rewardXp: 30 },
 ];
 
 /** مستوى الشرير حسب عدد أسئلة المجموعة. */
