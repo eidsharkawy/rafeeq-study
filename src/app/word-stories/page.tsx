@@ -143,7 +143,7 @@ function WordStoryInner() {
         </section>
       ) : (
         <>
-          <article className="tactile-card rounded-3xl p-6 sm:p-8 space-y-4" data-testid="word-story-text">
+          <article className="tactile-card rounded-3xl p-4 sm:p-5 space-y-3" data-testid="word-story-text">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-xl font-extrabold text-[#1F242B]">{data.title}</h2>
               <button
@@ -212,7 +212,7 @@ function WordStoryInner() {
                 explainDirection="en_to_ar"
               />
               {reveal !== undefined && (
-                <div className="flex justify-end">
+                <div className="rafiq-next-sticky flex justify-end">
                   <button
                     type="button"
                     onClick={() => {

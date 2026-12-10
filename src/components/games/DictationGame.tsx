@@ -179,18 +179,19 @@ export function DictationGame({
   const check = checked === "wrong" ? checkDictation(typed, current.target, current.lang) : null;
 
   return (
-    <div className="max-w-2xl mx-auto space-y-5">
+    <div className="rafiq-qfit max-w-2xl mx-auto">
       <div className="flex items-center justify-between text-xs font-bold text-[#5C6370]">
         <span>الكلمة {index + 1} من {deck.length}</span>
         <span className="inline-flex items-center gap-2"><span>الإجابات الصحيحة: {score}</span><ReportButton itemType="word" itemId={current.word_id} /></span>
       </div>
 
-      <div className="tactile-card rounded-3xl p-6 text-center space-y-4">
+      <div className="rafiq-q-scroll space-y-3">
+      <div className="tactile-card rounded-3xl p-4 sm:p-5 text-center space-y-2">
         <div className="text-sm font-bold text-[#5C6370]">
           {isAr ? "اسمع الكلمة واكتبها بالعربي ✍️" : "اسمع الكلمة واكتبها بالإنجليزي ✍️"}
         </div>
         <div className="flex items-center justify-center gap-2">
-          <RafiqFace mood={checked === "correct" ? "happy" : checked === "wrong" ? "sad" : "thinking"} />
+          <RafiqFace mood={checked === "correct" ? "happy" : checked === "wrong" ? "sad" : "thinking"} className="w-12 shrink-0 sm:w-14" />
           <button
             type="button"
             onClick={() => speak(current)}
@@ -226,6 +227,7 @@ export function DictationGame({
           </div>
         )}
       </div>
+      </div>
 
       <form
         onSubmit={(e) => {
@@ -233,8 +235,9 @@ export function DictationGame({
           if (checked === "idle") handleCheck();
           else void handleNext();
         }}
-        className="space-y-3"
+        className="flex min-h-0 flex-1 flex-col gap-3"
       >
+        <div className="rafiq-q-scroll space-y-3">
         <input
           ref={inputRef}
           value={typed}
@@ -298,7 +301,8 @@ export function DictationGame({
           />
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        </div>
+        <div className="rafiq-next-bar flex flex-wrap items-center justify-between gap-3 pt-1">
           <button
             type="button"
             disabled={checked !== "idle" || hintLevel >= 2}

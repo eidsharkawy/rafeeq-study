@@ -159,7 +159,7 @@ export function MatchPairsGame({
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-5">
+    <div className="max-w-3xl mx-auto space-y-4">
       <div className="flex items-center justify-between text-xs sm:text-sm font-bold text-[#5C6370]">
         <span>المجموعة {roundIdx + 1} من {rounds.length}</span>
         <span>تم التوصيل: {matchedIds.size} / {currentGroup.length}</span>

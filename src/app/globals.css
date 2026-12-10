@@ -965,3 +965,76 @@ html[data-theme="dark"] .via-\[\#FFF9EC\] { --tw-gradient-via: #453617; }
 @media print {
   html[data-theme="dark"] { --bg-canvas: #fff; --bg-surface: #fff; --ink-primary: #1f242b; }
 }
+
+/* ---------- شاشات الأسئلة على قد الشاشة (من غير سكرول صفحة) ----------
+   شاشة السؤال (.rafiq-qfit) عمود بارتفاع الجهاز: شريط المعركة ثابت
+   فوق، السؤال والاختيارات في النص (ولو السؤال طويل جداً يتحرك جوّه
+   .rafiq-q-scroll بس)، وزرار «التالي» (.rafiq-next-bar) ثابت تحت.
+   الاختيارات عمودين من التابلت/الآيباد/اللابتوب (sm+) وعمود واحد
+   مدمج على الجوال. الهوامش والعناوين أصغر في شاشة الأسئلة بس. */
+.rafiq-qfit {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  /* 52 هيدر مضغوط + 8 بادنج علوي + 46 زرار رجوع + 66 ناف سفلي */
+  height: calc(100dvh - 172px);
+  min-height: 0;
+}
+@media (min-width: 1280px) {
+  /* xl+: مفيش ناف سفلي */
+  .rafiq-qfit { height: calc(100dvh - 114px); }
+}
+/* صفحات من غير AppShell (مراجعة الامتحانات/مجموعة الإجازة) */
+.rafiq-qfit-standalone {
+  height: calc(100dvh - 24px);
+  padding: 12px 16px;
+}
+.rafiq-qfit-center { justify-content: center; }
+.rafiq-qfit > * { flex: none; }
+.rafiq-q-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding-bottom: 2px;
+}
+.rafiq-next-bar {
+  margin-top: auto;
+  padding-top: 2px;
+}
+.rafiq-next-bar > button { min-height: 52px; }
+/* زرار تالي/تسليم ثابت تحت في الشاشات اللي فيها محتوى أطول من شاشة
+   (قصة + أسئلة، ورقة أسئلة كاملة): يفضل باين فوق الناف السفلي. */
+.rafiq-next-sticky {
+  position: sticky;
+  bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  z-index: 20;
+}
+@media (min-width: 1280px) {
+  .rafiq-next-sticky { bottom: 12px; }
+}
+/* ضغط الشل حوالين شاشة السؤال بس: هيدر أقصر، هوامش أصغر،
+   وعنوان الصفحة التعريفي وبانر الخطة والرفيق الطافي يختفوا
+   أثناء السؤال عشان المعركة+السؤال+الاختيارات+التالي يبانوا كلهم. */
+body:has(.rafiq-qfit) .rafiq-shell { padding-bottom: 0; }
+body:has(.rafiq-qfit) header > div { height: 52px; }
+body:has(.rafiq-qfit) .rafiq-main { padding-top: 8px; }
+body:has(.rafiq-qfit) .rafiq-back-row { margin-bottom: 6px; }
+body:has(.rafiq-qfit) .rafiq-back-btn { min-height: 40px; }
+body:has(.rafiq-qfit) .rafiq-q-head,
+body:has(.rafiq-qfit) [data-testid="plan-slim-banner"],
+body:has(.rafiq-qfit) .rafiq-floating-companion { display: none; }
+.rafiq-qfit [data-testid="due-summary"] { display: none; }
+@media print {
+  .rafiq-qfit { height: auto; display: block; }
+  .rafiq-q-scroll { overflow: visible; }
+  .rafiq-next-bar, .rafiq-next-sticky { position: static; }
+}
+/* وضع الصغيرين: الناف السفلي أطول، فشاشة السؤال تقصر على قده */
+html[data-display-mode="kids"] .rafiq-qfit { height: calc(100dvh - 190px); }
+@media (min-width: 1280px) {
+  html[data-display-mode="kids"] .rafiq-qfit { height: calc(100dvh - 114px); }
+  html[data-display-mode="kids"] .rafiq-qfit-standalone,
+  .rafiq-qfit-standalone { height: calc(100dvh - 24px); }
+}

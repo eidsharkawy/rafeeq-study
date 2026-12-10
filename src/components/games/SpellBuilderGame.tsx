@@ -157,15 +157,16 @@ export function SpellBuilderGame({
   if (!current) return null;
 
   return (
-    <div className="max-w-2xl mx-auto space-y-5">
+    <div className="rafiq-qfit max-w-2xl mx-auto">
       <div className="flex items-center justify-between text-xs font-bold text-[#5C6370]">
         <span>الكلمة {index + 1} من {usableDeck.length}</span>
         <span className="inline-flex items-center gap-2"><span>الإجابات الصحيحة: {score}</span><ReportButton itemType="word" itemId={current.id} /></span>
       </div>
 
       {/* Clue Card */}
-      <div className="tactile-card rounded-3xl p-6 text-center space-y-3">
-        <div className="flex items-center justify-center gap-3"><RafiqFace mood={checked === "correct" ? "happy" : checked === "wrong" ? "sad" : "thinking"} /><span className="text-4xl select-none">{current.emoji || "📝"}</span></div>
+      <div className="rafiq-q-scroll space-y-3">
+      <div className="tactile-card rounded-3xl p-4 sm:p-5 text-center space-y-2">
+        <div className="flex items-center justify-center gap-3"><RafiqFace mood={checked === "correct" ? "happy" : checked === "wrong" ? "sad" : "thinking"} className="w-12 shrink-0 sm:w-14" /><span className="text-4xl select-none">{current.emoji || "📝"}</span></div>
         <div className="text-2xl sm:text-3xl font-extrabold text-[#1F242B]">
           {current.meaning_ar}
         </div>
@@ -264,7 +265,8 @@ export function SpellBuilderGame({
       </div>
 
       {/* Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+      </div>
+      <div className="rafiq-next-bar flex flex-wrap items-center justify-between gap-3 pt-2">
         <div className="flex items-center gap-2">
           <button
             type="button"

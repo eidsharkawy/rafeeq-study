@@ -173,16 +173,16 @@ function HpBar({ label, hp, max, color }: { label: string; hp: number; max: numb
   const pct = Math.max(0, Math.min(100, Math.round((hp / max) * 100)));
   return (
     <div className="min-w-0 flex-1">
-      <div className="mb-1 flex items-center justify-between gap-2 text-[12px] font-extrabold text-[#1F242B] sm:text-[13px]">
+      <div className="mb-0.5 flex items-center justify-between gap-1 text-[11px] font-extrabold text-[#1F242B] sm:text-[12px]">
         {/* الاسم كامل دايماً، من غير قص */}
         <span className="whitespace-nowrap">{label}</span>
         <span className="inline-flex shrink-0 items-center gap-1 text-[#5C6370]">
-          <Heart className="h-3.5 w-3.5 text-[#C93B3B]" fill="#C93B3B" aria-hidden="true" />
+          <Heart className="h-3 w-3 text-[#C93B3B]" fill="#C93B3B" aria-hidden="true" />
           {hp}/{max}
         </span>
       </div>
       <div
-        className="h-[12px] overflow-hidden rounded-full border border-[#E4D9C8] bg-[#F2EADB]"
+        className="h-[9px] overflow-hidden rounded-full border border-[#E4D9C8] bg-[#F2EADB]"
         role="progressbar"
         aria-label={`دم ${label}`}
         aria-valuenow={hp}
@@ -197,16 +197,17 @@ function HpBar({ label, hp, max, color }: { label: string; hp: number; max: numb
 
 function DizzyStars() {
   return (
-    <span className="battle-dizzy absolute -top-4 left-1/2 z-40 flex -translate-x-1/2 gap-1">
-      <Star className="h-5 w-5 text-[#E6A817]" fill="#E6A817" />
+    <span className="battle-dizzy absolute -top-3 left-1/2 z-40 flex -translate-x-1/2 gap-0.5">
       <Star className="h-4 w-4 text-[#E6A817]" fill="#E6A817" />
-      <Star className="h-5 w-5 text-[#E6A817]" fill="#E6A817" />
+      <Star className="h-3.5 w-3.5 text-[#E6A817]" fill="#E6A817" />
+      <Star className="h-4 w-4 text-[#E6A817]" fill="#E6A817" />
     </span>
   );
 }
 
 /**
- * «معركة رفيق ومشرط الشرير»: ساحة صغيرة فوق مجموعة الأسئلة.
+ * «معركة رفيق ومشرط الشرير»: شريط صغير ثابت فوق السؤال (مش ساحة كبيرة)
+ * عشان السؤال والاختيارات وزرار التالي يبانوا من غير سكرول.
  * صح = رفيق يقرب ويضرب مشرط الشرير بالعصاية على راسه،
  * غلط = مشرط الشرير يقرب ويضرب رفيق. محدش بيختفي أو يقفز مكانه:
  * الحركات WAAPI على نفس العناصر من غير إعادة تركيب (key) للشخصيات.
@@ -323,9 +324,9 @@ export function BattleProvider({
       hero?.animate(
         [
           { transform: "translateX(0) translateY(0) rotate(0deg)" },
-          { transform: "translateX(-30%) translateY(-9px) rotate(-4deg)", offset: 0.32 },
-          { transform: "translateX(-46%) translateY(0) rotate(-6deg)", offset: 0.48 },
-          { transform: "translateX(-46%) translateY(0) rotate(-6deg)", offset: 0.62 },
+          { transform: "translateX(-38px) translateY(-7px) rotate(-4deg)", offset: 0.32 },
+          { transform: "translateX(-58px) translateY(0) rotate(-6deg)", offset: 0.48 },
+          { transform: "translateX(-58px) translateY(0) rotate(-6deg)", offset: 0.62 },
           { transform: "translateX(0) translateY(0) rotate(0deg)" },
         ],
         { duration: 760, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }
@@ -335,7 +336,7 @@ export function BattleProvider({
         [
           { transform: "rotate(0deg)" },
           { transform: "rotate(20deg)", offset: 0.3 },
-          { transform: "rotate(-64deg)", offset: 0.48 },
+          { transform: "rotate(-70deg)", offset: 0.48 },
           { transform: "rotate(-56deg)", offset: 0.62 },
           { transform: "rotate(0deg)" },
         ],
@@ -348,9 +349,9 @@ export function BattleProvider({
       foe?.animate(
         [
           { transform: "translateX(0) translateY(0) rotate(0deg)" },
-          { transform: "translateX(30%) translateY(-9px) rotate(5deg)", offset: 0.32 },
-          { transform: "translateX(50%) translateY(0) rotate(7deg)", offset: 0.48 },
-          { transform: "translateX(50%) translateY(0) rotate(7deg)", offset: 0.62 },
+          { transform: "translateX(38px) translateY(-7px) rotate(5deg)", offset: 0.32 },
+          { transform: "translateX(58px) translateY(0) rotate(7deg)", offset: 0.48 },
+          { transform: "translateX(58px) translateY(0) rotate(7deg)", offset: 0.62 },
           { transform: "translateX(0) translateY(0) rotate(0deg)" },
         ],
         { duration: 760, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }
@@ -367,42 +368,13 @@ export function BattleProvider({
       <section
         aria-label={`معركة ${heroName} و${villain.name}`}
         data-testid="battle-arena"
-        className="tactile-card no-print mb-4 overflow-hidden rounded-3xl px-4 pb-3 pt-3 sm:px-5"
+        className="rafiq-battle-strip tactile-card no-print relative z-10 rounded-2xl px-2.5 py-2 sm:px-4"
       >
-        <div className="mb-2 flex flex-wrap items-center gap-2">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#C44A20]/12 text-[#C44A20]">
-            <Swords className="h-4.5 w-4.5" aria-hidden="true" />
-          </span>
-          <h2 className="whitespace-nowrap text-sm font-extrabold text-[#1F242B] sm:text-base">
-            معركة {heroName} و{villain.name}
-          </h2>
-          <span
-            className="whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-extrabold text-white"
-            style={{ background: villain.color }}
-          >
-            {villain.title}
-          </span>
-          <NewBadge featureId="battle" />
-          <span className="ms-auto hidden text-xs font-bold text-[#5C6370] lg:block">
-            جاوب صح عشان {heroName} يضرب {villain.name} بالعصاية
-          </span>
-        </div>
-
-        <div className="flex items-end gap-3 sm:gap-5">
-          <div className="w-[34%] max-w-[150px] shrink-0">
-            <HpBar label={heroName} hp={state.rafiqHp} max={RAFIQ_MAX_HP} color="#146B5E" />
-          </div>
-          <div className="flex-1" />
-          <div className="w-[44%] max-w-[180px] shrink-0">
-            <HpBar label={villain.name} hp={state.villainHp} max={state.villainMaxHp} color="#C93B3B" />
-          </div>
-        </div>
-
-        {/* الساحة: الشخصيتين قريبين من بعض عشان الضربة توصل فعلاً */}
-        <div className="relative mx-auto mt-1 flex max-w-[560px] items-end justify-center gap-14 px-2 pt-5 sm:gap-20 sm:px-8" aria-hidden="true">
-          {/* رفيق/رفيقة بوضعية قتال: دراع مرفوعة ماسكة العصاية،
-              والشخصية والإكسسوارات حاوية واحدة معكوسة ناحية الشرير */}
-          <div ref={heroRef} className="relative z-20 w-[92px] shrink-0 sm:w-[118px]">
+        {/* شريط معركة صغير ثابت فوق السؤال: رفيق/رفيقة على طرف،
+            مشرط الشرير على الطرف التاني، وشريطا الدم بينهم —
+            الضربة والاهتزاز ونجوم الدوخة كلها جوّه الشريط. */}
+        <div className="flex items-center gap-2 sm:gap-3">
+          <div ref={heroRef} className="relative z-20 w-11 shrink-0 sm:w-14 lg:w-16" aria-hidden="true">
             {anim?.kind === "villain-hit" && <DizzyStars />}
             <div style={{ transform: "scaleX(-1)" }}>
               <RafiqAvatar mood="happy" className="w-full" showChild />
@@ -410,16 +382,32 @@ export function BattleProvider({
             <StickAndFist ref={stickRef} />
           </div>
 
-          <span className="absolute left-1/2 top-1/2 z-0 -translate-x-1/2 -translate-y-1/2 text-xs font-bold text-[#5C6370]">
-            ضد
-          </span>
+          <div className="min-w-0 flex-1">
+            <div className="mb-1 flex items-center gap-1.5">
+              <Swords className="h-3.5 w-3.5 shrink-0 text-[#C44A20]" aria-hidden="true" />
+              <h2 className="whitespace-nowrap text-[12px] font-extrabold text-[#1F242B] sm:text-sm">
+                معركة {heroName} و{villain.name}
+              </h2>
+              <span
+                className="hidden whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-extrabold text-white sm:inline-block"
+                style={{ background: villain.color }}
+              >
+                {villain.title}
+              </span>
+              <NewBadge featureId="battle" />
+            </div>
+            <div className="flex items-start gap-2.5 sm:gap-4">
+              <HpBar label={heroName} hp={state.rafiqHp} max={RAFIQ_MAX_HP} color="#146B5E" />
+              <HpBar label={villain.name} hp={state.villainHp} max={state.villainMaxHp} color="#C93B3B" />
+            </div>
+          </div>
 
-          {/* مشرط الشرير */}
           <div
             ref={villainRef}
-            className={`relative z-10 shrink-0 ${villain.tier >= 3 ? "w-[104px] sm:w-[132px]" : "w-[92px] sm:w-[118px]"}`}
+            aria-hidden="true"
+            className={`relative z-10 shrink-0 ${villain.tier >= 3 ? "w-12 sm:w-16 lg:w-[72px]" : "w-11 sm:w-14 lg:w-16"}`}
             style={{
-              transform: fallen ? "rotate(-72deg) translateY(12px)" : undefined,
+              transform: fallen ? "rotate(-72deg) translateY(8px)" : undefined,
               transformOrigin: "50% 92%",
               opacity: fallen ? 0.55 : undefined,
               transition: fallen ? "transform 0.45s ease-in, opacity 0.45s ease-in" : undefined,
@@ -431,21 +419,23 @@ export function BattleProvider({
         </div>
 
         {state.won ? (
-          <div className="mt-1 text-center">
-            <span className="inline-flex flex-wrap items-center justify-center gap-1.5 rounded-full bg-[#146B5E]/12 px-3 py-1.5 text-sm font-extrabold text-[#146B5E]">
-              <Sparkles className="h-4 w-4" /> كسبت المعركة يا بطل! وقع {villain.name}
+          <div className="absolute inset-x-0 -bottom-3 z-40 flex justify-center">
+            <span className="inline-flex flex-wrap items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#146B5E] px-3 py-1 text-[12px] font-extrabold text-white shadow-md sm:text-[13px]">
+              <Sparkles className="h-3.5 w-3.5" /> كسبت المعركة يا بطل! وقع {villain.name}
               {reward && reward.xp > 0 ? (
                 <span className="inline-flex items-center gap-0.5">
-                  +{reward.xp} <Star className="h-4 w-4 text-[#E6A817]" fill="#E6A817" /> XP
+                  +{reward.xp} <Star className="h-3.5 w-3.5 text-[#F2B705]" fill="#F2B705" /> XP
                 </span>
               ) : reward?.already ? (
-                <span className="text-xs">(مكافأة المجموعة دي اتاخدت قبل كده)</span>
+                <span className="text-[11px]">(مكافأة المجموعة دي اتاخدت قبل كده)</span>
               ) : null}
             </span>
           </div>
         ) : state.revives > 0 && anim?.kind === "villain-hit" ? (
-          <div className="mt-1 text-center text-sm font-extrabold text-[#2457A7]">
-            {heroName} قام تاني! كمّل يا بطل
+          <div className="absolute inset-x-0 -bottom-3 z-40 flex justify-center">
+            <span className="whitespace-nowrap rounded-full bg-[#2457A7] px-3 py-1 text-[12px] font-extrabold text-white shadow-md">
+              {heroName} قام تاني! كمّل يا بطل
+            </span>
           </div>
         ) : null}
       </section>

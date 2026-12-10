@@ -37,7 +37,7 @@ function Inner() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto space-y-5">
+    <div className="max-w-2xl mx-auto space-y-4">
       <WowHeader Icon={Landmark} cls="bg-[#2457A7]/10 text-[#2457A7]" featureId="smart-bank"
         title="بنك أسئلة ذكي من أخطائك"
         sub="أسئلة شبه اللي غلطت فيها بأرقام وكلمات مختلفة، لحد ما تجيب 3 صح ورا بعض وتتقنها" />
@@ -61,7 +61,7 @@ function Inner() {
       )}
 
       {state && item && (
-        <section className="tactile-card rounded-3xl p-5 sm:p-6 space-y-4" data-testid="smart-bank-item">
+        <section className="tactile-card rounded-3xl p-4 sm:p-5 space-y-3" data-testid="smart-bank-item">
           <div className="flex flex-wrap gap-1.5">
             {state.items.map((it, i) => (
               <button key={it.source_question_id} type="button" onClick={() => { setIdx(i); setFeedback(null); }}

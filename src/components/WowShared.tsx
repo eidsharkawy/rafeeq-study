@@ -85,20 +85,20 @@ export function WowHeader({ Icon, cls, title, sub, featureId, mood = "happy" }: 
   mood?: "happy" | "thinking" | "sad";
 }) {
   return (
-    <section className="tactile-card rounded-3xl p-5 sm:p-6">
+    <section className="tactile-card rounded-3xl p-4 sm:p-5">
       <div className="flex items-center gap-3">
         {/* Rafiq + accessories animate as one container (RafiqAvatar inside RafiqFace) */}
         <span className="shrink-0 rafiq-bob">
-          <RafiqFace mood={mood} feedback={false} className="w-16 sm:w-20" />
+          <RafiqFace mood={mood} feedback={false} className="w-14 sm:w-16" />
         </span>
         <div className="flex-1 min-w-0">
-          <h1 className="text-xl sm:text-3xl font-extrabold text-[#1F242B] flex flex-wrap items-center gap-2">
-            <span className={`w-9 h-9 rounded-2xl inline-flex items-center justify-center ${cls}`}>
+          <h1 className="text-lg sm:text-2xl font-extrabold text-[#1F242B] flex flex-wrap items-center gap-2">
+            <span className={`w-8 h-8 rounded-xl inline-flex items-center justify-center ${cls}`}>
               <Icon className="w-5 h-5" aria-hidden="true" />
             </span>
             {title} <NewBadge featureId={featureId} />
           </h1>
-          <p className="text-sm font-bold text-[#5C6370] leading-relaxed mt-1">{sub}</p>
+          <p className="text-[13px] font-bold text-[#5C6370] leading-relaxed mt-0.5">{sub}</p>
         </div>
       </div>
     </section>
@@ -111,11 +111,11 @@ export function ChoiceQuestion({ prompt, options, onAnswer, disabled, meta }: {
   return (
     <div className="space-y-3">
       {meta && <div className="text-xs font-extrabold text-[#5C6370]">{meta}</div>}
-      <div className="font-extrabold text-lg sm:text-xl text-[#1F242B] leading-relaxed">{prompt}</div>
-      <div className="grid gap-2">
+      <div className="rafiq-question-prompt font-extrabold text-lg sm:text-xl text-[#1F242B] leading-[1.65]">{prompt}</div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         {options.map((opt) => (
           <button key={opt} type="button" disabled={disabled} onClick={() => onAnswer(opt)}
-            className="rounded-2xl border-2 border-[#E4D9C8] bg-white p-4 font-extrabold text-right min-h-[52px] hover:border-[#146B5E] disabled:opacity-50">
+            className="rafiq-question-option rounded-2xl border-2 border-[#E4D9C8] bg-white px-4 py-3 font-extrabold text-right min-h-[52px] hover:border-[#146B5E] disabled:opacity-50">
             {opt}
           </button>
         ))}
@@ -128,7 +128,7 @@ export function Feedback({ correct, correctAnswer, explanation }: {
   correct: boolean; correctAnswer?: string | null; explanation?: string;
 }) {
   return (
-    <div className={`rounded-2xl p-4 font-bold space-y-1 ${correct ? "bg-[#146B5E]/10 text-[#146B5E]" : "bg-red-50 text-red-800"}`} role="status">
+    <div className={`rounded-2xl p-3.5 font-bold space-y-1 ${correct ? "bg-[#146B5E]/10 text-[#146B5E]" : "bg-red-50 text-red-800"}`} role="status">
       <div className="font-extrabold flex items-center gap-2">
         {correct
           ? <><CheckCircle2 className="w-5 h-5" aria-hidden="true" /> صح يا بطل! 🎉</>

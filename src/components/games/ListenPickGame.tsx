@@ -130,19 +130,20 @@ export function ListenPickGame({
   if (!current) return null;
 
   return (
-    <div className="max-w-2xl mx-auto space-y-5">
+    <div className="rafiq-qfit max-w-2xl mx-auto">
       <div className="flex items-center justify-between text-xs font-bold text-[#5C6370]">
         <span>الاستماع {index + 1} من {rounds.length}</span>
         <span className="inline-flex items-center gap-2"><span>النقاط: {score}</span><ReportButton itemType="word" itemId={current.target.id} /></span>
       </div>
 
-      <div className="tactile-card rounded-3xl p-6 sm:p-8 text-center space-y-5">
+      <div className="rafiq-q-scroll space-y-3">
+      <div className="tactile-card rounded-3xl p-4 sm:p-5 text-center space-y-3">
         <div className="text-sm font-bold text-[#5C6370]">
           اضغط على السماعة واستمع جيداً، ثم اختر المعنى الصحيح:
         </div>
 
         <div className="flex items-center justify-center gap-3">
-          <RafiqFace mood={!selectedId ? "thinking" : selectedId === current.target.id ? "happy" : "sad"} />
+          <RafiqFace mood={!selectedId ? "thinking" : selectedId === current.target.id ? "happy" : "sad"} className="w-12 shrink-0 sm:w-14" />
           <button
             type="button"
             onClick={() =>
@@ -152,7 +153,7 @@ export function ListenPickGame({
                 onEnd: () => setSpeaking(false),
               })
             }
-            className={`w-24 h-24 rounded-3xl bg-[#2457A7] text-[#FFFDF9] flex flex-col items-center justify-center gap-1 shadow-[0_5px_0_0_#173B75] cursor-pointer transition-transform active:translate-y-1 ${
+            className={`w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-[#2457A7] text-[#FFFDF9] flex flex-col items-center justify-center gap-1 shadow-[0_5px_0_0_#173B75] cursor-pointer transition-transform active:translate-y-1 ${
               speaking ? "speaking-pulse" : ""
             }`}
           >
@@ -182,7 +183,7 @@ export function ListenPickGame({
         )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         {current.options.map((opt) => {
           const isPicked = selectedId === opt.id;
           const isRight = opt.id === current.target.id;
@@ -199,7 +200,7 @@ export function ListenPickGame({
               type="button"
               disabled={Boolean(selectedId)}
               onClick={() => handleSelect(opt.id)}
-              className={`p-4 sm:p-5 rounded-2xl border-2 font-bold text-lg transition-all flex items-center justify-between gap-2 cursor-pointer disabled:cursor-default ${style}`}
+              className={`rafiq-question-option min-h-[52px] px-4 py-3 rounded-2xl border-2 font-bold text-lg transition-all flex items-center justify-between gap-2 cursor-pointer disabled:cursor-default ${style}`}
             >
               <span>{opt.meaning_ar}</span>
               {selectedId && isRight && <CheckCircle2 className="w-5 h-5 text-[#146B5E]" />}
@@ -219,8 +220,9 @@ export function ListenPickGame({
         />
       )}
 
+      </div>
       {selectedId && (
-        <div className="flex justify-end">
+        <div className="rafiq-next-bar flex justify-end">
           <button
             type="button"
             onClick={handleNext}

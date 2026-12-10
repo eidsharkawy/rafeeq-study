@@ -364,14 +364,15 @@ export function PronunciationGame({
   }
 
   return (
-    <div className="max-w-2xl mx-auto space-y-5">
+    <div className="rafiq-qfit max-w-2xl mx-auto">
       <div className="flex items-center justify-between text-xs font-bold text-[#5C6370]">
         <span>الكلمة {index + 1} من {usableDeck.length}</span>
         <span className="inline-flex items-center gap-2"><span>نطق صحيح: {score}</span><ReportButton itemType="word" itemId={current.id} /></span>
       </div>
 
-      <div className="tactile-card rounded-3xl p-6 text-center space-y-3">
-        <div className="flex items-center justify-center gap-3"><RafiqFace mood={!attempt ? "thinking" : attempt.stars >= 2 ? "happy" : "sad"} /><span className="text-4xl select-none">{current.emoji || "🗣️"}</span></div>
+      <div className="rafiq-q-scroll space-y-3">
+      <div className="tactile-card rounded-3xl p-4 sm:p-5 text-center space-y-2">
+        <div className="flex items-center justify-center gap-3"><RafiqFace mood={!attempt ? "thinking" : attempt.stars >= 2 ? "happy" : "sad"} className="w-12 shrink-0 sm:w-14" /><span className="text-4xl select-none">{current.emoji || "🗣️"}</span></div>
         <div className="font-english text-4xl sm:text-5xl font-extrabold text-[#1F242B]" dir="ltr">
           {current.word}
         </div>
@@ -459,7 +460,8 @@ export function PronunciationGame({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+      </div>
+      <div className="rafiq-next-bar flex flex-wrap items-center justify-between gap-3 pt-1">
         {recordedUrl ? (
           <button
             type="button"
