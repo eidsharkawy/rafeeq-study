@@ -69,7 +69,7 @@ export default function ChallengePlusPage() {
                 <section key={q.id} className="tactile-card rounded-3xl p-4 space-y-3">
                   <p className="text-xs font-extrabold text-[#9A6B16]">{q.folderName} · صعوبة {q.difficulty}</p>
                   <p className="font-extrabold text-[#1F242B]">{i + 1}. {q.prompt}</p>
-                  <div className="grid gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {q.options.map((opt) => {
                       const selected = answers[q.id] === opt;
                       const cls = r
@@ -109,7 +109,7 @@ export default function ChallengePlusPage() {
                 type="button"
                 disabled={busy || Object.keys(answers).length < data.questions.length}
                 onClick={submit}
-                className="w-full rounded-3xl bg-[#C44A20] text-[#FFFDF9] py-4 font-extrabold text-base min-h-[52px] disabled:opacity-50 cursor-pointer"
+                className="rafiq-next-sticky w-full rounded-3xl bg-[#C44A20] text-[#FFFDF9] py-4 font-extrabold text-base min-h-[52px] disabled:opacity-50 cursor-pointer shadow-lg"
               >
                 سلّم التحدي
               </button>

@@ -49,7 +49,7 @@ export function ChoiceQuestion({
     reveal !== undefined && normalizeAnswer(value) === normalizeAnswer(reveal);
   const mood = reveal === undefined ? "thinking" : correct ? "happy" : "sad";
 
-  // «معركة رفيق والشرير»: بلّغ الساحة مرة واحدة عند ظهور نتيجة الإجابة.
+  // «مطاردة القط والفأر»: بلّغ الشريط مرة واحدة عند ظهور نتيجة الإجابة.
   const battle = useBattleReporter();
   const reportedRef = useRef(false);
   useEffect(() => {
@@ -59,10 +59,10 @@ export function ChoiceQuestion({
   }, [battle, reveal, correct, value, question.id]);
 
   return (
-    <div className="space-y-4">
-      <div className="tactile-card rounded-3xl p-5 sm:p-7 space-y-3">
+    <div className="rafiq-q-scroll space-y-3">
+      <div className="tactile-card rounded-3xl p-4 sm:p-5 space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F2EADB] text-xs font-bold text-[#5C6370]">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#F2EADB] text-[11px] font-bold text-[#5C6370]">
             <HelpCircle className="w-3.5 h-3.5" />
             <span>{TYPE_LABEL[question.question_type] || "سؤال"}</span>
           </span>
@@ -70,8 +70,8 @@ export function ChoiceQuestion({
           {tag}
         </div>
         <div className="flex items-start gap-3">
-          <RafiqFace mood={mood} />
-          <h2 className="rafiq-question-prompt text-lg sm:text-2xl font-extrabold text-[#1F242B] leading-relaxed">{question.prompt}</h2>
+          <RafiqFace mood={mood} className="w-12 shrink-0 sm:w-14" />
+          <h2 className="rafiq-question-prompt text-[19px] sm:text-2xl font-extrabold text-[#1F242B] leading-[1.65]">{question.prompt}</h2>
         </div>
       </div>
 
@@ -92,7 +92,7 @@ export function ChoiceQuestion({
             }}
             disabled={locked}
             placeholder="اكتب إجابتك هنا..."
-            className="w-full p-4 rounded-2xl bg-[#FFFDF9] border-2 border-[#E4D9C8] focus:border-[#2457A7] outline-none text-lg font-bold text-[#1F242B]"
+            className="w-full p-3.5 rounded-2xl bg-[#FFFDF9] border-2 border-[#E4D9C8] focus:border-[#2457A7] outline-none text-lg font-bold text-[#1F242B]"
           />
           {mode === "instant" && !locked && (
             <button
@@ -110,7 +110,7 @@ export function ChoiceQuestion({
           )}
         </form>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {options.map((opt, idx) => {
             const picked = value === opt;
             const right = reveal !== undefined && normalizeAnswer(opt) === normalizeAnswer(reveal);
@@ -128,7 +128,7 @@ export function ChoiceQuestion({
                 type="button"
                 disabled={locked}
                 onClick={() => onChange(opt)}
-                className={`rafiq-question-option min-h-[56px] p-4 rounded-2xl border-2 font-bold text-base sm:text-lg text-right flex items-center justify-between gap-2 transition-all cursor-pointer disabled:cursor-default ${style}`}
+                className={`rafiq-question-option min-h-[52px] px-4 py-3 rounded-2xl border-2 font-bold text-base sm:text-lg text-right flex items-center justify-between gap-2 transition-all cursor-pointer disabled:cursor-default ${style}`}
               >
                 <span>{opt}</span>
                 {reveal !== undefined && right && <CheckCircle2 className="w-5 h-5 shrink-0" />}

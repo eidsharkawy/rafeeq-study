@@ -238,7 +238,7 @@ export function AppShell({
     ) : null;
 
   return (
-    <div className={`min-h-dvh flex flex-col ${isParentShell ? "pb-[32px]" : "pb-[92px] xl:pb-[32px]"}`}>
+    <div className={`rafiq-shell min-h-dvh flex flex-col ${isParentShell ? "pb-[32px]" : "pb-[92px] xl:pb-[32px]"}`}>
       {/* Top Desktop/Tablet Navigation */}
       <header
         className={`sticky top-0 z-40 backdrop-blur-md border-b ${
@@ -550,7 +550,7 @@ export function AppShell({
       {/* Main Content — same fixed-px container as the header inner,
           so card edges align with the bar in both display modes. */}
       {!isParentShell && <PlanBanner />}
-      <main className="flex-1 max-w-[1200px] 2xl:max-w-[1488px] w-full mx-auto px-[16px] sm:px-[24px] pt-[20px] sm:pt-[28px]">
+      <main className="rafiq-main flex-1 max-w-[1200px] 2xl:max-w-[1488px] w-full mx-auto px-[16px] sm:px-[24px] pt-[20px] sm:pt-[28px]">
         {/* زرار رجوع موحّد أعلى كل صفحة فرعية (مخفي في الرئيسية/الطباعة). */}
         <BackButton />
         {isParentShell ? children : <PlanLockGate>{children}</PlanLockGate>}

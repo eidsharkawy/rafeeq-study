@@ -127,7 +127,7 @@ function Inner() {
               <div className="h-full bg-[#7A4FB5] transition-all" style={{ width: `${exam.total ? (answered / exam.total) * 100 : 0}%` }} />
             </div>
           </div>
-          <section className="tactile-card rounded-3xl p-5 sm:p-7 space-y-6" data-testid="simulator-paper">
+          <section className="tactile-card rounded-3xl p-4 sm:p-6 space-y-5" data-testid="simulator-paper">
             <div className="text-center space-y-1 border-b-2 border-dashed border-[#E4D9C8] pb-4">
               <div className="font-extrabold text-xl">{exam.title}</div>
               <div className="text-sm font-bold text-[#5C6370]">
@@ -152,7 +152,7 @@ function Inner() {
               </div>
             ))}
             <button type="button" disabled={busy} onClick={() => void submit()} data-testid="simulator-submit"
-              className="tactile-btn tactile-btn-teal w-full py-4 rounded-2xl font-extrabold text-lg inline-flex items-center justify-center gap-2 disabled:opacity-50 print:hidden">
+              className="rafiq-next-sticky tactile-btn tactile-btn-teal w-full py-4 rounded-2xl font-extrabold text-lg inline-flex items-center justify-center gap-2 disabled:opacity-50 print:hidden shadow-lg">
               <Send className="w-5 h-5" aria-hidden="true" />
               {busy ? "بنصحح…" : `سلّم الورقة (${answered}/${exam.total} متجاوب)`}
             </button>

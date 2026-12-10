@@ -182,7 +182,7 @@ function DailyReviewInner() {
   const correctCount = results.filter((r) => r.ok).length;
 
   return (
-    <div className="max-w-2xl mx-auto space-y-4">
+    <div className="rafiq-qfit max-w-2xl mx-auto">
       {!examId && <DueSummary summary={summary} />}
       <div className="flex items-center justify-between text-xs font-bold text-[#5C6370]">
         <span>{index + 1} من {items.length}</span>
@@ -217,10 +217,10 @@ function DailyReviewInner() {
       )}
 
       {item.kind === "word" && (
-        <div className="space-y-4">
-          <div className="tactile-card rounded-3xl p-6 sm:p-8 text-center space-y-3">
+        <div className="rafiq-q-scroll space-y-3">
+          <div className="tactile-card rounded-3xl p-4 sm:p-5 text-center space-y-2">
             <div className="flex justify-center gap-2"><ReasonTag item={item} /></div>
-            <div className="text-5xl">{item.emoji}</div>
+            <div className="text-4xl">{item.emoji}</div>
             <div className="flex items-center justify-center gap-3" dir="ltr">
               <span className="text-3xl sm:text-4xl font-extrabold font-english text-[#1F242B]">{item.word}</span>
               <button
@@ -234,7 +234,7 @@ function DailyReviewInner() {
             </div>
             <div className="text-sm font-bold text-[#5C6370]">يعني إيه؟</div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {item.options.map((opt) => {
               const right = opt === item.meaning_ar;
               const picked = answer === opt;
@@ -250,7 +250,7 @@ function DailyReviewInner() {
                     setRevealed(true);
                     record(right);
                   }}
-                  className={`min-h-[56px] p-4 rounded-2xl border-2 font-bold text-lg text-right cursor-pointer disabled:cursor-default ${style}`}
+                  className={`min-h-[52px] px-4 py-3 rounded-2xl border-2 font-bold text-lg text-right cursor-pointer disabled:cursor-default ${style}`}
                 >
                   {opt}
                 </button>
@@ -264,15 +264,15 @@ function DailyReviewInner() {
       )}
 
       {item.kind === "times" && (
-        <div className="space-y-4">
-          <div className="tactile-card rounded-3xl p-6 sm:p-8 text-center space-y-3">
+        <div className="rafiq-q-scroll space-y-3">
+          <div className="tactile-card rounded-3xl p-4 sm:p-5 text-center space-y-2">
             <div className="flex justify-center gap-2"><ReasonTag item={item} /></div>
             <div className="text-4xl sm:text-5xl font-extrabold text-[#1F242B]" dir="ltr">
               {item.a} × {item.b} = ؟
             </div>
             <div className="text-sm font-bold text-[#5C6370]">عملية ضرب معاد مراجعتها جه</div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2.5">
             {item.options.map((opt) => {
               const right = opt === item.correct_answer;
               const picked = answer === String(opt);
@@ -288,7 +288,7 @@ function DailyReviewInner() {
                     setRevealed(true);
                     record(right);
                   }}
-                  className={`min-h-[56px] p-4 rounded-2xl border-2 font-extrabold text-2xl cursor-pointer disabled:cursor-default ${style}`}
+                  className={`min-h-[52px] px-4 py-3 rounded-2xl border-2 font-extrabold text-2xl cursor-pointer disabled:cursor-default ${style}`}
                 >
                   {opt}
                 </button>
@@ -302,11 +302,11 @@ function DailyReviewInner() {
       )}
 
       {item.kind === "card" && (
-        <div className="space-y-4">
+        <div className="rafiq-q-scroll space-y-3">
           <button
             type="button"
             onClick={() => !revealed && setFlipped((f) => !f)}
-            className="w-full tactile-card rounded-3xl p-6 sm:p-8 text-center space-y-3 cursor-pointer min-h-[220px] flex flex-col items-center justify-center"
+            className="w-full tactile-card rounded-3xl p-4 sm:p-5 text-center space-y-2 cursor-pointer min-h-[160px] flex flex-col items-center justify-center"
           >
             <div className="flex justify-center gap-2"><ReasonTag item={item} /></div>
             <Layers className="w-6 h-6 text-[#146B5E]" />
@@ -318,7 +318,7 @@ function DailyReviewInner() {
             )}
           </button>
           {flipped && !revealed && (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => { setRevealed(true); record(true); }}
@@ -339,7 +339,7 @@ function DailyReviewInner() {
       )}
 
       {revealed && (
-        <div className="flex justify-end">
+        <div className="rafiq-next-bar flex justify-end">
           <button
             type="button"
             onClick={next}
@@ -357,7 +357,7 @@ function DailyReviewInner() {
 export default function DailyReviewPage() {
   return (
     <AppShell>
-      <section className="tactile-card rounded-3xl p-5 sm:p-7 mb-5 flex flex-wrap items-center justify-between gap-3">
+      <section className="rafiq-q-head tactile-card rounded-3xl p-5 sm:p-7 mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#2457A7]/10 text-[#2457A7] text-xs font-bold">
             <CalendarCheck className="w-3.5 h-3.5" />

@@ -140,7 +140,7 @@ function PlayPageInner() {
   return (
     <AppShell>
       {/* Top Bar */}
-      <div className="flex items-center justify-between gap-3 mb-6">
+      <div className="rafiq-q-head flex items-center justify-between gap-3 mb-6">
         <Link
           href={backHref}
           className="tactile-btn tactile-btn-soft px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-1.5"
