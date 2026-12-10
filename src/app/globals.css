@@ -581,6 +581,14 @@ html[data-display-mode="kids"] .tactile-btn {
 html[data-display-mode="kids"] .rafiq-library-actions .tactile-btn {
   min-height: 42px;
 }
+/* On the library shelf the floating companion shrinks toward its corner
+   (bottom-inline-end = bottom-left in RTL) so it stops covering the
+   download/menu buttons of the end column while scrolling; the page's
+   bottom padding lets the last row scroll fully clear of it. */
+body:has(.rafiq-library-actions) .rafiq-floating-companion {
+  transform: scale(0.72);
+  transform-origin: bottom left;
+}
 /* Bottom nav: fixed-px chrome like the top header bar, so kids mode and
    the font-scale preference (root font-size up to 22px) can never inflate
    the labels into each other on a phone. Five (or fewer, KG) equal cells

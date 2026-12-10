@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { BookOpen, Download, ExternalLink, FileUp, Loader2, Library, NotebookPen, Pencil, Trash2, X, Save } from "lucide-react";
+import { BookOpen, Download, ExternalLink, FileUp, Loader2, Library, MoreVertical, NotebookPen, Pencil, Trash2, X, Save } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { RetryCard } from "@/components/RetryCard";
@@ -28,6 +28,7 @@ export default function LibraryPage() {
   const [pct, setPct] = useState<number | null>(null);
   const [msg, setMsg] = useState("");
   const [editing, setEditing] = useState<{ id: string; title: string; subject: string; first: string } | null>(null);
+  const [menuId, setMenuId] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(() => {
@@ -41,6 +42,22 @@ export default function LibraryPage() {
   useEffect(() => {
     load();
   }, [load, activeChild?.id]);
+
+  useEffect(() => {
+    if (!menuId) return;
+    const onDown = (e: PointerEvent) => {
+      if (!(e.target as HTMLElement).closest("[data-book-menu]")) setMenuId(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuId(null);
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuId]);
 
   const groups = useMemo(() => {
     const m = new Map<string, HwBook[]>();
@@ -199,7 +216,7 @@ export default function LibraryPage() {
           لسه مفيش كتب في مكتبة الصف. ضيف أول كتاب PDF 📚
         </div>
       ) : (
-        <div className="space-y-5 sm:space-y-7 mb-8">
+        <div className="space-y-5 sm:space-y-7 pb-[104px] xl:pb-[72px]">
           {groups.map(([subj, list]) => (
             <section key={subj}>
               <h2 className="text-base sm:text-lg font-extrabold mb-2 sm:mb-3 flex items-center gap-2" style={{ color: SUBJECT_COLORS[subj] || "#5C6370" }}>
@@ -207,14 +224,16 @@ export default function LibraryPage() {
                 <span>{subj === "other" ? "كتب تانية" : SUBJECT_LABELS[subj] || "كتب تانية"}</span>
                 <span className="text-xs font-bold text-[#5C6370]">({list.length})</span>
               </h2>
-              <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-[10px] sm:gap-[12px]">
-                {list.map((b) => (
-                  <div key={b.id} className="tactile-card rounded-2xl p-[10px] sm:p-[12px] flex flex-col gap-[8px] min-w-0 overflow-hidden">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-[10px] sm:gap-[12px] items-stretch">
+                {list.map((b) => {
+                  const single = list.length === 1;
+                  return (
+                  <div key={b.id} className={`tactile-card rounded-2xl p-[10px] sm:p-[12px] flex gap-[8px] min-w-0 h-full ${single ? "flex-row col-span-2" : "flex-col"}`}>
                     <img
                       src={`/api/books/${b.id}/page/1?size=thumb`}
                       alt=""
                       loading="lazy"
-                      className="w-full h-[80px] sm:h-[128px] object-cover object-top rounded-xl border border-[#E4D9C8] bg-[#F2EADB] shrink-0"
+                      className={`object-cover object-top rounded-xl border border-[#E4D9C8] bg-[#F2EADB] shrink-0 ${single ? "w-[92px] sm:w-[120px] self-stretch min-h-[120px]" : "w-full h-[80px] sm:h-[128px]"}`}
                     />
                     <div className="min-w-0 flex-1 flex flex-col gap-[6px]">
                       {editing?.id === b.id ? (
@@ -265,63 +284,84 @@ export default function LibraryPage() {
                       ) : (
                         <>
                           <div>
-                            <div className="font-extrabold text-[#1F242B] text-[14px] leading-[20px] line-clamp-2 [overflow-wrap:anywhere]" title={b.title}>{b.title}</div>
-                            <div className="text-[11px] sm:text-xs text-[#5C6370] mt-0.5">
+                            <div className="font-extrabold text-[#1F242B] text-[14px] leading-[20px] min-h-[40px] line-clamp-2 [overflow-wrap:anywhere]" title={b.title}>{b.title}</div>
+                            <div className="text-[11px] sm:text-xs text-[#5C6370] mt-0.5 truncate">
                               {b.page_count} صفحة • {b.size_mb} ميجا
                             </div>
                           </div>
-                          <div className="rafiq-library-actions grid grid-cols-2 gap-[6px] mt-auto pt-[4px]">
+                          <div className="rafiq-library-actions relative flex gap-[6px] mt-auto pt-[4px]" data-book-menu>
                             <a
                               href={`/api/books/${b.id}/file`}
                               target="_blank"
                               rel="noopener"
-                              className="tactile-btn tactile-btn-soft min-h-[42px] px-2 rounded-xl text-[13px] font-bold inline-flex items-center justify-center gap-1"
+                              className="tactile-btn tactile-btn-primary min-h-[42px] px-2 rounded-xl text-[13px] font-bold inline-flex items-center justify-center gap-1 flex-1 min-w-0"
                             >
-                              <ExternalLink className="w-4 h-4" />
+                              <ExternalLink className="w-4 h-4 shrink-0" />
                               <span>افتح</span>
                             </a>
                             <a
                               href={`/api/books/${b.id}/file?download=1`}
-                              className="tactile-btn tactile-btn-soft min-h-[42px] px-2 rounded-xl text-[13px] font-bold inline-flex items-center justify-center gap-1"
+                              aria-label={`نزّل ${b.title}`}
+                              title="نزّل"
+                              className="tactile-btn tactile-btn-soft min-h-[42px] w-[42px] shrink-0 rounded-xl inline-flex items-center justify-center"
                             >
                               <Download className="w-4 h-4" />
-                              <span>نزّل</span>
                             </a>
-                            <Link
-                              href={`/homework?book=${encodeURIComponent(b.id)}`}
-                              className="tactile-btn tactile-btn-primary min-h-[42px] px-2 rounded-xl text-[13px] font-bold inline-flex items-center justify-center gap-1 col-span-2"
+                            <button
+                              type="button"
+                              aria-label={`المزيد عن ${b.title}`}
+                              aria-haspopup="menu"
+                              aria-expanded={menuId === b.id}
+                              onClick={() => setMenuId(menuId === b.id ? null : b.id)}
+                              className="tactile-btn tactile-btn-soft min-h-[42px] w-[42px] shrink-0 rounded-xl inline-flex items-center justify-center cursor-pointer"
                             >
-                              <NotebookPen className="w-4 h-4" />
-                              <span>حل واجب منه</span>
-                            </Link>
-                            {b.can_manage && (
-                              <>
-                                <button
-                                  type="button"
-                                  aria-label="تعديل"
-                                  onClick={() =>
-                                    setEditing({ id: b.id, title: b.title, subject: b.subject_type || "other", first: String((b.page_offset || 0) + 1) })
-                                  }
-                                  className="tactile-btn tactile-btn-soft min-h-[42px] px-2 rounded-xl text-[13px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                              <MoreVertical className="w-4 h-4" />
+                            </button>
+                            {menuId === b.id && (
+                              <div role="menu" className="absolute bottom-[calc(100%+6px)] inset-x-0 sm:inset-x-auto sm:end-0 sm:w-[190px] z-20 rounded-2xl border border-[#E4D9C8] bg-[#FFFDF9] p-1.5 shadow-lg">
+                                <Link
+                                  href={`/homework?book=${encodeURIComponent(b.id)}`}
+                                  role="menuitem"
+                                  onClick={() => setMenuId(null)}
+                                  className="flex min-h-[42px] items-center gap-1.5 rounded-xl px-2 text-[13px] font-extrabold whitespace-nowrap text-[#1F242B] hover:bg-[#FAF6EE]"
                                 >
-                                  <Pencil className="w-4 h-4" /> تعديل
-                                </button>
-                                <button
-                                  type="button"
-                                  aria-label="حذف"
-                                  onClick={() => remove(b)}
-                                  className="tactile-btn tactile-btn-soft min-h-[42px] px-2 rounded-xl text-[13px] font-bold inline-flex items-center justify-center gap-1 text-[#C93B3B] cursor-pointer"
-                                >
-                                  <Trash2 className="w-4 h-4" /> حذف
-                                </button>
-                              </>
+                                  <NotebookPen className="w-4 h-4 shrink-0" /> حل واجب منه
+                                </Link>
+                                {b.can_manage && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      role="menuitem"
+                                      onClick={() => {
+                                        setMenuId(null);
+                                        setEditing({ id: b.id, title: b.title, subject: b.subject_type || "other", first: String((b.page_offset || 0) + 1) });
+                                      }}
+                                      className="flex w-full min-h-[42px] items-center gap-1.5 rounded-xl px-2 text-[13px] font-extrabold whitespace-nowrap text-[#1F242B] hover:bg-[#FAF6EE] cursor-pointer"
+                                    >
+                                      <Pencil className="w-4 h-4 shrink-0" /> تعديل
+                                    </button>
+                                    <button
+                                      type="button"
+                                      role="menuitem"
+                                      onClick={() => {
+                                        setMenuId(null);
+                                        remove(b);
+                                      }}
+                                      className="flex w-full min-h-[42px] items-center gap-1.5 rounded-xl px-2 text-[13px] font-extrabold whitespace-nowrap text-[#C93B3B] hover:bg-[#FAF6EE] cursor-pointer"
+                                    >
+                                      <Trash2 className="w-4 h-4 shrink-0" /> حذف
+                                    </button>
+                                  </>
+                                )}
+                              </div>
                             )}
                           </div>
                         </>
                       )}
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </section>
           ))}
