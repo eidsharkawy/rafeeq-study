@@ -19,6 +19,7 @@ export function SettingsTab({ onLogout }: { onLogout: () => void }) {
   );
   const [ttsAccent, setTtsAccent] = useState<"en-US" | "en-GB">(settings.ttsAccent);
   const [soundEnabled, setSoundEnabled] = useState(settings.soundEnabled);
+  const [battleEnabled, setBattleEnabled] = useState(settings.battleEnabled);
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState("");
 
@@ -87,6 +88,7 @@ export function SettingsTab({ onLogout }: { onLogout: () => void }) {
       const payload: Record<string, unknown> = {
         ttsAccent,
         soundEnabled,
+        battleEnabled,
       };
       if (isOwner) {
         payload.childName = childName;
@@ -311,6 +313,18 @@ export function SettingsTab({ onLogout }: { onLogout: () => void }) {
                 <Turtle className="w-4 h-4" />
               </button>
             </div>
+          </div>
+
+          <div className="flex items-end">
+            <label className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] cursor-pointer">
+              <span className="text-xs font-bold text-[#1F242B]">معركة رفيق والشرير في الأسئلة</span>
+              <input
+                type="checkbox"
+                checked={battleEnabled}
+                onChange={(e) => setBattleEnabled(e.target.checked)}
+                className="w-4 h-4 accent-[#146B5E]"
+              />
+            </label>
           </div>
 
           <div className="flex items-end">

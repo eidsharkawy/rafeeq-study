@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { BackButton } from "@/components/BackButton";
 import Link from "next/link";
 import { CheckCircle2, Palmtree, PartyPopper } from "lucide-react";
 import { ChoiceQuestion } from "@/components/learn/ChoiceQuestion";
+import { BattleProvider } from "@/components/learn/BattleArena";
 import { normalizeAnswer } from "@/lib/learn-shared";
 import type { MidyearAnswer, MidyearChildPayload } from "@/lib/midyear-break";
 
@@ -23,7 +25,8 @@ export default function MidyearBreakPage() {
       .catch(() => setPlan(null));
   }, []);
 
-  if (plan === undefined) return <main className="p-6 font-bold">بنجهّز مجموعة الإجازة…</main>;
+  if (plan === undefined) return <main className="p-6 font-bold">
+        <BackButton />بنجهّز مجموعة الإجازة…</main>;
 
   const set = plan?.set ?? null;
   if (!plan || plan.state !== "scheduled" || !set || set.items.length === 0) {
@@ -37,6 +40,7 @@ export default function MidyearBreakPage() {
             : "النهارده راحة، مفيش مجموعة. ولو فاتك يوم قبل كده عادي خالص — مفيش تعويض ولا خصم.";
     return (
       <main className="p-6 space-y-3">
+        <BackButton />
         <h1 className="text-xl font-extrabold flex items-center gap-2">
           <Palmtree className="w-6 h-6 text-[#146B5E]" /> خطة إجازة نصف السنة
         </h1>
@@ -51,6 +55,7 @@ export default function MidyearBreakPage() {
     const total = finished?.total ?? set.items.length;
     return (
       <main className="p-6 space-y-3">
+        <BackButton />
         <h1 className="text-xl font-extrabold flex items-center gap-2">
           <PartyPopper className="w-6 h-6 text-[#146B5E]" /> خلصت مجموعة النهارده
         </h1>
@@ -102,6 +107,7 @@ export default function MidyearBreakPage() {
 
   return (
     <main className="p-4 sm:p-6 space-y-4 max-w-2xl mx-auto">
+        <BackButton />
       <h1 className="text-xl font-extrabold flex items-center gap-2">
         <Palmtree className="w-6 h-6 text-[#146B5E]" /> مجموعة الإجازة الخفيفة
       </h1>
@@ -109,6 +115,11 @@ export default function MidyearBreakPage() {
         سؤال {index + 1} من {set.items.length}
         {item.unit ? ` • ${item.unit}` : ""} • على مهلك، مفيش وقت ولا ضغط
       </p>
+      <BattleProvider
+        total={set.items.length}
+        setKey={"midyear-break:" + set.items.map((i) => i.id).join(",")}
+        lastResult={reveal !== undefined && answers.length > 0 ? { key: item.id, correct: normalizeAnswer(value) === normalizeAnswer(item.answer) } : null}
+      />
       <ChoiceQuestion
         question={{
           id: item.id,

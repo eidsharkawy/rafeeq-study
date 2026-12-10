@@ -7,6 +7,7 @@ import { ArrowLeft, CheckCircle2, Home, RotateCcw, Target, Volume2, CalendarChec
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { ChoiceQuestion } from "@/components/learn/ChoiceQuestion";
+import { BattleProvider } from "@/components/learn/BattleArena";
 import { MistakeExplanation } from "@/components/learn/MistakeExplanation";
 import { RewardsCelebration } from "@/components/RewardsCelebration";
 import { isRightAnswer } from "@/lib/learn-shared";
@@ -169,6 +170,11 @@ function FocusReviewInner() {
         <div className="h-full bg-[#2457A7] transition-all duration-300" style={{ width: `${Math.round(((index + (revealed ? 1 : 0)) / items.length) * 100)}%` }} />
       </div>
 
+      <BattleProvider
+        total={items.length}
+        setKey={"focus-review:" + items.map((i) => i.id).join(",")}
+        lastResult={revealed && results.length > 0 ? { key: item.id, correct: results[results.length - 1].ok } : null}
+      />
       {item.kind === "question" && (
         <>
           <ChoiceQuestion

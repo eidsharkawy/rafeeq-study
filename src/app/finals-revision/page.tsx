@@ -5,7 +5,9 @@ import Link from "next/link";
 import { CheckCircle2, GraduationCap, PartyPopper } from "lucide-react";
 import type { FinalsAnswer, FinalsDaySet, FinalsSetItem } from "@/lib/finals-revision";
 import { ChoiceQuestion } from "@/components/learn/ChoiceQuestion";
+import { BattleProvider } from "@/components/learn/BattleArena";
 import { normalizeAnswer } from "@/lib/learn-shared";
+import { BackButton } from "@/components/BackButton";
 
 /** One short finals-revision set for today. Instant feedback, then the day is marked done. */
 export default function FinalsRevisionPage() {
@@ -23,10 +25,12 @@ export default function FinalsRevisionPage() {
       .catch(() => setSet(null));
   }, []);
 
-  if (set === undefined) return <main className="p-6 font-bold">بنجهّز مراجعة النهارده…</main>;
+  if (set === undefined) return <main className="p-6 font-bold">
+        <BackButton />بنجهّز مراجعة النهارده…</main>;
   if (!set || set.items.length === 0) {
     return (
       <main className="p-6 space-y-3">
+        <BackButton />
         <h1 className="text-xl font-extrabold flex items-center gap-2">
           <GraduationCap className="w-6 h-6 text-[#2457A7]" /> مراجعة الامتحانات
         </h1>
@@ -40,6 +44,7 @@ export default function FinalsRevisionPage() {
     const score = answers.filter((a) => a.correct).length;
     return (
       <main className="p-6 space-y-3">
+        <BackButton />
         <h1 className="text-xl font-extrabold flex items-center gap-2">
           <PartyPopper className="w-6 h-6 text-[#146B5E]" /> خلصت مراجعة النهارده
         </h1>
@@ -82,6 +87,7 @@ export default function FinalsRevisionPage() {
 
   return (
     <main className="p-4 sm:p-6 space-y-4 max-w-2xl mx-auto">
+        <BackButton />
       <h1 className="text-xl font-extrabold flex items-center gap-2">
         <GraduationCap className="w-6 h-6 text-[#2457A7]" /> مراجعة الامتحانات — {set.subjectName}
       </h1>
@@ -89,6 +95,11 @@ export default function FinalsRevisionPage() {
         سؤال {index + 1} من {set.items.length}
         {item.unit ? ` • ${item.unit}` : ""}
       </p>
+      <BattleProvider
+        total={set.items.length}
+        setKey={"finals-revision:" + set.items.map((i) => i.id).join(",")}
+        lastResult={reveal !== undefined && answers.length > 0 ? { key: item.id, correct: normalizeAnswer(value) === normalizeAnswer(item.answer) } : null}
+      />
       <ChoiceQuestion
         question={{
           id: item.id,

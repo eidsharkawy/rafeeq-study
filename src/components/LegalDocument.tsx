@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BookOpen } from "lucide-react";
 import { LegalFooter } from "./LegalFooter";
+import { BackButton } from "./BackButton";
 
 export function LegalDocument({
   title,
@@ -12,6 +13,7 @@ export function LegalDocument({
   return (
     <div className="min-h-dvh px-4 py-10 bg-[#FAF6EE]">
       <div className="w-full max-w-2xl mx-auto space-y-5">
+        <BackButton />
         <div className="text-center space-y-2.5">
           <Link
             href="/"
