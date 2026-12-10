@@ -49,7 +49,7 @@ export function ChoiceQuestion({
     reveal !== undefined && normalizeAnswer(value) === normalizeAnswer(reveal);
   const mood = reveal === undefined ? "thinking" : correct ? "happy" : "sad";
 
-  // «معركة رفيق والشرير»: بلّغ الساحة مرة واحدة عند ظهور نتيجة الإجابة.
+  // «مطاردة القط والفأر»: بلّغ الشريط مرة واحدة عند ظهور نتيجة الإجابة.
   const battle = useBattleReporter();
   const reportedRef = useRef(false);
   useEffect(() => {

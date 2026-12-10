@@ -19,8 +19,8 @@ describe("villainForTotal", () => {
     expect(villainForTotal(21).hitDamage).toBeGreaterThan(villainForTotal(3).hitDamage);
     // الاسم الأساسي ثابت في كل المستويات، واللقب بيتغير مع المستوى
     for (const total of [3, 8, 15, 30]) expect(villainForTotal(total).name).toBe("مشرط الشرير");
-    expect(villainForTotal(3).title).toBe("وحش الكسل");
-    expect(villainForTotal(30).title).toBe("ملك الشريرين");
+    expect(villainForTotal(3).title).toBe("قط الكسل");
+    expect(villainForTotal(30).title).toBe("ملك القطط الشريرين");
     expect(villainForTotal(21).rewardXp).toBeGreaterThan(villainForTotal(3).rewardXp);
   });
 });

@@ -631,6 +631,63 @@ export function playFeedbackSound(
 }
 
 /**
+ * أصوات مطاردة القط والفأر الكوميدية: جري سريع، خبطة مطرقة،
+ * صفارة انزلاق و«بوينج» — كلها مولّدة بـ Web Audio من غير ملفات،
+ * خفيفة وفوق صوت الصح/الغلط المعتاد، وبتحترم كتم الصوت.
+ */
+export function playChaseSound(kind: "mouse-attack" | "cat-attack", enabled = true) {
+  if (!enabled) return;
+  primeAudioContextSync();
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  const tone = (
+    from: number,
+    to: number,
+    startOffset: number,
+    duration: number,
+    gainPeak: number,
+    wave: OscillatorType = "sine"
+  ) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = wave;
+    osc.frequency.setValueAtTime(from, now + startOffset);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(to, 1), now + startOffset + duration);
+    gain.gain.setValueAtTime(0.0001, now + startOffset);
+    gain.gain.exponentialRampToValueAtTime(gainPeak, now + startOffset + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + startOffset + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + startOffset);
+    osc.stop(now + startOffset + duration + 0.02);
+  };
+  // خطوات جري سريعة رايح جاي
+  const patter = (start: number, count: number) => {
+    for (let i = 0; i < count; i++) {
+      tone(i % 2 ? 340 : 260, 150, start + i * 0.055, 0.045, 0.028, "triangle");
+    }
+  };
+
+  patter(0.14, 9); // الجري ناحية الخصم
+  if (kind === "mouse-attack") {
+    tone(720, 1500, 0.55, 0.16, 0.035); // المطرقة بتترفع
+    tone(420, 70, 0.85, 0.22, 0.11); // خبطة المطرقة «بونك»
+    tone(1250, 1250, 0.85, 0.07, 0.045, "square");
+    tone(900, 1500, 0.98, 0.14, 0.03); // نطة الفرحة
+  } else {
+    tone(300, 900, 0.62, 0.18, 0.035, "sawtooth"); // مخلب مشرط بيترفع
+    tone(180, 520, 0.85, 0.2, 0.075); // «بوينج» الفأر المتمطط
+    tone(520, 240, 1.02, 0.18, 0.05);
+    tone(660, 880, 1.14, 0.1, 0.03, "triangle"); // ضحكة مشرط
+    tone(880, 660, 1.24, 0.1, 0.03, "triangle");
+  }
+  patter(1.08, 8); // الجري راجع
+  tone(1400, 500, 1.5, 0.16, 0.032); // صفارة فرامل الانزلاق
+}
+
+/**
  * Play a static audio file (for example a pre-generated times-table clip) with Web Audio pre-roll.
  * Stops any current speech first. Calls onError instead of onEnd if the file
  * cannot be played, so the caller can fall back.

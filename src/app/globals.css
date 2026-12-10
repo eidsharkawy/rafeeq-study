@@ -598,9 +598,20 @@ html[data-display-mode="kids"] textarea {
   to { background-position: -80% 0; }
 }
 
-/* ---------- معركة رفيق ومشرط الشرير ---------- */
-/* حركات الضربة نفسها WAAPI في BattleArena (من غير إعادة تركيب
-   للشخصيات)، وهنا بس نجوم الدوخة اللي بتلف فوق المضروب. */
+/* ---------- مطاردة الفأر ومشرط الشرير القط ---------- */
+/* كوريوجرافيا الجري والخبطة WAAPI في BattleArena (من غير إعادة
+   تركيب للشخصيات)، وهنا نجوم الدوخة وتنفس السكون ونطة الفوز. */
+@keyframes chaseIdle {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(1.025); }
+}
+.chase-idle { animation: chaseIdle 1.15s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+@keyframes chaseVictory {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  35% { transform: translateY(-9px) rotate(-4deg) scale(0.96, 1.06); }
+  60% { transform: translateY(0) scale(1.1, 0.9); }
+}
+.chase-victory { animation: chaseVictory 0.62s ease-in-out infinite; transform-origin: 50% 100%; }
 @keyframes battleDizzy {
   0% { transform: rotate(0); opacity: 1; }
   100% { transform: rotate(360deg); opacity: 0.25; }
@@ -612,6 +623,8 @@ html[data-display-mode="kids"] textarea {
   .rafiq-wiggle,
   .rafiq-bob,
   .battle-dizzy,
+  .chase-idle,
+  .chase-victory,
   .skeleton-block {
     animation: none;
   }
