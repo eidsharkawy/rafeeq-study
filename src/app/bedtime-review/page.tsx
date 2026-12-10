@@ -92,7 +92,7 @@ function BedtimeInner() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-5">
-      <section className="tactile-card rounded-3xl p-6 text-center space-y-2">
+      <section className="rafiq-q-head tactile-card rounded-3xl p-6 text-center space-y-2">
         <MoonStar className="w-10 h-10 text-[#3B3F8F] mx-auto" />
         <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B]">راجع قبل ما تنام</h1>
         <p className="text-sm font-bold text-[#5C6370]">
@@ -129,7 +129,8 @@ function BedtimeInner() {
           </Link>
         </section>
       ) : current ? (
-        <div className="space-y-4">
+        <div className="rafiq-qfit">
+          <div className="text-xs font-extrabold text-[#3B3F8F]" data-testid="bedtime-progress-inline">{index + 1} من {data.items.length}{data.summary.correct > 0 ? ` • صح: ${data.summary.correct}` : ""}</div>
           <BattleProvider
             total={data.items.filter((i) => !i.answered).length}
             setKey={"bedtime-review:" + data.items.map((i) => i.id).join(",")}
@@ -151,12 +152,12 @@ function BedtimeInner() {
             }
           />
           {reveal !== undefined && current.explanation_ar && (
-            <div className="rounded-2xl p-4 bg-[#FAF6EE] border border-[#E4D9C8] text-sm font-bold text-[#5C6370]">
+            <div className="rounded-2xl p-3 bg-[#FAF6EE] border border-[#E4D9C8] text-sm font-bold text-[#5C6370]">
               {current.explanation_ar}
             </div>
           )}
           {reveal !== undefined && (
-            <div className="flex justify-end">
+            <div className="rafiq-next-bar flex justify-end">
               <button
                 type="button"
                 onClick={() => {

@@ -159,7 +159,7 @@ export function SubjectQuizGame({
   const options = choice.options;
 
   return (
-    <div className="max-w-2xl mx-auto space-y-5">
+    <div className="rafiq-qfit max-w-2xl mx-auto">
       <div className="flex items-center justify-between text-xs font-bold text-[#5C6370]">
         <span>السؤال {index + 1} من {activeQs.length}</span>
         <span className="inline-flex items-center gap-2"><span>الدرجة: {score}</span><ReportButton itemType="question" itemId={current.id} /></span>
@@ -177,23 +177,24 @@ export function SubjectQuizGame({
         lastResult={submitted ? { key: current.id + ":" + attemptSeed, correct: isCorrect } : null}
       />
 
+      <div className="rafiq-q-scroll space-y-3">
       {/* Question Prompt */}
-      <div className="tactile-card rounded-3xl p-6 sm:p-8 space-y-3">
+      <div className="tactile-card rounded-3xl p-4 sm:p-5 space-y-2">
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F2EADB] text-xs font-bold text-[#5C6370]">
           <HelpCircle className="w-3.5 h-3.5" />
           <span>{typeLabel}</span>
         </span>
 
         <div className="flex items-start gap-3">
-          <RafiqFace mood={mood} />
-          <h2 className="text-xl sm:text-2xl font-extrabold text-[#1F242B] leading-relaxed">
+          <RafiqFace mood={mood} className="w-12 shrink-0 sm:w-14" />
+          <h2 className="rafiq-question-prompt text-[19px] sm:text-2xl font-extrabold text-[#1F242B] leading-[1.65]">
             {current.prompt}
           </h2>
         </div>
       </div>
 
       {/* Choice Options */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         {options.map((opt, idx) => {
           const picked = selectedOption === opt;
           const right = normalizeAnswer(opt) === normalizeAnswer(current.correct_answer);
@@ -211,7 +212,7 @@ export function SubjectQuizGame({
               type="button"
               disabled={submitted}
               onClick={() => handlePickOption(opt)}
-              className={`p-4 sm:p-5 rounded-2xl border-2 font-bold text-base sm:text-lg text-right flex items-center justify-between gap-2 transition-all cursor-pointer disabled:cursor-default ${style}`}
+              className={`rafiq-question-option min-h-[52px] px-4 py-3 rounded-2xl border-2 font-bold text-base sm:text-lg text-right flex items-center justify-between gap-2 transition-all cursor-pointer disabled:cursor-default ${style}`}
             >
               <span>{opt}</span>
               {submitted && right && <CheckCircle2 className="w-5 h-5 text-[#146B5E] shrink-0" />}
@@ -224,7 +225,7 @@ export function SubjectQuizGame({
       {/* Explanation Feedback */}
       {submitted && (
         <div
-          className={`rounded-2xl p-4 sm:p-5 border-2 space-y-1.5 ${
+          className={`rounded-2xl p-3.5 border-2 space-y-1.5 ${
             isCorrect
               ? "bg-[#146B5E]/10 border-[#146B5E]/40 text-[#146B5E]"
               : "bg-[#C93B3B]/10 border-[#C93B3B]/40 text-[#9B2222]"
@@ -251,8 +252,9 @@ export function SubjectQuizGame({
         />
       )}
 
+      </div>
       {submitted && (
-        <div className="flex justify-end">
+        <div className="rafiq-next-bar flex justify-end">
           <button
             type="button"
             onClick={handleNext}

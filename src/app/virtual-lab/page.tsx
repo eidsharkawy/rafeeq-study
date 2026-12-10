@@ -120,7 +120,7 @@ function Inner() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto space-y-5">
+    <div className="max-w-2xl mx-auto space-y-4">
       <WowHeader Icon={FlaskConical} cls="bg-[#146B5E]/12 text-[#146B5E]" featureId="virtual-lab"
         title="معمل تجارب افتراضي"
         sub="تجارب علوم آمنة: توقّع الأول، شغّل التجربة، وبعدين جاوب سؤال التأكيد" />
@@ -143,7 +143,7 @@ function Inner() {
       </div>
 
       {exp && (
-        <section className="tactile-card rounded-3xl p-5 sm:p-6 space-y-4" data-testid="virtual-lab-exp">
+        <section className="tactile-card rounded-3xl p-4 sm:p-5 space-y-3" data-testid="virtual-lab-exp">
           <div>
             <h2 className="font-extrabold text-xl">{exp.title}</h2>
             <p className="font-bold text-[#5C6370]">{exp.goal}</p>

@@ -149,7 +149,7 @@ export function FloatingCompanion() {
         title="إظهار رفيق"
         aria-label="إظهار رفيق"
         data-testid="rafiq-companion-restore"
-        className="no-print fixed end-3 bottom-[96px] xl:bottom-5 z-30 flex h-10 w-10 items-center justify-center rounded-full border border-[#E4D9C8] bg-[#FFFDF9]/90 text-[#C44A20] shadow-md opacity-70 transition-opacity hover:opacity-100 cursor-pointer"
+        className="rafiq-floating-companion no-print fixed end-3 bottom-[96px] xl:bottom-5 z-30 flex h-10 w-10 items-center justify-center rounded-full border border-[#E4D9C8] bg-[#FFFDF9]/90 text-[#C44A20] shadow-md opacity-70 transition-opacity hover:opacity-100 cursor-pointer"
       >
         <Sparkles className="h-5 w-5" />
       </button>
@@ -160,7 +160,7 @@ export function FloatingCompanion() {
   return (
     <div
       data-testid="rafiq-companion"
-      className="no-print pointer-events-none fixed end-2 sm:end-4 bottom-[92px] xl:bottom-5 z-30 flex flex-col items-end gap-1"
+      className="rafiq-floating-companion no-print pointer-events-none fixed end-2 sm:end-4 bottom-[92px] xl:bottom-5 z-30 flex flex-col items-end gap-1"
     >
       {message && (
         <div
