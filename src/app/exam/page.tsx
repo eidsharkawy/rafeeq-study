@@ -144,7 +144,7 @@ export default function ExamSetupPage() {
                         }`}
                       >
                         {on ? <CheckSquare className="w-4 h-4 text-[#7A4FB5] shrink-0" /> : <Square className="w-4 h-4 text-[#8B8172] shrink-0" />}
-                        <span className="flex-1 min-w-0 truncate">{u.name}</span>
+                        <span className="flex-1 min-w-0 leading-snug">{u.name}</span>
                         <span className="text-xs text-[#5C6370]">{u.questions}</span>
                       </button>
                     );

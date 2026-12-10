@@ -73,7 +73,7 @@ export function GuidedTour() {
       aria-label="جولة تعريفية"
       data-testid="guided-tour"
       className={`rafiq-guided-tour no-print fixed inset-x-3 z-50 sm:inset-x-auto sm:end-4 sm:bottom-5 sm:w-[380px] ${
-        audience === "parent" ? "bottom-4" : "bottom-[calc(86px+env(safe-area-inset-bottom,0px))]"
+        audience === "parent" ? "bottom-4" : "bottom-[calc(96px+env(safe-area-inset-bottom,0px))]"
       }`}
     >
       <div className="ds-card p-4 sm:p-5 shadow-2xl">

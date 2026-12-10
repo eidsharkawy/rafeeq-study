@@ -117,8 +117,8 @@ export function FlashcardsGame({
   return (
     <div className="max-w-2xl mx-auto space-y-4">
       {/* Progress & Auto-speak toggle */}
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex-1 space-y-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex-1 min-w-[150px] space-y-1.5">
           <div className="flex justify-between text-xs font-bold text-[#5C6370]">
             <span>البطاقة {index + 1} من {deck.length}</span>
             <span className="inline-flex items-center gap-2"><span>حفظت {knownCount}</span><ReportButton itemType="word" itemId={current.id} /></span>

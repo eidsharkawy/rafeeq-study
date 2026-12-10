@@ -109,7 +109,7 @@ function Inner() {
             <h2 className="font-extrabold flex items-center gap-2"><KeyRound className="w-5 h-5 text-[#146B5E]" aria-hidden="true" /> معاك كود غرفة؟ ادخل بيه:</h2>
             <div className="flex gap-2">
               <input dir="ltr" value={joinCode} onChange={(e) => setJoinCode(e.target.value.toUpperCase())} maxLength={6}
-                placeholder="ABC123" className="flex-1 rounded-2xl border-2 border-[#E4D9C8] p-3 font-extrabold text-center text-xl tracking-widest" />
+                placeholder="ABC123" className="flex-1 min-w-0 rounded-2xl border-2 border-[#E4D9C8] p-3 font-extrabold text-center text-xl tracking-widest" />
               <button type="button" onClick={() => void post({ action: "family-join", code: joinCode, playerName: name, role })}
                 className="tactile-btn tactile-btn-teal px-5 rounded-2xl font-extrabold inline-flex items-center gap-2">
                 <KeyRound className="w-4 h-4" aria-hidden="true" /> ادخل

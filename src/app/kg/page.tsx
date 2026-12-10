@@ -132,7 +132,7 @@ function KgMapInner() {
       {/* Header */}
       <div className="tactile-card rounded-3xl p-5 sm:p-6 bg-gradient-to-l from-[#FFFDF9] to-[#FAF1DC] border-2 border-[#E6A817]/35 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3 min-w-0">
             <Link
               href="/"
               className="tactile-btn tactile-btn-soft min-h-[48px] px-3.5 rounded-2xl text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5"
@@ -140,10 +140,10 @@ function KgMapInner() {
               <ArrowRight className="w-4 h-4" />
               <span>الرئيسية</span>
             </Link>
-            <div className="flex items-center gap-2.5">
-              <span className="text-4xl leading-none">🦉</span>
-              <div>
-                <h1 className="text-xl sm:text-2xl font-extrabold text-[#1F242B]">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="text-3xl sm:text-4xl leading-none shrink-0">🦉</span>
+              <div className="min-w-0">
+                <h1 className="text-lg sm:text-2xl font-extrabold text-[#1F242B] leading-snug">
                   عالم رياض الأطفال — {data.grade}
                 </h1>
                 <p className="text-xs sm:text-sm font-bold text-[#5C6370]">
