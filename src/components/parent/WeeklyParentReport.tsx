@@ -205,8 +205,8 @@ export function WeeklyParentReport() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
             <div className="rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] p-2"><p dir="ltr" className="text-lg font-extrabold" style={{ color: accColor(r.studyPlan.pct ?? 0) }}>{r.studyPlan.done} / {r.studyPlan.planned}</p><p className="text-[11px] font-bold text-[#5C6370]">دروس أُنجزت</p></div>
             <div className="rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] p-2"><p dir="ltr" className="text-lg font-extrabold text-[#1F242B]">{r.studyPlan.daysCompleted} / {r.studyPlan.daysPlanned}</p><p className="text-[11px] font-bold text-[#5C6370]">أيام اكتملت</p></div>
-            <div className="rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] p-2"><p className="text-lg font-extrabold text-[#C2410C]">{r.studyPlan.streak}</p><p className="text-[11px] font-bold text-[#5C6370]">سلسلة أيام كاملة</p></div>
-            <div className="rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] p-2"><p className="text-lg font-extrabold" style={{ color: r.studyPlan.overdueNow ? "#C2410C" : "#146B5E" }}>{r.studyPlan.overdueNow}</p><p className="text-[11px] font-bold text-[#5C6370]">متأخرة الآن</p></div>
+            <div className="rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] p-2"><p className="text-lg font-extrabold text-[#C44A20]">{r.studyPlan.streak}</p><p className="text-[11px] font-bold text-[#5C6370]">سلسلة أيام كاملة</p></div>
+            <div className="rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] p-2"><p className="text-lg font-extrabold" style={{ color: r.studyPlan.overdueNow ? "#C44A20" : "#146B5E" }}>{r.studyPlan.overdueNow}</p><p className="text-[11px] font-bold text-[#5C6370]">متأخرة الآن</p></div>
           </div>
         </section>
       )}

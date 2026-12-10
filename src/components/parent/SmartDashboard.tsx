@@ -153,7 +153,7 @@ function ChildCard({ d }: { d: SmartDashboardData }) {
                 <span className="text-xs text-[#5C6370]">({w.meaning})</span>
                 <span className="text-[10px] font-extrabold text-[#C93B3B]">✗{w.wrong}</span>
                 {w.recentWrong > 0 ? <span className="text-[10px] font-bold text-[#9A6B16]">آخر أسبوع ✗{w.recentWrong}</span> : null}
-                {w.forgotten ? <span className="text-[10px] font-extrabold text-[#C2410C]">قربت تتنسي</span> : w.due ? <span className="text-[10px] font-bold text-[#9A6B16]">معادها جه</span> : null}
+                {w.forgotten ? <span className="text-[10px] font-extrabold text-[#C44A20]">قربت تتنسي</span> : w.due ? <span className="text-[10px] font-bold text-[#9A6B16]">معادها جه</span> : null}
               </span>
             ))}
           </div>

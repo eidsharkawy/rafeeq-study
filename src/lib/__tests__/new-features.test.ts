@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isFeatureNew, NEW_BADGE_DAYS, NEW_FEATURES } from "../new-features";
+import { isFeatureNew, latestNewFeatureIds, NEW_BADGE_DAYS, NEW_BADGE_MAX, NEW_FEATURES, parseSeenFeatures, serializeSeenFeatures, shouldShowNewBadge } from "../new-features";
 
 const at = (iso: string) => new Date(`${iso}T12:00:00`);
 
@@ -78,8 +78,41 @@ describe("isFeatureNew «جديد» badge window", () => {
         "month-compare",
         "perf-monitor",
         "auto-backup",
+        "feature-search",
+        "parent-summary",
+        "guided-tour",
+        "simple-mode",
       ].sort(),
     );
-    expect(Object.entries(NEW_FEATURES).every(([id, d]) => d === (id === "cat-mouse-chase" ? "2026-12-10" : "2026-12-09"))).toBe(true);
+    const dec10 = new Set(["cat-mouse-chase", "feature-search", "parent-summary", "guided-tour", "simple-mode"]);
+    expect(Object.entries(NEW_FEATURES).every(([id, d]) => d === (dec10.has(id) ? "2026-12-10" : "2026-12-09"))).toBe(true);
+  });
+});
+
+describe("«جديد» anti-clutter policy: latest five only, seen retires", () => {
+  it("shows at most five badges even when ~40 features are in-window", () => {
+    const ids = latestNewFeatureIds(at("2026-12-10"));
+    expect(NEW_BADGE_MAX).toBe(5);
+    expect(ids).toHaveLength(5);
+    expect(ids).toEqual(["simple-mode", "guided-tour", "parent-summary", "feature-search", "cat-mouse-chase"]);
+  });
+
+  it("older in-window features get no badge", () => {
+    expect(shouldShowNewBadge("assistant", { now: at("2026-12-10") })).toBe(false);
+    expect(shouldShowNewBadge("store", { now: at("2026-12-10") })).toBe(false);
+    expect(shouldShowNewBadge("feature-search", { now: at("2026-12-10") })).toBe(true);
+  });
+
+  it("opening a feature once retires its badge for that child", () => {
+    const seen = new Set(["feature-search"]);
+    expect(shouldShowNewBadge("feature-search", { now: at("2026-12-10"), seen })).toBe(false);
+    expect(shouldShowNewBadge("parent-summary", { now: at("2026-12-10"), seen })).toBe(true);
+  });
+
+  it("seen set round-trips through storage serialization", () => {
+    const seen = parseSeenFeatures(serializeSeenFeatures(new Set(["a", "b"])));
+    expect([...seen].sort()).toEqual(["a", "b"]);
+    expect(parseSeenFeatures("not json").size).toBe(0);
+    expect(parseSeenFeatures(null).size).toBe(0);
   });
 });

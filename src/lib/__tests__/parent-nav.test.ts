@@ -8,6 +8,7 @@ describe("parent dashboard navigation", () => {
   it("shows every section exactly once for the owner with all features on", () => {
     const all = keys({ studyPlanEnabled: true, parentQuizzesEnabled: true, isOwner: true });
     expect(all).toEqual([
+      "summary",
       "folders",
       "ai",
       "report",
@@ -25,6 +26,7 @@ describe("parent dashboard navigation", () => {
 
   it("hides conditional and owner-only sections when their flags are off", () => {
     expect(keys({ studyPlanEnabled: false, parentQuizzesEnabled: false, isOwner: false })).toEqual([
+      "summary",
       "folders",
       "ai",
       "report",
@@ -46,6 +48,7 @@ describe("parent dashboard navigation", () => {
     ]) {
       const groups = parentNavGroups(flags);
       expect(groups.map((g) => g.title)).toEqual([
+        "الملخص",
         "المحتوى",
         "المتابعة والتقارير",
         "الواجبات والجدول",

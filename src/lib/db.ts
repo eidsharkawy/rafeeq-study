@@ -194,7 +194,7 @@ function createSchema(db: DatabaseSync) {
       name TEXT NOT NULL,
       grade_level TEXT NOT NULL DEFAULT '',
       avatar TEXT NOT NULL DEFAULT '🦁',
-      color TEXT NOT NULL DEFAULT '#E05A2B',
+      color TEXT NOT NULL DEFAULT '#C44A20',
       sort_order INTEGER NOT NULL DEFAULT 0,
       username TEXT,
       password_salt TEXT,
@@ -608,7 +608,7 @@ function seedInitialData(db: DatabaseSync) {
       savedNameRow?.value || "بطل المذاكرة",
       "الصف الرابع الابتدائي",
       "🦁",
-      "#E05A2B",
+      "#C44A20",
       now
     );
   }
@@ -651,7 +651,7 @@ function seedInitialData(db: DatabaseSync) {
     "grade",
     "other",
     "الصف الرابع الابتدائي",
-    "#E05A2B",
+    "#C44A20",
     "graduation-cap",
     "مواد ودروس الفصل الدراسي المنظمة بالوحدات",
     1,
@@ -1149,7 +1149,7 @@ export function upsertGoogleParent(input: {
     name: firstWord ? `طالب ${firstWord}` : "بطل المذاكرة",
     grade_level: "الصف الرابع الابتدائي",
     avatar: "🦁",
-    color: "#E05A2B",
+    color: "#C44A20",
     createStarterFolders: true,
   });
 
@@ -1167,7 +1167,7 @@ function toPublicChildProfile(row: Record<string, unknown>): ChildProfile {
     name: String(row.name),
     grade_level: String(row.grade_level || ""),
     avatar: String(row.avatar || "🦁"),
-    color: String(row.color || "#E05A2B"),
+    color: String(row.color || "#C44A20"),
     sort_order: Number(row.sort_order || 0),
     created_at: String(row.created_at || ""),
     username,
@@ -1626,7 +1626,7 @@ export function createChild(input: {
 
   const grade = canonicalGradeValue(input.grade_level || "الصف الرابع الابتدائي");
   const avatar = (input.avatar || "🦁").trim();
-  const color = (input.color || "#E05A2B").trim();
+  const color = (input.color || "#C44A20").trim();
 
   const normalizedUsername = normalizeStudentUsername(input.username);
   const rawPassword = typeof input.password === "string" ? input.password : "";

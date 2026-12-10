@@ -6,6 +6,7 @@ import {
   BookOpenCheck,
   CalendarCheck,
   CheckCircle2,
+  Compass,
   ChevronLeft,
   ClipboardCheck,
   ClipboardList,
@@ -269,7 +270,7 @@ export function MyStudyHome({
         key={task.id}
         data-testid={`home-task-${task.kind}`}
         className={`tactile-card rounded-3xl flex items-center gap-3 ${kidsMode ? "p-4" : "p-3.5"} ${
-          task.overdue ? "border-2 border-[#C2410C]/35" : ""
+          task.overdue ? "border-2 border-[#C44A20]/35" : ""
         } ${task.done ? "opacity-80" : ""}`}
       >
         <span className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${cls}`}>
@@ -290,7 +291,7 @@ export function MyStudyHome({
               </span>
             )}
             {task.overdue && (
-              <span className="px-2 py-0.5 rounded-full bg-[#C2410C] text-white text-[11px] font-extrabold">
+              <span className="px-2 py-0.5 rounded-full bg-[#C44A20] text-white text-[11px] font-extrabold">
                 فات الموعد
               </span>
             )}
@@ -351,7 +352,7 @@ export function MyStudyHome({
               {stats.totalStars}
             </span>
             {(gamification?.streak ?? stats.streakDays) > 0 && (
-              <span className="inline-flex items-center gap-1 text-[#C2410C]" title="سلسلة أيام المذاكرة">
+              <span className="inline-flex items-center gap-1 text-[#C44A20]" title="سلسلة أيام المذاكرة">
                 <Flame className="w-4 h-4" />
                 {gamification?.streak ?? stats.streakDays} {(gamification?.streak ?? stats.streakDays) === 1 ? "يوم" : "أيام"}
               </span>
@@ -444,6 +445,24 @@ export function MyStudyHome({
           </div>
         )}
       </section>
+
+      {/* Discover strip: any feature by name, one tap from home. */}
+      <Link
+        href="/discover"
+        data-testid="home-discover-strip"
+        className="ds-card ds-card-interactive mb-4 flex items-center gap-3 p-3.5"
+      >
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#146B5E]/12 text-[#146B5E]">
+          <Compass className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center gap-2 font-extrabold text-[#1F242B] text-sm sm:text-base">
+            اكتشف كل الميزات <NewBadge featureId="feature-search" />
+          </span>
+          <span className="block text-xs font-bold text-[#5C6370]">ابحث عن أي ميزة بالاسم ووصلها على طول</span>
+        </span>
+        <ChevronLeft className="h-4 w-4 shrink-0 text-[#2457A7]" aria-hidden="true" />
+      </Link>
 
       {/* Sticky sub-tabs */}
       <div
@@ -581,16 +600,46 @@ export function MyStudyHome({
             </button>
           )}
 
-          <TodayTenMoreTiles />
-          <TodayWowTiles />
-          <ExamStudyPlanCard />
-          <ParentRewardCard />
-          <MistakesCard />
-          <DictationCard />
-          <WordStoryCard />
-          <FamilyChallengeCard variant="child" />
-          <FocusTimerCard />
-          <BedtimeReviewCard />
+          {kidsMode ? (
+            /* الوضع البسيط: البطاقات الثانوية مطوية ورا دوسة واحدة،
+               عشان شاشة الصغيرين تفضل هادية ومركزة على مهام النهارده. */
+            <details className="group" data-testid="home-simple-more">
+              <summary className="ds-card flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-3 p-4 font-extrabold text-[#1F242B]">
+                <span className="inline-flex items-center gap-2">
+                  <Sparkles className="h-5 w-5 text-[#146B5E]" aria-hidden="true" />
+                  ألعاب وميزات أكتر
+                  <NewBadge featureId="simple-mode" />
+                </span>
+                <span className="text-xs font-bold text-[#2457A7] group-open:hidden">شوفها</span>
+                <span className="hidden text-xs font-bold text-[#2457A7] group-open:inline">اقفل</span>
+              </summary>
+              <div className="mt-3 space-y-3">
+                <TodayTenMoreTiles />
+                <TodayWowTiles />
+                <ExamStudyPlanCard />
+                <ParentRewardCard />
+                <MistakesCard />
+                <DictationCard />
+                <WordStoryCard />
+                <FamilyChallengeCard variant="child" />
+                <FocusTimerCard />
+                <BedtimeReviewCard />
+              </div>
+            </details>
+          ) : (
+            <>
+              <TodayTenMoreTiles />
+              <TodayWowTiles />
+              <ExamStudyPlanCard />
+              <ParentRewardCard />
+              <MistakesCard />
+              <DictationCard />
+              <WordStoryCard />
+              <FamilyChallengeCard variant="child" />
+              <FocusTimerCard />
+              <BedtimeReviewCard />
+            </>
+          )}
         </section>
       )}
 

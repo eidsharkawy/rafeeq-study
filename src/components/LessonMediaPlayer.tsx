@@ -80,7 +80,7 @@ function videoStageIndex(stage: string | null): number {
 
 const ORIGIN_LABELS: Record<string, { label: string; cls: string }> = {
   ai_podcast: { label: "بودكاست AI", cls: "bg-[#146B5E] text-[#FFFDF9]" },
-  ai_video: { label: "فيديو شرح AI", cls: "bg-[#7A3FB0] text-[#FFFDF9]" },
+  ai_video: { label: "فيديو شرح AI", cls: "bg-[#7A4FB5] text-[#FFFDF9]" },
   notebooklm: { label: "NotebookLM", cls: "bg-[#2457A7] text-[#FFFDF9]" },
   upload: { label: "ملف مرفوع", cls: "bg-[#C44A20] text-[#FFFDF9]" },
   link: { label: "رابط خارجي", cls: "bg-[#9A6B16] text-[#FFFDF9]" },
@@ -398,7 +398,7 @@ export function LessonMediaPlayer({
               disabled={generatingVideo}
               onClick={handleGenerateVideo}
               title="فيديو شرائح مع شرح صوتي مسجّل لكل شريحة، يُحفظ في الدرس (2-5 دقائق)"
-              className="tactile-btn px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 bg-[#7A3FB0] text-[#FFFDF9]"
+              className="tactile-btn px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 bg-[#7A4FB5] text-[#FFFDF9]"
             >
               {generatingVideo ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -440,8 +440,8 @@ export function LessonMediaPlayer({
       )}
 
       {canManage && generatingVideo && (
-        <div className="p-3 rounded-2xl bg-[#7A3FB0]/8 border border-[#7A3FB0]/25 space-y-2" aria-live="polite">
-          <p className="text-xs font-extrabold text-[#7A3FB0]">
+        <div className="p-3 rounded-2xl bg-[#7A4FB5]/8 border border-[#7A4FB5]/25 space-y-2" aria-live="polite">
+          <p className="text-xs font-extrabold text-[#7A4FB5]">
             جاري تجهيز فيديو الشرح... يستغرق عادة 2 إلى 5 دقائق، ويمكنك متابعة المذاكرة في هذه الأثناء.
           </p>
           <ol className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
@@ -455,7 +455,7 @@ export function LessonMediaPlayer({
                     state === "done"
                       ? "bg-[#146B5E] text-[#FFFDF9]"
                       : state === "active"
-                        ? "bg-[#7A3FB0] text-[#FFFDF9]"
+                        ? "bg-[#7A4FB5] text-[#FFFDF9]"
                         : "bg-[#FFFDF9] border border-[#E4D9C8] text-[#5C6370]"
                   }`}
                 >

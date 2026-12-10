@@ -224,8 +224,8 @@ export function MatchPairsGame({
                     : mismatched
                       ? "bg-[#C93B3B]/15 border-[#C93B3B] text-[#C93B3B] animate-shake"
                       : selected
-                        ? "bg-[#C44A20] border-[#E05A2B] text-[#FFFDF9] shadow-md scale-[1.02]"
-                        : "bg-[#FFFDF9] border-[#E4D9C8] text-[#1F242B] hover:border-[#E05A2B]"
+                        ? "bg-[#C44A20] border-[#C44A20] text-[#FFFDF9] shadow-md scale-[1.02]"
+                        : "bg-[#FFFDF9] border-[#E4D9C8] text-[#1F242B] hover:border-[#C44A20]"
                 }`}
               >
                 <span className="truncate">{item.meaning_ar}</span>

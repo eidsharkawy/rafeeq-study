@@ -22,7 +22,7 @@ import { useApp } from "../AppProvider";
 import { GradePicker } from "./GradePicker";
 
 const AVATARS = ["🦁", "🦊", "🐼", "🦋", "🚀", "🌟", "🐬", "🦉"];
-const COLORS = ["#E05A2B", "#2457A7", "#146B5E", "#9A6B16", "#B85C38", "#7A3E9D"];
+const COLORS = ["#C44A20", "#2457A7", "#146B5E", "#9A6B16", "#B85C38", "#7A3E9D"];
 
 export function ChildrenManagerTab({
   onChildChanged,
@@ -35,7 +35,7 @@ export function ChildrenManagerTab({
   const [name, setName] = useState("");
   const [gradeLevel, setGradeLevel] = useState("الصف الرابع الابتدائي");
   const [avatar, setAvatar] = useState("🦁");
-  const [color, setColor] = useState("#E05A2B");
+  const [color, setColor] = useState("#C44A20");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showAddPassword, setShowAddPassword] = useState(false);
@@ -422,7 +422,7 @@ export function ChildrenManagerTab({
                     <div className="flex items-center gap-3.5">
                       <div
                         className="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl shrink-0"
-                        style={{ backgroundColor: `${child.color || "#E05A2B"}1F` }}
+                        style={{ backgroundColor: `${child.color || "#C44A20"}1F` }}
                       >
                         {child.avatar || "🦁"}
                       </div>
