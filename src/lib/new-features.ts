@@ -48,6 +48,8 @@ export const NEW_FEATURES: Record<string, string> = {
   "month-compare": "2026-12-09", // مقارنة شهر بشهر لولي الأمر
   "perf-monitor": "2026-12-09", // مراقبة بطء وأخطاء لولي الأمر
   "auto-backup": "2026-12-09", // حالة النسخة الاحتياطية التلقائية
+  battle: "2026-12-09", // معركة رفيق والشرير في مجموعات الأسئلة
+  "back-button": "2026-12-09", // زرار رجوع موحّد في كل الشاشات الفرعية
 };
 
 export type NewFeatureId = keyof typeof NEW_FEATURES;

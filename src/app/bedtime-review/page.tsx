@@ -7,6 +7,7 @@ import { ArrowLeft, Home, MoonStar } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { ChoiceQuestion } from "@/components/learn/ChoiceQuestion";
+import { BattleProvider } from "@/components/learn/BattleArena";
 import { RafiqFace } from "@/components/learn/RafiqFace";
 import { playFeedbackSound } from "@/lib/tts";
 
@@ -129,6 +130,11 @@ function BedtimeInner() {
         </section>
       ) : current ? (
         <div className="space-y-4">
+          <BattleProvider
+            total={data.items.filter((i) => !i.answered).length}
+            setKey={"bedtime-review:" + data.items.map((i) => i.id).join(",")}
+            lastResult={reveal !== undefined ? { key: current.id, correct: current.correct === true } : null}
+          />
           <ChoiceQuestion
             key={current.id}
             question={current.question}

@@ -68,6 +68,7 @@ export async function GET() {
       : "",
     ttsAccent: (getSetting("tts_accent") === "en-GB" ? "en-GB" : "en-US") as "en-US" | "en-GB",
     soundEnabled: getSetting("sound_enabled") !== "0",
+    battleEnabled: getSetting("battle_enabled") !== "0",
     hasGeminiKey: count > 0,
     maskedKey: isOwner ? maskedKey : "",
     geminiKeysCount: isOwner ? count : 0,

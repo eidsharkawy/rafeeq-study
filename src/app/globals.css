@@ -598,10 +598,64 @@ html[data-display-mode="kids"] textarea {
   to { background-position: -80% 0; }
 }
 
+/* ---------- معركة رفيق والشرير ---------- */
+/* رفيق على اليمين (RTL) يقفز شمالاً نحو الشرير ويضرب بالعصاية. */
+@keyframes battleLunge {
+  0% { transform: translateX(0) rotate(0); }
+  35% { transform: translateX(-46%) translateY(-10px) rotate(-6deg); }
+  55% { transform: translateX(-52%) translateY(0) rotate(3deg); }
+  100% { transform: translateX(0) rotate(0); }
+}
+.battle-lunge { animation: battleLunge 0.62s cubic-bezier(0.16, 1, 0.3, 1); }
+/* الشرير يقفز يميناً نحو رفيق. */
+@keyframes battleVillainLunge {
+  0% { transform: translateX(0) rotate(0); }
+  35% { transform: translateX(46%) translateY(-10px) rotate(6deg); }
+  55% { transform: translateX(52%) translateY(0) rotate(-3deg); }
+  100% { transform: translateX(0) rotate(0); }
+}
+.battle-villain-lunge { animation: battleVillainLunge 0.62s cubic-bezier(0.16, 1, 0.3, 1); }
+/* اهتزاز المضروب ودوخته. */
+@keyframes battleHit {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  20% { transform: translateX(7px) rotate(4deg); }
+  45% { transform: translateX(-6px) rotate(-4deg); }
+  70% { transform: translateX(4px) rotate(2deg); }
+}
+.battle-hit { animation: battleHit 0.55s ease-in-out; }
+@keyframes battleStickSwing {
+  0% { transform: rotate(24deg); }
+  35% { transform: rotate(-58deg); }
+  60% { transform: rotate(-40deg); }
+  100% { transform: rotate(24deg); }
+}
+.battle-stick-swing {
+  animation: battleStickSwing 0.62s cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: 85% 90%;
+}
+@keyframes battleDizzy {
+  0% { transform: rotate(0); opacity: 1; }
+  100% { transform: rotate(360deg); opacity: 0.25; }
+}
+.battle-dizzy { animation: battleDizzy 0.8s ease-out; transform-origin: 50% 50%; }
+@keyframes battleFall {
+  0% { transform: rotate(0) translateY(0); opacity: 1; }
+  100% { transform: rotate(-78deg) translateY(14px); opacity: 0.55; }
+}
+.battle-fall {
+  animation: battleFall 0.7s ease-in forwards;
+  transform-origin: 50% 92%;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rafiq-pop,
   .rafiq-wiggle,
   .rafiq-bob,
+  .battle-lunge,
+  .battle-villain-lunge,
+  .battle-hit,
+  .battle-stick-swing,
+  .battle-dizzy,
   .skeleton-block {
     animation: none;
   }
@@ -644,6 +698,8 @@ html[data-theme="dark"] .tactile-card-interactive:active { box-shadow: 0 1px 0 0
 html[data-theme="dark"] .tactile-btn-soft { box-shadow: 0 3px 0 0 #101216; }
 html[data-theme="dark"] .tactile-btn-soft:hover { background-color: #2b3038; }
 html[data-theme="dark"] .tactile-btn-soft:active { box-shadow: 0 1px 0 0 #101216; }
+html[data-theme="dark"] .rafiq-back-btn { box-shadow: 0 3px 0 0 #101216; }
+html[data-theme="dark"] .rafiq-back-btn:active { box-shadow: none; }
 
 /* Named-palette utilities (the rest of the app uses arbitrary hex, below). */
 html[data-theme="dark"] .bg-white { background-color: #22262e; }

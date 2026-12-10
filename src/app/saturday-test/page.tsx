@@ -5,6 +5,7 @@ import { CalendarCheck, Home } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { ChoiceQuestion } from "@/components/learn/ChoiceQuestion";
+import { BattleProvider } from "@/components/learn/BattleArena";
 import { RafiqFace } from "@/components/learn/RafiqFace";
 import { NewBadge } from "@/components/NewBadge";
 
@@ -100,6 +101,11 @@ function Inner() {
           <div className="text-sm font-extrabold text-[#5C6370]">
             سؤال {index + 1} من {data.items.length} — {item.subject_name}{item.lesson_name ? ` • ${item.lesson_name}` : ""}
           </div>
+          <BattleProvider
+            total={data.items.filter((i) => !i.answered).length}
+            setKey={"saturday-test:" + data.items.map((i) => i.question_id).join(",")}
+            lastResult={reveal !== undefined ? { key: item.question_id, correct: item.correct === true } : null}
+          />
           <ChoiceQuestion question={item.question} value={value} onChange={(v) => void answer(v)}
             reveal={reveal} disabled={busy} mode="instant" explainKind="none" />
           {reveal !== undefined && (
