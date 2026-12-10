@@ -512,6 +512,21 @@ export function SettingsTab({ onLogout }: { onLogout: () => void }) {
             </button>
           </div>
         </div>
+
+        <div className="tactile-card rounded-3xl p-5 sm:p-6 space-y-3 border border-[#F3C6C6]">
+          <h3 className="text-lg font-extrabold text-[#B3261E] flex items-center gap-2">
+            <Trash2 className="w-5 h-5" aria-hidden="true" /> حذف الحساب
+          </h3>
+          <p className="text-xs text-[#5C6370] leading-6">
+            حذف حساب ولي الأمر وملفات الأبناء وكل بيانات مذاكرتهم نهائياً، ولا يمكن التراجع عنه.
+          </p>
+          <a
+            href="/delete-account"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#B3261E] text-white text-sm font-bold"
+          >
+            <Trash2 className="w-4 h-4" aria-hidden="true" /> حذف حسابي وكل البيانات
+          </a>
+        </div>
       </div>
     </div>
   );

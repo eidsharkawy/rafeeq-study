@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { AlertTriangle, BookOpen, Eye, EyeOff, GraduationCap, KeyRound, Lock, LogIn, User } from "lucide-react";
+import { BookOpen, Eye, EyeOff, KeyRound, LogIn, User } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { LegalFooter } from "./LegalFooter";
 
@@ -16,6 +16,14 @@ export function StudentLoginGate() {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const startPress = () => {
+    pressTimer.current = setTimeout(() => router.push("/parent"), 1200);
+  };
+  const cancelPress = () => {
+    if (pressTimer.current) clearTimeout(pressTimer.current);
+    pressTimer.current = null;
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,7 +61,14 @@ export function StudentLoginGate() {
     <div className="min-h-dvh flex items-center justify-center px-4 py-10 bg-[#FAF6EE]">
       <div className="w-full max-w-md space-y-5">
         <div className="text-center space-y-2.5">
-          <div className="w-16 h-16 rounded-3xl bg-[#C44A20] text-[#FFFDF9] flex items-center justify-center shadow-[0_5px_0_0_#8E3414] mx-auto">
+          <div
+            className="w-16 h-16 rounded-3xl bg-[#C44A20] text-[#FFFDF9] flex items-center justify-center shadow-[0_5px_0_0_#8E3414] mx-auto select-none touch-none"
+            onPointerDown={startPress}
+            onPointerUp={cancelPress}
+            onPointerLeave={cancelPress}
+            onContextMenu={(e) => e.preventDefault()}
+            aria-hidden="true"
+          >
             <BookOpen className="w-8 h-8" />
           </div>
           <div className="text-sm font-extrabold text-[#C44A20] tracking-wide">رفيق المذاكرة</div>
@@ -65,40 +80,9 @@ export function StudentLoginGate() {
           </p>
         </div>
 
-        {/* Who is signing in? */}
-        <div className="grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl bg-[#F2EADB] border border-[#E4D9C8]" aria-label="نوع الحساب">
-          <span
-            aria-current="true"
-            className="min-h-[48px] rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] shadow-sm flex items-center justify-center gap-2 text-sm font-extrabold text-[#1F242B]"
-          >
-            <GraduationCap className="w-5 h-5 text-[#146B5E]" />
-            <span>أنا طالب</span>
-          </span>
-          <Link
-            href="/parent"
-            className="min-h-[48px] rounded-xl flex items-center justify-center gap-2 text-sm font-bold text-[#5C6370] hover:text-[#1F242B] hover:bg-[#FFFDF9]/60 transition-colors"
-          >
-            <Lock className="w-4 h-4" />
-            <span>أنا ولي أمر</span>
-          </Link>
-        </div>
-
         {authLoaded && !hasConfiguredStudents && (
-          <div className="p-4 rounded-3xl bg-[#E6A817]/15 border border-[#E6A817]/40 space-y-2.5 text-xs sm:text-sm text-[#1F242B]">
-            <div className="flex items-start gap-2 font-bold text-[#9A6B16]">
-              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>
-                لم يتم إنشاء اسم مستخدم وكلمة مرور للطلاب بعد — افتح لوحة ولي الأمر لتعيين حساب دخول
-                لكل طالب.
-              </span>
-            </div>
-            <Link
-              href="/parent?tab=children"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-xl bg-[#1F242B] text-[#FFFDF9] text-xs font-extrabold"
-            >
-              <Lock className="w-3.5 h-3.5" />
-              <span>فتح لوحة ولي الأمر الآن</span>
-            </Link>
+          <div className="p-4 rounded-3xl bg-[#E6A817]/15 border border-[#E6A817]/40 text-xs sm:text-sm font-bold text-[#9A6B16] text-center">
+            حسابك لسه مش جاهز — اطلب من ولي أمرك يجهّز لك اسمك والرمز السري.
           </div>
         )}
 
@@ -167,6 +151,15 @@ export function StudentLoginGate() {
             <span>{submitting ? "جاري تسجيل الدخول..." : "دخول إلى حسابي"}</span>
           </button>
         </form>
+
+        <div className="text-center">
+          <Link
+            href="/parent"
+            className="text-[11px] font-semibold text-[#5C6370]/70 hover:text-[#5C6370] hover:underline underline-offset-4"
+          >
+            لأولياء الأمور
+          </Link>
+        </div>
 
         <LegalFooter />
       </div>
