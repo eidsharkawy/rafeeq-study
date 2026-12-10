@@ -224,16 +224,16 @@ export default function LibraryPage() {
                 <span>{subj === "other" ? "كتب تانية" : SUBJECT_LABELS[subj] || "كتب تانية"}</span>
                 <span className="text-xs font-bold text-[#5C6370]">({list.length})</span>
               </h2>
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-[10px] sm:gap-[12px] items-stretch">
+              <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-[10px] sm:gap-[12px] items-stretch">
                 {list.map((b) => {
                   const single = list.length === 1;
                   return (
-                  <div key={b.id} className={`tactile-card rounded-2xl p-[10px] sm:p-[12px] flex gap-[8px] min-w-0 h-full ${single ? "flex-row col-span-2" : "flex-col"}`}>
+                  <div key={b.id} className={`tactile-card rounded-2xl p-[10px] sm:p-[12px] flex flex-row gap-[10px] min-w-0 h-full ${single ? "md:col-span-2" : "md:flex-col"}`}>
                     <img
                       src={`/api/books/${b.id}/page/1?size=thumb`}
                       alt=""
                       loading="lazy"
-                      className={`object-cover object-top rounded-xl border border-[#E4D9C8] bg-[#F2EADB] shrink-0 ${single ? "w-[92px] sm:w-[120px] self-stretch min-h-[120px]" : "w-full h-[80px] sm:h-[128px]"}`}
+                      className={`object-cover object-top rounded-xl border border-[#E4D9C8] bg-[#F2EADB] shrink-0 w-[84px] self-stretch min-h-[112px] ${single ? "md:w-[120px]" : "md:w-full md:h-[128px] md:min-h-0 md:self-auto"}`}
                     />
                     <div className="min-w-0 flex-1 flex flex-col gap-[6px]">
                       {editing?.id === b.id ? (
@@ -284,7 +284,7 @@ export default function LibraryPage() {
                       ) : (
                         <>
                           <div>
-                            <div className="font-extrabold text-[#1F242B] text-[14px] leading-[20px] min-h-[40px] line-clamp-2 [overflow-wrap:anywhere]" title={b.title}>{b.title}</div>
+                            <div className="font-extrabold text-[#1F242B] text-[15px] md:text-[14px] leading-[21px] md:leading-[20px] md:min-h-[40px] line-clamp-2 [overflow-wrap:anywhere]" title={b.title}>{b.title}</div>
                             <div className="text-[11px] sm:text-xs text-[#5C6370] mt-0.5 truncate">
                               {b.page_count} صفحة • {b.size_mb} ميجا
                             </div>
@@ -303,9 +303,10 @@ export default function LibraryPage() {
                               href={`/api/books/${b.id}/file?download=1`}
                               aria-label={`نزّل ${b.title}`}
                               title="نزّل"
-                              className="tactile-btn tactile-btn-soft min-h-[42px] w-[42px] shrink-0 rounded-xl inline-flex items-center justify-center"
+                              className="tactile-btn tactile-btn-soft min-h-[42px] px-3 md:px-0 md:w-[42px] shrink-0 rounded-xl text-[13px] font-bold inline-flex items-center justify-center gap-1"
                             >
-                              <Download className="w-4 h-4" />
+                              <Download className="w-4 h-4 shrink-0" />
+                              <span className="md:hidden">نزّل</span>
                             </a>
                             <button
                               type="button"
