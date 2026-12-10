@@ -152,8 +152,8 @@ function Runner({ a, onDone }: { a: Assignment; onDone: (x: Assignment) => void 
   const low = limited && left <= 60;
 
   return (
-    <div className="space-y-4" data-testid="quiz-runner">
-      <div className="sticky top-[72px] z-20 tactile-card rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+    <div className="rafiq-qfit" data-testid="quiz-runner">
+      <div className="tactile-card rounded-2xl p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <div className="text-sm font-extrabold text-[#1F242B] truncate flex items-center gap-1.5">
             <ClipboardCheck className="w-4 h-4 text-[#7A4FB5]" /> {a.title}
@@ -194,7 +194,7 @@ function Runner({ a, onDone }: { a: Assignment; onDone: (x: Assignment) => void 
         />
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="rafiq-next-bar flex flex-wrap items-center justify-between gap-2">
         <div className="flex gap-2">
           <button type="button" disabled={index === 0} onClick={() => setIndex((i) => i - 1)} className="tactile-btn tactile-btn-soft min-h-[48px] px-4 rounded-2xl font-bold inline-flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"><ArrowRight className="w-4 h-4" /> السابق</button>
           <button type="button" disabled={index >= questions.length - 1} onClick={() => setIndex((i) => i + 1)} className="tactile-btn tactile-btn-soft min-h-[48px] px-4 rounded-2xl font-bold inline-flex items-center gap-1.5 disabled:opacity-40 cursor-pointer">التالي <ArrowLeft className="w-4 h-4" /></button>

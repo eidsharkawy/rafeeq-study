@@ -115,7 +115,7 @@ export function FlashcardsGame({
   const progress = Math.round(((index + 1) / deck.length) * 100);
 
   return (
-    <div className="max-w-2xl mx-auto space-y-5">
+    <div className="max-w-2xl mx-auto space-y-4">
       {/* Progress & Auto-speak toggle */}
       <div className="flex items-center justify-between gap-4">
         <div className="flex-1 space-y-1.5">
@@ -151,7 +151,7 @@ export function FlashcardsGame({
           className={`flip-inner cursor-pointer ${flipped ? "flipped" : ""}`}
         >
           {/* Front: English Word */}
-          <div className="flip-face absolute inset-0 tactile-card rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-between text-center">
+          <div className="flip-face absolute inset-0 tactile-card rounded-3xl p-4 sm:p-6 flex flex-col items-center justify-between text-center">
             <div className="w-full flex items-center justify-between">
               <span className="px-3 py-1 rounded-full bg-[#F2EADB] text-xs font-bold text-[#5C6370]">
                 {current.part_of_speech || "word"}
@@ -201,7 +201,7 @@ export function FlashcardsGame({
           </div>
 
           {/* Back: Arabic Meaning + Example */}
-          <div className="flip-face flip-face-back absolute inset-0 tactile-card rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-between text-center bg-[#FFFDF9]">
+          <div className="flip-face flip-face-back absolute inset-0 tactile-card rounded-3xl p-4 sm:p-6 flex flex-col items-center justify-between text-center bg-[#FFFDF9]">
             <div className="w-full flex items-center justify-between">
               <span className="font-english font-bold text-sm text-[#2457A7]" dir="ltr">
                 {current.word}

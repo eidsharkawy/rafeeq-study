@@ -95,7 +95,7 @@ export function ConceptCardsGame({
   if (!current) return null;
 
   return (
-    <div className="max-w-2xl mx-auto space-y-5">
+    <div className="max-w-2xl mx-auto space-y-4">
       <div className="flex items-center justify-between text-xs font-bold text-[#5C6370]">
         <span>البطاقة {index + 1} من {deck.length}</span>
         <span className="inline-flex items-center gap-2"><span>فهمتها: {knownCount}</span><ReportButton itemType="card" itemId={current.id} /></span>
@@ -106,7 +106,7 @@ export function ConceptCardsGame({
           onClick={() => setFlipped((f) => !f)}
           className={`flip-inner cursor-pointer ${flipped ? "flipped" : ""}`}
         >
-          <div className="flip-face absolute inset-0 tactile-card rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-between text-center">
+          <div className="flip-face absolute inset-0 tactile-card rounded-3xl p-4 sm:p-6 flex flex-col items-center justify-between text-center">
             <span className="px-3 py-1 rounded-full bg-[#146B5E]/10 text-xs font-bold text-[#146B5E]">
               السؤال / المفهوم
             </span>
@@ -124,7 +124,7 @@ export function ConceptCardsGame({
             )}
           </div>
 
-          <div className="flip-face flip-face-back absolute inset-0 tactile-card rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-between text-center">
+          <div className="flip-face flip-face-back absolute inset-0 tactile-card rounded-3xl p-4 sm:p-6 flex flex-col items-center justify-between text-center">
             <span className="px-3 py-1 rounded-full bg-[#C44A20]/10 text-xs font-bold text-[#C44A20]">
               الإجابة والشرح
             </span>

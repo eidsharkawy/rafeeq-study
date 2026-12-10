@@ -68,7 +68,7 @@ function Inner() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-5">
-      <section className="tactile-card rounded-3xl p-6 text-center space-y-2">
+      <section className="rafiq-q-head tactile-card rounded-3xl p-6 text-center space-y-2">
         <CalendarCheck className="w-10 h-10 text-[#C44A20] mx-auto" aria-hidden="true" />
         <h1 className="text-2xl sm:text-3xl font-extrabold flex flex-wrap items-center justify-center gap-2">
           اختبار السبت من دفتر الأخطاء <NewBadge featureId="saturday-test" />
@@ -97,7 +97,7 @@ function Inner() {
       )}
 
       {data.started && item && (
-        <section className="space-y-4" data-testid="saturday-test-question">
+        <section className="rafiq-qfit" data-testid="saturday-test-question">
           <div className="text-sm font-extrabold text-[#5C6370]">
             سؤال {index + 1} من {data.items.length} — {item.subject_name}{item.lesson_name ? ` • ${item.lesson_name}` : ""}
           </div>
@@ -109,11 +109,13 @@ function Inner() {
           <ChoiceQuestion question={item.question} value={value} onChange={(v) => void answer(v)}
             reveal={reveal} disabled={busy} mode="instant" explainKind="none" />
           {reveal !== undefined && (
+            <div className="rafiq-next-bar">
             <button type="button"
               onClick={() => { setIndex(index + 1); setValue(""); setReveal(undefined); }}
               className="tactile-btn tactile-btn-teal w-full px-5 py-3 rounded-2xl font-extrabold min-h-[48px]">
               {index + 1 >= data.items.length ? "شوف النتيجة" : "السؤال اللي بعده ←"}
             </button>
+            </div>
           )}
         </section>
       )}

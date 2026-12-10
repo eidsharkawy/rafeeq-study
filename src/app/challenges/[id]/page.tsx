@@ -165,7 +165,7 @@ export default function ChallengeRunPage({ params }: { params: Promise<{ id: str
     const answered = data.questions.filter((x) => answers[x.id]).length;
     const last = index >= data.questions.length - 1;
     body = (
-      <div className="max-w-2xl mx-auto space-y-4" data-testid="grade-challenge">
+      <div className="rafiq-qfit max-w-2xl mx-auto" data-testid="grade-challenge">
         <div className="flex items-center justify-between text-xs font-bold text-[#5C6370]">
           <span>{data.title} • سؤال {index + 1} من {data.questions.length}</span>
           <span dir="ltr" className="px-3 py-1 rounded-lg bg-[#2457A7]/10 text-[#2457A7] text-sm">{formatClock(elapsed)}</span>
@@ -182,7 +182,7 @@ export default function ChallengeRunPage({ params }: { params: Promise<{ id: str
             onChange={(v) => setAnswers((a) => ({ ...a, [q.id]: v }))}
           />
         )}
-        <div className="flex justify-end">
+        <div className="rafiq-next-bar flex justify-end">
           {last ? (
             <button
               type="button"

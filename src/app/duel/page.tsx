@@ -113,13 +113,13 @@ function Inner() {
         </section>
       )}
       {room && playing && (
-        <section className="tactile-card rounded-3xl p-6 space-y-4" data-testid="duel-play">
+        <section className="tactile-card rounded-3xl p-6 space-y-3" data-testid="duel-play">
           <div className="text-xs font-extrabold text-[#5C6370]">سؤال {qIdx + 1} من {room.questions.length}</div>
           <div className="font-extrabold text-xl">{room.questions[qIdx].prompt}</div>
-          <div className="grid gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {room.questions[qIdx].options.map((opt) => (
               <button key={opt} type="button" onClick={() => void answer(opt)}
-                className="rounded-2xl border-2 border-[#E4D9C8] bg-white p-4 font-extrabold text-right min-h-[52px] hover:border-[#7A4FB5]">{opt}</button>
+                className="rafiq-question-option rounded-2xl border-2 border-[#E4D9C8] bg-white px-4 py-3 font-extrabold text-right min-h-[52px] hover:border-[#7A4FB5]">{opt}</button>
             ))}
           </div>
         </section>
