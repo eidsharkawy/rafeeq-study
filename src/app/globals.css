@@ -22,6 +22,12 @@
   input, select, textarea { min-width: 0; max-width: 100%; }
   img, video, iframe, canvas { max-width: 100%; }
   html {
+    /* clip (not hidden) on BOTH html and body: in RTL Chrome/TWA a
+       body-only overflow-x:hidden still lets the page pan sideways
+       when unbroken text (long book titles) overflows its card.
+       clip also keeps position:sticky working. */
+    overflow-x: hidden;
+    overflow-x: clip;
     background-color: var(--bg-canvas);
     color: var(--ink-primary);
     scroll-behavior: smooth;
@@ -36,6 +42,7 @@
       radial-gradient(at 88% 18%, rgba(20, 107, 94, 0.06) 0px, transparent 45%);
     min-height: 100dvh;
     overflow-x: hidden;
+    overflow-x: clip;
   }
 
   h1, h2, h3, h4 {
@@ -567,6 +574,12 @@ html[data-display-mode="kids"] {
 }
 html[data-display-mode="kids"] .tactile-btn {
   min-height: 3.5rem;
+}
+/* Library shelf actions: fixed-px like the nav chrome, so kids mode
+   does not inflate three button rows per book into a huge scroll. */
+.rafiq-library-actions .tactile-btn,
+html[data-display-mode="kids"] .rafiq-library-actions .tactile-btn {
+  min-height: 42px;
 }
 /* Bottom nav: fixed-px chrome like the top header bar, so kids mode and
    the font-scale preference (root font-size up to 22px) can never inflate
