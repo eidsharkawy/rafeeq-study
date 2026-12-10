@@ -7,11 +7,11 @@ import { useApp } from "../AppProvider";
 import { LegalFooter } from "../LegalFooter";
 
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
-  account_disabled: "تم تعطيل هذا الحساب مؤقتاً من قِبل مالك النظام.",
+  account_disabled: "تم تعطيل هذا الحساب مؤقتاً. تواصل مع إدارة التطبيق.",
   google_not_configured:
     "تسجيل الدخول عبر Google غير مفعّل بعد على السيرفر (أضف GOOGLE_CLIENT_ID و GOOGLE_CLIENT_SECRET في ملف .env).",
   oauth_failed: "تعذر إتمام تسجيل الدخول عبر Google. حاول مرة أخرى.",
-  pending_approval: "حسابك في انتظار موافقة المدير.",
+  pending_approval: "حسابك في انتظار الموافقة.",
 };
 
 export function PinGate({ onUnlocked }: { onUnlocked: () => void }) {
@@ -84,10 +84,10 @@ export function PinGate({ onUnlocked }: { onUnlocked: () => void }) {
           <div className="w-16 h-16 rounded-2xl bg-[#9A6B16] text-[#FFFDF9] flex items-center justify-center mx-auto">
             <Hourglass className="w-8 h-8" />
           </div>
-          <h1 className="text-2xl font-extrabold text-[#1F242B]">حسابك في انتظار موافقة المدير</h1>
+          <h1 className="text-2xl font-extrabold text-[#1F242B]">حسابك في انتظار الموافقة</h1>
           <p className="text-sm text-[#5C6370] leading-loose">
-            شكراً لتسجيلك في رفيق المذاكرة! 🌟 تم استلام طلبك بنجاح، وسيتم تفعيل حسابك بعد مراجعته من
-            مدير النظام. جرّب تسجيل الدخول مرة أخرى لاحقاً.
+            شكراً لتسجيلك في رفيق المذاكرة! 🌟 تم استلام طلبك بنجاح، وسيتم تفعيل حسابك بعد مراجعته.
+            جرّب تسجيل الدخول مرة أخرى لاحقاً.
           </p>
           <a
             href="/parent"
@@ -108,7 +108,7 @@ export function PinGate({ onUnlocked }: { onUnlocked: () => void }) {
         <div className="w-14 h-14 rounded-2xl bg-[#1F242B] text-[#FFFDF9] flex items-center justify-center mx-auto">
           <Lock className="w-7 h-7" />
         </div>
-        <h1 className="text-2xl font-extrabold text-[#1F242B]">دخول لوحة ولي الأمر</h1>
+        <h1 className="text-2xl font-extrabold text-[#1F242B]">دخول أولياء الأمور</h1>
         <p className="text-xs sm:text-sm text-[#5C6370]">
           سجّل الدخول بحساب Google لإدارة حسابات أبنائك ومجلداتك الخاصة بأمان
         </p>
@@ -173,7 +173,7 @@ export function PinGate({ onUnlocked }: { onUnlocked: () => void }) {
         >
           <span className="inline-flex items-center gap-1.5">
             <ShieldCheck className="w-4 h-4 text-[#146B5E]" />
-            <span>دخول المالك بالرقم السري (احتياطي)</span>
+            <span>الدخول برقم سري</span>
           </span>
           {showPinSection ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
         </button>
@@ -206,7 +206,7 @@ export function PinGate({ onUnlocked }: { onUnlocked: () => void }) {
                     mode === "login" ? "bg-[#FFFDF9] text-[#1F242B] shadow-xs" : "text-[#5C6370]"
                   }`}
                 >
-                  <LogIn className="w-3.5 h-3.5" aria-hidden="true" /> دخول بالافتراضي (1234)
+                  <LogIn className="w-3.5 h-3.5" aria-hidden="true" /> دخول برقم سري
                 </button>
               </div>
             )}
@@ -227,7 +227,7 @@ export function PinGate({ onUnlocked }: { onUnlocked: () => void }) {
 
                 <div>
                   <label className="block text-xs font-bold text-[#1F242B] mb-1.5">
-                    الرقم السري للمالك (4 إلى 10 أرقام)
+                    الرقم السري (4 إلى 10 أرقام)
                   </label>
                   <input
                     type="password"
@@ -270,7 +270,7 @@ export function PinGate({ onUnlocked }: { onUnlocked: () => void }) {
               <form onSubmit={handleLogin} className="space-y-3.5">
                 <div>
                   <label className="block text-xs font-bold text-[#1F242B] mb-1.5">
-                    الرقم السري {!settings.pinConfigured && "(الافتراضي: 1234)"}
+                    الرقم السري
                   </label>
                   <div className="relative">
                     <input
@@ -294,7 +294,7 @@ export function PinGate({ onUnlocked }: { onUnlocked: () => void }) {
                   disabled={loading || pin.length < 4}
                   className="w-full tactile-btn tactile-btn-primary py-3 rounded-2xl font-bold text-sm cursor-pointer disabled:opacity-50"
                 >
-                  {loading ? "جاري التحقق..." : "فتح لوحة المالك"}
+                  {loading ? "جاري التحقق..." : "دخول"}
                 </button>
               </form>
             )}

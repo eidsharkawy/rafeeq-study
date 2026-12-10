@@ -425,8 +425,8 @@ export function AppShell({
                 nav stays kid-focused at every width). */}
             <Link
               href="/parent"
-              title="دخول ولي الأمر"
-              aria-label="دخول ولي الأمر"
+              title="لأولياء الأمور"
+              aria-label="لأولياء الأمور"
               className="flex w-[40px] h-[40px] sm:w-[42px] sm:h-[42px] shrink-0 rounded-[12px] bg-[#F2EADB] border border-[#E4D9C8] items-center justify-center text-[#5C6370] hover:text-[#1F242B] transition-colors"
             >
               {authenticated ? <ShieldCheck className="w-[16px] h-[16px]" /> : <Lock className="w-[16px] h-[16px]" />}
