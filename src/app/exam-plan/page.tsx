@@ -98,13 +98,15 @@ function DayRunner({ planId, onDone }: { planId: string; onDone: () => void }) {
         explainKind={item.kind}
       />
       {reveal !== undefined && (
+        <div className="rafiq-next-sticky flex justify-end">
         <button
           type="button"
           onClick={next}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#146B5E] text-white font-bold px-5 py-2.5 cursor-pointer"
+          className="inline-flex min-h-[52px] items-center gap-1.5 rounded-2xl bg-[#146B5E] text-white font-bold px-6 py-3 cursor-pointer shadow-lg"
         >
           <CheckCircle2 className="w-4 h-4" /> {index + 1 < set.items.length ? "اللي بعده" : "خلّصت"}
         </button>
+        </div>
       )}
     </div>
   );

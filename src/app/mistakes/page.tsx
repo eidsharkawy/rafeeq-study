@@ -109,9 +109,9 @@ function MistakesInner() {
 
   if (queue && current) {
     return (
-      <div className="max-w-2xl mx-auto space-y-4" data-testid="mistakes-review">
+      <div className="rafiq-qfit max-w-2xl mx-auto" data-testid="mistakes-review">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="text-lg sm:text-xl font-extrabold text-[#1F242B] inline-flex items-center gap-2">
+          <h1 className="text-base sm:text-lg font-extrabold text-[#1F242B] inline-flex items-center gap-2">
             <BookX className="w-5 h-5 text-[#C93B3B]" /> مراجعة دفتر الأخطاء
           </h1>
           <span className="text-xs font-extrabold text-[#5C6370]">
@@ -138,7 +138,7 @@ function MistakesInner() {
           mode="instant"
         />
         {reveal !== undefined && lastResult && (
-          <div className="tactile-card rounded-3xl p-4 space-y-3" role="status">
+          <div className="rafiq-next-bar tactile-card rounded-3xl p-3.5 space-y-2" role="status">
             <p className={`font-extrabold ${lastResult.correct ? "text-[#146B5E]" : "text-[#C93B3B]"}`}>
               {lastResult.correct
                 ? lastResult.status === "mastered"

@@ -51,7 +51,7 @@ function Inner() {
 
   const chapter = state ? adventureChapter(Math.min(state.idx, state.total - 1)) : null;
   return (
-    <div className="max-w-2xl mx-auto space-y-5">
+    <div className="max-w-2xl mx-auto space-y-4">
       <WowHeader Icon={Compass} cls="bg-[#C44A20]/12 text-[#C44A20]" featureId="adventure"
         title="مغامرة رفيق"
         sub={`إنت بطل القصة يا ${activeChild?.name || "بطل"}! كل إجابة صح تفتح باب، واختياراتك تغيّر الأحداث`} />
@@ -68,7 +68,7 @@ function Inner() {
       )}
 
       {state && !state.done && chapter && (
-        <section className="tactile-card rounded-3xl p-5 sm:p-6 space-y-4" data-testid="adventure-chapter">
+        <section className="tactile-card rounded-3xl p-4 sm:p-5 space-y-3" data-testid="adventure-chapter">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-extrabold text-[#5C6370]">الفصل {state.idx + 1} من {state.total} • أبواب اتفتحت: {state.doors}</span>
             <div className="flex gap-1" aria-hidden="true">
@@ -87,8 +87,8 @@ function Inner() {
           {feedback && <Feedback correct={feedback.correct} correctAnswer={feedback.correct_answer} explanation={feedback.explanation_ar} />}
 
           {state.awaitingChoice ? (
-            <div className="space-y-2.5" data-testid="adventure-choices">
-              <div className="font-extrabold text-[#146B5E]">الباب اتفتح! تختار إيه؟ اختيارك هيغيّر القصة:</div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5" data-testid="adventure-choices">
+              <div className="font-extrabold text-[#146B5E] sm:col-span-2">الباب اتفتح! تختار إيه؟ اختيارك هيغيّر القصة:</div>
               {chapter.choices.map((c, i) => (
                 <button key={c.label} type="button" disabled={busy} onClick={() => void choose(i)}
                   className="w-full rounded-2xl border-2 border-[#146B5E]/40 bg-[#146B5E]/5 p-4 font-extrabold text-right min-h-[52px] hover:border-[#146B5E] disabled:opacity-50">
