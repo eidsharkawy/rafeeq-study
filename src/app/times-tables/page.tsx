@@ -12,7 +12,7 @@ export default function TimesTablesPage() {
   return (
     <AppShell>
       <div className="mb-4">
-        <Link href="/" className="text-sm font-bold text-[#2457A7]">← الرئيسية</Link>
+        <Link href="/" className="text-sm font-bold text-[#2457A7] inline-flex items-center min-h-[44px] px-2 -mx-2">← الرئيسية</Link>
       </div>
       {eligible ? (
         <TimesHub />

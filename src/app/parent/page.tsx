@@ -232,7 +232,7 @@ function ParentContent() {
           <button
             type="button"
             onClick={() => setTab("children")}
-            className="text-xs font-bold text-[#2457A7] hover:underline inline-flex items-center gap-1 cursor-pointer"
+            className="text-xs font-bold text-[#2457A7] hover:underline inline-flex items-center gap-1 cursor-pointer min-h-[44px] px-2 -mx-2"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>إضافة / تعديل طفل</span>

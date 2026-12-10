@@ -155,7 +155,7 @@ export function StudentLoginGate() {
         <div className="text-center">
           <Link
             href="/parent"
-            className="text-[11px] font-semibold text-[#5C6370]/70 hover:text-[#5C6370] hover:underline underline-offset-4"
+            className="text-xs font-semibold text-[#5C6370]/80 hover:text-[#5C6370] hover:underline underline-offset-4 inline-flex items-center min-h-[44px] px-4"
           >
             لأولياء الأمور
           </Link>

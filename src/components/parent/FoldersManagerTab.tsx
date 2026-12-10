@@ -492,12 +492,12 @@ export function FoldersManagerTab({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
       {/* Left Sidebar: Folder Tree */}
       <div className="lg:col-span-4 tactile-card rounded-3xl p-4 sm:p-5 space-y-3 h-fit">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => setTreeOpen((v) => !v)}
             aria-expanded={treeOpen}
-            className="flex items-center gap-2 min-h-[36px] text-right cursor-pointer group"
+            className="flex items-center gap-2 min-h-[44px] min-w-0 text-right cursor-pointer group"
           >
             <span className="w-7 h-7 rounded-lg bg-[#FAF6EE] border border-[#E4D9C8] flex items-center justify-center text-[#5C6370] group-hover:bg-[#F2EADB] transition-colors shrink-0">
               {treeOpen ? (
@@ -517,7 +517,7 @@ export function FoldersManagerTab({
               setTreeOpen(true);
               setShowCreate((v) => !v);
             }}
-            className="tactile-btn tactile-btn-primary px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
+            className="tactile-btn tactile-btn-primary px-3 min-h-[44px] rounded-xl text-xs font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
           >
             <FolderPlus className="w-3.5 h-3.5" />
             <span>مجلد جديد</span>

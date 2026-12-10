@@ -246,7 +246,7 @@ export function AppShell({
                   className="flex items-center gap-[6px] px-[8px] min-h-[42px] rounded-[12px] bg-[#FFFDF9] border border-[#E4D9C8] text-[13px] sm:text-[14px] font-bold text-[#1F242B]"
                 >
                   <span className="text-[16px] leading-none shrink-0">{activeChild.avatar || "🦁"}</span>
-                  <span className="max-w-[52px] sm:max-w-[128px] 2xl:max-w-[160px] truncate">{activeChild.name}</span>
+                  <span className="max-w-[52px] min-[480px]:max-w-[88px] sm:max-w-[128px] 2xl:max-w-[160px] truncate">{activeChild.name}</span>
                 </div>
                 <button
                   type="button"
@@ -271,7 +271,7 @@ export function AppShell({
                       title={activeChild.name}
                     >
                       <span className="text-[16px] leading-none shrink-0">{activeChild.avatar || "🦁"}</span>
-                      <span className="hidden min-[430px]:block max-w-[52px] sm:max-w-[128px] 2xl:max-w-[160px] truncate">{activeChild.name}</span>
+                      <span className="hidden min-[480px]:block max-w-[88px] sm:max-w-[128px] 2xl:max-w-[160px] truncate">{activeChild.name}</span>
                       <ChevronDown className="w-[14px] h-[14px] shrink-0 text-[#5C6370]" />
                     </button>
 
@@ -471,10 +471,10 @@ export function AppShell({
                 item.active ? "text-[#C44A20] bg-[#C44A20]/10" : "text-[#5C6370]"
               }`}
             >
-              <Icon className="w-5 h-5" />
-              <span className="text-[12px] font-bold text-center leading-tight whitespace-nowrap">{item.label}</span>
+              <Icon className="rafiq-bottom-nav-icon" aria-hidden="true" />
+              <span className="rafiq-bottom-nav-label">{item.label}</span>
               {"badge" in item && item.badge !== undefined && (
-                <span className="absolute top-[4px] left-[12px] px-[6px] text-[10px] font-bold rounded-full bg-[#C44A20] text-[#FFFDF9]">
+                <span className="rafiq-bottom-nav-badge absolute top-[4px] px-[6px] text-[10px] leading-[16px] font-bold rounded-full bg-[#C44A20] text-[#FFFDF9]">
                   {item.badge}
                 </span>
               )}

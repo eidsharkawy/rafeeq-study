@@ -297,10 +297,10 @@ function HpBar({ label, hp, max, color }: { label: string; hp: number; max: numb
   const pct = Math.max(0, Math.min(100, Math.round((hp / max) * 100)));
   return (
     <div className="min-w-0 flex-1">
-      <div className="mb-0.5 flex items-center justify-between gap-1 text-[10px] font-extrabold text-[#1F242B] sm:text-[12px]">
+      <div className="mb-0.5 flex items-center justify-between gap-1 text-[11px] font-extrabold text-[#1F242B] sm:text-[12px]">
         {/* الاسم كامل دايماً، من غير قص */}
         <span className="whitespace-nowrap">{label}</span>
-        <span className="inline-flex shrink-0 items-center gap-0.5 text-[9px] text-[#5C6370] sm:gap-1 sm:text-[12px]">
+        <span className="inline-flex shrink-0 items-center gap-0.5 text-[11px] text-[#5C6370] sm:gap-1 sm:text-[12px]">
           <Heart className="h-3 w-3 text-[#C93B3B]" fill="#C93B3B" aria-hidden="true" />
           {hp}/{max}
         </span>

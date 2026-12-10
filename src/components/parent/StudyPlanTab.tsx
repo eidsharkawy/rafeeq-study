@@ -276,7 +276,7 @@ function SettingsForm({ data, onSaved, onError }: { data: PlanData; onSaved: () 
     onSaved();
   }
 
-  const sel = "px-2 py-1.5 rounded-lg border border-[#E4D9C8] bg-white text-xs font-bold";
+  const sel = "px-2 py-1.5 rounded-lg border border-[#E4D9C8] bg-white text-xs font-bold shrink-0 max-w-full min-h-[40px]";
   return (
     <details open={!plan} className="tactile-card rounded-2xl p-4 space-y-4" data-testid="plan-settings">
       <summary className="font-extrabold text-[#1F242B] cursor-pointer">إعدادات الجدول</summary>
@@ -285,11 +285,11 @@ function SettingsForm({ data, onSaved, onError }: { data: PlanData; onSaved: () 
 
         <div>
           <p className="text-xs font-extrabold text-[#5C6370] mb-2">المواد (وعدد الدروس لكل مادة يومياً)</p>
-          <div className="grid sm:grid-cols-2 gap-2">
+          <div className="grid sm:grid-cols-2 gap-2 min-w-0">
             {data.subjects.map((s) => (
-              <label key={s.id} className={`flex items-center justify-between gap-2 rounded-xl border p-2.5 text-xs font-bold ${s.lessons === 0 ? "opacity-50" : ""} border-[#E4D9C8]`}>
-                <span className="flex items-center gap-2 min-w-0">
-                  <input type="checkbox" disabled={s.lessons === 0} checked={Boolean(subjects[s.id]?.on) && s.lessons > 0} onChange={(e) => setSubjects({ ...subjects, [s.id]: { ...subjects[s.id], on: e.target.checked } })} />
+              <label key={s.id} className={`flex items-center justify-between gap-2 rounded-xl border p-2.5 text-xs font-bold min-w-0 ${s.lessons === 0 ? "opacity-50" : ""} border-[#E4D9C8]`}>
+                <span className="flex items-center gap-2 min-w-0 flex-1">
+                  <input type="checkbox" className="shrink-0" disabled={s.lessons === 0} checked={Boolean(subjects[s.id]?.on) && s.lessons > 0} onChange={(e) => setSubjects({ ...subjects, [s.id]: { ...subjects[s.id], on: e.target.checked } })} />
                   <span className="truncate">{s.name}</span>
                   <span className="text-[#5C6370] shrink-0">({s.lessons} درس)</span>
                 </span>
@@ -317,7 +317,7 @@ function SettingsForm({ data, onSaved, onError }: { data: PlanData; onSaved: () 
         </div>
 
         <div className="flex flex-wrap items-center gap-4">
-          <label className="text-xs font-bold flex items-center gap-2">تاريخ البداية <input type="date" min={today} value={start} onChange={(e) => setStart(e.target.value)} className={sel} /></label>
+          <label className="text-xs font-bold flex flex-wrap items-center gap-2 max-w-full">تاريخ البداية <input type="date" min={today} value={start} onChange={(e) => setStart(e.target.value)} className={sel} /></label>
           <label className="text-xs font-bold flex items-center gap-2">نسبة النجاح في أسئلة الدرس
             <select className={sel} value={threshold} onChange={(e) => setThreshold(Number(e.target.value))}>{[40, 50, 60, 70, 80, 90, 100].map((n) => <option key={n} value={n}>{n}%</option>)}</select>
           </label>
@@ -354,7 +354,7 @@ function LessonPicker({ childId, subjects, fixedSubjectId, title, onClose, onPic
       <div className="bg-[#FFFDF9] rounded-3xl w-full max-w-lg max-h-[85dvh] flex flex-col shadow-xl">
         <div className="flex items-center justify-between p-4 border-b border-[#E4D9C8]">
           <h3 className="font-extrabold text-sm text-[#1F242B] truncate">{title}</h3>
-          <button type="button" onClick={onClose} aria-label="إغلاق" className="p-1.5 rounded-lg hover:bg-[#F2EADB] cursor-pointer"><X className="w-4 h-4" /></button>
+          <button type="button" onClick={onClose} aria-label="إغلاق" className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-[#F2EADB] cursor-pointer shrink-0"><X className="w-4 h-4" /></button>
         </div>
         {!fixedSubjectId && (
           <div className="p-3 border-b border-[#E4D9C8]">
