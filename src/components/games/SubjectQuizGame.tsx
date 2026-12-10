@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, CheckCircle2, HelpCircle, XCircle } from "lucide-react";
 import { ensureChoiceQuestion, isCorruptChoiceQuestion } from "@/lib/quiz-choice-helper";
 import { RafiqFace } from "../learn/RafiqFace";
@@ -44,6 +44,16 @@ export function SubjectQuizGame({
   const [finished, setFinished] = useState(false);
   const [starsEarned, setStarsEarned] = useState(0);
   const [startedAt] = useState(() => Date.now());
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Feedback/explanation appear inside the internal scroll area only:
+  // scroll it to the feedback so it never pushes «التالي» off screen
+  // (the next bar itself is sticky above the bottom nav in globals.css).
+  useEffect(() => {
+    if (submitted) {
+      scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+    }
+  }, [submitted]);
 
   const distractorPool = useMemo(() => {
     const pool: string[] = [];
@@ -177,7 +187,7 @@ export function SubjectQuizGame({
         lastResult={submitted ? { key: current.id + ":" + attemptSeed, correct: isCorrect } : null}
       />
 
-      <div className="rafiq-q-scroll space-y-3">
+      <div ref={scrollRef} className="rafiq-q-scroll space-y-3">
       {/* Question Prompt */}
       <div className="tactile-card rounded-3xl p-4 sm:p-5 space-y-2">
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F2EADB] text-xs font-bold text-[#5C6370]">

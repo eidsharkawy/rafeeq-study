@@ -338,7 +338,7 @@ export function MyStudyHome({
           <h1 className="flex items-center gap-2.5 min-w-0">
             {activeChild?.avatar && <span className="text-3xl leading-none">{activeChild.avatar}</span>}
             <span className="min-w-0">
-              <span className={`block font-extrabold text-[#1F242B] truncate ${kidsMode ? "text-xl" : "text-lg"}`}>
+              <span className={`block font-extrabold text-[#1F242B] leading-snug ${kidsMode ? "text-lg sm:text-xl" : "text-lg"}`}>
                 أهلاً يا {activeChild?.name || settings.childName}!
               </span>
               {activeChild?.grade_level && (
@@ -394,7 +394,7 @@ export function MyStudyHome({
               }`}
             >
               <PlayCircle className={kidsMode ? "w-7 h-7" : "w-6 h-6"} />
-              <span className="truncate">
+              <span className="min-w-0 text-center leading-snug">
                 {primary.actionLabel}: {primary.title}
                 {primary.countLabel ? ` (${primary.countLabel})` : ""}
               </span>
@@ -408,7 +408,7 @@ export function MyStudyHome({
               }`}
             >
               <PlayCircle className={kidsMode ? "w-7 h-7" : "w-6 h-6"} />
-              <span className="truncate">
+              <span className="min-w-0 text-center leading-snug">
                 {primary.started ? "كمّل" : primary.actionLabel}: {primary.title}
                 {primary.countLabel ? ` (${primary.countLabel})` : ""}
               </span>
@@ -424,7 +424,7 @@ export function MyStudyHome({
             }`}
           >
             <PartyPopper className={kidsMode ? "w-7 h-7" : "w-6 h-6"} />
-            <span>برافو! مفيش مهام مستنياك — استعرض موادي</span>
+            <span className="min-w-0 text-center leading-snug">برافو! مفيش مهام مستنياك — استعرض موادي</span>
           </button>
         )}
 
@@ -481,12 +481,12 @@ export function MyStudyHome({
                 aria-selected={active}
                 data-testid={`home-tab-${t.id}`}
                 onClick={() => selectTab(t.id)}
-                className={`flex-1 rounded-2xl font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors ${
-                  kidsMode ? "py-3.5 text-base" : "py-3 text-sm sm:text-base"
+                className={`flex-1 min-w-0 px-1 rounded-2xl font-extrabold inline-flex items-center justify-center gap-1 sm:gap-2 cursor-pointer transition-colors ${
+                  kidsMode ? "py-3.5 text-[14px] min-[400px]:text-[15px] sm:text-base" : "py-3 text-sm sm:text-base"
                 } ${active ? "bg-[#1F242B] text-[#FFFDF9] shadow-sm" : "text-[#5C6370] hover:text-[#1F242B]"}`}
               >
-                <TabIcon className="w-5 h-5 shrink-0" aria-hidden="true" />
-                {t.label}
+                <TabIcon className="hidden min-[400px]:block w-4 h-4 sm:w-5 sm:h-5 shrink-0" aria-hidden="true" />
+                <span className="truncate">{t.label}</span>
                 {t.id === "today" && corePendingCount > 0 && (
                   <span
                     className={`min-w-[22px] h-[22px] px-1 rounded-full text-xs font-extrabold flex items-center justify-center ${

@@ -123,7 +123,7 @@ export function WordCard({ word }: { word: VocabWord }) {
           <button
             type="button"
             onClick={() => setShowExample((v) => !v)}
-            className="text-xs font-semibold text-[#5C6370] hover:text-[#1F242B] flex items-center gap-1 cursor-pointer"
+            className="text-xs font-semibold text-[#5C6370] hover:text-[#1F242B] flex items-center gap-1 cursor-pointer min-h-[44px] px-2 -mx-2"
           >
             <span>مثال في جملة</span>
             {showExample ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}

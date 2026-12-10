@@ -58,9 +58,9 @@ function PlayerBar({ p, me, crown }: { p: Player; me: string | null; crown: bool
           {p.avatar}
         </span>
         <div className="flex-1 min-w-0">
-          <div className="font-extrabold text-[#1F242B] truncate inline-flex items-center gap-1.5">
-            {p.name}
-            {crown && <Crown className="w-5 h-5 text-[#9A6B16]" />}
+          <div className="font-extrabold text-[#1F242B] flex items-center gap-1.5 min-w-0">
+            <span className="truncate">{p.name}</span>
+            {crown && <Crown className="w-5 h-5 shrink-0 text-[#9A6B16]" />}
           </div>
           <div className="text-[11px] font-bold text-[#5C6370]">
             {p.grade_level} • هدفه {p.target} سؤال في اليوم • جاوب {p.answered} سؤال الأسبوع ده
