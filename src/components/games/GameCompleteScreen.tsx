@@ -40,7 +40,7 @@ export function GameCompleteScreen({
         particleCount: 70,
         spread: 65,
         origin: { y: 0.65 },
-        colors: ["#E05A2B", "#146B5E", "#E6A817", "#2457A7"],
+        colors: ["#C44A20", "#146B5E", "#E6A817", "#2457A7"],
       });
     }
   }, [accuracy]);

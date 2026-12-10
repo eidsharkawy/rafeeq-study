@@ -221,7 +221,7 @@ export function SettingsTab({ onLogout }: { onLogout: () => void }) {
                       type="radio"
                       checked={keysMode === "replace"}
                       onChange={() => setKeysMode("replace")}
-                      className="accent-[#E05A2B]"
+                      className="accent-[#C44A20]"
                     />
                     <span>استبدال المفاتيح المضافة</span>
                   </label>

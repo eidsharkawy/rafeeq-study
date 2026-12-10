@@ -221,10 +221,11 @@ describe("buildQuickChips", () => {
 });
 
 describe("splitVisibleTasks", () => {
-  it("kids mode shows at most five, standard shows all", () => {
+  it("simple density shows three, full density six, rest folded", () => {
     const tasks = [1, 2, 3, 4, 5, 6, 7];
-    expect(splitVisibleTasks(tasks, true)).toEqual({ visible: [1, 2, 3, 4, 5], folded: [6, 7] });
-    expect(splitVisibleTasks(tasks, false)).toEqual({ visible: tasks, folded: [] });
+    expect(splitVisibleTasks(tasks, true)).toEqual({ visible: [1, 2, 3], folded: [4, 5, 6, 7] });
+    expect(splitVisibleTasks(tasks, false)).toEqual({ visible: [1, 2, 3, 4, 5, 6], folded: [7] });
     expect(splitVisibleTasks([1, 2], true).folded).toEqual([]);
+    expect(splitVisibleTasks([1, 2, 3, 4], false).folded).toEqual([]);
   });
 });

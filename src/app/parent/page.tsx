@@ -2,7 +2,7 @@
 
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { BarChart3, CalendarCheck, CalendarDays, ClipboardList, Flag, FolderTree, NotebookPen, Plus, Settings, ShieldCheck, Sparkles, Users, Library, TrendingUp } from "lucide-react";
+import { BarChart3, CalendarCheck, CalendarDays, ClipboardList, Flag, FolderTree, NotebookPen, Plus, Settings, ShieldCheck, Sparkles, Sun, Users, Library, TrendingUp } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import dynamic from "next/dynamic";
@@ -20,6 +20,7 @@ const ReportsTab = dynamic(() => import("@/components/parent/ReportsTab").then((
 const ProgressReportTab = dynamic(() => import("@/components/parent/ProgressReportTab").then((m) => m.ProgressReportTab), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
 const SettingsTab = dynamic(() => import("@/components/parent/SettingsTab").then((m) => m.SettingsTab), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
 const WeeklyParentReport = dynamic(() => import("@/components/parent/WeeklyParentReport").then((m) => m.WeeklyParentReport), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
+const ParentSummaryTab = dynamic(() => import("@/components/parent/ParentSummaryTab").then((m) => m.ParentSummaryTab), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
 const SmartDashboard = dynamic(() => import("@/components/parent/SmartDashboard").then((m) => m.SmartDashboard), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
 const MockExamsCard = dynamic(() => import("@/components/parent/MockExamsCard").then((m) => m.MockExamsCard), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
 const SiblingCompetitionCard = dynamic(() => import("@/components/SiblingCompetitionCard").then((m) => m.SiblingCompetitionCard), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
@@ -40,6 +41,7 @@ import { postToServiceWorker } from "@/lib/pwa-client";
 import { isParentTab, parentNavGroups, type ParentTab } from "@/lib/parent-nav";
 
 const GROUP_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  "الملخص": Sun,
   "المحتوى": Library,
   "المتابعة والتقارير": TrendingUp,
   "الواجبات والجدول": NotebookPen,
@@ -47,6 +49,7 @@ const GROUP_ICONS: Record<string, React.ComponentType<{ className?: string }>> =
 };
 
 const TAB_ICONS: Record<ParentTab, React.ComponentType<{ className?: string }>> = {
+  summary: Sun,
   folders: FolderTree,
   ai: Sparkles,
   report: BarChart3,
@@ -68,8 +71,10 @@ function ParentContent() {
   const initialTabParam = searchParams.get("tab") as ParentTab | null;
 
   const [unlocked, setUnlocked] = useState(authenticated);
+  // Summary first: the dashboard opens on «ملخص اليوم» unless a deep
+  // link (?tab= / ?folder=) asks for a specific section.
   const [tab, setTab] = useState<ParentTab>(
-    isParentTab(initialTabParam) ? initialTabParam : initialFolderParam ? "ai" : "folders"
+    isParentTab(initialTabParam) ? initialTabParam : initialFolderParam ? "ai" : "summary"
   );
   const [folders, setFolders] = useState<FolderWithStats[]>([]);
   const [selectedFolderId, setSelectedFolderId] = useState<string>(initialFolderParam);
@@ -234,6 +239,8 @@ function ParentContent() {
           </button>
         </div>
       )}
+
+      {tab === "summary" && <ParentSummaryTab onOpenTab={setTab} />}
 
       {tab === "folders" && (
         <FoldersManagerTab

@@ -100,7 +100,7 @@ function AccessoryArt({ itemId }: { itemId: string }) {
     case "hat-cap":
       return (
         <svg {...common} viewBox="0 0 200 132">
-          <path d="M28 96 Q34 30 100 26 Q166 30 172 96 Q100 82 28 96 Z" fill="#E05A2B" />
+          <path d="M28 96 Q34 30 100 26 Q166 30 172 96 Q100 82 28 96 Z" fill="#C44A20" />
           <path d="M100 26 Q78 52 76 88 M100 26 Q122 52 124 88" stroke="#C44A20" strokeWidth="5" fill="none" strokeLinecap="round" />
           <circle cx="100" cy="26" r="9" fill="#F2B705" />
           <path d="M8 104 Q100 84 192 104 Q196 122 168 124 Q100 110 32 124 Q4 122 8 104 Z" fill="#2457A7" />
@@ -136,7 +136,7 @@ function AccessoryArt({ itemId }: { itemId: string }) {
         <svg {...common} viewBox="0 0 160 196">
           <path d="M80 22 L132 168 Q80 186 28 168 Z" fill="#7A4FB5" />
           <path d="M52 104 Q80 118 108 104 L118 134 Q80 150 42 134 Z" fill="#F2B705" />
-          <path d="M66 62 Q80 70 94 62 L102 84 Q80 94 58 84 Z" fill="#E05A2B" />
+          <path d="M66 62 Q80 70 94 62 L102 84 Q80 94 58 84 Z" fill="#C44A20" />
           <circle cx="80" cy="20" r="17" fill="#F7C948" />
           <path d="M80 128 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1 Z" fill="#FFF3D6" />
           <ellipse cx="80" cy="172" rx="54" ry="12" fill="#5E3A8C" />
@@ -175,7 +175,7 @@ function AccessoryArt({ itemId }: { itemId: string }) {
     case "outfit-ball":
     case "outfit-palette": {
       const bg =
-        itemId === "outfit-rocket" ? "#2457A7" : itemId === "outfit-ball" ? "#146B5E" : "#E05A2B";
+        itemId === "outfit-rocket" ? "#2457A7" : itemId === "outfit-ball" ? "#146B5E" : "#C44A20";
       return (
         <svg {...common} viewBox="0 0 120 120">
           <circle cx="60" cy="60" r="54" fill={bg} />
@@ -184,7 +184,7 @@ function AccessoryArt({ itemId }: { itemId: string }) {
             <g>
               <path d="M60 22 Q78 42 74 70 L46 70 Q42 42 60 22 Z" fill="#FFFDF9" />
               <circle cx="60" cy="48" r="9" fill="#7FC4E8" stroke="#2457A7" strokeWidth="3" />
-              <path d="M46 62 L34 82 L48 78 M74 62 L86 82 L72 78" fill="#E05A2B" />
+              <path d="M46 62 L34 82 L48 78 M74 62 L86 82 L72 78" fill="#C44A20" />
               <path d="M52 74 Q60 96 68 74 Q60 82 52 74 Z" fill="#F2B705" />
             </g>
           )}

@@ -133,7 +133,7 @@ export function ParentInsightsCards() {
             <h2 className="text-lg font-extrabold text-[#1F242B]">
               {child.avatar} {child.name}
               {child.inactivity.alert && (
-                <span className="ms-2 px-2 py-0.5 rounded-full bg-[#C2410C] text-white text-[11px] font-extrabold align-middle">
+                <span className="ms-2 px-2 py-0.5 rounded-full bg-[#C44A20] text-white text-[11px] font-extrabold align-middle">
                   ما ذاكرش من {child.inactivity.missedStudyDays} أيام دراسة
                 </span>
               )}

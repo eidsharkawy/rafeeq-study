@@ -8,7 +8,9 @@ import {
   displayModeStorageKey,
   parseDisplayModeOverride,
   resolveDisplayMode,
+  resolveUiDensity,
   type DisplayMode,
+  type UiDensity,
 } from "@/lib/kids-mode";
 import {
   nextFontScale,
@@ -54,6 +56,8 @@ interface AppContextValue {
   /** «وضع الصغيرين»: bigger font/touch targets (auto from grade, toggle saved per child). */
   kidsMode: boolean;
   displayMode: DisplayMode;
+  /** «بسيط» للصغيرين / «كامل» للكبار — كثافة الواجهة مش حجم الخط بس. */
+  density: UiDensity;
   toggleKidsMode: () => void;
   /** الوضع الليلي وحجم الخط — محفوظة لكل طفل على السيرفر. */
   theme: ThemePref;
@@ -116,6 +120,7 @@ const AppContext = createContext<AppContextValue>({
   toggleMute: () => {},
   kidsMode: false,
   displayMode: "standard",
+  density: "full",
   toggleKidsMode: () => {},
   theme: "light",
   fontScale: "normal",
@@ -316,9 +321,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const displayMode = resolveDisplayMode(activeChild?.grade_level, displayOverride);
 
+  const density = resolveUiDensity(activeChild?.grade_level, displayOverride);
   useEffect(() => {
     document.documentElement.dataset.displayMode = displayMode;
-  }, [displayMode]);
+    document.documentElement.dataset.density = density;
+  }, [displayMode, density]);
 
   const toggleKidsMode = useCallback(() => {
     const next: DisplayMode = displayMode === "kids" ? "standard" : "kids";
@@ -431,6 +438,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         toggleMute,
         kidsMode: displayMode === "kids",
         displayMode,
+        density,
         toggleKidsMode,
         theme,
         fontScale,

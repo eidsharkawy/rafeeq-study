@@ -198,7 +198,7 @@ export function accessoryBox(itemId: string, mood: RafiqMood, character: RafiqCh
 export const THEME_COLORS: Record<string, string> = {
   "theme-ocean": "#2457A7",
   "theme-forest": "#146B5E",
-  "theme-sunset": "#E05A2B",
+  "theme-sunset": "#C44A20",
   "theme-grape": "#7A4FB5",
 };
 

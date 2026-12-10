@@ -23,7 +23,7 @@ function smallConfettiBurst() {
         startVelocity: 24,
         scalar: 0.8,
         origin: { y: 0.55 },
-        colors: ["#E05A2B", "#E6A817", "#146B5E", "#2457A7"],
+        colors: ["#C44A20", "#E6A817", "#146B5E", "#2457A7"],
         disableForReducedMotion: true,
       })
     )

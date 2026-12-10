@@ -1,9 +1,13 @@
 "use client";
 
 import React from "react";
-import { RefreshCw, TriangleAlert } from "lucide-react";
+import { RafiqState } from "./RafiqState";
 
-/** Friendly "try again" card shown instead of silently hiding a section when loading fails. */
+/**
+ * Friendly "try again" card shown instead of silently hiding a section
+ * when loading fails — now the unified RafiqState error variant, so
+ * every failure in the app looks and sounds the same.
+ */
 export function RetryCard({
   title,
   onRetry,
@@ -14,30 +18,14 @@ export function RetryCard({
   className?: string;
 }) {
   return (
-    <section
-      role="alert"
-      className={`${className} tactile-card rounded-3xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-3`}
-    >
-      <div className="flex items-start gap-3">
-        <span className="w-11 h-11 rounded-2xl bg-[#C44A20]/12 text-[#C44A20] flex items-center justify-center shrink-0">
-          <TriangleAlert className="w-5 h-5" aria-hidden="true" />
-        </span>
-        <div>
-        <h2 className="text-base sm:text-lg font-extrabold text-[#1F242B]">{title}</h2>
-        <p className="text-xs sm:text-sm text-[#5C6370]">
-          معرفناش نحمّل الجزء ده دلوقتي. جرّب تاني.
-        </p>
-        </div>
-      </div>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="tactile-btn tactile-btn-primary min-h-[44px] px-5 py-2.5 rounded-2xl text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
-      >
-        <RefreshCw className="w-4 h-4" />
-        <span>حاول تاني</span>
-      </button>
-    </section>
+    <RafiqState
+      kind="error"
+      title={title}
+      body="معرفناش نحمّل الجزء ده دلوقتي. جرّب تاني، أنا معاك."
+      action={{ label: "حاول تاني", onClick: onRetry }}
+      className={className}
+      compact
+    />
   );
 }
 

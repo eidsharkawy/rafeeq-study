@@ -8,7 +8,7 @@ import {
   BookOpen,
   Check,
   ChevronDown,
-  Ellipsis,
+  Compass,
   Flame,
   Home,
   Library,
@@ -23,13 +23,14 @@ import {
   VolumeX,
   Baby,
   CalendarCheck,
-  Headphones,
   ClipboardCheck,
   Moon,
   Sun,
   Type,
 } from "lucide-react";
 import { isKgGrade } from "@/lib/grades";
+import { featureForPathname } from "@/lib/feature-catalog";
+import { markFeatureSeen } from "@/lib/new-features";
 import { useApp } from "./AppProvider";
 import { BackButton } from "./BackButton";
 
@@ -45,10 +46,22 @@ import { BackButton } from "./BackButton";
  * so bar edges and card edges stay on one line in both modes.
  */
 
-// Primary nav stays inline at laptop widths (1280–1535); the rest
-// (library, lectures, parent) moves into the «المزيد» dropdown
-// there and returns inline from 2xl (1536px).
-const PRIMARY_NAV_HREFS = new Set(["/", "/homework", "/daily-review", "/quizzes", "/weak-words"]);
+// Main nav: exactly five fixed items at every width (UI review
+// 2026-12-10) — no horizontal scrolling, no crowded «المزيد» menu.
+// Everything else (quizzes, weak words, lectures, parent sections…)
+// is reachable by name from «اكتشف» (/discover) and from home cards;
+// the parent entry is the lock/shield button in the header actions.
+const DISCOVER_ACTIVE_PREFIXES = [
+  "/discover", "/quizzes", "/weak-words", "/lectures", "/challenges",
+  "/store", "/stories", "/mistakes", "/saturday-test", "/focus-review",
+  "/exam", "/adventure", "/duel", "/season", "/journey", "/honor",
+  "/certificates", "/levels", "/schedule", "/assistant", "/pronunciation",
+  "/math-steps", "/dictation", "/arabic-reading", "/daily-math",
+  "/bedtime", "/finals-revision", "/midyear-break", "/treasure-map",
+  "/word-sprint", "/word-stories", "/virtual-lab", "/smart-bank",
+  "/mini-tutor", "/voice-buddy", "/family-live", "/times-tables",
+  "/focus-timer", "/challenge-plus", "/report", "/kg",
+];
 
 export function AppShell({
   children,
@@ -80,7 +93,6 @@ export function AppShell({
     selectChild,
   } = useApp();
   const [switcherOpen, setSwitcherOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
   // Quizzes from a parent: a nav item (with a badge) shows up only for a signed-in child who has some.
   const [quizCounts, setQuizCounts] = useState<{ pending: number; any: boolean }>({ pending: 0, any: false });
   useEffect(() => {
@@ -97,18 +109,11 @@ export function AppShell({
     };
   }, [isParentShell, authenticated, studentAuthenticated, activeChild?.id, pathname]);
 
-  // «المزيد» closes on navigation and on Escape.
+  // Opening a feature once retires its «جديد» badge for this child.
   useEffect(() => {
-    setMoreOpen(false);
-  }, [pathname]);
-  useEffect(() => {
-    if (!moreOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMoreOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [moreOpen]);
+    const feature = featureForPathname(pathname);
+    if (feature) markFeatureSeen(activeChild?.id, feature.newId || feature.id);
+  }, [pathname, activeChild?.id]);
 
   const allNavItems = [
     { href: "/", label: "مذاكرتي", icon: Home, active: pathname === "/" || pathname.startsWith("/folder") },
@@ -119,50 +124,24 @@ export function AppShell({
       active: pathname.startsWith("/homework"),
     },
     {
-      href: "/library",
-      label: "المكتبة",
-      icon: Library,
-      active: pathname.startsWith("/library"),
-    },
-    ...((stats.lecturesCount || 0) > 0 || pathname.startsWith("/lectures")
-      ? [
-          {
-            href: "/lectures",
-            label: "المحاضرات",
-            icon: Headphones,
-            active: pathname.startsWith("/lectures"),
-          },
-        ]
-      : []),
-    {
       href: "/daily-review",
       label: "مراجعة اليوم",
       icon: CalendarCheck,
       active: pathname.startsWith("/review") || pathname.startsWith("/daily-review"),
     },
-    ...(quizCounts.any
-      ? [
-          {
-            href: "/quizzes",
-            label: "اختبارات",
-            icon: ClipboardCheck,
-            badge: quizCounts.pending > 0 ? quizCounts.pending : undefined,
-            active: pathname.startsWith("/quizzes"),
-          },
-        ]
-      : []),
     {
-      href: "/weak-words",
-      label: "الكلمات الصعبة",
-      icon: Sparkles,
-      badge: stats.weakWordsCount > 0 ? stats.weakWordsCount : undefined,
-      active: pathname.startsWith("/weak-words"),
+      href: "/discover",
+      label: "اكتشف",
+      icon: Compass,
+      // Pending parent quizzes surface here: they live inside «اكتشف».
+      badge: quizCounts.pending > 0 ? quizCounts.pending : undefined,
+      active: DISCOVER_ACTIVE_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`) || pathname.startsWith(p)),
     },
     {
-      href: "/parent",
-      label: "ولي الأمر",
-      icon: authenticated ? ShieldCheck : Lock,
-      active: pathname.startsWith("/parent"),
+      href: "/library",
+      label: "المكتبة",
+      icon: Library,
+      active: pathname.startsWith("/library"),
     },
   ];
 
@@ -196,24 +175,7 @@ export function AppShell({
         ]
       : []),
   ];
-  const navItems = isKgStudent
-    ? kgNavItems
-    : authenticated
-      ? allNavItems
-      : allNavItems.filter((i) => i.href !== "/parent");
-
-  // Desktop top nav: «ولي الأمر» is always present here — for a signed-in
-  // child it lives in «المزيد» at laptop widths (the standalone lock icon
-  // only shows below xl, where the top nav is hidden). KG items are all
-  // primary, so KG never gets a «المزيد» menu.
-  const desktopNavItems = isKgStudent ? kgNavItems : allNavItems;
-  const primaryNavItems = isKgStudent
-    ? kgNavItems
-    : desktopNavItems.filter((i) => PRIMARY_NAV_HREFS.has(i.href));
-  const secondaryNavItems = isKgStudent
-    ? []
-    : desktopNavItems.filter((i) => !PRIMARY_NAV_HREFS.has(i.href));
-  const secondaryActive = secondaryNavItems.some((i) => i.active);
+  const navItems = isKgStudent ? kgNavItems : allNavItems;
 
   const handlePickChild = async (childId: string) => {
     setSwitcherOpen(false);
@@ -246,94 +208,33 @@ export function AppShell({
         }`}
       >
         <div className="max-w-[1200px] 2xl:max-w-[1488px] mx-auto px-[16px] sm:px-[24px] h-[68px] flex items-center justify-between gap-[8px]">
-          {/* Brand: icon only at laptop widths (1280–1535) in the kid shell,
-              name returns from 2xl; name + tagline below xl where there is room. */}
+          {/* Brand: name always, tagline only where there is room. */}
           <Link href="/" className="flex items-center gap-[10px] group shrink-0 min-h-[44px] min-w-[44px]">
             <div className="w-[40px] h-[40px] shrink-0 rounded-[16px] bg-[#C44A20] text-[#FFFDF9] flex items-center justify-center shadow-[0_3px_0_0_#8E3414] group-hover:scale-105 transition-transform">
               <BookOpen className="w-[20px] h-[20px]" />
             </div>
-            <div className={`leading-tight hidden sm:block ${isParentShell ? "" : "xl:hidden 2xl:block"}`}>
+            <div className="leading-tight hidden sm:block">
               <div className={`font-bold text-[18px] leading-[22px] tracking-tight whitespace-nowrap ${isParentShell ? "text-[#FFFDF9]" : "text-[#1F242B]"}`}>
                 {isParentShell ? "رفيق | ولي الأمر" : "رفيق"}
               </div>
-              <div className={`text-[11px] leading-[14px] whitespace-nowrap ${isParentShell ? "text-[#E4D9C8]" : "text-[#5C6370] xl:hidden"}`}>
+              <div className={`text-[11px] leading-[14px] whitespace-nowrap ${isParentShell ? "text-[#E4D9C8]" : "text-[#5C6370] hidden 2xl:block"}`}>
                 {isParentShell ? "منطقة الأهل للإدارة والمتابعة" : "رفيقك في المذاكرة"}
               </div>
             </div>
           </Link>
 
-          {/* Desktop Links */}
-          <nav className={`${isParentShell ? "hidden" : "hidden xl:flex"} relative items-center gap-[4px] bg-[#F2EADB] p-[4px] rounded-[16px] border border-[#E4D9C8]`}>
-            {primaryNavItems.map((item) => {
+          {/* Desktop Links: the same five fixed items as mobile. */}
+          <nav className={`${isParentShell ? "hidden" : "hidden xl:flex"} items-center gap-[4px] bg-[#F2EADB] p-[4px] rounded-[16px] border border-[#E4D9C8]`} aria-label="التنقل الرئيسي">
+            {navItems.map((item) => {
               const Icon = item.icon;
               return (
-                <Link key={item.href} href={item.href} className={navLinkClass(item.active)}>
+                <Link key={item.href} href={item.href} className={navLinkClass(item.active)} aria-current={item.active ? "page" : undefined}>
                   <Icon className="w-[16px] h-[16px] shrink-0" />
                   <span>{item.label}</span>
                   {navBadge("badge" in item ? item.badge : undefined)}
                 </Link>
               );
             })}
-
-            {/* Secondary items: inline only from 2xl */}
-            {secondaryNavItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <Link key={item.href} href={item.href} className={`${navLinkClass(item.active)} hidden 2xl:flex`}>
-                  <Icon className="w-[16px] h-[16px] shrink-0" />
-                  <span>{item.label}</span>
-                  {navBadge("badge" in item ? item.badge : undefined)}
-                </Link>
-              );
-            })}
-
-            {/* «المزيد»: secondary items at laptop widths (1280–1535) */}
-            {secondaryNavItems.length > 0 && (
-              <div className="relative 2xl:hidden">
-                <button
-                  type="button"
-                  onClick={() => setMoreOpen((v) => !v)}
-                  aria-haspopup="menu"
-                  aria-expanded={moreOpen}
-                  className={`${navLinkClass(secondaryActive || moreOpen)} cursor-pointer`}
-                >
-                  <Ellipsis className="w-[16px] h-[16px] shrink-0" />
-                  <span>المزيد</span>
-                  <ChevronDown className={`w-[14px] h-[14px] shrink-0 transition-transform ${moreOpen ? "rotate-180" : ""}`} />
-                </button>
-
-                {moreOpen && (
-                  <>
-                    <div className="fixed inset-0 z-40" onClick={() => setMoreOpen(false)} />
-                    <div
-                      role="menu"
-                      className="absolute start-0 top-full mt-[8px] w-[224px] rounded-[16px] bg-[#FFFDF9] border border-[#E4D9C8] shadow-xl p-[6px] z-50 space-y-[2px]"
-                    >
-                      {secondaryNavItems.map((item) => {
-                        const Icon = item.icon;
-                        return (
-                          <Link
-                            key={item.href}
-                            href={item.href}
-                            role="menuitem"
-                            onClick={() => setMoreOpen(false)}
-                            className={`flex items-center gap-[8px] px-[10px] min-h-[42px] rounded-[12px] text-[14px] font-semibold whitespace-nowrap transition-colors ${
-                              item.active
-                                ? "bg-[#F2EADB] text-[#1F242B]"
-                                : "text-[#5C6370] hover:text-[#1F242B] hover:bg-[#FAF6EE]"
-                            }`}
-                          >
-                            <Icon className="w-[16px] h-[16px] shrink-0" />
-                            <span className="flex-1">{item.label}</span>
-                            {navBadge("badge" in item ? item.badge : undefined)}
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
           </nav>
 
           {/* Active Child Badge / Switcher + Counters + Sound Toggle */}
@@ -370,7 +271,7 @@ export function AppShell({
                       title={activeChild.name}
                     >
                       <span className="text-[16px] leading-none shrink-0">{activeChild.avatar || "🦁"}</span>
-                      <span className="max-w-[52px] sm:max-w-[128px] 2xl:max-w-[160px] truncate">{activeChild.name}</span>
+                      <span className="hidden min-[430px]:block max-w-[52px] sm:max-w-[128px] 2xl:max-w-[160px] truncate">{activeChild.name}</span>
                       <ChevronDown className="w-[14px] h-[14px] shrink-0 text-[#5C6370]" />
                     </button>
 
@@ -458,7 +359,7 @@ export function AppShell({
 
             <div
               title="مجموع النجوم"
-              className="flex items-center gap-[5px] px-[7px] sm:px-[8px] min-h-[42px] rounded-[12px] bg-[#FFFDF9] border border-[#E4D9C8] text-[13px] sm:text-[14px] font-bold text-[#1F242B]"
+              className="hidden min-[430px]:flex items-center gap-[5px] px-[7px] sm:px-[8px] min-h-[42px] rounded-[12px] bg-[#FFFDF9] border border-[#E4D9C8] text-[13px] sm:text-[14px] font-bold text-[#1F242B]"
             >
               <Star className="w-[16px] h-[16px] shrink-0 text-[#E6A817] fill-[#E6A817]" />
               <span>{stats.totalStars}</span>
@@ -520,17 +421,16 @@ export function AppShell({
               {soundMuted ? <VolumeX className="w-[16px] h-[16px]" /> : <Volume2 className="w-[16px] h-[16px]" />}
             </button>
 
-            {/* Parent entry below xl; at xl+ it lives in «المزيد» / inline nav. */}
-            {!authenticated && (
-              <Link
-                href="/parent"
-                title="دخول ولي الأمر"
-                aria-label="دخول ولي الأمر"
-                className="flex xl:hidden w-[40px] h-[40px] sm:w-[42px] sm:h-[42px] shrink-0 rounded-[12px] bg-[#F2EADB] border border-[#E4D9C8] items-center justify-center text-[#5C6370] hover:text-[#1F242B] transition-colors"
-              >
-                <Lock className="w-[16px] h-[16px]" />
-              </Link>
-            )}
+            {/* Parent entry: always in the header actions (the five-item
+                nav stays kid-focused at every width). */}
+            <Link
+              href="/parent"
+              title="دخول ولي الأمر"
+              aria-label="دخول ولي الأمر"
+              className="flex w-[40px] h-[40px] sm:w-[42px] sm:h-[42px] shrink-0 rounded-[12px] bg-[#F2EADB] border border-[#E4D9C8] items-center justify-center text-[#5C6370] hover:text-[#1F242B] transition-colors"
+            >
+              {authenticated ? <ShieldCheck className="w-[16px] h-[16px]" /> : <Lock className="w-[16px] h-[16px]" />}
+            </Link>
             </>
             )}
 
@@ -556,24 +456,23 @@ export function AppShell({
         {isParentShell ? children : <PlanLockGate>{children}</PlanLockGate>}
       </main>
 
-      {/* Mobile Bottom Navigation (kid shell only). Scrolls sideways
-          instead of overflowing when there are many items. */}
+      {/* Mobile Bottom Navigation (kid shell only): five fixed equal
+          items, never scrolls sideways. */}
       {!isParentShell && (
-      <nav className="rafiq-bottom-nav xl:hidden fixed bottom-0 inset-x-0 z-40 bg-[#FFFDF9]/95 backdrop-blur-md border-t border-[#E4D9C8] px-[6px] py-[8px] flex items-center justify-start overflow-x-auto">
+      <nav aria-label="التنقل الرئيسي" className="rafiq-bottom-nav xl:hidden fixed bottom-0 inset-x-0 z-40 bg-[#FFFDF9]/95 backdrop-blur-md border-t border-[#E4D9C8] px-[6px] py-[8px] pb-[calc(8px+env(safe-area-inset-bottom,0px))] flex items-stretch">
         {navItems.map((item) => {
           const Icon = item.icon;
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`relative flex flex-col items-center justify-center gap-[2px] py-[6px] rounded-[12px] min-h-[48px] flex-1 shrink-0 transition-colors ${
-                navItems.length > 5 ? "px-[2px] min-w-[52px]" : "px-[6px] min-w-[64px]"
-              } ${
+              aria-current={item.active ? "page" : undefined}
+              className={`relative flex flex-col items-center justify-center gap-[2px] py-[6px] px-[2px] rounded-[12px] min-h-[52px] flex-1 min-w-0 transition-colors ${
                 item.active ? "text-[#C44A20] bg-[#C44A20]/10" : "text-[#5C6370]"
               }`}
             >
               <Icon className="w-5 h-5" />
-              <span className="text-[11px] font-bold text-center leading-tight">{item.label}</span>
+              <span className="text-[12px] font-bold text-center leading-tight whitespace-nowrap">{item.label}</span>
               {"badge" in item && item.badge !== undefined && (
                 <span className="absolute top-[4px] left-[12px] px-[6px] text-[10px] font-bold rounded-full bg-[#C44A20] text-[#FFFDF9]">
                   {item.badge}

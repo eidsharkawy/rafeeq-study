@@ -160,7 +160,7 @@ function MouseArt({
         </g>
       ) : (
         <g transform="rotate(-8 74 40) translate(4 -7)">
-          <path d="M38 52 Q42 14 78 12 Q112 14 114 50 Q76 38 38 52 Z" fill="#E05A2B" />
+          <path d="M38 52 Q42 14 78 12 Q112 14 114 50 Q76 38 38 52 Z" fill="#C44A20" />
           <path d="M78 12 Q66 30 64 44 M78 12 Q90 30 92 44" stroke="#C44A20" strokeWidth="4" fill="none" strokeLinecap="round" />
           <circle cx="78" cy="12" r="6.5" fill="#F2B705" />
           <path d="M6 56 Q40 44 66 50 Q68 62 48 64 Q18 66 6 56 Z" fill="#2457A7" />
@@ -172,7 +172,7 @@ function MouseArt({
         <path d="M64 90 L26 34" stroke="#B07A3F" strokeWidth="3" strokeLinecap="round" />
         <g transform="rotate(-38 24 30)">
           <rect x="-8" y="12" width="64" height="36" rx="13" fill="#C93B3B" />
-          <rect x="-8" y="12" width="64" height="13" rx="6.5" fill="#E05A2B" />
+          <rect x="-8" y="12" width="64" height="13" rx="6.5" fill="#C44A20" />
           <rect x="18" y="12" width="12" height="36" fill="#F2B705" />
         </g>
       </g>
@@ -367,7 +367,7 @@ function RunEffects({ side }: { side: "hero" | "foe" }) {
         <path
           d="M50 2 L58 30 L86 14 L70 40 L98 42 L74 56 L94 76 L64 68 L62 98 L48 72 L28 92 L32 62 L4 66 L26 48 L6 30 L36 36 L30 8 L46 30 Z"
           fill="#F2B705"
-          stroke="#E05A2B"
+          stroke="#C44A20"
           strokeWidth="4"
           strokeLinejoin="round"
         />

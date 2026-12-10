@@ -381,7 +381,13 @@ export function buildQuickChips(input: {
  * Primary-age (kids mode) sees at most 5 pending tasks up front; the rest
  * fold behind «باقي مهام النهارده». Standard mode shows the whole list.
  */
+/**
+ * Density-aware folding: «الوضع البسيط» (kidsMode) shows the first 3
+ * tasks and folds the rest; the full density shows 6 before folding.
+ * Nothing is hidden permanently — folded tasks are one tap away.
+ */
 export function splitVisibleTasks<T>(pending: T[], kidsMode: boolean): { visible: T[]; folded: T[] } {
-  if (!kidsMode || pending.length <= 5) return { visible: pending, folded: [] };
-  return { visible: pending.slice(0, 5), folded: pending.slice(5) };
+  const limit = kidsMode ? 3 : 6;
+  if (pending.length <= limit) return { visible: pending, folded: [] };
+  return { visible: pending.slice(0, limit), folded: pending.slice(limit) };
 }
