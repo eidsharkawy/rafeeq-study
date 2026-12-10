@@ -409,6 +409,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       pathname?.startsWith("/login") ||
       pathname?.startsWith("/privacy") ||
       pathname?.startsWith("/terms") ||
+      pathname?.startsWith("/delete-account") ||
       pathname?.startsWith("/offline")
   );
   const mustShowStudentLogin =

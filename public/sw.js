@@ -12,7 +12,7 @@
  * Rules mirror src/lib/offline-sync-core.ts; a vitest drift check keeps them in sync.
  * Bump VERSION on every behaviour change so old shells are dropped on activate.
  */
-const VERSION = "v5"; // offline lessons/cards/times-tables + outbox status + background sync
+const VERSION = "v6"; // google-play: precache icon path fix // offline lessons/cards/times-tables + outbox status + background sync
 const SHELL_CACHE = `rafeeq-shell-${VERSION}`;
 const STATIC_CACHE = "rafeeq-static";
 const PAGES_CACHE = "rafeeq-pages";
@@ -29,7 +29,7 @@ const OUTBOX_DEDUPE_WINDOW_MS = 10000;
 const PRECACHE = [
   "/offline",
   "/manifest.webmanifest",
-  "/icons/icons/icon-192.png",
+  "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/apple-touch-icon.png",
 ];
