@@ -101,7 +101,7 @@ function Inner() {
             <input value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={500}
               onKeyDown={(e) => { if (e.key === "Enter") void ask(question, "text"); }}
               placeholder="أو اكتب سؤالك هنا… مثال: مش فاهم إزاي أجمع الكسور"
-              className="flex-1 rounded-2xl border-2 border-[#E4D9C8] p-3 font-bold min-h-[48px]" />
+              className="flex-1 min-w-0 rounded-2xl border-2 border-[#E4D9C8] p-3 font-bold min-h-[48px]" />
             <button type="button" onClick={() => void ask(question, "text")} disabled={busy || !question.trim()}
               className="tactile-btn tactile-btn-teal px-5 rounded-2xl font-extrabold inline-flex items-center gap-2 disabled:opacity-50">
               <Send className="w-4 h-4" aria-hidden="true" /> اسأل

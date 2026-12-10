@@ -121,7 +121,7 @@ export default function ChallengesPage() {
                         className={`flex items-center gap-3 p-2.5 rounded-2xl border ${p.id === hub.me ? "border-[#2457A7]/40 bg-[#2457A7]/5" : "border-[#E4D9C8] bg-[#FAF6EE]"}`}
                       >
                         <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 font-extrabold ${p.done && i === 0 ? "bg-[#E6A817]/20 text-[#9A6B16]" : p.done && i === 1 ? "bg-[#5C6370]/12 text-[#5C6370]" : p.done && i === 2 ? "bg-[#C44A20]/12 text-[#C44A20]" : "bg-[#F2EADB] text-[#5C6370]"}`}>{p.done ? (i < 3 ? <Medal className="w-5 h-5" aria-hidden="true" /> : i + 1) : <Hourglass className="w-4 h-4" aria-hidden="true" />}</span>
-                        <span className="w-9 h-9 rounded-xl flex items-center justify-center text-lg" style={{ background: `${p.color}22` }}>{p.avatar}</span>
+                        <span className="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center text-lg" style={{ background: `${p.color}22` }}>{p.avatar}</span>
                         <span className="flex-1 font-bold text-[#1F242B]">{p.name}</span>
                         {p.done ? (
                           <span className="text-sm font-extrabold text-[#1F242B]">
@@ -145,16 +145,16 @@ export default function ChallengesPage() {
               <p className="text-sm text-[#5C6370]">لسه محدش لعب.</p>
             ) : (
               hub.leaderboard.map((p, i) => (
-                <div key={p.id} className={`flex items-center gap-3 p-3 rounded-2xl ${i === 0 && p.week_points > 0 ? "bg-[#9A6B16]/10 border border-[#9A6B16]/30" : "bg-[#FAF6EE] border border-[#E4D9C8]"}`}>
-                  <span className="w-6 text-center font-extrabold text-[#5C6370]">{i === 0 && p.week_points > 0 ? <Crown className="w-5 h-5 text-[#9A6B16]" /> : i + 1}</span>
-                  <span className="w-9 h-9 rounded-xl flex items-center justify-center text-lg" style={{ background: `${p.color}22` }}>{p.avatar}</span>
+                <div key={p.id} className={`flex items-center gap-2 sm:gap-3 p-2.5 sm:p-3 rounded-2xl ${i === 0 && p.week_points > 0 ? "bg-[#9A6B16]/10 border border-[#9A6B16]/30" : "bg-[#FAF6EE] border border-[#E4D9C8]"}`}>
+                  <span className="w-6 shrink-0 text-center font-extrabold text-[#5C6370]">{i === 0 && p.week_points > 0 ? <Crown className="w-5 h-5 text-[#9A6B16]" /> : i + 1}</span>
+                  <span className="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center text-lg" style={{ background: `${p.color}22` }}>{p.avatar}</span>
                   <div className="flex-1 min-w-0">
-                    <div className="font-bold text-[#1F242B] truncate">{p.name}</div>
-                    <div className="text-[11px] font-bold text-[#5C6370] inline-flex items-center gap-1">
+                    <div className="font-bold text-[#1F242B] leading-snug">{p.name}</div>
+                    <div className="text-[11px] font-bold text-[#5C6370] flex flex-wrap items-center gap-1 leading-relaxed">
                       <Medal className="w-3 h-3" /> {p.wins} مرة بطل • {p.total_points} نقطة كلها
                     </div>
                   </div>
-                  <div className="text-left">
+                  <div className="text-left shrink-0">
                     <div className="font-extrabold text-[#1F242B]">{p.week_points}</div>
                     <div className="text-[10px] font-bold text-[#5C6370]">الأسبوع ده</div>
                   </div>

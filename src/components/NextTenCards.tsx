@@ -128,11 +128,11 @@ export function ScheduleTodayCard() {
     >
       <CalendarClock className="w-5 h-5 shrink-0 text-[#2457A7]" />
       <span className="flex-1 min-w-0">
-        <span className="flex items-center gap-1.5 font-extrabold text-sm text-[#1F242B]">
-          <span className="truncate">{label}</span>
+        <span className="flex flex-wrap items-center gap-1.5 font-extrabold text-sm text-[#1F242B]">
+          <span className="min-w-0 leading-snug">{label}</span>
           <NewBadge featureId="schedule" />
         </span>
-        <span className="block text-xs font-bold text-[#5C6370] truncate">{sub}</span>
+        <span className="block text-xs font-bold text-[#5C6370] leading-relaxed">{sub}</span>
       </span>
       <ChevronLeft className="w-4 h-4 shrink-0 text-[#5C6370]" />
     </Link>

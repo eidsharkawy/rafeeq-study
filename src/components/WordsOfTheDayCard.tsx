@@ -260,7 +260,7 @@ export function WordsOfTheDayCard({
           </span>
           <span className="min-w-0">
             <span className="block font-extrabold text-[#1F242B]">كلمات اليوم</span>
-            <span className="block text-xs font-bold text-[#5C6370] truncate">
+            <span className="block text-xs font-bold text-[#5C6370] leading-relaxed">
               {data.is_friday
                 ? "النهارده الجمعة إجازة — مفيش كلمات جديدة"
                 : `${data.unit ? `${data.unit.name} • ` : ""}اتعلمت ${data.learned_count} من ${data.total}`}
@@ -269,14 +269,14 @@ export function WordsOfTheDayCard({
         </span>
         <span className="flex items-center gap-2 shrink-0">
           {!data.is_friday && (
-            <span className="px-2.5 py-1 rounded-lg bg-[#146B5E]/10 text-xs font-extrabold text-[#146B5E]">
+            <span className="hidden min-[400px]:inline-block px-2.5 py-1 rounded-lg bg-[#146B5E]/10 text-xs font-extrabold text-[#146B5E]">
               {data.total} كلمات
             </span>
           )}
           {allLearned || data.is_friday ? (
             <Check className="w-6 h-6 text-[#146B5E]" aria-label="خلصت" />
           ) : (
-            <span className="tactile-btn tactile-btn-teal px-4 py-2 rounded-xl text-sm font-extrabold group-open:hidden">
+            <span className="tactile-btn tactile-btn-teal px-3 sm:px-4 py-2 rounded-xl text-sm font-extrabold group-open:hidden">
               اتعلمها
             </span>
           )}
