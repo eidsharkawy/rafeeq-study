@@ -41,7 +41,7 @@ export default function MidyearBreakPage() {
     return (
       <main className="p-6 space-y-3">
         <BackButton />
-        <h1 className="text-xl font-extrabold flex items-center gap-2">
+        <h1 className="text-lg font-extrabold flex items-center gap-2">
           <Palmtree className="w-6 h-6 text-[#146B5E]" /> خطة إجازة نصف السنة
         </h1>
         <p className="font-bold text-[#5C6370]">{message}</p>
@@ -56,7 +56,7 @@ export default function MidyearBreakPage() {
     return (
       <main className="p-6 space-y-3">
         <BackButton />
-        <h1 className="text-xl font-extrabold flex items-center gap-2">
+        <h1 className="text-lg font-extrabold flex items-center gap-2">
           <PartyPopper className="w-6 h-6 text-[#146B5E]" /> خلصت مجموعة النهارده
         </h1>
         <p className="font-bold">
@@ -106,12 +106,12 @@ export default function MidyearBreakPage() {
   };
 
   return (
-    <main className="p-4 sm:p-6 space-y-4 max-w-2xl mx-auto">
+    <main className="rafiq-qfit rafiq-qfit-standalone max-w-2xl mx-auto">
         <BackButton />
-      <h1 className="text-xl font-extrabold flex items-center gap-2">
+      <h1 className="text-lg font-extrabold flex items-center gap-2">
         <Palmtree className="w-6 h-6 text-[#146B5E]" /> مجموعة الإجازة الخفيفة
       </h1>
-      <p className="text-sm font-bold text-[#5C6370]">
+      <p className="text-xs font-bold text-[#5C6370]">
         سؤال {index + 1} من {set.items.length}
         {item.unit ? ` • ${item.unit}` : ""} • على مهلك، مفيش وقت ولا ضغط
       </p>
@@ -134,12 +134,14 @@ export default function MidyearBreakPage() {
         explainKind={item.kind}
       />
       {reveal !== undefined && (
+        <div className="rafiq-next-bar flex justify-end">
         <button
           onClick={next}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#146B5E] text-white font-bold px-5 py-2.5"
+          className="inline-flex min-h-[52px] items-center gap-1.5 rounded-2xl bg-[#146B5E] text-white font-bold px-6 py-3 cursor-pointer"
         >
           <CheckCircle2 className="w-4 h-4" /> {index + 1 < set.items.length ? "اللي بعده" : "خلّصت"}
         </button>
+        </div>
       )}
     </main>
   );

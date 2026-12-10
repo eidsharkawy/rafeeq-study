@@ -82,7 +82,7 @@ function Inner() {
   const item = deck?.[idx];
   return (
     <div className="max-w-2xl mx-auto space-y-5">
-      <section className="tactile-card rounded-3xl p-6 text-center space-y-2">
+      <section className="rafiq-q-head tactile-card rounded-3xl p-6 text-center space-y-2">
         <Timer className="w-10 h-10 text-[#7A4FB5] mx-auto" aria-hidden="true" />
         <h1 className="text-2xl sm:text-3xl font-extrabold flex flex-wrap items-center justify-center gap-2">
           تحدي الكلمات في دقيقة <NewBadge featureId="word-sprint" />
@@ -106,7 +106,7 @@ function Inner() {
       )}
 
       {deck && item && (
-        <section className="tactile-card rounded-3xl p-6 text-center space-y-4" data-testid="word-sprint-run">
+        <section className="rafiq-qfit rafiq-qfit-center tactile-card rounded-3xl p-4 sm:p-5 text-center" data-testid="word-sprint-run">
           <div className="flex items-center justify-between text-sm font-extrabold">
             <span className="text-[#5C6370]">كلمة {idx + 1}</span>
             <span className={`px-3 py-1 rounded-full ${secondsLeft <= 10 ? "bg-red-100 text-red-700" : "bg-[#7A4FB5]/12 text-[#7A4FB5]"}`} dir="ltr">
@@ -117,7 +117,7 @@ function Inner() {
           <div className="h-2.5 rounded-full bg-[#F2EADB] overflow-hidden">
             <div className="h-full bg-[#7A4FB5] transition-all" style={{ width: `${(secondsLeft / 60) * 100}%` }} />
           </div>
-          <div dir="ltr" className="text-4xl sm:text-5xl font-extrabold text-[#1F242B]">{item.word}</div>
+          <div dir="ltr" className="text-4xl sm:text-5xl font-extrabold text-[#1F242B] py-2">{item.word}</div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {item.options.map((opt) => (
               <button key={opt} type="button" onClick={() => choose(opt)}

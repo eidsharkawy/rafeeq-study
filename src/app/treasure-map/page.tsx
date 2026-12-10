@@ -45,7 +45,7 @@ function Inner() {
   const playing = Boolean(state?.sessionId && state.question);
   const finished = Boolean(state?.sessionId && !state.question);
   return (
-    <div className="max-w-3xl mx-auto space-y-5">
+    <div className="max-w-3xl mx-auto space-y-4">
       <WowHeader Icon={MapIcon} cls="bg-[#146B5E]/12 text-[#146B5E]" featureId="treasure-map"
         title="خريطة كنز المراجعة"
         sub="كل وحدة جزيرة، وكل إجابة صح مفتاح. اجمع مفاتيح كل الجزر عشان توصل للكنز" />
@@ -106,7 +106,7 @@ function Inner() {
       )}
 
       {playing && state?.question && (
-        <section className="tactile-card rounded-3xl p-5 sm:p-6 space-y-4" data-testid="treasure-question">
+        <section className="tactile-card rounded-3xl p-4 sm:p-5 space-y-3" data-testid="treasure-question">
           {feedback && <Feedback correct={feedback.correct} correctAnswer={feedback.correct_answer} explanation={feedback.explanation_ar} />}
           <ChoiceQuestion
             prompt={state.question.prompt} options={state.question.options}

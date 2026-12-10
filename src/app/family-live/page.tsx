@@ -70,7 +70,7 @@ function Inner() {
 
   const me = room?.players.find((p) => p.key === playerKey);
   return (
-    <div className="max-w-2xl mx-auto space-y-5">
+    <div className="max-w-2xl mx-auto space-y-4">
       <WowHeader Icon={Users} cls="bg-[#7A4FB5]/12 text-[#7A4FB5]" featureId="family-live"
         title="تحدي العيلة المباشر"
         sub="بابا وماما والأولاد في مسابقة واحدة من أجهزتهم، ورفيق هو الحكم. غرفة بكود، وللعيلة الواحدة بس" />
@@ -121,7 +121,7 @@ function Inner() {
       )}
 
       {room && !playing && (
-        <section className="tactile-card rounded-3xl p-5 sm:p-6 space-y-4" data-testid="family-room">
+        <section className="tactile-card rounded-3xl p-4 sm:p-5 space-y-3" data-testid="family-room">
           <div className="text-center space-y-1">
             <div className="font-extrabold text-lg">{room.subjectName} — {room.questions.length} أسئلة للكل</div>
             <div dir="ltr" className="text-4xl font-extrabold tracking-[0.3em] text-[#7A4FB5]">{room.code}</div>
@@ -166,13 +166,13 @@ function Inner() {
       )}
 
       {room && playing && (
-        <section className="tactile-card rounded-3xl p-5 sm:p-6 space-y-4" data-testid="family-playing">
+        <section className="tactile-card rounded-3xl p-5 sm:p-6 space-y-3" data-testid="family-playing">
           <div className="text-xs font-extrabold text-[#5C6370]">سؤال {qIdx + 1} من {room.questions.length} — بسرعة وتركيز!</div>
           <div className="font-extrabold text-xl leading-relaxed">{room.questions[qIdx].prompt}</div>
-          <div className="grid gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {room.questions[qIdx].options.map((opt) => (
               <button key={opt} type="button" onClick={() => void answer(opt)}
-                className="rounded-2xl border-2 border-[#E4D9C8] bg-white p-4 font-extrabold text-right min-h-[52px] hover:border-[#7A4FB5]">
+                className="rafiq-question-option rounded-2xl border-2 border-[#E4D9C8] bg-white px-4 py-3 font-extrabold text-right min-h-[52px] hover:border-[#7A4FB5]">
                 {opt}
               </button>
             ))}

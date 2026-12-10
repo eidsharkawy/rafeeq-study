@@ -138,7 +138,7 @@ export function VocabMcqGame({
   if (!current) return null;
 
   return (
-    <div className="max-w-2xl mx-auto space-y-5">
+    <div className="rafiq-qfit max-w-2xl mx-auto">
       <div className="flex items-center justify-between text-xs font-bold text-[#5C6370]">
         <span>السؤال {index + 1} من {rounds.length}</span>
         <span className="inline-flex items-center gap-2"><span>الإجابات الصحيحة: {score}</span><ReportButton itemType="word" itemId={current.word.id} /></span>
@@ -150,15 +150,16 @@ export function VocabMcqGame({
         />
       </div>
 
+      <div className="rafiq-q-scroll space-y-3">
       {/* Question Card */}
-      <div className="tactile-card rounded-3xl p-6 sm:p-8 text-center space-y-3">
+      <div className="tactile-card rounded-3xl p-4 sm:p-5 text-center space-y-2">
         <div className="text-xs font-bold text-[#5C6370]">
           {current.direction === "en_to_ar"
             ? "اختر المعنى العربي الصحيح للكلمة:"
             : "اختر الكلمة الإنجليزية الصحيحة للمعنى:"}
         </div>
 
-        <div className="flex items-center justify-center gap-3"><RafiqFace mood={!selectedId ? "thinking" : selectedId === current.word.id ? "happy" : "sad"} /><span className="text-4xl select-none">{current.word.emoji || "📝"}</span></div>
+        <div className="flex items-center justify-center gap-3"><RafiqFace mood={!selectedId ? "thinking" : selectedId === current.word.id ? "happy" : "sad"} className="w-12 shrink-0 sm:w-14" /><span className="text-4xl select-none">{current.word.emoji || "📝"}</span></div>
 
         {current.direction === "en_to_ar" ? (
           <div className="flex items-center justify-center gap-3" dir="ltr">
@@ -182,7 +183,7 @@ export function VocabMcqGame({
       </div>
 
       {/* Options */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         {current.options.map((opt) => {
           const isPicked = selectedId === opt.id;
           const isRight = opt.id === current.word.id;
@@ -205,7 +206,7 @@ export function VocabMcqGame({
               disabled={Boolean(selectedId)}
               onClick={() => handleSelect(opt.id)}
               dir={opt.isEn ? "ltr" : "rtl"}
-              className={`p-4 sm:p-5 rounded-2xl border-2 font-bold text-lg transition-all flex items-center justify-between gap-2 cursor-pointer disabled:cursor-default ${
+              className={`rafiq-question-option min-h-[52px] px-4 py-3 rounded-2xl border-2 font-bold text-lg transition-all flex items-center justify-between gap-2 cursor-pointer disabled:cursor-default ${
                 opt.isEn ? "font-english" : ""
               } ${style}`}
             >
@@ -228,8 +229,9 @@ export function VocabMcqGame({
         />
       )}
 
+      </div>
       {selectedId && (
-        <div className="flex justify-end">
+        <div className="rafiq-next-bar flex justify-end">
           <button
             type="button"
             onClick={handleNext}

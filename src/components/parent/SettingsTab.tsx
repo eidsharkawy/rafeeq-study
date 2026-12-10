@@ -317,7 +317,7 @@ export function SettingsTab({ onLogout }: { onLogout: () => void }) {
 
           <div className="flex items-end">
             <label className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] cursor-pointer">
-              <span className="text-xs font-bold text-[#1F242B]">معركة رفيق والشرير في الأسئلة</span>
+              <span className="text-xs font-bold text-[#1F242B]">مطاردة القط والفأر في الأسئلة</span>
               <input
                 type="checkbox"
                 checked={battleEnabled}

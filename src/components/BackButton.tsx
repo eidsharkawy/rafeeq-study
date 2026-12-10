@@ -65,7 +65,7 @@ export function BackButton() {
   };
 
   return (
-    <div className="no-print mb-[14px] flex">
+    <div className="rafiq-back-row no-print mb-[14px] flex">
       <button
         type="button"
         onClick={goBack}

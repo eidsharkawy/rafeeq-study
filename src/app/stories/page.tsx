@@ -133,7 +133,7 @@ export default function StoriesPage() {
               {open.questions.map((q, qi) => (
                 <div key={qi} className="space-y-2">
                   <p className="font-extrabold text-[#1F242B]" dir={open.lang === "en" ? "ltr" : "rtl"}>{qi + 1}. {q.prompt}</p>
-                  <div className="grid gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {q.options.map((opt, oi) => (
                       <button
                         key={opt}
