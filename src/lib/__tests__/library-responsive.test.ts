@@ -19,8 +19,23 @@ describe("library page fits the phone without sideways pan", () => {
 
   it("library: compact 2-col shelf, titles wrap anywhere and clamp", () => {
     const page = read("src/app/library/page.tsx");
-    expect(page).toContain("grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4");
-    expect(page).toContain("line-clamp-2 [overflow-wrap:anywhere]");
+    expect(page).toContain("grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4");
+    expect(page).toContain("min-h-[40px] line-clamp-2 [overflow-wrap:anywhere]");
+    // One compact action row (open + download icon + menu); homework /
+    // edit / delete live in the upward menu, edit/delete still gated.
+    expect(page).toContain('className="rafiq-library-actions relative flex');
+    expect(page).toContain("aria-haspopup=\"menu\"");
+    expect(page).toContain("حل واجب منه");
+    expect(page).toContain("{b.can_manage && (");
+    // A lone book in a section spans both phone columns horizontally
+    // instead of leaving an empty half-row beside it.
+    expect(page).toContain('"flex-row col-span-2"');
+    // Bottom padding clears the floating companion + bottom nav so the
+    // last row's buttons are never covered.
+    expect(page).toContain("pb-[104px] xl:pb-[72px]");
+    expect(read("src/app/globals.css")).toContain(
+      "body:has(.rafiq-library-actions) .rafiq-floating-companion"
+    );
     expect(page).not.toContain("grid grid-cols-1 md:grid-cols-2");
     // Pending-upload filename can be one long unbroken string too.
     expect(page).toContain("text-xs font-bold text-[#5C6370] [overflow-wrap:anywhere]");
