@@ -187,7 +187,7 @@ export function ListenPickGame({
         {current.options.map((opt) => {
           const isPicked = selectedId === opt.id;
           const isRight = opt.id === current.target.id;
-          let style = "bg-[#FFFDF9] border-[#E4D9C8] text-[#1F242B] hover:border-[#E05A2B]";
+          let style = "bg-[#FFFDF9] border-[#E4D9C8] text-[#1F242B] hover:border-[#C44A20]";
           if (selectedId) {
             if (isRight) style = "bg-[#146B5E]/15 border-[#146B5E] text-[#146B5E]";
             else if (isPicked) style = "bg-[#C93B3B]/12 border-[#C93B3B] text-[#C93B3B] animate-shake";

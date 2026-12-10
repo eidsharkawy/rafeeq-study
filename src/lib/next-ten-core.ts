@@ -297,7 +297,7 @@ export const STORE_ITEMS: StoreItem[] = [
   { id: "outfit-palette", name: "لبس فنان", emoji: "🎨", price: 60, slot: "outfit" },
   { id: "theme-ocean", name: "لون المحيط", emoji: "🌊", price: 45, slot: "theme", color: "#2457A7" },
   { id: "theme-forest", name: "لون الغابة", emoji: "🌲", price: 45, slot: "theme", color: "#146B5E" },
-  { id: "theme-sunset", name: "لون الغروب", emoji: "🌅", price: 45, slot: "theme", color: "#E05A2B" },
+  { id: "theme-sunset", name: "لون الغروب", emoji: "🌅", price: 45, slot: "theme", color: "#C44A20" },
   { id: "theme-grape", name: "لون العنب", emoji: "🍇", price: 45, slot: "theme", color: "#7A4FB5" },
 ];
 /** Coins are separate from XP: every 10 XP earned mints 1 coin; spending never touches XP/stars. */

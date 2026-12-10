@@ -68,13 +68,13 @@ function Inner() {
   return (
     <div className="max-w-2xl mx-auto space-y-5">
       <section className="tactile-card rounded-3xl p-6 text-center space-y-3">
-        <Mic className="w-10 h-10 text-[#E05A2B] mx-auto" />
+        <Mic className="w-10 h-10 text-[#C44A20] mx-auto" />
         <h1 className="text-2xl sm:text-3xl font-extrabold">تقييم نطق الإنجليزي</h1>
         <p className="text-sm font-bold text-[#5C6370]">اسمع الكلمة من كلماتك، قولها بصوتك، وخد تقييم وتصحيح</p>
         <div className="flex justify-center gap-2">
           {(["word", "sentence"] as const).map((m) => (
             <button key={m} type="button" onClick={() => { setMode(m); setResult(null); }}
-              className={`px-4 py-2.5 min-h-[44px] rounded-2xl text-sm font-extrabold border-2 ${mode === m ? "bg-[#E05A2B] border-[#E05A2B] text-white" : "bg-white border-[#E4D9C8]"}`}>
+              className={`px-4 py-2.5 min-h-[44px] rounded-2xl text-sm font-extrabold border-2 ${mode === m ? "bg-[#C44A20] border-[#C44A20] text-white" : "bg-white border-[#E4D9C8]"}`}>
               {m === "word" ? "كلمة" : "جملة"}
             </button>
           ))}

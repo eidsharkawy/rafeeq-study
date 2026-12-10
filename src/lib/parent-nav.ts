@@ -10,6 +10,7 @@
  */
 
 export type ParentTab =
+  | "summary"
   | "folders"
   | "ai"
   | "report"
@@ -39,6 +40,7 @@ export interface ParentNavFlags {
 }
 
 export const PARENT_TAB_KEYS: ParentTab[] = [
+  "summary",
   "folders",
   "ai",
   "report",
@@ -58,6 +60,11 @@ export function isParentTab(value: string | null | undefined): value is ParentTa
 
 export function parentNavGroups(flags: ParentNavFlags): ParentNavGroup[] {
   const groups: ParentNavGroup[] = [
+    {
+      // Summary first: عمل إيه النهارده / ضعيف في إيه / محتاج مني إيه.
+      title: "الملخص",
+      items: [{ key: "summary", label: "ملخص اليوم" }],
+    },
     {
       title: "المحتوى",
       items: [

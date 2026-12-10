@@ -20,10 +20,14 @@ export const RAFIQ_MOOD_EVENT = "rafiq:mood";
 /** Fired when a task/game is completed (GameCompleteScreen). */
 export const RAFIQ_CELEBRATE_EVENT = "rafiq:celebrate";
 
-const MESSAGE_MS = 4500;
-const MOOD_THROTTLE_MS = 15_000;
-const IDLE_MS = 90_000;
-const IDLE_COOLDOWN_MS = 5 * 60_000;
+const MESSAGE_MS = 4000;
+// Fewer messages (UI review): mood reactions at most every 45s, route
+// greetings only on home/exam screens and at most every 3 minutes,
+// idle nudges rare. Rafiq encourages; he does not chatter.
+const MOOD_THROTTLE_MS = 45_000;
+const GREET_THROTTLE_MS = 3 * 60_000;
+const IDLE_MS = 180_000;
+const IDLE_COOLDOWN_MS = 10 * 60_000;
 
 /**
  * Rafiq himself, floating in the corner of every kid screen (never on
@@ -73,13 +77,17 @@ export function FloatingCompanion() {
     [say]
   );
 
-  // Greeting / route context — once per route, not on every render.
+  // Greeting only where it helps (home / before exams), throttled —
+  // navigating between features no longer triggers a bubble each time.
   const greetedRouteRef = useRef("");
+  const lastGreetAtRef = useRef(0);
   useEffect(() => {
     if (!visible || !pathname || greetedRouteRef.current === pathname) return;
     greetedRouteRef.current = pathname;
     const context = companionContextForRoute(pathname);
-    if (!context) return;
+    if (context !== "start" && context !== "beforeExam") return;
+    if (Date.now() - lastGreetAtRef.current < GREET_THROTTLE_MS) return;
+    lastGreetAtRef.current = Date.now();
     const t = setTimeout(() => say(context), 900);
     return () => clearTimeout(t);
   }, [visible, pathname, say]);
@@ -149,7 +157,7 @@ export function FloatingCompanion() {
         title="إظهار رفيق"
         aria-label="إظهار رفيق"
         data-testid="rafiq-companion-restore"
-        className="rafiq-floating-companion no-print fixed end-3 bottom-[96px] xl:bottom-5 z-30 flex h-10 w-10 items-center justify-center rounded-full border border-[#E4D9C8] bg-[#FFFDF9]/90 text-[#C44A20] shadow-md opacity-70 transition-opacity hover:opacity-100 cursor-pointer"
+        className="rafiq-floating-companion no-print fixed end-3 bottom-[calc(88px+env(safe-area-inset-bottom,0px))] xl:bottom-5 z-30 flex h-10 w-10 items-center justify-center rounded-full border border-[#E4D9C8] bg-[#FFFDF9]/90 text-[#C44A20] shadow-md opacity-70 transition-opacity hover:opacity-100 cursor-pointer"
       >
         <Sparkles className="h-5 w-5" />
       </button>
@@ -160,12 +168,12 @@ export function FloatingCompanion() {
   return (
     <div
       data-testid="rafiq-companion"
-      className="rafiq-floating-companion no-print pointer-events-none fixed end-2 sm:end-4 bottom-[92px] xl:bottom-5 z-30 flex flex-col items-end gap-1"
+      className="rafiq-floating-companion no-print pointer-events-none fixed end-2 sm:end-4 bottom-[calc(86px+env(safe-area-inset-bottom,0px))] xl:bottom-5 z-30 flex flex-col items-end gap-1"
     >
       {message && (
         <div
           role="status"
-          className="pointer-events-auto relative max-w-[210px] rounded-2xl rounded-ee-md border border-[#E4D9C8] bg-[#FFFDF9] px-3 py-2 text-[13px] font-extrabold leading-snug text-[#1F242B] shadow-lg"
+          className="pointer-events-auto relative max-w-[168px] sm:max-w-[210px] rounded-2xl rounded-ee-md border border-[#E4D9C8] bg-[#FFFDF9] px-3 py-2 text-[13px] font-extrabold leading-snug text-[#1F242B] shadow-lg"
         >
           {message}
           <button
@@ -229,7 +237,7 @@ export function FloatingCompanion() {
         }}
         className="pointer-events-auto cursor-pointer rounded-full pt-3 transition-transform hover:scale-105 active:scale-95"
       >
-        <RafiqAvatar mood={mood} bob={!mini} className={mini ? "w-11" : "w-16 sm:w-[72px]"} />
+        <RafiqAvatar mood={mood} bob={!mini} className={mini ? "w-10 sm:w-11" : "w-12 sm:w-16 xl:w-[72px]"} />
       </button>
     </div>
   );

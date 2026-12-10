@@ -623,7 +623,7 @@ export function SourceImporter({
                   type="checkbox"
                   checked={replaceSamePages}
                   onChange={(e) => setReplaceSamePages(e.target.checked)}
-                  className="w-4 h-4 accent-[#E05A2B]"
+                  className="w-4 h-4 accent-[#C44A20]"
                 />
                 <span>استبدال كلمات نفس الصفحة القديمة</span>
               </label>
