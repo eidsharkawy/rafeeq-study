@@ -45,7 +45,7 @@ export default function MidyearBreakPage() {
           <Palmtree className="w-6 h-6 text-[#146B5E]" /> خطة إجازة نصف السنة
         </h1>
         <p className="font-bold text-[#5C6370]">{message}</p>
-        <Link href="/" className="font-bold text-[#146B5E]">ارجع للرئيسية</Link>
+        <Link href="/" className="font-bold text-[#146B5E] inline-flex items-center min-h-[44px] px-2 -mx-2">ارجع للرئيسية</Link>
       </main>
     );
   }
@@ -62,7 +62,7 @@ export default function MidyearBreakPage() {
         <p className="font-bold">
           جبت {score} من {total}. برافو عليك يا بطل 🎉 ارتاح بقى، المجموعة الجاية في يومها المجدول.
         </p>
-        <Link href="/" className="font-bold text-[#146B5E]">ارجع للرئيسية</Link>
+        <Link href="/" className="font-bold text-[#146B5E] inline-flex items-center min-h-[44px] px-2 -mx-2">ارجع للرئيسية</Link>
       </main>
     );
   }

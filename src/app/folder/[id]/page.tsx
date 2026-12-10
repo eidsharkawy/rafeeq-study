@@ -910,20 +910,20 @@ function FolderDetailInner() {
                 />
                 <Link
                   href={`/folder/${child.id}`}
-                  className="tactile-card tactile-card-interactive rounded-2xl p-4 pl-28 flex items-center justify-between gap-3 group h-full"
+                  className="tactile-card tactile-card-interactive rounded-2xl p-3 pl-24 sm:p-4 sm:pl-28 flex items-center justify-between gap-2 sm:gap-3 group h-full"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     {foundationArtForFolder(child.id) ? (
                       <FoundationArt
                         art={foundationArtForFolder(child.id)!}
-                        className="w-24 h-[4.5rem] object-cover rounded-xl border border-[#E4D9C8] shrink-0"
+                        className="w-14 h-14 sm:w-24 sm:h-[4.5rem] object-cover rounded-xl border border-[#E4D9C8] shrink-0"
                       />
                     ) : (
                       <FolderCover folder={child} variant="small" />
                     )}
                     <div className="min-w-0">
                       <div className="font-bold text-base text-[#1F242B] group-hover:text-[#C44A20] flex flex-wrap items-center gap-1.5">
-                        <span className="truncate">{child.name}</span>
+                        <span className="min-w-0 leading-snug">{child.name}</span>
                         {child.id === "foundation-english-paragraph-writing" && <NewBadge featureId="paragraph-writing" />}
                       </div>
                       <div className="text-xs text-[#5C6370] mt-0.5">
@@ -1172,7 +1172,7 @@ function FolderDetailInner() {
               </p>
             </div>
 
-            <div className="flex items-center gap-1.5 bg-[#F2EADB] p-1 rounded-xl border border-[#E4D9C8]">
+            <div className="flex flex-wrap items-center gap-1.5 bg-[#F2EADB] p-1 rounded-xl border border-[#E4D9C8] max-w-full">
               {[
                 { key: "all", label: `الكل (${activeWords.length})`, Icon: Layers },
                 { key: "weak", label: "تحتاج مراجعة", Icon: Sparkles },
@@ -1183,13 +1183,13 @@ function FolderDetailInner() {
                   type="button"
                   onClick={() => setWordFilter(tab.key as "all" | "weak" | "mastered")}
                   aria-pressed={wordFilter === tab.key}
-                  className={`px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                  className={`px-2 sm:px-3 min-h-[44px] rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                     wordFilter === tab.key
                       ? "bg-[#FFFDF9] text-[#1F242B] shadow-xs"
                       : "text-[#5C6370] hover:text-[#1F242B]"
                   }`}
                 >
-                  <tab.Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <tab.Icon className="hidden min-[400px]:block w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   {tab.label}
                 </button>
               ))}

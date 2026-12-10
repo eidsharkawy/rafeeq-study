@@ -82,7 +82,7 @@ export function WeeklyParentReport() {
             {r.week.isCurrent ? " (الأسبوع الحالي)" : ""}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={goPrev} aria-label="الأسبوع السابق" className="tactile-btn tactile-btn-soft min-h-[44px] px-3 rounded-xl text-sm font-extrabold inline-flex items-center gap-1 cursor-pointer">
             <ChevronRight className="w-4 h-4" />
             <span>السابق</span>

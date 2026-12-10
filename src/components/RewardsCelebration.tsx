@@ -73,7 +73,7 @@ export function RewardsCelebration({ delayMs = 0, onSeen }: { delayMs?: number; 
           type="button"
           onClick={close}
           aria-label="إغلاق"
-          className="absolute top-3 left-3 w-9 h-9 rounded-xl bg-[#F2EADB] text-[#5C6370] flex items-center justify-center"
+          className="absolute top-3 left-3 w-11 h-11 rounded-xl bg-[#F2EADB] text-[#5C6370] flex items-center justify-center"
         >
           <X className="w-4 h-4" />
         </button>
