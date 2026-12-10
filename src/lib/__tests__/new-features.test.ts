@@ -4,10 +4,13 @@ import { isFeatureNew, NEW_BADGE_DAYS, NEW_FEATURES } from "../new-features";
 const at = (iso: string) => new Date(`${iso}T12:00:00`);
 
 describe("isFeatureNew «جديد» badge window", () => {
-  it("shows on launch day 2026-12-09 for every registered feature", () => {
-    for (const id of Object.keys(NEW_FEATURES)) {
-      expect(isFeatureNew(id, at("2026-12-09"))).toBe(true);
+  it("shows on launch day for every registered feature", () => {
+    for (const [id, launch] of Object.entries(NEW_FEATURES)) {
+      expect(isFeatureNew(id, at(launch))).toBe(true);
     }
+    expect(isFeatureNew("cat-mouse-chase", at("2026-12-10"))).toBe(true);
+    expect(isFeatureNew("cat-mouse-chase", at("2026-12-24"))).toBe(true);
+    expect(isFeatureNew("cat-mouse-chase", at("2026-12-25"))).toBe(false);
   });
 
   it("still shows on 2026-12-23 (launch + 14 days, last day)", () => {
@@ -32,12 +35,13 @@ describe("isFeatureNew «جديد» badge window", () => {
     expect(isFeatureNew("", at("2026-12-09"))).toBe(false);
   });
 
-  it("registers all current new features launched 2026-12-09", () => {
+  it("registers all current new features", () => {
     expect(Object.keys(NEW_FEATURES).sort()).toEqual(
       [
         "assistant",
         "back-button",
         "battle",
+        "cat-mouse-chase",
         "duel",
         "girl-character",
         "honor",
@@ -76,6 +80,6 @@ describe("isFeatureNew «جديد» badge window", () => {
         "auto-backup",
       ].sort(),
     );
-    expect(Object.values(NEW_FEATURES).every((d) => d === "2026-12-09")).toBe(true);
+    expect(Object.entries(NEW_FEATURES).every(([id, d]) => d === (id === "cat-mouse-chase" ? "2026-12-10" : "2026-12-09"))).toBe(true);
   });
 });

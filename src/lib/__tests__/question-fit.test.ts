@@ -22,15 +22,17 @@ describe("question screens fit the device height", () => {
     expect(css).toContain("body:has(.rafiq-qfit) .rafiq-q-head");
   });
 
-  it("battle is a compact strip with both HP bars between the fighters", () => {
+  it("cat-and-mouse chase is a compact strip with both HP bars between the runners", () => {
     const arena = read("src/components/learn/BattleArena.tsx");
     expect(arena).toContain("rafiq-battle-strip");
     expect(arena).not.toContain("max-w-[560px]");
     expect(arena).toContain("HpBar label={heroName}");
     expect(arena).toContain("HpBar label={villain.name}");
-    // الاسم كامل من غير قص + العصاية في الإيد والإكسسوارات مع الشخصية
+    // الاسم كامل من غير قص + الفأر والقط الأصليين والمطرقة في الإيد
     expect(arena).toContain("whitespace-nowrap");
-    expect(arena).toContain("StickAndFist");
+    expect(arena).toContain("MouseArt");
+    expect(arena).toContain("CatArt");
+    expect(arena).toContain("data-hammer");
     expect(arena).toContain("scaleX(-1)");
   });
 

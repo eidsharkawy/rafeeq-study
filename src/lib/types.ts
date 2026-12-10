@@ -179,7 +179,7 @@ export interface PublicSettings {
   geminiSmartModel: string;
   ttsAccent: "en-US" | "en-GB";
   soundEnabled: boolean;
-  /** «معركة رفيق والشرير» في مجموعات الأسئلة — ولي الأمر يقدر يقفلها. */
+  /** «مطاردة القط والفأر» في مجموعات الأسئلة — ولي الأمر يقدر يقفلها. */
   battleEnabled: boolean;
   pinConfigured: boolean;
   googleAuthConfigured?: boolean;
