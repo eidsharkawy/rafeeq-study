@@ -16,6 +16,8 @@ describe("bottom nav fits every phone width", () => {
     const css = read("src/app/globals.css");
     expect(css).toContain(".rafiq-bottom-nav {");
     expect(css).toContain("grid-auto-columns: minmax(0, 1fr)");
+    // Nav really hides on xl (unlayered rule, xl:hidden alone loses).
+    expect(css).toContain(".rafiq-bottom-nav { display: none; }");
     expect(css).toContain(".rafiq-bottom-nav-label {");
     expect(css).toContain("font-size: clamp(11px, 3.4vw, 13px)");
     expect(css).toContain("word-break: keep-all");

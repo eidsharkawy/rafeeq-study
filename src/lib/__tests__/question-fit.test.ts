@@ -14,7 +14,9 @@ describe("question screens fit the device height", () => {
   it("globals.css: qfit column on dvh, internal scroll only, next pinned", () => {
     const css = read("src/app/globals.css");
     expect(css).toContain(".rafiq-qfit");
-    expect(css).toContain("height: calc(100dvh - 172px)");
+    expect(css).toContain("height: calc(100dvh - 184px)");
+    // Next button sticks above the bottom nav after feedback appears.
+    expect(css).toContain("bottom: calc(92px + env(safe-area-inset-bottom, 0px))");
     expect(css).toContain(".rafiq-q-scroll");
     expect(css).toContain("overflow-y: auto");
     expect(css).toContain(".rafiq-next-bar");
