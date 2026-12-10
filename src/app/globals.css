@@ -22,6 +22,12 @@
   input, select, textarea { min-width: 0; max-width: 100%; }
   img, video, iframe, canvas { max-width: 100%; }
   html {
+    /* clip (not hidden) on BOTH html and body: in RTL Chrome/TWA a
+       body-only overflow-x:hidden still lets the page pan sideways
+       when unbroken text (long book titles) overflows its card.
+       clip also keeps position:sticky working. */
+    overflow-x: hidden;
+    overflow-x: clip;
     background-color: var(--bg-canvas);
     color: var(--ink-primary);
     scroll-behavior: smooth;
@@ -36,6 +42,7 @@
       radial-gradient(at 88% 18%, rgba(20, 107, 94, 0.06) 0px, transparent 45%);
     min-height: 100dvh;
     overflow-x: hidden;
+    overflow-x: clip;
   }
 
   h1, h2, h3, h4 {
@@ -568,6 +575,12 @@ html[data-display-mode="kids"] {
 html[data-display-mode="kids"] .tactile-btn {
   min-height: 3.5rem;
 }
+/* Library shelf actions: fixed-px like the nav chrome, so kids mode
+   does not inflate three button rows per book into a huge scroll. */
+.rafiq-library-actions .tactile-btn,
+html[data-display-mode="kids"] .rafiq-library-actions .tactile-btn {
+  min-height: 42px;
+}
 /* Bottom nav: fixed-px chrome like the top header bar, so kids mode and
    the font-scale preference (root font-size up to 22px) can never inflate
    the labels into each other on a phone. Five (or fewer, KG) equal cells
@@ -633,6 +646,13 @@ html[data-display-mode="kids"] .rafiq-bottom-nav-icon {
     font-size: 13px;
     white-space: nowrap;
   }
+}
+/* xl+: no bottom nav. Must be unlayered like display:grid above —
+   Tailwind's xl:hidden utility lives in @layer utilities and loses
+   to the unlayered .rafiq-bottom-nav rule, so the nav used to stay
+   visible on laptops and cover the «التالي» button. */
+@media (min-width: 1280px) {
+  .rafiq-bottom-nav { display: none; }
 }
 @media (min-width: 768px) {
   .rafiq-bottom-nav {
@@ -1071,8 +1091,8 @@ html[data-theme="dark"] .via-\[\#FFF9EC\] { --tw-gradient-via: #453617; }
   display: flex;
   flex-direction: column;
   gap: 10px;
-  /* 52 هيدر مضغوط + 8 بادنج علوي + 46 زرار رجوع + 66 ناف سفلي */
-  height: calc(100dvh - 172px);
+  /* 52 هيدر مضغوط + 8 بادنج علوي + 46 زرار رجوع + 78 ناف سفلي فعلي */
+  height: calc(100dvh - 184px);
   min-height: 0;
 }
 @media (min-width: 1280px) {
@@ -1095,9 +1115,21 @@ html[data-theme="dark"] .via-\[\#FFF9EC\] { --tw-gradient-via: #453617; }
   padding-bottom: 2px;
 }
 .rafiq-next-bar {
+  /* Always visible: sticky above the bottom nav even if feedback /
+     explanation grows the column or the height offset is off on a
+     scaled laptop — «التالي» never sinks below the fold. */
+  position: sticky;
+  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  z-index: 30;
   margin-top: auto;
-  padding-top: 2px;
+  padding-top: 6px;
+  padding-bottom: 2px;
+  background: linear-gradient(to bottom, transparent, var(--bg-canvas) 35%);
 }
+@media (min-width: 1280px) {
+  .rafiq-next-bar { bottom: 12px; }
+}
+.rafiq-qfit-standalone .rafiq-next-bar { bottom: 12px; }
 .rafiq-next-bar > button { min-height: 52px; }
 /* زرار تالي/تسليم ثابت تحت في الشاشات اللي فيها محتوى أطول من شاشة
    (قصة + أسئلة، ورقة أسئلة كاملة): يفضل باين فوق الناف السفلي. */
@@ -1127,7 +1159,7 @@ body:has(.rafiq-qfit) .rafiq-floating-companion { display: none; }
   .rafiq-next-bar, .rafiq-next-sticky { position: static; }
 }
 /* وضع الصغيرين: الناف السفلي أطول، فشاشة السؤال تقصر على قده */
-html[data-display-mode="kids"] .rafiq-qfit { height: calc(100dvh - 190px); }
+html[data-display-mode="kids"] .rafiq-qfit { height: calc(100dvh - 196px); }
 @media (min-width: 1280px) {
   html[data-display-mode="kids"] .rafiq-qfit { height: calc(100dvh - 114px); }
   html[data-display-mode="kids"] .rafiq-qfit-standalone,
