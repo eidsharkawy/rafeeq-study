@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">رفيق المذاكرة</string>
+    <string name="title_activity_main">رفيق المذاكرة</string>
+    <string name="package_name">cc.claimer.study</string>
+    <string name="custom_url_scheme">cc.claimer.study</string>
+</resources>
