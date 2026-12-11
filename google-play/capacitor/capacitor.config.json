@@ -1,0 +1,30 @@
+{
+  "appId": "cc.claimer.study",
+  "appName": "رفيق المذاكرة",
+  "webDir": "www",
+  "server": {
+    "url": "https://study.claimer.cc",
+    "cleartext": false,
+    "allowNavigation": ["study.claimer.cc"],
+    "errorPath": "offline.html"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "launchAutoHide": true,
+      "backgroundColor": "#FAF6EE",
+      "androidSplashResourceName": "splash",
+      "androidScaleType": "CENTER_CROP",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "LIGHT",
+      "backgroundColor": "#FAF6EE"
+    }
+  }
+}
