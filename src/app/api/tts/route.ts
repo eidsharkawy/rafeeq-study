@@ -19,6 +19,11 @@ import {
 } from "@/lib/openai-tts";
 import { allowRequest, getClientIp } from "@/lib/rate-limit";
 import {
+  getVoiceTutVoice,
+  hasVoiceTutConfig,
+  synthesizeWithVoiceTut,
+} from "@/lib/voicetut-tts";
+import {
   buildTtsCacheKey,
   edgeVoiceForAccent,
   isSpeakableText,
@@ -127,7 +132,25 @@ async function synthesize(
   text: string,
   slow: boolean
 ): Promise<SynthOutcome | null> {
-  // Primary (all accents): OpenAI `gpt-4o-mini-tts` natural human-like audio
+  // Tier 0 (Arabic only): VoiceTut-TTS self-hosted server, when configured.
+  // Short timeout + permanent disk cache; null falls through immediately.
+  const voiceTutAr = accent === "ar-EG" && hasVoiceTutConfig();
+  if (voiceTutAr) {
+    const vtRes = await synthesizeWithVoiceTut({
+      text,
+      speaker: getVoiceTutVoice("ar"),
+      speed: slow ? 0.85 : 1,
+      timeoutMs: 8_000,
+    });
+    if (vtRes) {
+      return { buffer: vtRes.buffer, cacheOnDisk: true, source: "voicetut" };
+    }
+  }
+
+  // Primary (all accents): OpenAI `gpt-4o-mini-tts` natural human-like audio.
+  // When VoiceTut is configured for Arabic, a fallback result is not disk
+  // cached under the VoiceTut namespace, so VoiceTut is retried next time
+  // (its 60s cooldown keeps a dead tunnel from adding latency).
   if (hasOpenAiTtsKeys()) {
     const oaRes = await synthesizeWithOpenAiTts({
       text,
@@ -138,7 +161,7 @@ async function synthesize(
     if (oaRes) {
       return {
         buffer: oaRes.buffer,
-        cacheOnDisk: true,
+        cacheOnDisk: !voiceTutAr,
         source: `openai:${oaRes.model}`,
       };
     }
@@ -158,13 +181,14 @@ async function synthesize(
     if (elRes) {
       return {
         buffer: elRes.buffer,
-        cacheOnDisk: true,
+        cacheOnDisk: !voiceTutAr,
         source: `elevenlabs:${elRes.modelId}`,
       };
     }
   }
 
-  const allowFallbackDiskCache = !hasOpenAiTtsKeys() && !hasElevenLabsKeys();
+  const allowFallbackDiskCache =
+    !hasOpenAiTtsKeys() && !hasElevenLabsKeys() && !voiceTutAr;
 
   if (accent === "ar-EG") {
     const edgeBuf = await synthesizeWithEdgeTts({
@@ -263,11 +287,14 @@ export async function GET(request: Request) {
   const baseKey = buildTtsCacheKey(accent, text, slow);
   const role = openAiRoleForAccent(accent);
   // Separate namespaces so fallback caches never mask natural-voice upgrades.
-  const cacheKey = hasOpenAiTtsKeys()
-    ? `oa-v1:${getOpenAiTtsModel()}:${getOpenAiVoice(role)}:${baseKey}`
-    : hasElevenLabsKeys()
-      ? `el-v3:${baseKey}`
-      : baseKey;
+  const cacheKey =
+    accent === "ar-EG" && hasVoiceTutConfig()
+      ? `vt-v1:${getVoiceTutVoice("ar")}:${baseKey}`
+      : hasOpenAiTtsKeys()
+        ? `oa-v1:${getOpenAiTtsModel()}:${getOpenAiVoice(role)}:${baseKey}`
+        : hasElevenLabsKeys()
+          ? `el-v3:${baseKey}`
+          : baseKey;
   const hash = crypto
     .createHash("sha256")
     .update(cacheKey)

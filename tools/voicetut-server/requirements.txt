@@ -1,0 +1,8 @@
+# VoiceTut-TTS server deps (GPU machine only; not needed on Contabo).
+# torch with CUDA must match the machine — on the laptop it is already
+# installed in C:\Users\Administrator\.venvs\voicetut (torch 2.6.0+cu124),
+# and Colab ships its own CUDA torch, so it is intentionally not pinned here.
+fastapi
+uvicorn
+voicetut-tts==0.1.1
+omnivoice==0.2.1
