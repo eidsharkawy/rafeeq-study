@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
-import { BookOpen, CheckCircle2, ChevronRight, Clock3, LibraryBig, Sparkles } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { BookOpen, CheckCircle2, ChevronRight, Clock3, LibraryBig, Sparkles, Square, Volume2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { NewBadge } from "@/components/NewBadge";
+import { BattleProvider } from "@/components/learn/BattleArena";
 import { registerBackHandler } from "@/lib/back-nav";
+import { speakStorySequence, stopSpeaking } from "@/lib/tts";
 
 interface StoryView {
   id: string;
@@ -26,6 +28,17 @@ export default function StoriesPage() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [result, setResult] = useState<{ correct: number; total: number; xp: number; alreadyToday: boolean } | null>(null);
+  const [reading, setReading] = useState(false);
+  const [activePara, setActivePara] = useState<number | null>(null);
+  const [lastBattle, setLastBattle] = useState<{ key: string; correct: boolean } | null>(null);
+  const stopReadRef = useRef(false);
+
+  const stopReading = () => {
+    stopReadRef.current = true;
+    stopSpeaking();
+    setReading(false);
+    setActivePara(null);
+  };
 
   useEffect(() => {
     fetch("/api/learn/stories", { cache: "no-store" })
@@ -37,13 +50,28 @@ export default function StoriesPage() {
   // قصة مفتوحة = خطوة داخلية: أول ضغطة «رجوع» تقفلها وترجع لقائمة
   // القصص، والضغطة اللي بعدها ترجع خطوة في تاريخ التنقل.
   useEffect(() => {
-    if (!openId) return;
+    if (!openId) {
+      stopReadRef.current = true;
+      stopSpeaking();
+      setReading(false);
+      setActivePara(null);
+      return;
+    }
     window.scrollTo({ top: 0 });
     return registerBackHandler(() => {
+      stopReadRef.current = true;
+      stopSpeaking();
+      setReading(false);
+      setActivePara(null);
       setOpenId(null);
       return true;
     });
   }, [openId]);
+
+  useEffect(() => () => {
+    stopReadRef.current = true;
+    stopSpeaking();
+  }, []);
 
   const visible = useMemo(() => stories.filter((s) => lang === "all" || s.lang === lang), [stories, lang]);
   const open = stories.find((s) => s.id === openId) || null;
@@ -92,7 +120,7 @@ export default function StoriesPage() {
                 <button
                   key={s.id}
                   type="button"
-                  onClick={() => { setOpenId(s.id); setAnswers({}); setResult(null); }}
+                  onClick={() => { setOpenId(s.id); setAnswers({}); setResult(null); setLastBattle(null); }}
                   className="tactile-card tactile-card-interactive rounded-3xl p-4 text-start space-y-2 cursor-pointer"
                 >
                   <span className="flex items-center gap-2">
@@ -114,10 +142,41 @@ export default function StoriesPage() {
         ) : (
           <article className="space-y-4">
             <div className="tactile-card rounded-3xl p-5 sm:p-6 space-y-4">
-              <h2 className="text-xl font-extrabold text-[#1F242B]" dir={open.lang === "en" ? "ltr" : "rtl"}>{open.title}</h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-xl font-extrabold text-[#1F242B]" dir={open.lang === "en" ? "ltr" : "rtl"}>{open.title}</h2>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (reading) {
+                      stopReading();
+                      return;
+                    }
+                    stopReadRef.current = false;
+                    setReading(true);
+                    await speakStorySequence(open.paragraphs, {
+                      lang: open.lang,
+                      onParagraphChange: setActivePara,
+                      isCancelled: () => stopReadRef.current,
+                    });
+                    setActivePara(null);
+                    setReading(false);
+                  }}
+                  className="tactile-btn tactile-btn-soft px-3.5 py-2 min-h-[44px] rounded-xl text-xs sm:text-sm font-extrabold text-[#146B5E] inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                >
+                  {reading ? <Square className="w-4 h-4 text-[#C44A20]" /> : <Volume2 className="w-4 h-4" />}
+                  <span>{reading ? "وقف القراءة" : "اسمع القصة كاملة"}</span>
+                </button>
+              </div>
               <div dir={open.lang === "en" ? "ltr" : "rtl"} className={open.lang === "en" ? "text-left" : ""}>
                 {open.paragraphs.map((p, i) => (
-                  <p key={i} className="text-base sm:text-lg font-bold leading-loose text-[#1F242B] mb-3">{p}</p>
+                  <p
+                    key={i}
+                    className={`text-base sm:text-lg font-bold leading-loose text-[#1F242B] mb-3 rounded-2xl px-2.5 py-1 transition-colors ${
+                      reading && activePara === i ? "bg-[#146B5E]/12" : ""
+                    }`}
+                  >
+                    {p}
+                  </p>
                 ))}
               </div>
               <div className="rounded-2xl bg-[#F2EADB]/70 p-4">
@@ -129,6 +188,7 @@ export default function StoriesPage() {
             </div>
 
             <section className="tactile-card rounded-3xl p-5 space-y-5">
+              <BattleProvider total={open.questions.length} setKey={`story:${open.id}`} lastResult={lastBattle} />
               <h3 className="font-extrabold text-[#1F242B]">أسئلة فهم</h3>
               {open.questions.map((q, qi) => (
                 <div key={qi} className="space-y-2">
@@ -139,7 +199,10 @@ export default function StoriesPage() {
                         key={opt}
                         type="button"
                         disabled={!!result}
-                        onClick={() => setAnswers((p) => ({ ...p, [qi]: oi }))}
+                        onClick={() => {
+                          setAnswers((p) => ({ ...p, [qi]: oi }));
+                          setLastBattle({ key: `st:${open.id}:${qi}`, correct: true });
+                        }}
                         dir={open.lang === "en" ? "ltr" : "rtl"}
                         className={`text-start rounded-2xl border-2 px-4 py-3 font-bold text-[#1F242B] min-h-[48px] cursor-pointer ${answers[qi] === oi ? "border-[#146B5E] bg-[#146B5E]/10" : "border-[#E4D9C8] bg-[#FFFDF9]"}`}
                       >

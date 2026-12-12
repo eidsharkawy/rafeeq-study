@@ -16,14 +16,14 @@ function Inner() {
   const { activeChild } = useApp();
   const [story, setStory] = useState<Story | null>(null);
   const [done, setDone] = useState(false);
-  const { speaking, speak, stop } = useRafiqVoice();
+  const { speaking, activeParagraph, speak, stop } = useRafiqVoice();
 
   useEffect(() => { void wowGet("bedtime-story").then((j) => j && setStory(j)); }, [activeChild?.id]);
 
   async function listen() {
     if (!story) return;
     if (speaking) { stop(); return; }
-    await speak(story.spoken);
+    await speak(story.paragraphs.length ? story.paragraphs : story.spoken);
     if (!done) {
       setDone(true);
       void wowPost({ action: "bedtime-story-done", words: story.words.length });
@@ -53,7 +53,14 @@ function Inner() {
           )}
           <div className="space-y-3">
             {story.paragraphs.map((p, i) => (
-              <p key={i} className="font-bold text-[#1F242B] leading-loose text-base sm:text-lg">{p}</p>
+              <p
+                key={i}
+                className={`font-bold leading-loose text-base sm:text-lg rounded-2xl px-2.5 py-1 transition-colors ${
+                  speaking && activeParagraph === i ? "bg-[#3B3F8F]/12 text-[#1F242B]" : "text-[#1F242B]"
+                }`}
+              >
+                {p}
+              </p>
             ))}
           </div>
           <button type="button" onClick={() => void listen()} data-testid="bedtime-story-listen"

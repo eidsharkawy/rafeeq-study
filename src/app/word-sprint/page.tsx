@@ -6,6 +6,7 @@ import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { NewBadge } from "@/components/NewBadge";
 import { RafiqFace } from "@/components/learn/RafiqFace";
+import { BattleProvider } from "@/components/learn/BattleArena";
 
 interface DeckItem { word_id: string; word: string; emoji: string; options: string[] }
 interface Result { correct: number; answered: number; previousRecord: number; record: number; newRecord: boolean }
@@ -22,6 +23,7 @@ function Inner() {
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [lastBattle, setLastBattle] = useState<{ key: string; correct: boolean } | null>(null);
   const finishedRef = useRef(false);
 
   useEffect(() => {
@@ -59,7 +61,7 @@ function Inner() {
   }, [deck, sessionId]);
 
   async function start() {
-    setBusy(true); setError(""); setResult(null); finishedRef.current = false;
+    setBusy(true); setError(""); setResult(null); setLastBattle(null); finishedRef.current = false;
     const res = await fetch("/api/learn/ten-more", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "word-sprint-start" }),
@@ -73,6 +75,7 @@ function Inner() {
   function choose(meaning: string) {
     if (!deck) return;
     const item = deck[idx];
+    setLastBattle({ key: `ws:${sessionId}:${idx}:${item.word_id}`, correct: true });
     const nextAnswers = [...answers, { word_id: item.word_id, meaning_ar: meaning }];
     setAnswers(nextAnswers);
     if (idx + 1 >= deck.length) void finish(nextAnswers, sessionId);
@@ -107,6 +110,7 @@ function Inner() {
 
       {deck && item && (
         <section className="rafiq-qfit rafiq-qfit-center tactile-card rounded-3xl p-4 sm:p-5 text-center" data-testid="word-sprint-run">
+          <BattleProvider total={Math.max(10, deck.length)} setKey={`word-sprint:${sessionId}`} lastResult={lastBattle} />
           <div className="flex items-center justify-between text-sm font-extrabold">
             <span className="text-[#5C6370]">كلمة {idx + 1}</span>
             <span className={`px-3 py-1 rounded-full ${secondsLeft <= 10 ? "bg-red-100 text-red-700" : "bg-[#7A4FB5]/12 text-[#7A4FB5]"}`} dir="ltr">

@@ -290,12 +290,12 @@ export function ChildrenManagerTab({
               >
                 {isEditing ? (
                   <div className="space-y-3">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="space-y-2.5">
                       <input
                         type="text"
                         value={editName}
                         onChange={(e) => setEditName(e.target.value)}
-                        className="px-3.5 py-2 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] text-sm font-bold"
+                        className="w-full px-3.5 py-2 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] text-sm font-bold"
                         placeholder="اسم الطفل"
                       />
                       <GradePicker value={editGrade} onChange={setEditGrade} compact />

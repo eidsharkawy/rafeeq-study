@@ -26,21 +26,27 @@ describe("villainForTotal", () => {
 });
 
 describe("villainMaxHp", () => {
-  it("يموت قبل نهاية الأسئلة لو أغلب الإجابات صح", () => {
-    expect(villainMaxHp(10)).toBe(120); // 6 ضربات من 10 أسئلة
-    expect(villainMaxHp(5)).toBe(60); // 3 ضربات
-    expect(villainMaxHp(2)).toBe(40);
-    expect(villainMaxHp(1)).toBe(20);
+  it("يمشي حسب عدد الأسئلة بالظبط (× 10): 10 أسئلة = 100، 20 سؤال = 200", () => {
+    expect(villainMaxHp(20)).toBe(200);
+    expect(villainMaxHp(10)).toBe(100);
+    expect(villainMaxHp(5)).toBe(50);
+    expect(villainMaxHp(2)).toBe(20);
+    expect(villainMaxHp(1)).toBe(10);
   });
 });
 
 describe("applyBattleAnswer", () => {
-  it("الصح ينقص دم الشرير لحد الفوز، وبعدها الحالة تثبت", () => {
+  it("الصح ينقص دم الشرير 10 لكل سؤال لحد الفوز، وبعدها الحالة تثبت", () => {
     const villain = villainForTotal(5);
     let s = initialBattle(5);
+    expect(s.villainHp).toBe(50);
     s = applyBattleAnswer(s, true, villain);
     expect(s.villainHp).toBe(40);
     s = applyBattleAnswer(s, true, villain);
+    s = applyBattleAnswer(s, true, villain);
+    s = applyBattleAnswer(s, true, villain);
+    expect(s.villainHp).toBe(10);
+    expect(s.won).toBe(false);
     s = applyBattleAnswer(s, true, villain);
     expect(s.villainHp).toBe(0);
     expect(s.won).toBe(true);

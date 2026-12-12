@@ -46,9 +46,6 @@ export default function TimesModePage() {
 
   return (
     <AppShell>
-      <div className="mb-4 flex items-center justify-between">
-        <Link href="/times-tables" className="text-sm font-bold text-[#2457A7]">← جدول الضرب</Link>
-      </div>
       {!eligible ? (
         authLoaded ? <div className="tactile-card rounded-3xl p-6 text-center font-bold text-[#5C6370]">جدول الضرب متاح لطلاب الابتدائي والإعدادي بس.</div> : null
       ) : loading ? (

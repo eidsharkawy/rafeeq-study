@@ -8,6 +8,7 @@ import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
 import { ReportButton } from "@/components/ReportButton";
 import { RafiqFace } from "../learn/RafiqFace";
+import { BattleProvider } from "../learn/BattleArena";
 import { MistakeExplanation } from "../learn/MistakeExplanation";
 
 interface LetterTile {
@@ -35,6 +36,7 @@ export function SpellBuilderGame({
   const [wrongWords, setWrongWords] = useState<VocabWord[]>([]);
   const [finished, setFinished] = useState(false);
   const [starsEarned, setStarsEarned] = useState(0);
+  const [seed, setSeed] = useState(0);
   const [startedAt] = useState(() => Date.now());
 
   const usableDeck = deck.length > 0 ? deck : words;
@@ -132,6 +134,7 @@ export function SpellBuilderGame({
 
   const restart = (list: VocabWord[]) => {
     setDeck(list);
+    setSeed((s) => s + 1);
     setIndex(0);
     setPickedIds([]);
     setChecked("idle");
@@ -162,6 +165,13 @@ export function SpellBuilderGame({
         <span>الكلمة {index + 1} من {usableDeck.length}</span>
         <span className="inline-flex items-center gap-2"><span>الإجابات الصحيحة: {score}</span><ReportButton itemType="word" itemId={current.id} /></span>
       </div>
+
+      <BattleProvider
+        key={seed}
+        total={usableDeck.length}
+        setKey={`spell-builder:${folderId || "v"}:${seed}:${usableDeck.map((w) => w.id).join(",")}`}
+        lastResult={checked !== "idle" ? { key: `${current.id}:${index}:${seed}`, correct: checked === "correct" } : null}
+      />
 
       {/* Clue Card */}
       <div className="rafiq-q-scroll space-y-3">

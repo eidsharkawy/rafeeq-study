@@ -1,8 +1,7 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
-import { ArrowRight, Baby, Volume2, VolumeX, Map as MapIcon, Palette } from "lucide-react";
+import { Baby, Volume2, VolumeX, Map as MapIcon, Palette } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { LevelsMapCard } from "@/components/LevelsMapCard";
 import { GamificationPanel } from "@/components/GamificationPanel";
@@ -17,7 +16,7 @@ export default function LevelsPage() {
 
   return (
     <AppShell>
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+      <div className="mb-5">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B] flex items-center gap-2.5">
             <span className="w-11 h-11 rounded-2xl bg-[#146B5E]/12 text-[#146B5E] flex items-center justify-center shrink-0">
@@ -29,13 +28,6 @@ export default function LevelsPage() {
             كل محطة بتفتح لما تجمع نقاطها. رفيق واقف معاك عند محطتك الحالية — دوس عليها وكمّل!
           </p>
         </div>
-        <Link
-          href="/"
-          className="tactile-btn tactile-btn-soft inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-2xl text-sm font-bold"
-        >
-          <ArrowRight className="w-4 h-4" />
-          <span>رجوع للرئيسية</span>
-        </Link>
       </div>
 
       <LevelsMapCard variant="full" />

@@ -4,8 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2, Volume2, XCircle } from "lucide-react";
 import { NewBadge } from "./NewBadge";
 import { RafiqFace } from "./learn/RafiqFace";
-import { speakArabicAudio, stopSpeaking } from "@/lib/tts";
-import { speechChunks } from "@/lib/wow-core";
+import { speakStorySequence, stopSpeaking } from "@/lib/tts";
 
 export async function wowGet(view: string, extra = "") {
   const r = await fetch(`/api/learn/wow?view=${view}${extra}`, { cache: "no-store" }).catch(() => null);
@@ -19,22 +18,32 @@ export async function wowPost(body: Record<string, unknown>) {
   return { ok: Boolean(r?.ok), json: j };
 }
 
-/** Speak a long Arabic text in TTS-sized chunks, stoppable. */
+/** Speak a long Arabic/English text or paragraphs sequentially in TTS-sized chunks, stoppable. */
 export function useRafiqVoice() {
   const [speaking, setSpeaking] = useState(false);
+  const [activeParagraph, setActiveParagraph] = useState<number | null>(null);
   const stopRef = useRef(false);
-  const stop = useCallback(() => { stopRef.current = true; stopSpeaking(); setSpeaking(false); }, []);
-  const speak = useCallback(async (text: string) => {
+  const stop = useCallback(() => {
+    stopRef.current = true;
+    stopSpeaking();
+    setSpeaking(false);
+    setActiveParagraph(null);
+  }, []);
+  const speak = useCallback(async (input: string | readonly string[], lang: "ar" | "en" = "ar") => {
     stopRef.current = false;
     setSpeaking(true);
-    for (const chunk of speechChunks(text)) {
-      if (stopRef.current) break;
-      await speakArabicAudio(chunk).catch(() => {});
-    }
+    setActiveParagraph(0);
+    const list = Array.isArray(input) ? input : [String(input)];
+    await speakStorySequence(list, {
+      lang,
+      onParagraphChange: setActiveParagraph,
+      isCancelled: () => stopRef.current,
+    }).catch(() => false);
+    setActiveParagraph(null);
     setSpeaking(false);
   }, []);
   useEffect(() => () => { stopRef.current = true; stopSpeaking(); }, []);
-  return { speaking, speak, stop };
+  return { speaking, activeParagraph, speak, stop };
 }
 
 export function SpeakButton({ text, label = "اسمعها بصوت رفيق", className = "" }: { text: string; label?: string; className?: string }) {

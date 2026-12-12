@@ -8,6 +8,7 @@ import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
 import { ReportButton } from "@/components/ReportButton";
 import { RafiqFace } from "../learn/RafiqFace";
+import { BattleProvider } from "../learn/BattleArena";
 import { MistakeExplanation } from "../learn/MistakeExplanation";
 
 interface McqRoundItem {
@@ -149,6 +150,13 @@ export function VocabMcqGame({
           style={{ width: `${Math.round(((index + 1) / rounds.length) * 100)}%` }}
         />
       </div>
+
+      <BattleProvider
+        key={seed}
+        total={rounds.length}
+        setKey={`vocab-mcq:${folderId || "v"}:${seed}:${rounds.map((r) => r.word.id).join(",")}`}
+        lastResult={selectedId ? { key: `${current.word.id}:${index}:${seed}`, correct: selectedId === current.word.id } : null}
+      />
 
       <div className="rafiq-q-scroll space-y-3">
       {/* Question Card */}

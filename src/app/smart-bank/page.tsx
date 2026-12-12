@@ -5,6 +5,7 @@ import { Landmark, NotebookPen } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { ChoiceQuestion, Feedback, WowHeader, wowGet, wowPost } from "@/components/WowShared";
+import { BattleProvider } from "@/components/learn/BattleArena";
 
 interface Item {
   source_question_id: string; subject_name: string; lesson_name: string;
@@ -22,6 +23,8 @@ function Inner() {
   const [feedback, setFeedback] = useState<{ correct: boolean; correct_answer?: string; mastered?: boolean; streak?: number } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [lastBattle, setLastBattle] = useState<{ key: string; correct: boolean } | null>(null);
+  const answerSeq = React.useRef(0);
 
   useEffect(() => { void wowGet("smart-bank").then((j) => j && setState(j)); }, [activeChild?.id]);
 
@@ -33,6 +36,8 @@ function Inner() {
     const { ok, json } = await wowPost({ action: "smart-bank-answer", sourceQuestionId: item.source_question_id, answer: opt });
     setBusy(false);
     if (!ok) { setError(json?.error || "حصلت مشكلة"); return; }
+    answerSeq.current += 1;
+    setLastBattle({ key: `sb:${item.source_question_id}:${answerSeq.current}`, correct: Boolean(json?.correct) });
     setFeedback(json); setState(json);
   }
 
@@ -62,6 +67,11 @@ function Inner() {
 
       {state && item && (
         <section className="tactile-card rounded-3xl p-4 sm:p-5 space-y-3" data-testid="smart-bank-item">
+          <BattleProvider
+            total={Math.max(3, state.items.length * 3)}
+            setKey={`smart-bank:${state.items.map((i) => i.source_question_id).join(",")}`}
+            lastResult={lastBattle}
+          />
           <div className="flex flex-wrap gap-1.5">
             {state.items.map((it, i) => (
               <button key={it.source_question_id} type="button" onClick={() => { setIdx(i); setFeedback(null); }}

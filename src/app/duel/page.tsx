@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Swords, BookOpen, KeyRound, Play, Plus, Trophy } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
+import { BattleProvider } from "@/components/learn/BattleArena";
 
 interface Room {
   code: string; subjectName: string; status: string; iAmHost: boolean; iJoined: boolean;
@@ -21,6 +22,7 @@ function Inner() {
   const [qIdx, setQIdx] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState("");
+  const [lastBattle, setLastBattle] = useState<{ key: string; correct: boolean } | null>(null);
   const startRef = useRef(0);
 
   useEffect(() => {
@@ -46,9 +48,10 @@ function Inner() {
     if (!res?.ok) { setError(j?.error || "حصلت مشكلة"); return null; }
     setRoom(j.room); return j.room as Room;
   }
-  function startPlay() { setPlaying(true); setQIdx(0); setAnswers([]); startRef.current = Date.now(); }
+  function startPlay() { setPlaying(true); setQIdx(0); setAnswers([]); setLastBattle(null); startRef.current = Date.now(); }
   async function answer(opt: string) {
     if (!room) return;
+    setLastBattle({ key: `duel:${room.code}:${qIdx}`, correct: true });
     const next = [...answers, opt]; setAnswers(next);
     if (qIdx + 1 < room.questions.length) { setQIdx(qIdx + 1); return; }
     setPlaying(false);
@@ -114,6 +117,7 @@ function Inner() {
       )}
       {room && playing && (
         <section className="tactile-card rounded-3xl p-6 space-y-3" data-testid="duel-play">
+          <BattleProvider total={room.questions.length} setKey={`duel:${room.code}`} lastResult={lastBattle} />
           <div className="text-xs font-extrabold text-[#5C6370]">سؤال {qIdx + 1} من {room.questions.length}</div>
           <div className="font-extrabold text-xl">{room.questions[qIdx].prompt}</div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

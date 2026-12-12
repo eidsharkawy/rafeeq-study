@@ -7,6 +7,7 @@ import { useEquippedLook } from "./RafiqAvatar";
 import { NewBadge } from "../NewBadge";
 import { playChaseSound } from "@/lib/tts";
 import {
+  RAFIQ_HIT_DAMAGE,
   RAFIQ_MAX_HP,
   applyBattleAnswer,
   initialBattle,
@@ -14,6 +15,18 @@ import {
   type BattleState,
   type VillainTier,
 } from "@/lib/battle-core";
+import { BATTLE_THEMES } from "@/lib/game-characters";
+import { useBattleTheme } from "./useBattleTheme";
+import {
+  AlienArt,
+  AstroArt,
+  DinoArt,
+  DragonArt,
+  ExplorerArt,
+  KnightArt,
+  RobotArt,
+  SuperHeroArt,
+} from "./BattleCharacters";
 
 /** بصمة قصيرة ثابتة لمفتاح المجموعة (نفس الأسئلة = نفس البصمة). */
 function hashSetKey(setKey: string): string {
@@ -293,27 +306,53 @@ function CatArt({
   );
 }
 
-function HpBar({ label, hp, max, color }: { label: string; hp: number; max: number; color: string }) {
+function HpBar({
+  label,
+  displayLabel,
+  hp,
+  max,
+  color,
+  hurt,
+}: {
+  label: string;
+  displayLabel?: string;
+  hp: number;
+  max: number;
+  color: string;
+  hurt?: boolean;
+}) {
+  const shownLabel = displayLabel || label;
   const pct = Math.max(0, Math.min(100, Math.round((hp / max) * 100)));
   return (
     <div className="min-w-0 flex-1">
       <div className="mb-0.5 flex items-center justify-between gap-1 text-[11px] font-extrabold text-[#1F242B] sm:text-[12px]">
         {/* الاسم كامل دايماً، من غير قص */}
-        <span className="whitespace-nowrap">{label}</span>
+        <span className="whitespace-nowrap truncate">{shownLabel}</span>
         <span className="inline-flex shrink-0 items-center gap-0.5 text-[11px] text-[#5C6370] sm:gap-1 sm:text-[12px]">
-          <Heart className="h-3 w-3 text-[#C93B3B]" fill="#C93B3B" aria-hidden="true" />
+          <Heart
+            className={`h-3 w-3 text-[#C93B3B] transition-transform ${hurt ? "scale-125" : ""}`}
+            fill="#C93B3B"
+            aria-hidden="true"
+          />
           {hp}/{max}
         </span>
       </div>
       <div
-        className="h-[9px] overflow-hidden rounded-full border border-[#E4D9C8] bg-[#F2EADB]"
+        className="h-[11px] overflow-hidden rounded-full border border-[#E4D9C8] bg-[#FFFDF9]/90 shadow-inner"
         role="progressbar"
-        aria-label={`دم ${label}`}
+        aria-label={`دم ${shownLabel}`}
         aria-valuenow={hp}
         aria-valuemin={0}
         aria-valuemax={max}
       >
-        <div className="h-full rounded-full transition-all duration-500" style={{ width: `${pct}%`, background: color }} />
+        <div
+          className="h-full rounded-full transition-all duration-500"
+          style={{
+            width: `${pct}%`,
+            background: `linear-gradient(90deg, ${color}, ${color}CC)`,
+            boxShadow: pct > 0 ? `0 0 8px ${color}44` : undefined,
+          }}
+        />
       </div>
     </div>
   );
@@ -406,8 +445,9 @@ export function BattleProvider({
   lastResult?: { key: string; correct: boolean } | null;
   children?: React.ReactNode;
 }) {
-  const { settings, soundMuted, character } = useApp();
+  const { settings, soundMuted, character, activeChild } = useApp();
   const look = useEquippedLook();
+  const { themeId, theme, setTheme } = useBattleTheme(activeChild?.id);
   const initialTotal = useRef(total);
   const villain = villainForTotal(initialTotal.current);
   const [state, setState] = useState<BattleState>(() => initialBattle(initialTotal.current));
@@ -420,6 +460,14 @@ export function BattleProvider({
   const heroRef = useRef<HTMLDivElement>(null);
   const foeRef = useRef<HTMLDivElement>(null);
   const heroName = character === "girl" ? "رفيقة" : "رفيق";
+  const selectedHeroLabel = character === "girl" ? theme.heroNameFemale : theme.heroNameMale;
+
+  useEffect(() => {
+    if (answeredRef.current.size === 0 && initialTotal.current < 2 && total >= 2) {
+      initialTotal.current = total;
+      setState(initialBattle(total));
+    }
+  }, [total]);
 
   const reportAnswer = useCallback(
     (correct: boolean, questionKey: string) => {
@@ -705,52 +753,139 @@ export function BattleProvider({
 
   const mouseDizzy = anim?.kind === "villain-hit";
   const catDizzy = anim?.kind === "rafiq-hit";
+  const crownEquipped = look.hat === "hat-crown";
+
+  const renderHeroFighter = () => {
+    if (themeId === "knight-dragon") {
+      return <KnightArt girl={character === "girl"} crown={crownEquipped} dizzy={mouseDizzy} />;
+    }
+    if (themeId === "astronaut-alien") {
+      return <AstroArt girl={character === "girl"} crown={crownEquipped} dizzy={mouseDizzy} />;
+    }
+    if (themeId === "hero-robot") {
+      return <SuperHeroArt girl={character === "girl"} crown={crownEquipped} dizzy={mouseDizzy} />;
+    }
+    if (themeId === "explorer-dino") {
+      return <ExplorerArt girl={character === "girl"} crown={crownEquipped} dizzy={mouseDizzy} />;
+    }
+    return (
+      <MouseArt
+        girl={character === "girl"}
+        crown={crownEquipped}
+        dizzy={mouseDizzy}
+        scared={mouseDizzy}
+      />
+    );
+  };
+
+  const renderFoeFighter = () => {
+    if (themeId === "knight-dragon") {
+      return <DragonArt dizzy={catDizzy} dead={state.won} laughing={mouseDizzy} />;
+    }
+    if (themeId === "astronaut-alien") {
+      return <AlienArt dizzy={catDizzy} dead={state.won} laughing={mouseDizzy} />;
+    }
+    if (themeId === "hero-robot") {
+      return <RobotArt dizzy={catDizzy} dead={state.won} laughing={mouseDizzy} />;
+    }
+    if (themeId === "explorer-dino") {
+      return <DinoArt dizzy={catDizzy} dead={state.won} laughing={mouseDizzy} />;
+    }
+    return <CatArt villain={villain} dizzy={catDizzy} dead={state.won} laughing={mouseDizzy} />;
+  };
 
   return (
     <BattleContext.Provider value={{ reportAnswer }}>
       <section
-        aria-label={`مطاردة ${heroName} الفأر و${villain.name} القط`}
+        aria-label={
+          themeId === "cat-mouse"
+            ? `مطاردة ${heroName} الفأر و${villain.name} القط`
+            : `معركة ${selectedHeroLabel} و${theme.villainName}`
+        }
         data-testid="battle-arena"
-        className="rafiq-battle-strip tactile-card no-print relative z-10 rounded-2xl px-2 py-2 sm:px-4"
+        className="rafiq-battle-strip tactile-card no-print relative z-10 overflow-visible rounded-2xl px-2.5 py-2.5 sm:px-4"
+        style={{
+          background: `linear-gradient(180deg, ${theme.skyFrom} 0%, ${theme.skyTo} 100%)`,
+        }}
       >
-        {/* شريط مطاردة صغير ثابت فوق السؤال: الفأر على طرف،
-            مشرط القط على الطرف التاني، وشريطا الدم بينهم —
+        {/* خط أرضية المسار الكرتوني + نجوم خلفية خفيفة */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-3 bottom-1.5 h-2 rounded-full opacity-45"
+          style={{
+            backgroundImage: `repeating-linear-gradient(90deg, ${theme.trackColor} 0 12px, transparent 12px 20px)`,
+          }}
+        />
+        {/* شريط مطاردة صغير ثابت فوق السؤال: البطل على طرف،
+            المنافس على الطرف التاني، وشريطا الدم بينهم —
             الجري والخبطة ونجوم الدوخة كلها جوّه الشريط. */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="relative flex items-center gap-2 sm:gap-3">
           <div
             ref={heroRef}
             className={`relative z-30 w-12 shrink-0 sm:w-20 lg:w-24 ${state.won && fallen ? "chase-victory" : ""}`}
             aria-hidden="true"
           >
             {mouseDizzy && <DizzyStars />}
+            {mouseDizzy && (
+              <span className="pointer-events-none absolute -top-5 left-1/2 z-40 -translate-x-1/2 rounded-full bg-[#C93B3B] px-1.5 py-0.5 text-[10px] font-extrabold text-white shadow-sm">
+                -{villain.hitDamage}
+              </span>
+            )}
             <div data-flip className="relative">
               <RunEffects side="hero" />
-              <MouseArt
-                girl={character === "girl"}
-                crown={look.hat === "hat-crown"}
-                dizzy={mouseDizzy}
-                scared={mouseDizzy}
+              {renderHeroFighter()}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none mx-auto -mt-1 block h-1.5 w-3/4 rounded-full bg-black/10 blur-[1px]"
               />
             </div>
           </div>
 
           <div className="relative z-0 min-w-0 flex-1">
-            <div className="mb-1 flex items-center gap-1.5">
-              <PawPrint className="hidden h-3.5 w-3.5 shrink-0 text-[#C44A20] sm:block" aria-hidden="true" />
-              <h2 className="whitespace-nowrap text-[11px] font-extrabold text-[#1F242B] sm:text-sm">
-                مطاردة {heroName} و{villain.name}
-              </h2>
-              <span
-                className="hidden whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-extrabold text-white sm:inline-block"
-                style={{ background: villain.color }}
-              >
-                {villain.title}
-              </span>
-              <NewBadge featureId="cat-mouse-chase" />
+            <div className="mb-1 flex flex-wrap items-center justify-between gap-1.5">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <PawPrint className="hidden h-3.5 w-3.5 shrink-0 text-[#C44A20] sm:block" aria-hidden="true" />
+                <h2 className="whitespace-nowrap text-[11px] font-extrabold text-[#1F242B] sm:text-sm">
+                  {themeId === "cat-mouse" ? (
+                    <>مطاردة {heroName} و{villain.name}</>
+                  ) : (
+                    <>معركة {selectedHeroLabel} و{theme.villainName}</>
+                  )}
+                </h2>
+                <span
+                  className="hidden whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-extrabold text-white sm:inline-block"
+                  style={{ background: themeId === "cat-mouse" ? villain.color : theme.villainColor }}
+                >
+                  {themeId === "cat-mouse" ? villain.title : theme.label}
+                </span>
+                <NewBadge featureId="cat-mouse-chase" />
+              </div>
+              <div className="flex items-center gap-1" role="group" aria-label="اختر شخصيات المعركة">
+                {BATTLE_THEMES.map((t) => {
+                  const active = t.id === themeId;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setTheme(t.id)}
+                      aria-pressed={active}
+                      title={t.label}
+                      aria-label={`اختيار ${t.label}`}
+                      className={`h-6 rounded-full px-1.5 text-[11px] font-extrabold transition-all cursor-pointer inline-flex items-center gap-0.5 ${
+                        active
+                          ? "bg-[#1F242B] text-white shadow-xs scale-105"
+                          : "bg-white/75 text-[#5C6370] border border-[#E4D9C8] hover:border-[#1F242B]/40"
+                      }`}
+                    >
+                      <span>{t.heroEmoji}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
             <div className="flex items-start gap-2 sm:gap-4">
-              <HpBar label={heroName} hp={state.rafiqHp} max={RAFIQ_MAX_HP} color="#146B5E" />
-              <HpBar label={villain.name} hp={state.villainHp} max={state.villainMaxHp} color="#C93B3B" />
+              <HpBar label={heroName} displayLabel={themeId === "cat-mouse" ? heroName : selectedHeroLabel} hp={state.rafiqHp} max={RAFIQ_MAX_HP} color={theme.heroColor} hurt={mouseDizzy} />
+              <HpBar label={villain.name} displayLabel={themeId === "cat-mouse" ? villain.name : theme.villainName} hp={state.villainHp} max={state.villainMaxHp} color={theme.villainColor} hurt={catDizzy} />
             </div>
           </div>
 
@@ -766,9 +901,18 @@ export function BattleProvider({
             }}
           >
             {catDizzy && !state.won && <DizzyStars />}
+            {catDizzy && (
+              <span className="pointer-events-none absolute -top-5 left-1/2 z-40 -translate-x-1/2 rounded-full bg-[#146B5E] px-1.5 py-0.5 text-[10px] font-extrabold text-white shadow-sm">
+                -{RAFIQ_HIT_DAMAGE} 💥
+              </span>
+            )}
             <div data-flip className="relative">
               <RunEffects side="foe" />
-              <CatArt villain={villain} dizzy={catDizzy} dead={state.won} laughing={mouseDizzy} />
+              {renderFoeFighter()}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none mx-auto -mt-1 block h-1.5 w-3/4 rounded-full bg-black/10 blur-[1px]"
+              />
             </div>
           </div>
         </div>
@@ -776,7 +920,7 @@ export function BattleProvider({
         {state.won ? (
           <div className="absolute inset-x-0 -bottom-3 z-40 flex justify-center">
             <span className="inline-flex flex-wrap items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#146B5E] px-3 py-1 text-[12px] font-extrabold text-white shadow-md sm:text-[13px]">
-              <Sparkles className="h-3.5 w-3.5" /> كسبت المطاردة يا بطل! وقع {villain.name}
+              <Sparkles className="h-3.5 w-3.5" /> كسبت المعركة يا بطل! وقع {themeId === "cat-mouse" ? villain.name : theme.villainName}
               {reward && reward.xp > 0 ? (
                 <span className="inline-flex items-center gap-0.5">
                   +{reward.xp} <Star className="h-3.5 w-3.5 text-[#F2B705]" fill="#F2B705" /> XP
@@ -789,7 +933,7 @@ export function BattleProvider({
         ) : state.revives > 0 && anim?.kind === "villain-hit" ? (
           <div className="absolute inset-x-0 -bottom-3 z-40 flex justify-center">
             <span className="whitespace-nowrap rounded-full bg-[#2457A7] px-3 py-1 text-[12px] font-extrabold text-white shadow-md">
-              {heroName} الفأر قام تاني! كمّل يا بطل
+              {themeId === "cat-mouse" ? `${heroName} الفأر` : selectedHeroLabel} قام تاني! كمّل يا بطل
             </span>
           </div>
         ) : null}

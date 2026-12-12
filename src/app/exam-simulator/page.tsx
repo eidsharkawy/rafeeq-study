@@ -5,6 +5,7 @@ import { Award, ClipboardList, Clock, Printer, Send } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { WowHeader } from "@/components/WowShared";
+import { BattleProvider } from "@/components/learn/BattleArena";
 import { formatClock } from "@/lib/learn-shared";
 import { simulatorGrade } from "@/lib/wow-core";
 
@@ -34,6 +35,7 @@ function Inner() {
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [lastBattle, setLastBattle] = useState<{ key: string; correct: boolean } | null>(null);
   const submittedRef = useRef(false);
   const answersRef = useRef(answers);
   answersRef.current = answers;
@@ -68,7 +70,7 @@ function Inner() {
   }, [left, exam, result, submit]);
 
   async function start(subject: Subject) {
-    setBusy(true); setError(""); setResult(null); setAnswers({});
+    setBusy(true); setError(""); setResult(null); setAnswers({}); setLastBattle(null);
     submittedRef.current = false;
     const count = Math.min(subject.questions, Math.max(10, (defaults?.count || 10) * 2));
     const res = await fetch("/api/learn/exam", {
@@ -127,6 +129,7 @@ function Inner() {
               <div className="h-full bg-[#7A4FB5] transition-all" style={{ width: `${exam.total ? (answered / exam.total) * 100 : 0}%` }} />
             </div>
           </div>
+          <BattleProvider total={exam.total} setKey={`exam-sim:${exam.id}`} lastResult={lastBattle} />
           <section className="tactile-card rounded-3xl p-4 sm:p-6 space-y-5" data-testid="simulator-paper">
             <div className="text-center space-y-1 border-b-2 border-dashed border-[#E4D9C8] pb-4">
               <div className="font-extrabold text-xl">{exam.title}</div>
@@ -142,7 +145,7 @@ function Inner() {
                 </div>
                 <div className="grid sm:grid-cols-2 gap-2">
                   {q.options.map((opt) => (
-                    <button key={opt} type="button" onClick={() => setAnswers((a) => ({ ...a, [q.id]: opt }))}
+                    <button key={opt} type="button" onClick={() => { setAnswers((a) => ({ ...a, [q.id]: opt })); setLastBattle({ key: `sim:${q.id}`, correct: true }); }}
                       aria-pressed={answers[q.id] === opt}
                       className={`rounded-2xl border-2 p-3.5 font-bold text-right min-h-[48px] ${answers[q.id] === opt ? "border-[#7A4FB5] bg-[#7A4FB5]/10 text-[#7A4FB5]" : "border-[#E4D9C8] bg-white hover:border-[#7A4FB5]/50"}`}>
                       {opt}

@@ -4,6 +4,7 @@ import { KeyRound, Play, Plus, Trophy, Users, Volume2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { WowHeader, useRafiqVoice, wowGet, wowPost } from "@/components/WowShared";
+import { BattleProvider } from "@/components/learn/BattleArena";
 import { FAMILY_ROLES } from "@/lib/wow-core";
 
 interface Room {
@@ -29,6 +30,7 @@ function Inner() {
   const [qIdx, setQIdx] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState("");
+  const [lastBattle, setLastBattle] = useState<{ key: string; correct: boolean } | null>(null);
   const startRef = useRef(0);
   const { speaking, speak, stop } = useRafiqVoice();
 
@@ -55,9 +57,10 @@ function Inner() {
     if (json.room) setRoom(json.room);
     return json;
   }
-  function startPlay() { setPlaying(true); setQIdx(0); setAnswers([]); startRef.current = Date.now(); }
+  function startPlay() { setPlaying(true); setQIdx(0); setAnswers([]); setLastBattle(null); startRef.current = Date.now(); }
   async function answer(opt: string) {
     if (!room) return;
+    setLastBattle({ key: `family:${room.code}:${qIdx}`, correct: true });
     const next = [...answers, opt]; setAnswers(next);
     if (qIdx + 1 < room.questions.length) { setQIdx(qIdx + 1); return; }
     setPlaying(false);
@@ -167,6 +170,7 @@ function Inner() {
 
       {room && playing && (
         <section className="tactile-card rounded-3xl p-5 sm:p-6 space-y-3" data-testid="family-playing">
+          <BattleProvider total={room.questions.length} setKey={`family-live:${room.code}`} lastResult={lastBattle} />
           <div className="text-xs font-extrabold text-[#5C6370]">سؤال {qIdx + 1} من {room.questions.length} — بسرعة وتركيز!</div>
           <div className="font-extrabold text-xl leading-relaxed">{room.questions[qIdx].prompt}</div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

@@ -23,6 +23,9 @@ export default function WeakWordsPage() {
   }, [activeChild?.id]);
 
   const games = [
+    { mode: "word-catch", title: "صياد الكلمات 🎈", icon: Sparkles, color: "bg-[#C44A20]" },
+    { mode: "memory-flip", title: "لعبة الذاكرة 🃏", icon: Layers, color: "bg-[#7A4FB5]" },
+    { mode: "sentence-hero", title: "سباق البطل 🏁", icon: Gamepad2, color: "bg-[#146B5E]" },
     { mode: "flashcards", title: "بطاقات النطق", icon: Layers, color: "bg-[#2457A7]" },
     { mode: "vocab-mcq", title: "اختيار من متعدد", icon: CheckCircle2, color: "bg-[#146B5E]" },
     { mode: "listen-pick", title: "اسمع واختار", icon: Ear, color: "bg-[#C44A20]" },

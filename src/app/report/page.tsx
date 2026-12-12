@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowRight, Printer, Backpack, BookX, CalendarDays, FlaskConical, Flame, Gamepad2, Sparkles, Target } from "lucide-react";
+import { Printer, Backpack, BookX, CalendarDays, FlaskConical, Flame, Gamepad2, Sparkles, Target } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import type { WeeklyReport } from "@/lib/reports";
@@ -97,14 +97,7 @@ function ReportInner() {
 
   return (
     <div className="report-root space-y-5">
-      <div className="no-print flex items-center justify-between gap-3">
-        <Link
-          href="/parent"
-          className="tactile-btn tactile-btn-soft px-3.5 py-2 rounded-xl text-sm font-bold inline-flex items-center gap-1.5"
-        >
-          <ArrowRight className="w-4 h-4" />
-          <span>لوحة ولي الأمر</span>
-        </Link>
+      <div className="no-print flex items-center justify-end gap-3">
         <button
           type="button"
           onClick={() => window.print()}

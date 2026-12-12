@@ -111,6 +111,8 @@ export function KgUnitRunner({ unitId }: { unitId: string }) {
     unitCompleted: boolean;
   } | null>(null);
 
+  useEffect(() => () => stopKgAudio(), []);
+
   useEffect(() => {
     let alive = true;
     setStatus("loading");
@@ -283,15 +285,6 @@ export function KgUnitRunner({ unitId }: { unitId: string }) {
     <div className="max-w-3xl mx-auto space-y-5">
       {/* Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href={backHref}
-          onClick={() => stopKgAudio()}
-          className="tactile-btn tactile-btn-soft min-h-[52px] px-4 py-2.5 rounded-2xl text-sm font-extrabold inline-flex items-center gap-2"
-        >
-          <ArrowRight className="w-4 h-4" />
-          <span>رجوع</span>
-        </Link>
-
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="text-3xl leading-none">{unit.icon}</span>
           <div className="min-w-0">

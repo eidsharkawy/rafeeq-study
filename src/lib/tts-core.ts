@@ -186,3 +186,80 @@ export function padPcmChannel(
   out.set(source, preSamples);
   return out;
 }
+
+export interface StorySpeechChunk {
+  paragraphIndex: number;
+  text: string;
+}
+
+/**
+ * Splits story paragraphs into TTS-sized sentence chunks while preserving
+ * each chunk's paragraph index so every line plays sequentially from start to end.
+ */
+export function splitStoryParagraphsToChunks(
+  paragraphs: readonly string[],
+  maxLen = 220
+): StorySpeechChunk[] {
+  const safeMax = Math.max(40, Math.round(maxLen));
+  const result: StorySpeechChunk[] = [];
+
+  paragraphs.forEach((rawParagraph, paragraphIndex) => {
+    const clean = String(rawParagraph || "").replace(/\s+/g, " ").trim();
+    if (!clean || !isSpeakableText(clean)) return;
+
+    const sentences = clean
+      .split(/(?<=[.!؟?\n])\s+/)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0 && isSpeakableText(s));
+
+    let cur = "";
+    const pushCur = () => {
+      if (cur && isSpeakableText(cur)) {
+        result.push({ paragraphIndex, text: cur });
+      }
+      cur = "";
+    };
+
+    for (const s of sentences) {
+      if (s.length > safeMax) {
+        pushCur();
+        // Split long sentences on word boundaries so words are never clipped mid-syllable.
+        const words = s.split(" ");
+        let part = "";
+        for (const w of words) {
+          if (!w) continue;
+          if (w.length > safeMax) {
+            if (part) {
+              result.push({ paragraphIndex, text: part });
+              part = "";
+            }
+            for (let i = 0; i < w.length; i += safeMax) {
+              result.push({ paragraphIndex, text: w.slice(i, i + safeMax) });
+            }
+            continue;
+          }
+          const candidate = part ? `${part} ${w}` : w;
+          if (candidate.length > safeMax) {
+            result.push({ paragraphIndex, text: part });
+            part = w;
+          } else {
+            part = candidate;
+          }
+        }
+        if (part) result.push({ paragraphIndex, text: part });
+        continue;
+      }
+
+      const combined = cur ? `${cur} ${s}` : s;
+      if (combined.length > safeMax) {
+        pushCur();
+        cur = s;
+      } else {
+        cur = combined;
+      }
+    }
+    pushCur();
+  });
+
+  return result;
+}
