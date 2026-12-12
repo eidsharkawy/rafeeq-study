@@ -15,6 +15,7 @@ interface Result { correct: number; total: number; xp: number; results: Array<{ 
 export default function ChallengePlusPage() {
   const [data, setData] = useState<Payload | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [checked, setChecked] = useState<Record<string, boolean>>({});
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
   const [lastBattle, setLastBattle] = useState<{ key: string; correct: boolean } | null>(null);
@@ -81,25 +82,43 @@ export default function ChallengePlusPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {q.options.map((opt) => {
                       const selected = answers[q.id] === opt;
+                      const liveOk = checked[q.id];
                       const cls = r
                         ? opt === r.correctAnswer
                           ? "border-[#146B5E] bg-[#146B5E]/10"
                           : selected
                             ? "border-[#C44A20] bg-[#C44A20]/10"
                             : "border-[#E4D9C8] bg-[#FFFDF9]"
-                        : selected
-                          ? "border-[#2457A7] bg-[#2457A7]/10"
-                          : "border-[#E4D9C8] bg-[#FFFDF9]";
+                        : selected && liveOk !== undefined
+                          ? liveOk
+                            ? "border-[#146B5E] bg-[#146B5E]/15 text-[#146B5E]"
+                            : "border-[#C93B3B] bg-[#C93B3B]/12 text-[#C93B3B]"
+                          : selected
+                            ? "border-[#2457A7] bg-[#2457A7]/10"
+                            : "border-[#E4D9C8] bg-[#FFFDF9]";
                       return (
                         <button
                           key={opt}
                           type="button"
-                          disabled={!!result}
+                          disabled={!!result || answers[q.id] !== undefined}
                           onClick={() => {
+                            if (answers[q.id] !== undefined) return;
                             setAnswers((p) => ({ ...p, [q.id]: opt }));
-                            setLastBattle({ key: `cp:${q.id}`, correct: true });
+                            void fetch("/api/learn/challenge-plus", {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({ action: "check", id: q.id, answer: opt }),
+                            })
+                              .then((res) => (res.ok ? res.json() : null))
+                              .then((j) => {
+                                if (!j?.ok) return;
+                                const ok = Boolean(j.correct);
+                                setChecked((c) => ({ ...c, [q.id]: ok }));
+                                setLastBattle({ key: `cp:${q.id}`, correct: ok });
+                              })
+                              .catch(() => undefined);
                           }}
-                          className={`text-start rounded-2xl border-2 px-4 py-3 font-bold text-[#1F242B] min-h-[48px] cursor-pointer ${cls}`}
+                          className={`text-start rounded-2xl border-2 px-4 py-3 font-bold text-[#1F242B] min-h-[48px] cursor-pointer disabled:cursor-default ${cls}`}
                         >
                           {opt}
                         </button>
@@ -114,7 +133,7 @@ export default function ChallengePlusPage() {
               <div className="tactile-card rounded-3xl p-5 text-center space-y-2">
                 <Trophy className="w-10 h-10 mx-auto text-[#E6A817]" aria-hidden="true" />
                 <p className="font-extrabold text-[#1F242B] text-lg">جاوبت {result.correct} من {result.total} صح{result.xp > 0 ? ` وخدت +${result.xp} XP` : ""}</p>
-                <button type="button" onClick={() => { setResult(null); setAnswers({}); setLastBattle(null); }} className="rounded-2xl bg-[#146B5E] text-[#FFFDF9] px-4 py-2.5 font-extrabold min-h-[44px] cursor-pointer">تحدي تاني</button>
+                <button type="button" onClick={() => { setResult(null); setAnswers({}); setChecked({}); setLastBattle(null); }} className="rounded-2xl bg-[#146B5E] text-[#FFFDF9] px-4 py-2.5 font-extrabold min-h-[44px] cursor-pointer">تحدي تاني</button>
               </div>
             ) : (
               <button

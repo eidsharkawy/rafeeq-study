@@ -76,7 +76,7 @@ function Intro({ a, onStart, busy }: { a: Assignment; onStart: () => void; busy:
         {a.due_at && <span className={`px-3 py-1 rounded-full ${a.overdue ? "bg-[#C93B3B]/10 text-[#C93B3B]" : "bg-[#F2EADB]"}`}>{a.overdue ? "فات الموعد (هيتسجّل متأخر)" : `آخر موعد ${quizDue(a.due_at)}`}</span>}
       </div>
       <p className="text-sm text-[#5C6370] leading-relaxed">
-        {a.time_limit_sec ? "أول ما تدوس «ابدأ» العدّاد هيشتغل وماينفعش توقفه. " : ""}تقدر تغيّر إجابتك قبل ما تسلّم. بعد التسليم هتشوف درجتك وشرح كل سؤال.
+        {a.time_limit_sec ? "أول ما تدوس «ابدأ» العدّاد هيشتغل وماينفعش توقفه. " : ""}كل إجابة بتختارها بتتثبت وتتحسب في المعركة فوراً. بعد التسليم هتشوف درجتك وشرح كل سؤال.
       </p>
       <button type="button" onClick={onStart} disabled={busy} data-testid="quiz-start" className="tactile-btn tactile-btn-primary min-h-[52px] px-8 rounded-2xl font-extrabold inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer">
         <Play className="w-5 h-5" /> {busy ? "ثانية واحدة..." : "ابدأ الاختبار"}
@@ -88,6 +88,13 @@ function Intro({ a, onStart, busy }: { a: Assignment; onStart: () => void; busy:
 function Runner({ a, onDone }: { a: Assignment; onDone: (x: Assignment) => void }) {
   const questions = a.questions || [];
   const [answers, setAnswers] = useState<Record<string, string>>(a.answers || {});
+  const [lockedIds, setLockedIds] = useState<Record<string, boolean>>(() => {
+    const out: Record<string, boolean> = {};
+    for (const [k, v] of Object.entries(a.answers || {})) {
+      if (String(v || "").trim()) out[k] = true;
+    }
+    return out;
+  });
   const [index, setIndex] = useState(0);
   const limited = a.time_limit_sec !== null && a.seconds_left !== null && a.seconds_left !== undefined;
   const [left, setLeft] = useState(a.seconds_left ?? 0);
@@ -137,8 +144,19 @@ function Runner({ a, onDone }: { a: Assignment; onDone: (x: Assignment) => void 
   }, []);
 
   const setAnswer = (qid: string, v: string) => {
+    if (lockedIds[qid]) return;
     setAnswers((cur) => ({ ...cur, [qid]: v }));
-    setLastBattle({ key: `q:${qid}`, correct: true });
+    setLockedIds((cur) => ({ ...cur, [qid]: true }));
+    void fetch(`/api/quizzes/${a.assignment_id}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "check", questionId: qid, answer: v }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (j?.ok) setLastBattle({ key: `q:${qid}`, correct: Boolean(j.correct) });
+      })
+      .catch(() => undefined);
     // answers are saved on the server as the child goes, so a closed tab or a second device resumes where they left off
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
@@ -198,7 +216,7 @@ function Runner({ a, onDone }: { a: Assignment; onDone: (x: Assignment) => void 
           question={q}
           value={answers[q.id] || ""}
           onChange={(v) => setAnswer(q.id, v)}
-          disabled={sending}
+          disabled={sending || Boolean(lockedIds[q.id])}
           tag={<span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#7A4FB5]/10 text-[#7A4FB5] truncate max-w-[220px]">{q.unit_name}</span>}
         />
       )}

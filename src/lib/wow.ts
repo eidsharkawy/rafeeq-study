@@ -339,6 +339,23 @@ export function submitFamilyRoom(childId: string, code: string, playerKey: strin
   return { ok: true as const, room: view };
 }
 
+/** تقييم إجابة واحدة في تحدي العيلة دون كشف الإجابة الصحيحة. */
+export function checkFamilyAnswer(childId: string, code: string, index: number, answer: string) {
+  const row = familyRow(String(code || ""));
+  if (!row) return { ok: false as const, error: "الكود مش موجود" };
+  const parentId = getChildOwnerParentId(childId) || "";
+  if (!parentId || parentId !== row.parent_id) {
+    return { ok: false as const, error: "الغرفة دي لعيلة تانية" };
+  }
+  const questions = JSON.parse(row.questions_json) as PoolQuestion[];
+  const q = questions[Math.round(Number(index))];
+  if (!q) return { ok: false as const, error: "السؤال مش موجود" };
+  return {
+    ok: true as const,
+    correct: isRightAnswer(String(answer || ""), q.correct_answer),
+  };
+}
+
 // ----------------------------------------------------------- 5 virtual lab
 export function virtualLabState(childId: string) {
   const rows = db().prepare(

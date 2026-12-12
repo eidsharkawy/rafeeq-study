@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getChildAssignment, retakeChildAssignment, saveChildAnswers, startChildAssignment, submitChildAssignment } from "@/lib/parent-quizzes";
+import { checkChildQuizAnswer, getChildAssignment, retakeChildAssignment, saveChildAnswers, startChildAssignment, submitChildAssignment } from "@/lib/parent-quizzes";
 import { requireQuizChild } from "@/lib/parent-quizzes-access";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +20,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (error) return error;
   const { id } = await context.params;
   try {
-    const body = (await request.json()) as { action?: string; answers?: unknown };
+    const body = (await request.json()) as { action?: string; questionId?: string; answer?: string; answers?: unknown };
     if (body.action === "start") {
       const r = startChildAssignment(childId!, id);
       if ("error" in r) return NextResponse.json({ error: r.error }, { status: 404 });
@@ -35,6 +35,10 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       const r = saveChildAnswers(childId!, id, body.answers);
       if ("error" in r) return NextResponse.json({ error: r.error }, { status: 404 });
       return NextResponse.json(r);
+    }
+    if (body.action === "check") {
+      const r = checkChildQuizAnswer(childId!, id, String(body.questionId || ""), String(body.answer || ""));
+      return NextResponse.json(r, { status: r.ok ? 200 : 400 });
     }
     if (body.action === "submit") {
       const r = submitChildAssignment(childId!, id, body.answers);

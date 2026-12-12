@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { requireChildAccess } from "@/lib/auth";
 import {
   answerDailyMath, answerSaturdayTest, arabicReadingDeck, bedtimeFlashcards,
-  completeBedtimeFlashcards, dailyMathState, familyMonthlyGoal, finishWordSprint,
+  checkWordSprintAnswer, completeBedtimeFlashcards, dailyMathState, familyMonthlyGoal, finishWordSprint,
   recordArabicReading, saturdayTestState, setSmartReminder, smartReminderState,
   startWordSprint, subjectMasteryMap, tenMoreHomePeek, weeklyChildSummary, wordSprintRecord,
 } from "@/lib/ten-more";
@@ -59,6 +59,15 @@ export async function POST(request: Request) {
       return NextResponse.json(completeBedtimeFlashcards(childId, Number(body.cards || 0)));
     case "word-sprint-start": {
       const r = startWordSprint(childId);
+      return NextResponse.json(r, { status: r.ok ? 200 : 400 });
+    }
+    case "word-sprint-check": {
+      const r = checkWordSprintAnswer(
+        childId,
+        String(body.sessionId || ""),
+        String(body.word_id || ""),
+        String(body.meaning_ar || "")
+      );
       return NextResponse.json(r, { status: r.ok ? 200 : 400 });
     }
     case "word-sprint-finish": {

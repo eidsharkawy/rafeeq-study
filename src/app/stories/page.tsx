@@ -27,6 +27,7 @@ export default function StoriesPage() {
   const [lang, setLang] = useState<"all" | "ar" | "en">("all");
   const [openId, setOpenId] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [checked, setChecked] = useState<Record<number, boolean>>({});
   const [result, setResult] = useState<{ correct: number; total: number; xp: number; alreadyToday: boolean } | null>(null);
   const [reading, setReading] = useState(false);
   const [activePara, setActivePara] = useState<number | null>(null);
@@ -120,7 +121,7 @@ export default function StoriesPage() {
                 <button
                   key={s.id}
                   type="button"
-                  onClick={() => { setOpenId(s.id); setAnswers({}); setResult(null); setLastBattle(null); }}
+                  onClick={() => { setOpenId(s.id); setAnswers({}); setChecked({}); setResult(null); setLastBattle(null); }}
                   className="tactile-card tactile-card-interactive rounded-3xl p-4 text-start space-y-2 cursor-pointer"
                 >
                   <span className="flex items-center gap-2">
@@ -194,21 +195,51 @@ export default function StoriesPage() {
                 <div key={qi} className="space-y-2">
                   <p className="font-extrabold text-[#1F242B]" dir={open.lang === "en" ? "ltr" : "rtl"}>{qi + 1}. {q.prompt}</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {q.options.map((opt, oi) => (
+                    {q.options.map((opt, oi) => {
+                      const picked = answers[qi] === oi;
+                      const okState = checked[qi];
+                      const cls =
+                        picked && okState !== undefined
+                          ? okState
+                            ? "border-[#146B5E] bg-[#146B5E]/15 text-[#146B5E]"
+                            : "border-[#C93B3B] bg-[#C93B3B]/12 text-[#C93B3B]"
+                          : picked
+                            ? "border-[#146B5E] bg-[#146B5E]/10"
+                            : "border-[#E4D9C8] bg-[#FFFDF9]";
+                      return (
                       <button
                         key={opt}
                         type="button"
-                        disabled={!!result}
+                        disabled={!!result || answers[qi] !== undefined}
                         onClick={() => {
+                          if (answers[qi] !== undefined) return;
                           setAnswers((p) => ({ ...p, [qi]: oi }));
-                          setLastBattle({ key: `st:${open.id}:${qi}`, correct: true });
+                          void fetch("/api/learn/stories", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                              action: "check",
+                              storyId: open.id,
+                              questionIndex: qi,
+                              answerIndex: oi,
+                            }),
+                          })
+                            .then((r) => (r.ok ? r.json() : null))
+                            .then((j) => {
+                              if (!j?.ok) return;
+                              const ok = Boolean(j.correct);
+                              setChecked((c) => ({ ...c, [qi]: ok }));
+                              setLastBattle({ key: `st:${open.id}:${qi}`, correct: ok });
+                            })
+                            .catch(() => undefined);
                         }}
                         dir={open.lang === "en" ? "ltr" : "rtl"}
-                        className={`text-start rounded-2xl border-2 px-4 py-3 font-bold text-[#1F242B] min-h-[48px] cursor-pointer ${answers[qi] === oi ? "border-[#146B5E] bg-[#146B5E]/10" : "border-[#E4D9C8] bg-[#FFFDF9]"}`}
+                        className={`text-start rounded-2xl border-2 px-4 py-3 font-bold text-[#1F242B] min-h-[48px] cursor-pointer disabled:cursor-default ${cls}`}
                       >
                         {opt}
                       </button>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               ))}

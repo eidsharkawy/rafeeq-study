@@ -7,13 +7,14 @@ import { useApp } from "@/components/AppProvider";
 import { NewBadge } from "@/components/NewBadge";
 import { RafiqFace } from "@/components/learn/RafiqFace";
 import { BattleProvider } from "@/components/learn/BattleArena";
+import { playFeedbackSound } from "@/lib/tts";
 
 interface DeckItem { word_id: string; word: string; emoji: string; options: string[] }
 interface Result { correct: number; answered: number; previousRecord: number; record: number; newRecord: boolean }
 
 /** تحدي الكلمات: كم كلمة إنجليزية تقدر تترجمها صح في دقيقة، ضد رقمك القياسي. */
 function Inner() {
-  const { activeChild } = useApp();
+  const { activeChild, soundMuted } = useApp();
   const [record, setRecord] = useState<number | null>(null);
   const [deck, setDeck] = useState<DeckItem[] | null>(null);
   const [sessionId, setSessionId] = useState("");
@@ -75,11 +76,33 @@ function Inner() {
   function choose(meaning: string) {
     if (!deck) return;
     const item = deck[idx];
-    setLastBattle({ key: `ws:${sessionId}:${idx}:${item.word_id}`, correct: true });
+    const currentIdx = idx;
+    const sid = sessionId;
     const nextAnswers = [...answers, { word_id: item.word_id, meaning_ar: meaning }];
     setAnswers(nextAnswers);
-    if (idx + 1 >= deck.length) void finish(nextAnswers, sessionId);
-    else setIdx(idx + 1);
+    if (idx + 1 >= deck.length) {
+      void finish(nextAnswers, sid);
+      return;
+    }
+    setIdx(idx + 1);
+    void fetch("/api/learn/ten-more", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "word-sprint-check",
+        sessionId: sid,
+        word_id: item.word_id,
+        meaning_ar: meaning,
+      }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (!j?.ok) return;
+        const ok = Boolean(j.correct);
+        playFeedbackSound(ok ? "correct" : "wrong", !soundMuted);
+        setLastBattle({ key: `ws:${sid}:${currentIdx}:${item.word_id}`, correct: ok });
+      })
+      .catch(() => undefined);
   }
 
   const item = deck?.[idx];

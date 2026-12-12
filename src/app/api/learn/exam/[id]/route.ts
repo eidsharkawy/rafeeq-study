@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireChildAccess } from "@/lib/auth";
-import { getMockExam, submitMockExam } from "@/lib/learning";
+import { checkMockExamAnswer, getMockExam, submitMockExam } from "@/lib/learning";
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const { access, error } = await requireChildAccess(request);
@@ -16,7 +16,11 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (error) return error;
   const { id } = await context.params;
   try {
-    const body = (await request.json()) as { answers?: unknown };
+    const body = (await request.json()) as { action?: string; questionId?: string; answer?: string; answers?: unknown };
+    if (body.action === "check") {
+      const r = checkMockExamAnswer(access.childId!, id, String(body.questionId || ""), String(body.answer || ""));
+      return NextResponse.json(r, { status: r.ok ? 200 : 400 });
+    }
     const result = submitMockExam(access.childId!, id, body.answers);
     if ("error" in result) return NextResponse.json({ error: result.error }, { status: 404 });
     return NextResponse.json(result);

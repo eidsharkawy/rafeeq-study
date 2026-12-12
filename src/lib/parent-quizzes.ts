@@ -938,6 +938,26 @@ export function saveChildAnswers(childId: string, aid: string, answersRaw: unkno
   return { ok: true };
 }
 
+/** التحقق من إجابة سؤال واحد في اختبار ولي الأمر للمعركة فقط دون كشف الإجابة الصحيحة. */
+export function checkChildQuizAnswer(
+  childId: string,
+  aid: string,
+  questionId: string,
+  answer: string
+) {
+  const loaded = loadAssignment(childId, aid);
+  if (!loaded || loaded.a.status !== "started") {
+    return { ok: false as const, error: "الاختبار غير متاح للمراجعة دلوقتي" };
+  }
+  const q = loaded.questions.find((item) => item.id === questionId);
+  if (!q) return { ok: false as const, error: "السؤال مش موجود" };
+  const given = String(answer || "").trim();
+  return {
+    ok: true as const,
+    correct: given !== "" && isRight(given, q.correct_answer),
+  };
+}
+
 export function submitChildAssignment(childId: string, aid: string, answersRaw: unknown) {
   const loaded = loadAssignment(childId, aid);
   if (!loaded) return { error: "الاختبار مش موجود" as const };

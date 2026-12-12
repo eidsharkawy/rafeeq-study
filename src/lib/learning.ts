@@ -1121,6 +1121,32 @@ export function submitMockExam(childId: string, examId: string, answersRaw: unkn
   return { exam: getMockExam(childId, examId) };
 }
 
+/** تقييم إجابة سؤال واحد في الامتحان المحاكي/التجريبي دون كشف الإجابة الصحيحة. */
+export function checkMockExamAnswer(
+  childId: string,
+  examId: string,
+  questionId: string,
+  answer: string
+) {
+  const exam = loadExam(childId, examId);
+  if (!exam || exam.status !== "active") {
+    return { ok: false as const, error: "الامتحان مش شغال دلوقتي" };
+  }
+  const order = JSON.parse(exam.question_ids_json) as Array<{ id: string; unit: string }>;
+  if (!order.some((o) => o.id === questionId)) {
+    return { ok: false as const, error: "السؤال مش في الامتحان ده" };
+  }
+  const row = db()
+    .prepare("SELECT correct_answer FROM questions WHERE id = ?")
+    .get(questionId) as { correct_answer: string } | undefined;
+  if (!row) return { ok: false as const, error: "السؤال مش موجود" };
+  const given = String(answer || "").trim();
+  return {
+    ok: true as const,
+    correct: given !== "" && normalizeAnswer(given) === normalizeAnswer(row.correct_answer),
+  };
+}
+
 export interface MockExamSummaryRow {
   id: string;
   title: string;
@@ -1535,4 +1561,36 @@ export function submitChallenge(childId: string, challengeId: string, body: { an
   grantBadge(childId, "challenger");
   const xp = awardActivityXp(childId, "challenge", Math.round(points / 5), challengeId, 60);
   return { score, total, points, duration_sec: duration, xp, details };
+}
+
+/** تقييم إجابة سؤال واحد في التحدي اليومي دون كشف الإجابة الصحيحة. */
+export function checkChallengeAnswer(
+  childId: string,
+  challengeId: string,
+  questionId: string,
+  answer: string
+) {
+  const r = loadChallengeFor(childId, challengeId);
+  if ("error" in r) return { ok: false as const, error: r.error, status: r.status };
+  if (r.ch.kind !== "grade") return { ok: false as const, error: "التحدي مش أسئلة صف", status: 400 };
+  const d = db();
+  const entry = d
+    .prepare("SELECT completed_at FROM challenge_entries WHERE challenge_id = ? AND child_id = ?")
+    .get(challengeId, childId) as { completed_at: string | null } | undefined;
+  if (!entry || entry.completed_at) {
+    return { ok: false as const, error: "التحدي غير نشط", status: 409 };
+  }
+  const payload = JSON.parse(r.ch.payload_json) as { question_ids?: string[] };
+  if (!Array.isArray(payload.question_ids) || !payload.question_ids.includes(questionId)) {
+    return { ok: false as const, error: "السؤال مش في التحدي ده", status: 404 };
+  }
+  const row = d
+    .prepare("SELECT correct_answer FROM questions WHERE id = ?")
+    .get(questionId) as { correct_answer: string } | undefined;
+  if (!row) return { ok: false as const, error: "السؤال مش موجود", status: 404 };
+  const given = String(answer || "").trim();
+  return {
+    ok: true as const,
+    correct: given !== "" && normalizeAnswer(given) === normalizeAnswer(row.correct_answer),
+  };
 }

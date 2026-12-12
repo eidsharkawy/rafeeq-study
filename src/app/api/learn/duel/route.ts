@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireChildAccess } from "@/lib/auth";
-import { createDuel, duelState, duelSubjects, joinDuel, submitDuel } from "@/lib/next-ten";
+import { checkDuelAnswer, createDuel, duelState, duelSubjects, joinDuel, submitDuel } from "@/lib/next-ten";
 export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const { access, error } = await requireChildAccess(request);
@@ -17,10 +17,11 @@ export async function POST(request: Request) {
   const { access, error } = await requireChildAccess(request);
   if (error) return error;
   const body = (await request.json().catch(() => ({}))) as {
-    action?: string; subjectId?: string; code?: string; answers?: string[]; seconds?: number;
+    action?: string; subjectId?: string; code?: string; answers?: string[]; seconds?: number; index?: number; answer?: string;
   };
   const result = body.action === "create" ? createDuel(access.childId!, String(body.subjectId || ""))
     : body.action === "join" ? joinDuel(access.childId!, String(body.code || ""))
+    : body.action === "check" ? checkDuelAnswer(access.childId!, String(body.code || ""), Number(body.index ?? -1), String(body.answer || ""))
     : submitDuel(access.childId!, String(body.code || ""), Array.isArray(body.answers) ? body.answers.map(String) : [], Number(body.seconds || 0));
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 });
   return NextResponse.json(result);
