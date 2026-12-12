@@ -22,6 +22,11 @@ import {
 } from "lucide-react";
 import { ReportButton } from "@/components/ReportButton";
 import { SummaryAudioPlayer, type SummaryAudioPayload } from "@/components/SummaryAudioPlayer";
+import {
+  getAdjacentSummaryTabs,
+  getSummaryTabOrder,
+  type SummarySectionId,
+} from "@/lib/folder-tabs-core";
 import { SUMMARY_KIND_LABELS, type LessonSummaryContent, type SummaryKind } from "@/lib/lesson-summary-core";
 
 interface SummaryPayload {
@@ -216,52 +221,139 @@ function SelfCheck({ items, plain }: { items: LessonSummaryContent["check"]; pla
   );
 }
 
-export function SummaryBody({ content }: { content: LessonSummaryContent }) {
+export function SummaryBody({
+  content,
+  resetKey,
+}: {
+  content: LessonSummaryContent;
+  resetKey?: string;
+}) {
   const kind: SummaryKind = content.kind || "math";
   const L = SUMMARY_KIND_LABELS[kind];
   const math = kind === "math";
   const plain = !math;
   const ruleLabel = math || kind === "english" ? "قاعدة" : "معلومة مهمة";
-  let n = 0;
-  const next = () => ++n;
   const hasVocab = Boolean(content.vocab && content.vocab.length > 0);
   const hasMistakes = content.mistakes.length > 0;
-  const toc: Array<{ id: string; type: BlockType; text: string }> = [
-    { id: "sum-idea", type: "definition", text: "الفكرة" },
-    ...(hasVocab ? [{ id: "sum-vocab", type: "definition" as BlockType, text: "كلمات" }] : []),
-    { id: "sum-rules", type: "rule", text: math ? "القواعد" : "أهم ما نتعلمه" },
-    { id: "sum-examples", type: "example", text: "أمثلة" },
-    ...(hasMistakes ? [{ id: "sum-mistakes", type: "mistake" as BlockType, text: "أخطاء شائعة" }] : []),
-    { id: "sum-check", type: "check", text: "اختبر نفسك" },
-  ];
+
+  const order = getSummaryTabOrder({ hasVocab, hasMistakes });
+  const [activeTab, setActiveTab] = useState<SummarySectionId>("sum-idea");
+  const [showAll, setShowAll] = useState(false);
+
+  useEffect(() => {
+    setActiveTab("sum-idea");
+    setShowAll(false);
+  }, [resetKey]);
+
+  const effectiveTab: SummarySectionId = order.includes(activeTab) ? activeTab : "sum-idea";
+
+  const metaBySection: Record<
+    SummarySectionId,
+    { n: number; type: BlockType; chip: string; heading: string; count?: number }
+  > = {
+    "sum-idea": { n: 1, type: "definition", chip: "الفكرة", heading: "الفكرة ببساطة" },
+    "sum-vocab": {
+      n: order.indexOf("sum-vocab") + 1 || 2,
+      type: "definition",
+      chip: "كلمات",
+      heading: L.vocab,
+      count: content.vocab?.length,
+    },
+    "sum-rules": {
+      n: order.indexOf("sum-rules") + 1,
+      type: "rule",
+      chip: math ? "القواعد" : "أهم ما نتعلمه",
+      heading: L.rules,
+      count: content.rules.length,
+    },
+    "sum-examples": {
+      n: order.indexOf("sum-examples") + 1,
+      type: "example",
+      chip: "أمثلة",
+      heading: L.examples,
+      count: content.examples.length,
+    },
+    "sum-mistakes": {
+      n: order.indexOf("sum-mistakes") + 1,
+      type: "mistake",
+      chip: "أخطاء شائعة",
+      heading: "أخطاء شائعة خلّي بالك منها",
+      count: content.mistakes.length,
+    },
+    "sum-check": {
+      n: order.indexOf("sum-check") + 1,
+      type: "check",
+      chip: "اختبر نفسك",
+      heading: "اختبر نفسك",
+      count: content.check.length,
+    },
+  };
+
+  const adj = getAdjacentSummaryTabs(order, effectiveTab);
+  const showSection = (id: SummarySectionId) => showAll || effectiveTab === id;
 
   return (
-    <div className="space-y-8" data-testid="summary-body" data-summary-kind={kind}>
-      <nav className="sum-toc" aria-label="أقسام الملخص">
-        {toc.map(({ id, type, text }) => {
-          const { Icon } = BLOCKS[type];
-          return (
-            <a key={id} href={`#${id}`} className="sum-toc-chip" data-type={type}>
-              <Icon className="w-4 h-4" />
-              <span>{text}</span>
-            </a>
-          );
-        })}
-      </nav>
-
-      <section className="space-y-3">
-        <SectionHeading id="sum-idea" n={next()} title="الفكرة ببساطة" />
-        <div className="sum-block" data-type="definition">
-          <BlockLabel type="definition" />
-          <div className="sum-text mt-2 space-y-2">
-            <Rich text={content.idea} plain={plain} />
-          </div>
+    <div className="space-y-6" data-testid="summary-body" data-summary-kind={kind}>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="sum-toc flex-1 min-w-0" role="tablist" aria-label="أقسام الملخص">
+          {order.map((id) => {
+            const item = metaBySection[id];
+            const { Icon } = BLOCKS[item.type];
+            const selected = !showAll && effectiveTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => {
+                  setShowAll(false);
+                  setActiveTab(id);
+                }}
+                className="sum-toc-chip"
+                data-type={item.type}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{item.chip}</span>
+                {item.count ? <span className="sum-toc-count">{item.count}</span> : null}
+              </button>
+            );
+          })}
         </div>
-      </section>
+        <button
+          type="button"
+          onClick={() => setShowAll((v) => !v)}
+          data-testid="summary-toggle-all"
+          className="tactile-btn tactile-btn-soft min-h-[40px] px-3.5 rounded-full text-xs font-extrabold shrink-0 self-end sm:self-auto cursor-pointer"
+        >
+          {showAll ? "عرض بالتبويبات" : "عرض الكل"}
+        </button>
+      </div>
 
-      {hasVocab && content.vocab && (
+      {showSection("sum-idea") && (
+        <section className="space-y-3">
+          <SectionHeading
+            id="sum-idea"
+            n={metaBySection["sum-idea"].n}
+            title={metaBySection["sum-idea"].heading}
+          />
+          <div className="sum-block" data-type="definition">
+            <BlockLabel type="definition" />
+            <div className="sum-text mt-2 space-y-2">
+              <Rich text={content.idea} plain={plain} />
+            </div>
+          </div>
+        </section>
+      )}
+
+      {hasVocab && content.vocab && showSection("sum-vocab") && (
         <section className="space-y-3" data-testid="summary-vocab">
-          <SectionHeading id="sum-vocab" n={next()} title={L.vocab} count={content.vocab.length} />
+          <SectionHeading
+            id="sum-vocab"
+            n={metaBySection["sum-vocab"].n}
+            title={metaBySection["sum-vocab"].heading}
+            count={content.vocab.length}
+          />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {content.vocab.map((v, i) => (
               <div key={i} className="sum-block" data-type="definition">
@@ -283,77 +375,96 @@ export function SummaryBody({ content }: { content: LessonSummaryContent }) {
         </section>
       )}
 
-      <section className="space-y-3">
-        <SectionHeading id="sum-rules" n={next()} title={L.rules} count={content.rules.length} />
-        <div className="grid grid-cols-1 md:grid-cols-2 md:grid-flow-row-dense gap-3">
-          {content.rules.map((r, i) => {
-            const pairs = abbreviationPairs(r.name, r.statement);
-            const wide =
-              !plain &&
-              r.statement.split(/\n/).some((l) => {
-                const m = l.trim().match(/^`([^`]+)`$/);
-                return Boolean(m && flowParts(m[1]));
-              });
-            return (
-              <div key={i} className={`sum-block ${wide ? "md:col-span-2" : ""}`} data-type="rule">
-                <BlockLabel type="rule" label={ruleLabel} suffix={`${i + 1}/${content.rules.length}`} />
-                <h4 className="sum-title">{r.name}</h4>
-                {pairs ? (
-                  <AbbrTable pairs={pairs} />
-                ) : (
-                  <div className="sum-text space-y-1">
-                    <Rich text={r.statement} plain={plain} />
+      {showSection("sum-rules") && (
+        <section className="space-y-3">
+          <SectionHeading
+            id="sum-rules"
+            n={metaBySection["sum-rules"].n}
+            title={metaBySection["sum-rules"].heading}
+            count={content.rules.length}
+          />
+          <div className="grid grid-cols-1 md:grid-cols-2 md:grid-flow-row-dense gap-3">
+            {content.rules.map((r, i) => {
+              const pairs = abbreviationPairs(r.name, r.statement);
+              const wide =
+                !plain &&
+                r.statement.split(/\n/).some((l) => {
+                  const m = l.trim().match(/^`([^`]+)`$/);
+                  return Boolean(m && flowParts(m[1]));
+                });
+              return (
+                <div key={i} className={`sum-block ${wide ? "md:col-span-2" : ""}`} data-type="rule">
+                  <BlockLabel type="rule" label={ruleLabel} suffix={`${i + 1}/${content.rules.length}`} />
+                  <h4 className="sum-title">{r.name}</h4>
+                  {pairs ? (
+                    <AbbrTable pairs={pairs} />
+                  ) : (
+                    <div className="sum-text space-y-1">
+                      <Rich text={r.statement} plain={plain} />
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {showSection("sum-examples") && (
+        <section className="space-y-3">
+          <SectionHeading
+            id="sum-examples"
+            n={metaBySection["sum-examples"].n}
+            title={metaBySection["sum-examples"].heading}
+            count={content.examples.length}
+          />
+          <div className="space-y-4">
+            {content.examples.map((ex, i) => (
+              <div key={i} className="sum-block" data-type="example" data-testid="summary-example">
+                <BlockLabel type="example" label={L.exampleWord} suffix={String(i + 1)} />
+                <div className="sum-text sum-problem">
+                  <Rich text={ex.problem} plain={plain} />
+                </div>
+                {ex.steps.length > 0 && (
+                  <ol className="sum-steps">
+                    {ex.steps.map((s, k) => (
+                      <li key={k}>
+                        <span className="sum-step-n" aria-hidden="true">
+                          {math ? k + 1 : "•"}
+                        </span>
+                        <div className="sum-text">
+                          <Rich text={s} plain={plain} />
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+                {ex.answer && (
+                  <div className="sum-result">
+                    <Check className="w-5 h-5 shrink-0" />
+                    <span className="font-extrabold">
+                      {L.answer}
+                      {math ? ":" : ""}
+                    </span>
+                    <div className="sum-text font-extrabold">
+                      <Rich text={ex.answer} className="inline" plain={plain} />
+                    </div>
                   </div>
                 )}
               </div>
-            );
-          })}
-        </div>
-      </section>
+            ))}
+          </div>
+        </section>
+      )}
 
-      <section className="space-y-3">
-        <SectionHeading id="sum-examples" n={next()} title={L.examples} count={content.examples.length} />
-        <div className="space-y-4">
-          {content.examples.map((ex, i) => (
-            <div key={i} className="sum-block" data-type="example" data-testid="summary-example">
-              <BlockLabel type="example" label={L.exampleWord} suffix={String(i + 1)} />
-              <div className="sum-text sum-problem">
-                <Rich text={ex.problem} plain={plain} />
-              </div>
-              {ex.steps.length > 0 && (
-                <ol className="sum-steps">
-                  {ex.steps.map((s, k) => (
-                    <li key={k}>
-                      <span className="sum-step-n" aria-hidden="true">
-                        {math ? k + 1 : "•"}
-                      </span>
-                      <div className="sum-text">
-                        <Rich text={s} plain={plain} />
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              )}
-              {ex.answer && (
-                <div className="sum-result">
-                  <Check className="w-5 h-5 shrink-0" />
-                  <span className="font-extrabold">
-                    {L.answer}
-                    {math ? ":" : ""}
-                  </span>
-                  <div className="sum-text font-extrabold">
-                    <Rich text={ex.answer} className="inline" plain={plain} />
-                  </div>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {hasMistakes && (
+      {hasMistakes && showSection("sum-mistakes") && (
         <section className="space-y-3">
-          <SectionHeading id="sum-mistakes" n={next()} title="أخطاء شائعة خلّي بالك منها" count={content.mistakes.length} />
+          <SectionHeading
+            id="sum-mistakes"
+            n={metaBySection["sum-mistakes"].n}
+            title={metaBySection["sum-mistakes"].heading}
+            count={content.mistakes.length}
+          />
           <div className="space-y-3">
             {content.mistakes.map((m, i) => (
               <div key={i} className="sum-block" data-type="mistake">
@@ -382,13 +493,51 @@ export function SummaryBody({ content }: { content: LessonSummaryContent }) {
         </section>
       )}
 
-      <section className="space-y-3">
-        <SectionHeading id="sum-check" n={next()} title="اختبر نفسك" count={content.check.length} />
-        <p className="sum-hint">
-          {math ? "حاول تحل الأول على ورقة، وبعدين دوس «اعرف إجابتك»." : "فكّر في الإجابة الأول، وبعدين دوس «اعرف إجابتك»."}
-        </p>
-        <SelfCheck items={content.check} plain={plain} />
-      </section>
+      {showSection("sum-check") && (
+        <section className="space-y-3">
+          <SectionHeading
+            id="sum-check"
+            n={metaBySection["sum-check"].n}
+            title={metaBySection["sum-check"].heading}
+            count={content.check.length}
+          />
+          <p className="sum-hint">
+            {math ? "حاول تحل الأول على ورقة، وبعدين دوس «اعرف إجابتك»." : "فكّر في الإجابة الأول، وبعدين دوس «اعرف إجابتك»."}
+          </p>
+          <SelfCheck items={content.check} plain={plain} />
+        </section>
+      )}
+
+      {!showAll && (
+        <div className="sum-step-nav">
+          <div>
+            {adj.prev && (
+              <button
+                type="button"
+                onClick={() => setActiveTab(adj.prev!)}
+                className="tactile-btn tactile-btn-soft min-h-[44px] px-4 rounded-xl text-sm font-extrabold cursor-pointer"
+              >
+                السابق: {metaBySection[adj.prev].chip}
+              </button>
+            )}
+          </div>
+          <span className="text-xs font-extrabold text-[#5C6370] tabular-nums">
+            {adj.index + 1} / {adj.total}
+          </span>
+          <div>
+            {adj.next && (
+              <button
+                type="button"
+                onClick={() => setActiveTab(adj.next!)}
+                className="tactile-btn tactile-btn-primary min-h-[44px] px-4 rounded-xl text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <span>التالي: {metaBySection[adj.next].chip}</span>
+                <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -637,7 +786,7 @@ export function LessonSummaryPanel({ folderId }: { folderId: string }) {
           onRebuild={rebuildAudio}
         />
       )}
-      {has && open && data.summary && <SummaryBody content={data.summary.content} />}
+      {has && open && data.summary && <SummaryBody content={data.summary.content} resetKey={folderId} />}
       {has && open && <LifeExample folderId={folderId} />}
     </section>
   );

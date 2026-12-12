@@ -367,16 +367,52 @@
 .sum-head-title { font-size: 24px; line-height: 34px; font-weight: 800; color: #1c2128; }
 .sum-head-sub { font-size: 15px; line-height: 24px; font-weight: 600; color: #555d6b; }
 
-/* contents chips */
-.sum-toc { display: flex; flex-wrap: wrap; gap: 8px; }
+/* contents chips / inner summary tabs */
+.sum-toc {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 8px;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+.sum-toc::-webkit-scrollbar { display: none; }
+@media (min-width: 640px) {
+  .sum-toc { flex-wrap: wrap; overflow-x: visible; padding-bottom: 0; }
+}
 .sum-toc-chip {
   display: inline-flex; align-items: center; gap: 6px;
+  flex-shrink: 0; white-space: nowrap; scroll-snap-align: start; cursor: pointer;
   min-height: 44px; padding: 0 14px; border-radius: 999px;
   background: var(--t); color: var(--fg); font-weight: 800; font-size: 15px;
   border: 1px solid color-mix(in srgb, var(--bar) 30%, #ffffff);
-  transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.16s, color 0.16s;
 }
 .sum-toc-chip:active { transform: scale(0.97); }
+.sum-toc-chip[aria-selected="true"] {
+  background: var(--bar);
+  color: #ffffff;
+  border-color: var(--bar);
+  box-shadow: 0 2px 8px -2px color-mix(in srgb, var(--bar) 45%, transparent);
+}
+.sum-toc-count {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 0 7px;
+  border-radius: 999px;
+  line-height: 20px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.sum-step-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid #e7dccb;
+}
 
 /* block types */
 [data-type="definition"] { --fg: #2457a7; --t: #e9eef6; --bar: #2457a7; }
@@ -507,7 +543,7 @@
   .sum-answer { animation: none; }
 }
 @media print {
-  .sum-reveal, .sum-toc { display: none !important; }
+  .sum-reveal, .sum-toc, .sum-step-nav { display: none !important; }
   .sum-answer[hidden] { display: block !important; }
 }
 
@@ -844,6 +880,8 @@ html[data-theme="dark"] .sum-hint,
 html[data-theme="dark"] .sum-vocab-example { color: #c6cdd8; }
 html[data-theme="dark"] .sum-audio { background: #2b3038; color: #f2ede3; }
 html[data-theme="dark"] .sum-toc-chip { border-color: color-mix(in srgb, var(--bar) 50%, #22262e); }
+html[data-theme="dark"] .sum-toc-chip[aria-selected="true"] { background: var(--bar); color: #171a1f; border-color: var(--bar); }
+html[data-theme="dark"] .sum-step-nav { border-top-color: #3d434e; }
 html[data-theme="dark"] .sum-label { background: #22262e; border-color: color-mix(in srgb, var(--bar) 55%, #22262e); }
 html[data-theme="dark"] .sum-label-n { color: #f2ede3; border-inline-start-color: #3d434e; }
 html[data-theme="dark"] .sum-count { color: #c6cdd8; background: #2b3038; }
