@@ -269,14 +269,14 @@ export function MyStudyHome({
       <div
         key={task.id}
         data-testid={`home-task-${task.kind}`}
-        className={`tactile-card rounded-3xl flex items-center gap-3 ${kidsMode ? "p-4" : "p-3.5"} ${
+        className={`tactile-card rounded-3xl flex flex-wrap items-center gap-3 ${kidsMode ? "p-4" : "p-3.5"} ${
           task.overdue ? "border-2 border-[#C44A20]/35" : ""
         } ${task.done ? "opacity-80" : ""}`}
       >
         <span className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${cls}`}>
           <Icon className="w-5 h-5" />
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-[calc(100%-3.5rem)] sm:basis-auto">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span
               className={`font-extrabold text-[#1F242B] ${kidsMode ? "text-base" : "text-sm sm:text-base"} ${
@@ -286,7 +286,7 @@ export function MyStudyHome({
               {task.title}
             </span>
             {task.countLabel && (
-              <span className="px-2 py-0.5 rounded-full bg-[#F2EADB] text-[11px] font-extrabold text-[#5C6370]">
+              <span className="px-2 py-0.5 rounded-full bg-[#F2EADB] text-[11px] font-extrabold text-[#5C6370] whitespace-nowrap">
                 {task.countLabel}
               </span>
             )}
@@ -315,7 +315,7 @@ export function MyStudyHome({
         ) : (
           <Link
             href={task.href}
-            className={`tactile-btn shrink-0 rounded-2xl font-extrabold inline-flex items-center gap-1.5 ${
+            className={`tactile-btn w-full sm:w-auto shrink-0 justify-center whitespace-nowrap rounded-2xl font-extrabold inline-flex items-center gap-1.5 ${
               task.kind === "exam" ? "tactile-btn-soft" : "tactile-btn-primary"
             } ${kidsMode ? "px-5 py-3.5 text-base" : "px-4 py-2.5 text-sm"}`}
           >
