@@ -69,7 +69,7 @@ export function ReviewTodayCard() {
     <section className="mb-7 space-y-3" data-testid="daily-review-card">
       <div className="tactile-card rounded-3xl p-5 sm:p-6 space-y-4 border-2 border-[#2457A7]/20">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0 flex-1 basis-full sm:basis-auto">
             <div className="relative w-12 h-12 rounded-2xl bg-[#2457A7] text-[#FFFDF9] flex items-center justify-center shrink-0">
               <CalendarCheck className="w-6 h-6" />
               {data.count > 0 && (
@@ -78,8 +78,8 @@ export function ReviewTodayCard() {
                 </span>
               )}
             </div>
-            <div>
-              <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B]">مراجعة اليوم</h2>
+            <div className="min-w-0">
+              <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B] whitespace-nowrap">مراجعة اليوم</h2>
               <p className="text-xs sm:text-sm text-[#5C6370]">
                 {data.count > 0
                   ? `${data.count} حاجة محتاجة مراجعة النهارده، حوالي ${data.minutes} دقايق`
@@ -93,7 +93,7 @@ export function ReviewTodayCard() {
           {data.count > 0 && (
             <Link
               href="/daily-review"
-              className="tactile-btn tactile-btn-primary min-h-[44px] px-5 py-2.5 rounded-2xl text-sm font-bold inline-flex items-center gap-1.5"
+              className="tactile-btn tactile-btn-primary w-full sm:w-auto justify-center whitespace-nowrap shrink-0 min-h-[44px] px-5 py-2.5 rounded-2xl text-sm font-bold inline-flex items-center gap-1.5"
             >
               <span>{data.finishedToday ? "راجع تاني" : "ابدأ المراجعة"}</span>
               <ChevronLeft className="w-4 h-4" />
