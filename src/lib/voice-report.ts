@@ -4,6 +4,11 @@ import { getDb } from "./db";
 import { synthesizeWithEdgeTts } from "./edge-tts";
 import { getElevenLabsLongModel, getElevenLabsVoice, hasElevenLabsKeys, synthesizeWithElevenLabs } from "./elevenlabs";
 import { hasOpenAiTtsKeys, synthesizeBlocksWithOpenAiTts } from "./openai-tts";
+import {
+  getVoiceTutVoice,
+  hasVoiceTutConfig,
+  synthesizeBlocksWithVoiceTut,
+} from "./voicetut-tts";
 import { getFinalsPlanView } from "./finals-revision";
 import { getSmartDashboard } from "./parent-smart-dashboard";
 import { prepareEgyptianSpeechText } from "./tts-core";
@@ -24,10 +29,10 @@ import { getChildWeeklyReport, resolveWeek, type WeekRange } from "./weekly-pare
  * On-demand only: nothing is generated until a parent presses play. Audio is
  * cached on disk next to the DB (`data/voice-reports/<key>.mp3`) with one
  * additive index table keyed by child + week + script hash, so replaying the
- * same report never regenerates or re-pays. TTS order: free Edge neural
- * (ar-EG-SalmaNeural, the voice behind 90+ ready summary clips in prod)
- * first; ElevenLabs (already configured for summary audio) only as fallback.
- * If both fail the caller gets an honest error — never fake audio.
+ * same report never regenerates or re-pays. TTS order: VoiceTut-TTS
+ * self-hosted server first when VOICETUT_TTS_URL is set (Arabic script),
+ * then OpenAI, free Edge neural (ar-EG-SalmaNeural), ElevenLabs fallback.
+ * If every provider fails the caller gets an honest error — never fake audio.
  */
 
 const SCHEMA_SQL = `
@@ -111,6 +116,17 @@ function extrasFor(childId: string): VoiceReportExtras {
 
 function defaultProviders(): TtsProvider[] {
   const providers: TtsProvider[] = [];
+  if (hasVoiceTutConfig()) {
+    providers.push({
+      name: "voicetut",
+      synthesize: async (text) => {
+        const res = await synthesizeBlocksWithVoiceTut([
+          { text, speaker: getVoiceTutVoice("ar") },
+        ]);
+        return res?.buffer ?? null;
+      },
+    });
+  }
   if (hasOpenAiTtsKeys()) {
     providers.push({
       name: "openai-tts",
