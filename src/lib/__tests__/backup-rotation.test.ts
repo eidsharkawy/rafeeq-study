@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 // The backup script is plain .mjs (runs on the server with bare node);
 // its pure rotation helpers are exported for this test.
-// @ts-ignore no type declarations for the .mjs script
 import { backupFileName, parseBackupName, selectExpiredBackups } from "../../../scripts/backup-db.mjs";
 
 const name = (daysAgo: number, now: Date) => backupFileName(new Date(now.getTime() - daysAgo * 24 * 3600 * 1000));

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import confetti from "canvas-confetti";
 import { Coffee, Home, Pause, Play, RotateCcw, Timer } from "lucide-react";
@@ -36,39 +36,7 @@ function FocusInner() {
       .catch(() => {});
   }, [phase]);
 
-  useEffect(() => {
-    if ((phase !== "focus" && phase !== "break") || paused) return;
-    const tick = () => {
-      const left = Math.max(0, Math.round((endsAtRef.current - Date.now()) / 1000));
-      setSecondsLeft(left);
-      if (left <= 0) {
-        if (phase === "focus") void finishFocus();
-        else setPhase("done");
-      }
-    };
-    tick();
-    const t = setInterval(tick, 500);
-    return () => clearInterval(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, paused]);
-
-  const start = async (mins: number) => {
-    const res = await fetch("/api/learn/focus-timer", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "start", minutes: mins }),
-    }).catch(() => null);
-    const j = res?.ok ? await res.json() : null;
-    setSessionId(j?.session?.id || null);
-    setMinutes(mins);
-    remainingRef.current = mins * 60;
-    endsAtRef.current = Date.now() + mins * 60 * 1000;
-    setSecondsLeft(mins * 60);
-    setPaused(false);
-    setPhase("focus");
-  };
-
-  const finishFocus = async () => {
+  const finishFocus = useCallback(async () => {
     playFeedbackSound("complete", !soundMuted);
     confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
     if (sessionId) {
@@ -89,6 +57,37 @@ function FocusInner() {
     setSecondsLeft(FOCUS_BREAK_MINUTES * 60);
     setPaused(false);
     setPhase("break");
+  }, [sessionId, soundMuted, refreshState]);
+
+  useEffect(() => {
+    if ((phase !== "focus" && phase !== "break") || paused) return;
+    const tick = () => {
+      const left = Math.max(0, Math.round((endsAtRef.current - Date.now()) / 1000));
+      setSecondsLeft(left);
+      if (left <= 0) {
+        if (phase === "focus") void finishFocus();
+        else setPhase("done");
+      }
+    };
+    tick();
+    const t = setInterval(tick, 500);
+    return () => clearInterval(t);
+  }, [phase, paused, finishFocus]);
+
+  const start = async (mins: number) => {
+    const res = await fetch("/api/learn/focus-timer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "start", minutes: mins }),
+    }).catch(() => null);
+    const j = res?.ok ? await res.json() : null;
+    setSessionId(j?.session?.id || null);
+    setMinutes(mins);
+    remainingRef.current = mins * 60;
+    endsAtRef.current = Date.now() + mins * 60 * 1000;
+    setSecondsLeft(mins * 60);
+    setPaused(false);
+    setPhase("focus");
   };
 
   const togglePause = () => {

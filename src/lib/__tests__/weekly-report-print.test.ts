@@ -6,7 +6,7 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "rafeeq-weekly-report-print
 process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
 
 import { afterAll, describe, expect, it } from "vitest";
-import { getDb } from "../db";
+import { getDb, closeDb } from "../db";
 import { dayKey } from "../dates";
 import { ensureEightIdeasSchema } from "../eight-ideas";
 import {
@@ -21,7 +21,12 @@ import {
 } from "../weekly-report-print";
 
 afterAll(() => {
-  fs.rmSync(tmpDir, { recursive: true, force: true });
+  closeDb();
+  try {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  } catch {
+    // ignore transient Windows file lock
+  }
 });
 
 function fakeReport(): WeeklyReportLike {

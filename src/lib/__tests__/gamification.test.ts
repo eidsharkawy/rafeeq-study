@@ -8,7 +8,7 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "rafeeq-gamification-test-"
 process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
 
 import { afterAll, describe, expect, it } from "vitest";
-import { getDb } from "../db";
+import { getDb, closeDb } from "../db";
 import {
   awardActivityXp,
   awardSessionXp,
@@ -26,7 +26,12 @@ import {
 } from "../gamification";
 
 afterAll(() => {
-  fs.rmSync(tmpDir, { recursive: true, force: true });
+  closeDb();
+  try {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  } catch {
+    // ignore transient Windows file lock
+  }
 });
 
 function xpTotal(childId: string, kind?: string): number {

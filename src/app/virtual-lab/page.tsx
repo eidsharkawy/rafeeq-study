@@ -1,10 +1,12 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { CircuitBoard, FlaskConical, Leaf, Mountain, Play, ShieldCheck } from "lucide-react";
+import { ArrowLeft, CheckCircle2, CircuitBoard, FlaskConical, Leaf, Mountain, Play, ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { ChoiceQuestion, Feedback, WowHeader, wowGet, wowPost } from "@/components/WowShared";
+import type { ScienceLabSummary } from "@/lib/science-lab";
+import type { FolderWithStats } from "@/lib/types";
 
 interface Experiment {
   id: string; title: string; goal: string; steps: string[]; observe: string; safety: string;
@@ -72,6 +74,7 @@ function LabScene({ id, running }: { id: string; running: boolean }) {
 function Inner() {
   const { activeChild } = useApp();
   const [experiments, setExperiments] = useState<Experiment[]>([]);
+  const [curriculumLabs, setCurriculumLabs] = useState<ScienceLabSummary[]>([]);
   const [activeId, setActiveId] = useState<string>("");
   const [phase, setPhase] = useState<"pre" | "run" | "post" | "done">("pre");
   const [step, setStep] = useState(0);
@@ -81,11 +84,35 @@ function Inner() {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
+    let active = true;
     void wowGet("virtual-lab").then((j) => {
+      if (!active) return;
       setExperiments(j?.experiments || []);
       if (j?.experiments?.[0]) setActiveId(j.experiments[0].id);
     });
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
+    const q = activeChild?.id ? `?childId=${encodeURIComponent(activeChild.id)}` : "";
+    void fetch(`/api/folders${q}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!active || !Array.isArray(data?.folders)) return;
+        const sci = (data.folders as FolderWithStats[]).find(
+          (f) => f.kind === "subject" && f.subject_type === "science"
+        );
+        if (!sci) {
+          setCurriculumLabs([]);
+          return;
+        }
+        return fetch(`/api/science-lab?folderId=${encodeURIComponent(sci.id)}`, { cache: "no-store" })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((j) => {
+            if (active && Array.isArray(j?.labs)) setCurriculumLabs(j.labs as ScienceLabSummary[]);
+          });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
   }, [activeChild?.id]);
 
   const exp = experiments.find((e) => e.id === activeId);
@@ -194,6 +221,48 @@ function Inner() {
           <p className="text-xs font-bold text-[#5C6370]">
             عندك مختبر علوم خاص بدروسك كمان في <Link href="/" className="text-[#2457A7] underline">موادي</Link> جنب كل درس علوم.
           </p>
+        </section>
+      )}
+
+      {curriculumLabs.length > 0 && (
+        <section className="tactile-card rounded-3xl p-4 sm:p-5 space-y-3" data-testid="curriculum-labs-bridge">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-extrabold text-base sm:text-lg text-[#1F242B]">
+                تجارب منهج العلوم التفاعلية (بالسحب والإفلات)
+              </h2>
+              <p className="text-xs font-bold text-[#5C6370]">
+                تجارب كل درس في كتاب العلوم — اسحب الأدوات وجرّب التفاعل بنفسك
+              </p>
+            </div>
+            <span className="px-3 py-1 rounded-full bg-[#146B5E]/10 text-[#146B5E] text-xs font-extrabold">
+              {curriculumLabs.filter((l) => l.progress?.completed).length} / {curriculumLabs.length} مكتملة
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {curriculumLabs.map((l) => {
+              const done = Boolean(l.progress?.completed);
+              return (
+                <Link
+                  key={l.id}
+                  href={`/lab/${l.id}`}
+                  className="p-3.5 rounded-2xl border border-[#E4D9C8] bg-[#FAF6EE] hover:border-[#146B5E] transition-colors flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    {l.chapter_name && (
+                      <div className="text-[11px] font-bold text-[#5C6370] truncate">{l.chapter_name}</div>
+                    )}
+                    <div className="text-xs sm:text-sm font-extrabold text-[#1F242B] truncate">{l.title}</div>
+                  </div>
+                  {done ? (
+                    <CheckCircle2 className="w-4 h-4 shrink-0 text-[#146B5E]" aria-label="مكتملة" />
+                  ) : (
+                    <ArrowLeft className="w-4 h-4 shrink-0 text-[#2457A7]" aria-hidden="true" />
+                  )}
+                </Link>
+              );
+            })}
+          </div>
         </section>
       )}
     </div>

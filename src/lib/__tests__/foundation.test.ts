@@ -7,12 +7,12 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "rafeeq-foundation-test-"))
 process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
 
 import { afterAll, describe, expect, it } from "vitest";
-import {
-  childMayAccessOwner,
+import { childMayAccessOwner,
   contentOwnerIdsForChild,
   getDb,
   getFoldersWithStats,
   parentMayAccessOwner,
+  closeDb,
 } from "../db";
 import { ensureFoundationSeed } from "../foundation-seed";
 import {
@@ -24,7 +24,12 @@ import { FOUNDATION_LIBRARY_ID, GRADE_OPTIONS } from "../grades";
 import { childMayUseTimesTables, getTimesFocus, getTimesState, setTimesFocus } from "../times-tables";
 
 afterAll(() => {
-  fs.rmSync(tmpDir, { recursive: true, force: true });
+  closeDb();
+  try {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  } catch {
+    // ignore transient Windows file lock
+  }
 });
 
 const now = new Date().toISOString();

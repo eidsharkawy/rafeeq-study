@@ -945,6 +945,20 @@ export function getDb(): DatabaseSync {
   return globalThis.__rafeeqDb;
 }
 
+/** Closes the singleton SQLite handle (used by test cleanup and shutdown). */
+export function closeDb(): void {
+  const db = globalThis.__rafeeqDb;
+  if (db) {
+    try {
+      db.close();
+    } catch {
+      // ignore if already closed
+    }
+    globalThis.__rafeeqDb = undefined;
+  }
+  globalThis.__rafeeqSearchFtsReady = undefined;
+}
+
 export function getSetting(key: string): string | null {
   const db = getDb();
   const row = db.prepare("SELECT value FROM app_settings WHERE key = ?").get(key) as

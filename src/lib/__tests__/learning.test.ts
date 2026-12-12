@@ -9,7 +9,7 @@ process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
 
 import { afterAll, describe, expect, it } from "vitest";
 import { dayKey } from "../dates";
-import { getDb } from "../db";
+import { getDb, closeDb } from "../db";
 import {
   buildDailyReview,
   descendantsOf,
@@ -26,7 +26,12 @@ import {
 } from "../learning";
 
 afterAll(() => {
-  fs.rmSync(tmpDir, { recursive: true, force: true });
+  closeDb();
+  try {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  } catch {
+    // ignore transient Windows file lock
+  }
 });
 
 interface ItemReviewRow {

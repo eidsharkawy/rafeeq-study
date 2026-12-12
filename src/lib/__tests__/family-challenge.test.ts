@@ -6,7 +6,7 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "rafeeq-family-challenge-te
 process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
 
 import { afterAll, describe, expect, it } from "vitest";
-import { getDb } from "../db";
+import { getDb, closeDb } from "../db";
 import { scoreChildWeek } from "../sibling-competition-core";
 import {
   checkPrizeClaim,
@@ -25,7 +25,12 @@ import {
 } from "../family-challenge";
 
 afterAll(() => {
-  fs.rmSync(tmpDir, { recursive: true, force: true });
+  closeDb();
+  try {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  } catch {
+    // ignore transient Windows file lock
+  }
 });
 
 // Sat 2026-12-19 noon Riyadh: current week 12-19, previous (finished) 12-12..17.

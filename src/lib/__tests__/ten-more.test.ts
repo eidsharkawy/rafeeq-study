@@ -6,7 +6,7 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "rafeeq-ten-more-test-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
 
 import { afterAll, describe, expect, it } from "vitest";
-import { getDb } from "../db";
+import { getDb, closeDb } from "../db";
 import { addScheduleBlock } from "../next-ten";
 import { ensureEightIdeasSchema } from "../eight-ideas";
 import { isFeatureNew } from "../new-features";
@@ -24,7 +24,14 @@ import {
   weeklyChildSummary,
 } from "../ten-more";
 
-afterAll(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
+afterAll(() => {
+  closeDb();
+  try {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  } catch {
+    // ignore transient Windows file lock
+  }
+});
 
 const db = getDb();
 const now = new Date().toISOString();
