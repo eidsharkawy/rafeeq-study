@@ -15,6 +15,12 @@ import {
 } from "./elevenlabs";
 import { synthesizeEgyptianSpeechWithGemini } from "./gemini";
 import {
+  getOpenAiTtsConfigSignature,
+  getOpenAiTtsLastError,
+  hasOpenAiTtsKeys,
+  synthesizeBlocksWithOpenAiTts,
+} from "./openai-tts";
+import {
   isNaturalSummaryVoice,
   normalizeEdgeRate,
   resolveSummaryAudioState,
@@ -37,11 +43,16 @@ import {
 
 /**
  * Spoken (Egyptian Arabic) version of every lesson summary.
- * Primary: ElevenLabs (`eleven_v3`) natural human-like narration mastered to 128k 44.1kHz MP3.
- * Fallback 1: Gemini 2.5 Flash Preview TTS (Egyptian Cairene voice).
- * Fallback 2: Free Edge neural TTS (`ar-EG-SalmaNeural`).
+ * Primary: OpenAI (`gpt-4o-mini-tts`) natural human-like narration mastered to 128k 44.1kHz MP3.
+ * Fallback 1: ElevenLabs (`eleven_v3`) if keys are configured.
+ * Fallback 2: Gemini 2.5 Flash Preview TTS (Egyptian Cairene voice).
+ * Fallback 3: Free Edge neural TTS (`ar-EG-SalmaNeural`).
  * Files live next to the database (`data/summary-audio/<folder>-<hash>.mp3`).
  */
+
+function hasNaturalVoiceKeys(): boolean {
+  return hasOpenAiTtsKeys() || hasElevenLabsKeys();
+}
 
 const SCHEMA_SQL = `
   CREATE TABLE IF NOT EXISTS summary_audio (
@@ -167,24 +178,32 @@ function speechForFolder(folderId: string): {
   const title = folderTitle(folderId);
   const pieces = buildSummarySpeech({ title, content: record.content });
   const naturalBlocks = buildNaturalSummaryBlocks({ title, content: record.content });
-  const usingElevenLabs = hasElevenLabsKeys();
-  const payload = usingElevenLabs
+  const usingOpenAi = hasOpenAiTtsKeys();
+  const usingElevenLabs = !usingOpenAi && hasElevenLabsKeys();
+  const payload = usingOpenAi
     ? {
         v: NATURAL_SPEECH_VERSION,
-        provider: "elevenlabs",
-        sig: getElevenLabsConfigSignature(),
+        provider: "openai",
+        sig: getOpenAiTtsConfigSignature(),
         naturalBlocks,
       }
-    : {
-        v: SPEECH_VERSION,
-        provider: "gemini-edge",
-        ar: AR_VOICE,
-        en: EN_VOICE,
-        // hash payload only (kept as-is so ready audio stays fresh); synthesis uses normalizeEdgeRate
-        rate: "0%",
-        naturalBlocks,
-        pieces,
-      };
+    : usingElevenLabs
+      ? {
+          v: NATURAL_SPEECH_VERSION,
+          provider: "elevenlabs",
+          sig: getElevenLabsConfigSignature(),
+          naturalBlocks,
+        }
+      : {
+          v: SPEECH_VERSION,
+          provider: "gemini-edge",
+          ar: AR_VOICE,
+          en: EN_VOICE,
+          // hash payload only (kept as-is so ready audio stays fresh); synthesis uses normalizeEdgeRate
+          rate: "0%",
+          naturalBlocks,
+          pieces,
+        };
   const hash = crypto.createHash("sha1").update(JSON.stringify(payload)).digest("hex");
   return { pieces, naturalBlocks, hash };
 }
@@ -250,20 +269,19 @@ export function getSummaryAudioInfo(folderId: string, opts: { schedule?: boolean
     row && row.file_name && fs.existsSync(summaryAudioPath(row.file_name))
   );
   const naturalVoice = isNaturalSummaryVoice(row?.voice);
+  const naturalKeys = hasNaturalVoiceKeys();
   // A fallback-voice file (Edge/Gemini) is playable but never "fresh" while
-  // ElevenLabs keys exist: it must be regenerated with the natural voice
-  // once the balance is back. (Previously the fallback was persisted under
-  // the ElevenLabs hash, so it looked fresh and never retried.)
+  // natural-voice keys exist: it must be regenerated once available.
   const fresh = Boolean(
     row && row.status === "ready" && row.content_hash === speech.hash && hasPlayableFile &&
-    (!hasElevenLabsKeys() || naturalVoice)
+    (!naturalKeys || naturalVoice)
   );
   const pending = isSummaryAudioPending(folderId);
   const failedAt = state().lastFail.get(folderId);
   const recentlyFailed = Boolean(failedAt && Date.now() - failedAt <= RETRY_AFTER_FAIL_MS);
   const contentStale = Boolean(row && row.content_hash !== speech.hash);
   const fallbackRetryDue = hasPlayableFile && !naturalVoice && shouldRetryNaturalVoice({
-    voice: row?.voice, hasElevenLabsKeys: hasElevenLabsKeys(), updatedAt: row?.updated_at,
+    voice: row?.voice, hasNaturalVoiceKeys: naturalKeys, updatedAt: row?.updated_at,
   });
   let queuedNow = false;
   if (
@@ -280,9 +298,11 @@ export function getSummaryAudioInfo(folderId: string, opts: { schedule?: boolean
     recentlyFailed,
     hasFailedRecord: row?.status === "failed",
   });
-  const fallbackReason = hasPlayableFile && !naturalVoice && hasElevenLabsKeys()
-    ? row?.error || getElevenLabsLastError()?.reasonAr ||
-      "ده صوت عادي مؤقت — الصوت الطبيعي (ElevenLabs) هيتجدد تلقائياً أول ما يبقى متاح"
+  const fallbackReason = hasPlayableFile && !naturalVoice && naturalKeys
+    ? row?.error ||
+      (hasOpenAiTtsKeys() ? getOpenAiTtsLastError()?.reasonAr : null) ||
+      (hasElevenLabsKeys() ? getElevenLabsLastError()?.reasonAr : null) ||
+      "ده صوت عادي مؤقت — الصوت الطبيعي هيتجدد تلقائياً أول ما يبقى متاح"
     : null;
   const extra = {
     voice: row?.voice || null,
@@ -398,10 +418,36 @@ async function generateSummaryAudio(folderId: string): Promise<void> {
   const hasPlayableFile = Boolean(
     existing && existing.file_name && fs.existsSync(summaryAudioPath(existing.file_name))
   );
-  let elevenLabsReason = "";
+  let naturalFailureReason = "";
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "rafeeq-sumaudio-"));
   try {
-    // Tier 1: ElevenLabs human-like neural narration (Egyptian Arabic flow)
+    // Tier 1: OpenAI (`gpt-4o-mini-tts`) natural Egyptian narration
+    if (hasOpenAiTtsKeys() && speech.naturalBlocks.length > 0) {
+      const oaRes = await synthesizeBlocksWithOpenAiTts(
+        speech.naturalBlocks.map((b) => ({
+          text: b.text,
+          role: "ar" as const,
+          pauseAfterMs: b.pauseAfterMs,
+        }))
+      );
+      if (oaRes && oaRes.buffer.length >= 2000) {
+        const outOa = path.join(work, "final-oa.mp3");
+        fs.writeFileSync(outOa, oaRes.buffer);
+        await persistSummaryAudioFile(
+          folderId,
+          hash,
+          outOa,
+          `openai:${oaRes.model}:${oaRes.voice}`
+        );
+        return;
+      }
+      naturalFailureReason =
+        getOpenAiTtsLastError()?.reasonAr ||
+        "الصوت الطبيعي (OpenAI) ما اشتغلش المرة دي، هنحاول تاني تلقائياً";
+      console.error(`[summary-audio] ${folderId} openai failed: ${naturalFailureReason}`);
+    }
+
+    // Tier 2: ElevenLabs human-like neural narration (Egyptian Arabic flow)
     if (hasElevenLabsKeys() && speech.naturalBlocks.length > 0) {
       const arVoice = getElevenLabsVoice("ar");
       const longModel = getElevenLabsLongModel();
@@ -428,21 +474,23 @@ async function generateSummaryAudio(folderId: string): Promise<void> {
         );
         return;
       }
-      // ElevenLabs failed (quota etc.): record WHY — never fall back silently.
-      elevenLabsReason = getElevenLabsLastError()?.reasonAr ||
+      const elReason =
+        getElevenLabsLastError()?.reasonAr ||
         "الصوت الطبيعي (ElevenLabs) ما اشتغلش المرة دي، هنحاول تاني تلقائياً";
-      console.error(`[summary-audio] ${folderId} elevenlabs failed: ${elevenLabsReason}`);
-      if (hasPlayableFile && existing && existing.content_hash === hash) {
-        // Keep the old audio playing; just stamp the reason + time so the
-        // natural-voice retry is spaced out (see shouldRetryNaturalVoice)
-        // instead of re-synthesizing a fallback on every attempt.
-        getDb().prepare("UPDATE summary_audio SET error = ?, updated_at = ? WHERE folder_id = ?")
-          .run(elevenLabsReason.slice(0, 300), new Date().toISOString(), folderId);
-        return;
-      }
+      if (!naturalFailureReason) naturalFailureReason = elReason;
+      console.error(`[summary-audio] ${folderId} elevenlabs failed: ${elReason}`);
     }
 
-    // Tier 2: Gemini 2.5 Flash Preview TTS (Egyptian Cairene voice)
+    if (hasNaturalVoiceKeys() && hasPlayableFile && existing && existing.content_hash === hash) {
+      // Keep the old audio playing; just stamp the reason + time so the
+      // natural-voice retry is spaced out (see shouldRetryNaturalVoice)
+      // instead of re-synthesizing a fallback on every attempt.
+      getDb().prepare("UPDATE summary_audio SET error = ?, updated_at = ? WHERE folder_id = ?")
+        .run(naturalFailureReason.slice(0, 300), new Date().toISOString(), folderId);
+      return;
+    }
+
+    // Tier 3: Gemini 2.5 Flash Preview TTS (Egyptian Cairene voice)
     if (speech.naturalBlocks.length > 0) {
       try {
         const joinedNatural = speech.naturalBlocks.map((b) => b.text).join("\n\n");
@@ -470,7 +518,7 @@ async function generateSummaryAudio(folderId: string): Promise<void> {
           if (mastered.length >= 2000) {
             const outGem = path.join(work, "final-gemini.mp3");
             fs.writeFileSync(outGem, mastered);
-            await persistSummaryAudioFile(folderId, hash, outGem, "gemini-tts:Sulafat", elevenLabsReason);
+            await persistSummaryAudioFile(folderId, hash, outGem, "gemini-tts:Sulafat", naturalFailureReason);
             return;
           }
         }
@@ -479,7 +527,7 @@ async function generateSummaryAudio(folderId: string): Promise<void> {
       }
     }
 
-    // Tier 3: Edge TTS fallback (punctuation-only pieces skipped)
+    // Tier 4: Edge TTS fallback (punctuation-only pieces skipped)
     const speakable = (t: string) => /[A-Za-z0-9\u0621-\u063A\u0641-\u064A\u0671-\u06D3]/.test(t);
     const pieces = speech.pieces.filter((p) => p.kind !== "speech" || speakable(p.text));
     const clipIds = new Map<string, string>();
@@ -530,7 +578,7 @@ async function generateSummaryAudio(folderId: string): Promise<void> {
     );
     if (concat.code !== 0 || !fs.existsSync(out)) throw new Error("ffmpeg concat failed");
 
-    await persistSummaryAudioFile(folderId, hash, out, `${AR_VOICE}+${EN_VOICE}`, elevenLabsReason);
+    await persistSummaryAudioFile(folderId, hash, out, `${AR_VOICE}+${EN_VOICE}`, naturalFailureReason);
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
   }
@@ -563,10 +611,10 @@ export function removeSummaryAudio(folderId: string): void {
   getDb().prepare("DELETE FROM summary_audio WHERE folder_id = ?").run(folderId);
 }
 
-/** Queues missing/stale summary audio. Skips boot-time sweeps when ElevenLabs keys are active unless forced. */
+/** Queues missing/stale summary audio. Skips boot-time sweeps when natural-voice keys are active unless forced. */
 export function sweepSummaryAudio(): number {
   ensureSchema();
-  if (hasElevenLabsKeys() && process.env.SUMMARY_AUDIO_SWEEP !== "force") {
+  if (hasNaturalVoiceKeys() && process.env.SUMMARY_AUDIO_SWEEP !== "force") {
     return 0;
   }
   const rows = getDb().prepare("SELECT folder_id FROM lesson_summaries").all() as Array<{ folder_id: string }>;

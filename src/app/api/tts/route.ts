@@ -10,6 +10,13 @@ import {
   hasElevenLabsKeys,
   synthesizeWithElevenLabs,
 } from "@/lib/elevenlabs";
+import {
+  getOpenAiTtsModel,
+  getOpenAiVoice,
+  hasOpenAiTtsKeys,
+  synthesizeWithOpenAiTts,
+  type OpenAiVoiceRole,
+} from "@/lib/openai-tts";
 import { allowRequest, getClientIp } from "@/lib/rate-limit";
 import {
   buildTtsCacheKey,
@@ -111,12 +118,33 @@ function elevenLabsVoiceForAccent(accent: TtsAccent): string {
   return getElevenLabsVoice("en-US");
 }
 
+function openAiRoleForAccent(accent: TtsAccent): OpenAiVoiceRole {
+  return accent === "ar-EG" ? "ar" : accent;
+}
+
 async function synthesize(
   accent: TtsAccent,
   text: string,
   slow: boolean
 ): Promise<SynthOutcome | null> {
-  // Primary (all accents): ElevenLabs Flash v2.5 natural human-like audio
+  // Primary (all accents): OpenAI `gpt-4o-mini-tts` natural human-like audio
+  if (hasOpenAiTtsKeys()) {
+    const oaRes = await synthesizeWithOpenAiTts({
+      text,
+      role: openAiRoleForAccent(accent),
+      slow,
+      timeoutMs: 12_000,
+    });
+    if (oaRes) {
+      return {
+        buffer: oaRes.buffer,
+        cacheOnDisk: true,
+        source: `openai:${oaRes.model}`,
+      };
+    }
+  }
+
+  // Tier 2: ElevenLabs Flash v2.5 natural human-like audio
   if (hasElevenLabsKeys()) {
     const elRes = await synthesizeWithElevenLabs({
       text,
@@ -136,6 +164,8 @@ async function synthesize(
     }
   }
 
+  const allowFallbackDiskCache = !hasOpenAiTtsKeys() && !hasElevenLabsKeys();
+
   if (accent === "ar-EG") {
     const edgeBuf = await synthesizeWithEdgeTts({
       text,
@@ -143,7 +173,7 @@ async function synthesize(
       rate: slow ? "-18%" : "+0%",
     });
     if (edgeBuf) {
-      return { buffer: edgeBuf, cacheOnDisk: !hasElevenLabsKeys(), source: "edge-neural" };
+      return { buffer: edgeBuf, cacheOnDisk: allowFallbackDiskCache, source: "edge-neural" };
     }
 
     const googleArUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(
@@ -162,7 +192,7 @@ async function synthesize(
     rate: slow ? "-22%" : "+0%",
   });
   if (edgeEnBuf) {
-    return { buffer: edgeEnBuf, cacheOnDisk: !hasElevenLabsKeys(), source: "edge-neural" };
+    return { buffer: edgeEnBuf, cacheOnDisk: allowFallbackDiskCache, source: "edge-neural" };
   }
 
   if (!slow) {
@@ -171,7 +201,7 @@ async function synthesize(
     )}&type=${accent === "en-GB" ? 1 : 2}`;
     const youdaoBuf = await fetchAudioBuffer(youdaoUrl);
     if (youdaoBuf) {
-      return { buffer: youdaoBuf, cacheOnDisk: !hasElevenLabsKeys(), source: "youdao" };
+      return { buffer: youdaoBuf, cacheOnDisk: allowFallbackDiskCache, source: "youdao" };
     }
   }
 
@@ -180,7 +210,7 @@ async function synthesize(
   )}&tl=${accent}&client=tw-ob${slow ? "&ttsspeed=0.24" : ""}`;
   const googleBuf = await fetchAudioBuffer(googleUrl);
   if (googleBuf) {
-    return { buffer: googleBuf, cacheOnDisk: !hasElevenLabsKeys(), source: "google" };
+    return { buffer: googleBuf, cacheOnDisk: allowFallbackDiskCache, source: "google" };
   }
 
   return null;
@@ -231,9 +261,13 @@ export async function GET(request: Request) {
   }
 
   const baseKey = buildTtsCacheKey(accent, text, slow);
-  // el-v3: el-v2 cache was poisoned with Edge fallbacks saved while the
-  // ElevenLabs quota was empty; a new namespace forces natural-voice audio.
-  const cacheKey = hasElevenLabsKeys() ? `el-v3:${baseKey}` : baseKey;
+  const role = openAiRoleForAccent(accent);
+  // Separate namespaces so fallback caches never mask natural-voice upgrades.
+  const cacheKey = hasOpenAiTtsKeys()
+    ? `oa-v1:${getOpenAiTtsModel()}:${getOpenAiVoice(role)}:${baseKey}`
+    : hasElevenLabsKeys()
+      ? `el-v3:${baseKey}`
+      : baseKey;
   const hash = crypto
     .createHash("sha256")
     .update(cacheKey)

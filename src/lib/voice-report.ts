@@ -3,6 +3,7 @@ import path from "node:path";
 import { getDb } from "./db";
 import { synthesizeWithEdgeTts } from "./edge-tts";
 import { getElevenLabsLongModel, getElevenLabsVoice, hasElevenLabsKeys, synthesizeWithElevenLabs } from "./elevenlabs";
+import { hasOpenAiTtsKeys, synthesizeBlocksWithOpenAiTts } from "./openai-tts";
 import { getFinalsPlanView } from "./finals-revision";
 import { getSmartDashboard } from "./parent-smart-dashboard";
 import { prepareEgyptianSpeechText } from "./tts-core";
@@ -109,7 +110,19 @@ function extrasFor(childId: string): VoiceReportExtras {
 }
 
 function defaultProviders(): TtsProvider[] {
-  return [
+  const providers: TtsProvider[] = [];
+  if (hasOpenAiTtsKeys()) {
+    providers.push({
+      name: "openai-tts",
+      synthesize: async (text) => {
+        const res = await synthesizeBlocksWithOpenAiTts([{ text, role: "ar" }], {
+          timeoutMs: 60_000,
+        });
+        return res?.buffer ?? null;
+      },
+    });
+  }
+  providers.push(
     {
       name: "edge-neural",
       synthesize: (text) =>
@@ -128,8 +141,9 @@ function defaultProviders(): TtsProvider[] {
         });
         return res?.buffer ?? null;
       },
-    },
-  ];
+    }
+  );
+  return providers;
 }
 
 declare global {
