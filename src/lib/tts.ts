@@ -5,6 +5,7 @@ import {
   AUDIO_TAIL_PAD_MS,
   computePreRollMs,
   padPcmChannel,
+  splitStoryParagraphsToChunks,
   type TtsAccent,
 } from "./tts-core";
 
@@ -17,6 +18,7 @@ let activeAudioBlobUrl: string | null = null;
 let activeBufferSource: AudioBufferSourceNode | null = null;
 let activeUtterance: SpeechSynthesisUtterance | null = null;
 let activeTimer: ReturnType<typeof setTimeout> | null = null;
+let activeCancelResolver: (() => void) | null = null;
 let speakRequestId = 0;
 
 // In-memory LRU client cache: cacheKey -> MP3 ArrayBuffer
@@ -174,6 +176,11 @@ function revokeActiveBlobUrl() {
 
 export function stopSpeaking() {
   speakRequestId += 1;
+  if (activeCancelResolver) {
+    const cancelResolve = activeCancelResolver;
+    activeCancelResolver = null;
+    cancelResolve();
+  }
   if (activeTimer) {
     clearTimeout(activeTimer);
     activeTimer = null;
@@ -523,6 +530,7 @@ export async function speakArabicAudio(
   text: string,
   options?: {
     slow?: boolean;
+    waitForEnd?: boolean;
     onStart?: () => void;
     onEnd?: () => void;
   }
@@ -536,6 +544,50 @@ export async function speakArabicAudio(
 
   stopSpeaking();
   const reqId = speakRequestId;
+  const waitForEnd = Boolean(options?.waitForEnd);
+
+  const runPlayback = (
+    invoke: (notifyEnd: () => void) => Promise<{ ok: boolean; usedServer: boolean }>
+  ): Promise<{ spoken: boolean; usedServer: boolean; cancelled?: boolean }> => {
+    return new Promise((resolve) => {
+      let finished = false;
+      let usedServer = false;
+      const done = (res: { spoken: boolean; usedServer: boolean; cancelled?: boolean }) => {
+        if (finished) return;
+        finished = true;
+        if (activeCancelResolver === onCancel) activeCancelResolver = null;
+        if (res.spoken) options?.onEnd?.();
+        resolve(res);
+      };
+      const onCancel = () => {
+        done({ spoken: false, usedServer: false, cancelled: true });
+      };
+      activeCancelResolver = onCancel;
+
+      void invoke(() => {
+        if (reqId !== speakRequestId) {
+          done({ spoken: false, usedServer: false, cancelled: true });
+        } else {
+          done({ spoken: true, usedServer });
+        }
+      }).then((started) => {
+        if (reqId !== speakRequestId) {
+          done({ spoken: false, usedServer: false, cancelled: true });
+          return;
+        }
+        if (!started.ok) {
+          done({ spoken: false, usedServer: false });
+          return;
+        }
+        usedServer = started.usedServer;
+        if (!waitForEnd) {
+          if (activeCancelResolver === onCancel) activeCancelResolver = null;
+          finished = true;
+          resolve({ spoken: true, usedServer });
+        }
+      });
+    });
+  };
 
   const slow = Boolean(options?.slow);
   const url = buildTtsUrl(clean, "ar-EG", slow);
@@ -544,35 +596,209 @@ export async function speakArabicAudio(
   if (reqId !== speakRequestId) {
     return { spoken: false, usedServer: false, cancelled: true };
   }
-  if (!bytes) {
-    return { spoken: false, usedServer: false };
+
+  if (bytes) {
+    const serverOutcome = await runPlayback(async (notifyEnd) => {
+      const playedWebAudio = await playAudioBytesNoClip(bytes, reqId, {
+        playbackRate: 1.0,
+        onStart: options?.onStart,
+        onEnd: notifyEnd,
+      });
+      if (reqId !== speakRequestId) return { ok: false, usedServer: true };
+      if (playedWebAudio) return { ok: true, usedServer: true };
+
+      const playedBlob = await playAudioBlobFallback(bytes, reqId, {
+        playbackRate: 1.0,
+        onStart: options?.onStart,
+        onEnd: notifyEnd,
+      });
+      return { ok: playedBlob, usedServer: true };
+    });
+    if (serverOutcome.spoken || serverOutcome.cancelled) return serverOutcome;
   }
 
-  const playedWebAudio = await playAudioBytesNoClip(bytes, reqId, {
-    playbackRate: 1.0,
-    onStart: options?.onStart,
-    onEnd: options?.onEnd,
+  if (!isTtsSupported() || reqId !== speakRequestId) {
+    return { spoken: false, usedServer: false, cancelled: reqId !== speakRequestId };
+  }
+
+  return runPlayback(async (notifyEnd) => {
+    const synth = window.speechSynthesis;
+    const voices = synth.getVoices();
+    const arVoice = voices.find((v) => v.lang.toLowerCase().startsWith("ar")) || null;
+    const utter = new SpeechSynthesisUtterance(clean);
+    utter.lang = "ar-EG";
+    utter.rate = slow ? 0.68 : 0.92;
+    if (arVoice) utter.voice = arVoice;
+    utter.onstart = () => {
+      if (reqId === speakRequestId) options?.onStart?.();
+    };
+    utter.onend = () => {
+      if (activeUtterance === utter) activeUtterance = null;
+      notifyEnd();
+    };
+    utter.onerror = () => {
+      if (activeUtterance === utter) activeUtterance = null;
+      notifyEnd();
+    };
+    try {
+      synth.resume();
+    } catch {
+      // ignore
+    }
+    activeUtterance = utter;
+    synth.speak(utter);
+    return { ok: true, usedServer: false };
   });
-  if (reqId !== speakRequestId) {
-    return { spoken: false, usedServer: false, cancelled: true };
-  }
-  if (playedWebAudio) {
-    return { spoken: true, usedServer: true };
-  }
+}
 
-  const playedBlob = await playAudioBlobFallback(bytes, reqId, {
-    playbackRate: 1.0,
-    onStart: options?.onStart,
-    onEnd: options?.onEnd,
+export async function speakEnglishAudio(
+  text: string,
+  options?: {
+    slow?: boolean;
+    accent?: "en-US" | "en-GB";
+    waitForEnd?: boolean;
+    onStart?: () => void;
+    onEnd?: () => void;
+  }
+): Promise<{ spoken: boolean; cancelled?: boolean }> {
+  primeAudioContextSync();
+
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (!clean) return { spoken: false };
+
+  stopSpeaking();
+  const reqId = speakRequestId;
+  const accent = options?.accent || "en-US";
+  const slow = Boolean(options?.slow);
+  const waitForEnd = Boolean(options?.waitForEnd);
+
+  const bytes =
+    clean.length <= MAX_TTS_TEXT_LENGTH
+      ? await fetchAudioBytes(
+          buildTtsUrl(clean, accent, slow),
+          `${accent}:${slow ? "slow:" : ""}${clean.toLowerCase()}`
+        )
+      : null;
+
+  if (reqId !== speakRequestId) return { spoken: false, cancelled: true };
+
+  return new Promise((resolve) => {
+    let finished = false;
+    const finish = (res: { spoken: boolean; cancelled?: boolean }) => {
+      if (finished) return;
+      finished = true;
+      if (activeCancelResolver === onCancel) activeCancelResolver = null;
+      if (res.spoken) options?.onEnd?.();
+      resolve(res);
+    };
+    const onCancel = () => finish({ spoken: false, cancelled: true });
+    activeCancelResolver = onCancel;
+
+    const finishAfterPlayback = () => {
+      if (reqId !== speakRequestId) finish({ spoken: false, cancelled: true });
+      else finish({ spoken: true });
+    };
+
+    void (async () => {
+      if (bytes) {
+        const playedWeb = await playAudioBytesNoClip(bytes, reqId, {
+          playbackRate: 1.0,
+          onStart: options?.onStart,
+          onEnd: finishAfterPlayback,
+        });
+        if (reqId !== speakRequestId) {
+          finish({ spoken: false, cancelled: true });
+          return;
+        }
+        if (playedWeb) {
+          if (!waitForEnd) {
+            if (activeCancelResolver === onCancel) activeCancelResolver = null;
+            finished = true;
+            resolve({ spoken: true });
+          }
+          return;
+        }
+
+        const playedBlob = await playAudioBlobFallback(bytes, reqId, {
+          playbackRate: 1.0,
+          onStart: options?.onStart,
+          onEnd: finishAfterPlayback,
+        });
+        if (reqId !== speakRequestId) {
+          finish({ spoken: false, cancelled: true });
+          return;
+        }
+        if (playedBlob) {
+          if (!waitForEnd) {
+            if (activeCancelResolver === onCancel) activeCancelResolver = null;
+            finished = true;
+            resolve({ spoken: true });
+          }
+          return;
+        }
+      }
+
+      if (!isTtsSupported() || reqId !== speakRequestId) {
+        finish({ spoken: false, cancelled: reqId !== speakRequestId });
+        return;
+      }
+
+      speakWithWebSpeech(clean, reqId, {
+        slow,
+        accent,
+        onStart: options?.onStart,
+        onEnd: finishAfterPlayback,
+      });
+      if (!waitForEnd) {
+        if (activeCancelResolver === onCancel) activeCancelResolver = null;
+        finished = true;
+        resolve({ spoken: true });
+      }
+    })();
   });
-  if (reqId !== speakRequestId) {
-    return { spoken: false, usedServer: false, cancelled: true };
-  }
-  if (playedBlob) {
-    return { spoken: true, usedServer: true };
-  }
+}
 
-  return { spoken: false, usedServer: false };
+/**
+ * قراءة فقرات القصة سطراً بسطر وبالتسلسل الكامل بدون مقاطعة السطر السابق.
+ */
+export async function speakStorySequence(
+  paragraphs: readonly string[],
+  options?: {
+    lang?: "ar" | "en";
+    accent?: "en-US" | "en-GB";
+    onParagraphChange?: (paragraphIndex: number | null) => void;
+    isCancelled?: () => boolean;
+  }
+): Promise<boolean> {
+  const chunks = splitStoryParagraphsToChunks(paragraphs, 220);
+  if (chunks.length === 0) return false;
+
+  const lang = options?.lang || "ar";
+  for (const chunk of chunks) {
+    if (options?.isCancelled?.()) {
+      options?.onParagraphChange?.(null);
+      return false;
+    }
+    options?.onParagraphChange?.(chunk.paragraphIndex);
+    if (lang === "en") {
+      const res = await speakEnglishAudio(chunk.text, {
+        accent: options?.accent,
+        waitForEnd: true,
+      });
+      if (res.cancelled || options?.isCancelled?.()) {
+        options?.onParagraphChange?.(null);
+        return false;
+      }
+    } else {
+      const res = await speakArabicAudio(chunk.text, { waitForEnd: true });
+      if (res.cancelled || options?.isCancelled?.()) {
+        options?.onParagraphChange?.(null);
+        return false;
+      }
+    }
+  }
+  options?.onParagraphChange?.(null);
+  return true;
 }
 
 // Phase 4: RafiqFace also plays the correct/wrong sound on mood change,

@@ -851,7 +851,8 @@ export function KgHandwritingStudio() {
     );
   }
 
-  const backHref = isPreview && requestedLib ? `/kg?library=${encodeURIComponent(requestedLib)}` : "/kg";
+  const hasPreviewQuery = Boolean(requestedLib);
+  void hasPreviewQuery;
 
   return (
     <div className="max-w-4xl mx-auto space-y-5">
@@ -859,14 +860,6 @@ export function KgHandwritingStudio() {
       <div className="tactile-card rounded-3xl p-5 bg-gradient-to-l from-[#FFFDF9] to-[#FAF1DC] border-2 border-[#E6A817]/35 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <Link
-              href={backHref}
-              onClick={() => stopKgAudio()}
-              className="tactile-btn tactile-btn-soft min-h-[48px] px-4 rounded-2xl text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5"
-            >
-              <ArrowRight className="w-4 h-4" />
-              <span>الخريطة</span>
-            </Link>
             <div>
               <h1 className="text-xl sm:text-2xl font-extrabold text-[#1F242B] flex items-center gap-2">
                 <NotebookPen className="w-6 h-6 text-[#146B5E] shrink-0" aria-hidden="true" />

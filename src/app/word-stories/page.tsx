@@ -7,9 +7,10 @@ import { ArrowLeft, BookOpenText, Home, Volume2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { ChoiceQuestion } from "@/components/learn/ChoiceQuestion";
+import { BattleProvider } from "@/components/learn/BattleArena";
 import { RafiqFace } from "@/components/learn/RafiqFace";
 import { highlightSegments } from "@/lib/word-stories-core";
-import { playFeedbackSound, speakArabicAudio, speakEnglish, stopSpeaking } from "@/lib/tts";
+import { playFeedbackSound, speakEnglish, speakStorySequence, stopSpeaking } from "@/lib/tts";
 
 interface StoryQuestionView {
   id: string;
@@ -41,6 +42,9 @@ function WordStoryInner() {
   const [reveal, setReveal] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [reading, setReading] = useState(false);
+  const [activePara, setActivePara] = useState<number | null>(null);
+  const stopReadRef = React.useRef(false);
+  const [lastBattle, setLastBattle] = useState<{ key: string; correct: boolean } | null>(null);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/learn/word-stories", {
@@ -63,7 +67,10 @@ function WordStoryInner() {
   useEffect(() => {
     setData(null);
     void load();
-    return () => stopSpeaking();
+    return () => {
+      stopReadRef.current = true;
+      stopSpeaking();
+    };
   }, [activeChild?.id, load]);
 
   const current = data?.questions[index];
@@ -91,31 +98,26 @@ function WordStoryInner() {
     const result = await res.json();
     playFeedbackSound(result.correct ? "correct" : "wrong", !soundMuted);
     setReveal(String(result.correctAnswer || ""));
+    setLastBattle({ key: `word-story:${current.id}`, correct: Boolean(result.correct) });
     if (result.payload) setData(result.payload as StoryPayload);
   };
 
   const readStory = async () => {
     if (!data || reading) {
+      stopReadRef.current = true;
       stopSpeaking();
       setReading(false);
+      setActivePara(null);
       return;
     }
+    stopReadRef.current = false;
     setReading(true);
-    // Arabic TTS caps at 260 chars per call: read sentence-sized chunks.
-    const chunks: string[] = [];
-    for (const p of data.paragraphs) {
-      for (const sentence of p.split(/(?<=[.!؟])\s+/)) {
-        const s = sentence.trim();
-        if (!s) continue;
-        if (chunks.length && (chunks[chunks.length - 1] + " " + s).length <= 240) {
-          chunks[chunks.length - 1] += " " + s;
-        } else chunks.push(s.slice(0, 240));
-      }
-    }
-    for (const chunk of chunks) {
-      const r = await speakArabicAudio(chunk);
-      if (r.cancelled || !r.spoken) break;
-    }
+    await speakStorySequence(data.paragraphs, {
+      lang: "ar",
+      onParagraphChange: setActivePara,
+      isCancelled: () => stopReadRef.current,
+    });
+    setActivePara(null);
     setReading(false);
   };
 
@@ -156,7 +158,12 @@ function WordStoryInner() {
               </button>
             </div>
             {data.paragraphs.map((p, i) => (
-              <p key={i} className="text-base sm:text-lg font-bold leading-loose text-[#1F242B]">
+              <p
+                key={i}
+                className={`text-base sm:text-lg font-bold leading-loose text-[#1F242B] rounded-2xl px-2.5 py-1 transition-colors ${
+                  reading && activePara === i ? "bg-[#146B5E]/10" : ""
+                }`}
+              >
                 {highlightSegments(p, data.words.map((w) => w.word)).map((seg, j) =>
                   seg.highlighted ? (
                     <mark key={j} className="bg-[#E6A817]/30 text-[#7A5A12] rounded px-1 font-english" dir="ltr">
@@ -198,6 +205,11 @@ function WordStoryInner() {
             </section>
           ) : current ? (
             <div className="space-y-4">
+              <BattleProvider
+                total={data.questions.length}
+                setKey={`word-story:${data.title}`}
+                lastResult={lastBattle}
+              />
               <div className="text-xs font-extrabold text-[#146B5E]" data-testid="word-story-progress">
                 سؤال {index + 1} من {data.questions.length}
               </div>

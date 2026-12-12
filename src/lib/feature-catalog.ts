@@ -67,6 +67,7 @@ export const FEATURE_CATALOG: FeatureEntry[] = [
   { id: "kg", title: "عالم ألعاب الصغيرين", desc: "ألعاب حروف وأرقام وكتابة للصغيرين", href: "/kg", group: "study", audience: "kid", keywords: "أطفال صغيرين حروف أرقام ألعاب kg", core: true },
   { id: "focus-timer", title: "مؤقت التركيز", desc: "ذاكر بتركيز على فترات قصيرة", href: "/focus-timer", group: "study", audience: "kid", keywords: "تركيز مؤقت وقت مذاكرة" },
   // ---- لعب وتحديات
+  { id: "games-arcade", title: "صالة الألعاب والشخصيات", desc: "ألعاب إنجليزية تفاعلية واختار شخصيتك للمعارك والألعاب", href: "/games", group: "play", audience: "kid", keywords: "ألعاب شخصيات إنجليزي صياد الكلمات الذاكرة سباق", core: true },
   { id: "challenges", title: "التحديات اليومية", desc: "تحدي جديد كل يوم ونجوم زيادة", href: "/challenges", group: "play", audience: "kid", keywords: "تحدي يومي نجوم", core: true },
   { id: "challenge-plus", title: "أسئلة تحدي للأذكياء", desc: "أسئلة أصعب للي عايز يتحدى نفسه", href: "/challenge-plus", group: "play", audience: "kid", keywords: "تحدي أذكياء أسئلة صعبة", newId: "challenge-plus" },
   { id: "duel", title: "تحدي أخ مباشر", desc: "العب ضد أخوك في نفس الوقت", href: "/duel", group: "play", audience: "kid", keywords: "أخ منافسة مباشر لعب", newId: "duel" },

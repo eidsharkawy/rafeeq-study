@@ -17,6 +17,7 @@ import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
 import { ReportButton } from "@/components/ReportButton";
 import { RafiqFace } from "../learn/RafiqFace";
+import { BattleProvider } from "../learn/BattleArena";
 import { MistakeExplanation } from "../learn/MistakeExplanation";
 
 /**
@@ -57,6 +58,7 @@ export function DictationGame({
   const [wrongItems, setWrongItems] = useState<DictationItem[]>([]);
   const [finished, setFinished] = useState(false);
   const [starsEarned, setStarsEarned] = useState(0);
+  const [seed, setSeed] = useState(0);
   const [startedAt] = useState(() => Date.now());
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -150,6 +152,7 @@ export function DictationGame({
 
   const restart = (list: DictationItem[]) => {
     setDeck(list);
+    setSeed((s) => s + 1);
     setIndex(0);
     setTyped("");
     setHintLevel(0);
@@ -184,6 +187,13 @@ export function DictationGame({
         <span>الكلمة {index + 1} من {deck.length}</span>
         <span className="inline-flex items-center gap-2"><span>الإجابات الصحيحة: {score}</span><ReportButton itemType="word" itemId={current.word_id} /></span>
       </div>
+
+      <BattleProvider
+        key={seed}
+        total={deck.length}
+        setKey={`dictation:${folderId || "v"}:${seed}:${deck.map((d) => d.word_id).join(",")}`}
+        lastResult={checked !== "idle" ? { key: `${current.word_id}:${index}:${seed}`, correct: checked === "correct" } : null}
+      />
 
       <div className="rafiq-q-scroll space-y-3">
       <div className="tactile-card rounded-3xl p-4 sm:p-5 text-center space-y-2">

@@ -3,7 +3,6 @@
 import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { ArrowRight } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { ConceptCardsGame } from "@/components/games/ConceptCardsGame";
 import { DictationGame } from "@/components/games/DictationGame";
@@ -11,9 +10,12 @@ import { PronunciationGame } from "@/components/games/PronunciationGame";
 import { FlashcardsGame } from "@/components/games/FlashcardsGame";
 import { ListenPickGame } from "@/components/games/ListenPickGame";
 import { MatchPairsGame } from "@/components/games/MatchPairsGame";
+import { MemoryFlipGame } from "@/components/games/MemoryFlipGame";
+import { SentenceHeroGame } from "@/components/games/SentenceHeroGame";
 import { SpellBuilderGame } from "@/components/games/SpellBuilderGame";
 import { SubjectQuizGame } from "@/components/games/SubjectQuizGame";
 import { VocabMcqGame } from "@/components/games/VocabMcqGame";
+import { WordCatchGame } from "@/components/games/WordCatchGame";
 import { buildSmartQuizQuestions } from "@/lib/quiz-builder";
 import type { QuizQuestion, StudyCard, VocabWord } from "@/lib/types";
 import { foundationArtForFolder } from "@/lib/foundation";
@@ -24,6 +26,9 @@ const MODE_TITLES: Record<string, string> = {
   "vocab-mcq": "اختيار من متعدد",
   "listen-pick": "اسمع واختار",
   "match-pairs": "لعبة التوصيل",
+  "word-catch": "صياد الكلمات",
+  "memory-flip": "لعبة الذاكرة",
+  "sentence-hero": "سباق البطل",
   "spell-builder": "رتّب الحروف",
   "subject-quiz": "الاختبار التفاعلي",
   "concept-cards": "بطاقات المفاهيم",
@@ -37,7 +42,8 @@ function PlayPageInner() {
   const { folderId, mode } = params;
   const isWeakMode = folderId === "weak";
   const isReviewMode = folderId === "review";
-  const isVirtualFolder = isWeakMode || isReviewMode;
+  const isAllWordsMode = folderId === "all-words";
+  const isVirtualFolder = isWeakMode || isReviewMode || isAllWordsMode;
   const pagesParam = (searchParams.get("pages") || "").trim();
   const activePagesList = pagesParam
     ? pagesParam
@@ -68,12 +74,24 @@ function PlayPageInner() {
     setLoading(true);
 
     if (isVirtualFolder) {
-      fetch(isReviewMode ? "/api/review?limit=20" : "/api/words?weakOnly=true", { cache: "no-store" })
+      const endpoint = isReviewMode
+        ? "/api/review?limit=20"
+        : isAllWordsMode
+          ? "/api/words"
+          : "/api/words?weakOnly=true";
+      fetch(endpoint, { cache: "no-store" })
         .then((r) => r.json())
         .then((data) => {
           if (!active) return;
-          setTitle(isReviewMode ? "راجع النهارده" : "الكلمات الصعبة");
-          setWords((isReviewMode ? data.due : data.words) || []);
+          setTitle(
+            isReviewMode
+              ? "راجع النهارده"
+              : isAllWordsMode
+                ? "كل كلماتي الإنجليزية"
+                : "الكلمات الصعبة"
+          );
+          const list = (isReviewMode ? data.due : data.words) || [];
+          setWords(isAllWordsMode ? list.slice(0, 40) : list);
         })
         .catch(() => {
           if (active) setError("تعذر تحميل الكلمات");
@@ -117,13 +135,15 @@ function PlayPageInner() {
     return () => {
       active = false;
     };
-  }, [folderId, isVirtualFolder, isReviewMode, pagesParam]);
+  }, [folderId, isVirtualFolder, isReviewMode, isAllWordsMode, pagesParam]);
 
   const backHref = isReviewMode
     ? "/review"
-    : isWeakMode
-    ? "/weak-words"
-    : `/folder/${folderId}${pagesParam ? `?pages=${encodeURIComponent(pagesParam)}` : ""}`;
+    : isAllWordsMode
+      ? "/games"
+      : isWeakMode
+        ? "/weak-words"
+        : `/folder/${folderId}${pagesParam ? `?pages=${encodeURIComponent(pagesParam)}` : ""}`;
   const dbFolderId = isVirtualFolder ? null : folderId;
 
   const effectiveQuizQuestions = useMemo(
@@ -140,15 +160,7 @@ function PlayPageInner() {
   return (
     <AppShell>
       {/* Top Bar */}
-      <div className="rafiq-q-head flex items-center justify-between gap-3 mb-6">
-        <Link
-          href={backHref}
-          className="tactile-btn tactile-btn-soft px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-1.5"
-        >
-          <ArrowRight className="w-4 h-4" />
-          <span>رجوع</span>
-        </Link>
-
+      <div className="rafiq-q-head flex items-center justify-center gap-3 mb-6">
         <div className="text-center">
           {foundationArtForFolder(folderId) && (
             <FoundationArt
@@ -168,8 +180,6 @@ function PlayPageInner() {
             {MODE_TITLES[mode] || "التدريب"}
           </h1>
         </div>
-
-        <div className="w-16" />
       </div>
 
       {loading ? (
@@ -189,6 +199,12 @@ function PlayPageInner() {
         <ListenPickGame words={words} folderId={dbFolderId} backHref={backHref} />
       ) : mode === "match-pairs" && words.length >= 2 ? (
         <MatchPairsGame words={words} folderId={dbFolderId} backHref={backHref} />
+      ) : mode === "word-catch" && (words.length >= 2 || effectiveQuizQuestions.length >= 2) ? (
+        <WordCatchGame words={words} questions={effectiveQuizQuestions} folderId={dbFolderId} backHref={backHref} />
+      ) : mode === "memory-flip" && words.length >= 2 ? (
+        <MemoryFlipGame words={words} folderId={dbFolderId} backHref={backHref} />
+      ) : mode === "sentence-hero" && (words.length >= 2 || effectiveQuizQuestions.length >= 2) ? (
+        <SentenceHeroGame words={words} questions={effectiveQuizQuestions} folderId={dbFolderId} backHref={backHref} />
       ) : mode === "spell-builder" && words.length > 0 ? (
         <SpellBuilderGame words={words} folderId={dbFolderId} backHref={backHref} />
       ) : mode === "dictation" && words.length > 0 ? (

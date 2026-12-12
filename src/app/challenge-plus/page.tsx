@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Brain, ChevronLeft, Lock, Trophy } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { NewBadge } from "@/components/NewBadge";
+import { BattleProvider } from "@/components/learn/BattleArena";
 
 interface Q { id: string; prompt: string; options: string[]; folderName: string; difficulty: number }
 interface Payload { unlocked: boolean; questions: Q[]; masteredWords: number }
@@ -16,6 +17,7 @@ export default function ChallengePlusPage() {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
+  const [lastBattle, setLastBattle] = useState<{ key: string; correct: boolean } | null>(null);
 
   useEffect(() => {
     fetch("/api/learn/challenge-plus", { cache: "no-store" })
@@ -63,6 +65,13 @@ export default function ChallengePlusPage() {
           <div className="tactile-card rounded-3xl p-6 text-center font-bold text-[#5C6370]">لسه مفيش أسئلة اختيار من متعدد كفاية في موادك للتحدي.</div>
         ) : (
           <>
+            {!result && (
+              <BattleProvider
+                total={data.questions.length}
+                setKey={`challenge-plus:${data.questions.map((q) => q.id).join(",")}`}
+                lastResult={lastBattle}
+              />
+            )}
             {data.questions.map((q, i) => {
               const r = result?.results.find((x) => x.id === q.id);
               return (
@@ -86,7 +95,10 @@ export default function ChallengePlusPage() {
                           key={opt}
                           type="button"
                           disabled={!!result}
-                          onClick={() => setAnswers((p) => ({ ...p, [q.id]: opt }))}
+                          onClick={() => {
+                            setAnswers((p) => ({ ...p, [q.id]: opt }));
+                            setLastBattle({ key: `cp:${q.id}`, correct: true });
+                          }}
                           className={`text-start rounded-2xl border-2 px-4 py-3 font-bold text-[#1F242B] min-h-[48px] cursor-pointer ${cls}`}
                         >
                           {opt}
@@ -102,7 +114,7 @@ export default function ChallengePlusPage() {
               <div className="tactile-card rounded-3xl p-5 text-center space-y-2">
                 <Trophy className="w-10 h-10 mx-auto text-[#E6A817]" aria-hidden="true" />
                 <p className="font-extrabold text-[#1F242B] text-lg">جاوبت {result.correct} من {result.total} صح{result.xp > 0 ? ` وخدت +${result.xp} XP` : ""}</p>
-                <button type="button" onClick={() => { setResult(null); setAnswers({}); }} className="rounded-2xl bg-[#146B5E] text-[#FFFDF9] px-4 py-2.5 font-extrabold min-h-[44px] cursor-pointer">تحدي تاني</button>
+                <button type="button" onClick={() => { setResult(null); setAnswers({}); setLastBattle(null); }} className="rounded-2xl bg-[#146B5E] text-[#FFFDF9] px-4 py-2.5 font-extrabold min-h-[44px] cursor-pointer">تحدي تاني</button>
               </div>
             ) : (
               <button

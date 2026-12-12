@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Delete } from "lucide-react";
 import { factAnswer, type Fact } from "@/lib/times-content";
 import { RafiqFace } from "../learn/RafiqFace";
+import { BattleProvider } from "../learn/BattleArena";
 
 export interface RunnerAnswer {
   a: number;
@@ -28,6 +29,7 @@ export function QuizRunner({ facts, timeLimitSec, showCorrection = true, onFinis
   const [index, setIndex] = useState(0);
   const [typed, setTyped] = useState("");
   const [flash, setFlash] = useState<"" | "ok" | "bad">("");
+  const [lastBattle, setLastBattle] = useState<{ key: string; correct: boolean } | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(timeLimitSec ?? 0);
   const startedAt = useRef(Date.now());
   const answers = useRef<RunnerAnswer[]>([]);
@@ -71,6 +73,7 @@ export function QuizRunner({ facts, timeLimitSec, showCorrection = true, onFinis
       answers.current.push({ a: current.a, b: current.b, given, ms });
       const correct = given === factAnswer(current);
       setFlash(correct ? "ok" : "bad");
+      setLastBattle({ key: `tt:${index}:${current.a}x${current.b}`, correct });
       const delay = correct ? 220 : showCorrection ? 1100 : 300;
       setTimeout(() => {
         if (finished.current) return;
@@ -114,7 +117,12 @@ export function QuizRunner({ facts, timeLimitSec, showCorrection = true, onFinis
   const progress = timeLimitSec ? (secondsLeft / timeLimitSec) * 100 : (index / facts.length) * 100;
 
   return (
-    <div className="max-w-sm mx-auto space-y-4" data-testid="times-quiz">
+    <div className="max-w-md mx-auto space-y-4" data-testid="times-quiz">
+      <BattleProvider
+        total={facts.length}
+        setKey={`times:${timeLimitSec || "p"}:${facts.map((f) => `${f.a}x${f.b}`).join(",")}`}
+        lastResult={lastBattle}
+      />
       <div className="flex items-center justify-between text-xs font-bold text-[#5C6370]">
         {timeLimitSec ? (
           <span data-testid="times-timer" className="text-base text-[#C44A20]">⏱ {secondsLeft}</span>

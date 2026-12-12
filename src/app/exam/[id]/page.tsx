@@ -7,6 +7,7 @@ import { AlertTriangle, ArrowLeft, ArrowRight, CalendarCheck, ClipboardList, Clo
 import { AppShell } from "@/components/AppShell";
 import { RewardsCelebration } from "@/components/RewardsCelebration";
 import { ChoiceQuestion } from "@/components/learn/ChoiceQuestion";
+import { BattleProvider } from "@/components/learn/BattleArena";
 import { RafiqFace } from "@/components/learn/RafiqFace";
 import { mockExamGrade, shouldAutoSubmitMockExam } from "@/lib/mock-exam-core";
 import { MockExamAnswerSheet } from "@/components/MockExamAnswerSheet";
@@ -153,6 +154,7 @@ function Runner({ exam, onDone }: { exam: ExamPayload; onDone: (e: ExamPayload) 
   const [left, setLeft] = useState(exam.seconds_left ?? exam.time_limit_sec);
   const [confirming, setConfirming] = useState(false);
   const [sending, setSending] = useState(false);
+  const [lastBattle, setLastBattle] = useState<{ key: string; correct: boolean } | null>(null);
   const sent = useRef(false);
   const answersRef = useRef(answers);
   answersRef.current = answers;
@@ -191,6 +193,7 @@ function Runner({ exam, onDone }: { exam: ExamPayload; onDone: (e: ExamPayload) 
   }, []);
 
   const setAnswer = (qid: string, v: string) => {
+    setLastBattle({ key: `exam:${qid}`, correct: true });
     setAnswers((a) => {
       const n = { ...a, [qid]: v };
       try {
@@ -234,6 +237,8 @@ function Runner({ exam, onDone }: { exam: ExamPayload; onDone: (e: ExamPayload) 
           );
         })}
       </div>
+
+      <BattleProvider total={questions.length} setKey={`exam:${exam.id}`} lastResult={lastBattle} />
 
       {q && (
         <ChoiceQuestion

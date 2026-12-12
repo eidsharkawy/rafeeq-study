@@ -7,6 +7,7 @@ import type { VocabWord } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
 import { RafiqFace } from "../learn/RafiqFace";
+import { BattleProvider } from "../learn/BattleArena";
 
 function chunkArray<T>(arr: T[], size: number): T[][] {
   const res: T[][] = [];
@@ -51,14 +52,18 @@ export function MatchPairsGame({
   const [matchedIds, setMatchedIds] = useState<Set<string>>(new Set());
   const [mismatchIds, setMismatchIds] = useState<{ en?: string; ar?: string }>({});
   const [lastPair, setLastPair] = useState<"correct" | "wrong" | null>(null);
+  const [lastBattle, setLastBattle] = useState<{ key: string; correct: boolean } | null>(null);
+  const pairSeqRef = React.useRef(0);
   const [mistakes, setMistakes] = useState(0);
   const [finished, setFinished] = useState(false);
   const [starsEarned, setStarsEarned] = useState(0);
   const [startedAt] = useState(() => Date.now());
 
   const evaluatePair = (enId: string, arId: string) => {
+    pairSeqRef.current += 1;
     if (enId === arId) {
       playFeedbackSound("correct", !soundMuted);
+      setLastBattle({ key: `mp:${seed}:${enId}:${pairSeqRef.current}`, correct: true });
       const nextMatched = new Set(matchedIds);
       nextMatched.add(enId);
       setMatchedIds(nextMatched);
@@ -103,6 +108,7 @@ export function MatchPairsGame({
       }
     } else {
       playFeedbackSound("wrong", !soundMuted);
+      setLastBattle({ key: `mp:${seed}:err:${pairSeqRef.current}`, correct: false });
       setMistakes((m) => m + 1);
       setMismatchIds({ en: enId, ar: arId });
       setLastPair("wrong");
@@ -137,6 +143,7 @@ export function MatchPairsGame({
   const restart = () => {
     setSeed((s) => s + 1);
     setLastPair(null);
+    setLastBattle(null);
     setRoundIdx(0);
     setSelectedEnId(null);
     setSelectedArId(null);
@@ -164,6 +171,13 @@ export function MatchPairsGame({
         <span>المجموعة {roundIdx + 1} من {rounds.length}</span>
         <span>تم التوصيل: {matchedIds.size} / {currentGroup.length}</span>
       </div>
+
+      <BattleProvider
+        key={seed}
+        total={words.length}
+        setKey={`match-pairs:${folderId || "v"}:${seed}:${words.map((w) => w.id).join(",")}`}
+        lastResult={lastBattle}
+      />
 
       <div className="tactile-card rounded-2xl p-3.5 flex items-center gap-3 text-xs sm:text-sm font-semibold text-[#5C6370]">
         <RafiqFace mood={mismatchIds.en ? "sad" : lastPair === "correct" ? "happy" : lastPair === "wrong" ? "sad" : "thinking"} className="w-14 shrink-0 sm:w-16" />

@@ -6,6 +6,7 @@ import { CalendarDays, CheckCircle2, ClipboardList, PartyPopper, Trash2, BookOpe
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { ChoiceQuestion } from "@/components/learn/ChoiceQuestion";
+import { BattleProvider } from "@/components/learn/BattleArena";
 import { normalizeAnswer } from "@/lib/learn-shared";
 import type { ExamPlanAnswer, ExamPlanDaySet, ExamStudyPlanView, TodayExamStudyPlan } from "@/lib/exam-study-plan";
 import type { ExamSubjectOption } from "@/lib/learning";
@@ -89,6 +90,11 @@ function DayRunner({ planId, onDone }: { planId: string; onDone: () => void }) {
         {set.kind === "final" ? "مراجعة أخيرة شاملة" : `تركيز النهارده: ${set.focusLabel}`} • سؤال {index + 1} من {set.items.length}
         {item.unit ? ` • ${item.unit}` : ""} • {set.countdownLabel}
       </p>
+      <BattleProvider
+        total={set.items.length}
+        setKey={`exam-plan:${planId}:${set.day}`}
+        lastResult={reveal !== undefined ? { key: item.id, correct: normalizeAnswer(value) === normalizeAnswer(item.answer) } : null}
+      />
       <ChoiceQuestion
         question={{ id: item.id, question_type: item.kind === "question" ? item.question_type : "mcq", prompt, options: item.options }}
         value={value}

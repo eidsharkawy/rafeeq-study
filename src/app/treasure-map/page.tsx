@@ -4,6 +4,7 @@ import { Gem, KeyRound, Map as MapIcon, Play } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { ChoiceQuestion, Feedback, WowHeader, wowGet, wowPost } from "@/components/WowShared";
+import { BattleProvider } from "@/components/learn/BattleArena";
 
 interface Island { unit_id: string; unit_name: string; subject_name: string; total: number; keys: number; done: boolean }
 interface State {
@@ -21,11 +22,13 @@ function Inner() {
   const [feedback, setFeedback] = useState<{ correct: boolean; correct_answer?: string | null; explanation_ar?: string } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [lastBattle, setLastBattle] = useState<{ key: string; correct: boolean } | null>(null);
+  const battleSeq = React.useRef(0);
 
   useEffect(() => { void wowGet("treasure-map").then((j) => j && setState(j)); }, [activeChild?.id]);
 
   async function start() {
-    setBusy(true); setError(""); setFeedback(null);
+    setBusy(true); setError(""); setFeedback(null); setLastBattle(null);
     const { ok, json } = await wowPost({ action: "treasure-start" });
     setBusy(false);
     if (!ok) { setError(json?.error || "مش قادر أبدأ الخريطة"); return; }
@@ -39,6 +42,8 @@ function Inner() {
     });
     setBusy(false);
     if (!ok) { setError(json?.error || "حصلت مشكلة"); return; }
+    battleSeq.current += 1;
+    setLastBattle({ key: `tr:${state.sessionId}:${state.question.id}:${battleSeq.current}`, correct: Boolean(json?.correct) });
     setFeedback(json); setState(json);
   }
 
@@ -107,6 +112,7 @@ function Inner() {
 
       {playing && state?.question && (
         <section className="tactile-card rounded-3xl p-4 sm:p-5 space-y-3" data-testid="treasure-question">
+          <BattleProvider total={Math.max(2, state.progress.total)} setKey={`treasure:${state.sessionId}`} lastResult={lastBattle} />
           {feedback && <Feedback correct={feedback.correct} correctAnswer={feedback.correct_answer} explanation={feedback.explanation_ar} />}
           <ChoiceQuestion
             prompt={state.question.prompt} options={state.question.options}

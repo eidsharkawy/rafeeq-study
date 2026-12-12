@@ -8,6 +8,7 @@ import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
 import { ReportButton } from "@/components/ReportButton";
 import { RafiqFace } from "../learn/RafiqFace";
+import { BattleProvider } from "../learn/BattleArena";
 import { MistakeExplanation } from "../learn/MistakeExplanation";
 
 export function ListenPickGame({
@@ -135,6 +136,13 @@ export function ListenPickGame({
         <span>الاستماع {index + 1} من {rounds.length}</span>
         <span className="inline-flex items-center gap-2"><span>النقاط: {score}</span><ReportButton itemType="word" itemId={current.target.id} /></span>
       </div>
+
+      <BattleProvider
+        key={seed}
+        total={rounds.length}
+        setKey={`listen-pick:${folderId || "v"}:${seed}:${rounds.map((r) => r.target.id).join(",")}`}
+        lastResult={selectedId ? { key: `${current.target.id}:${index}:${seed}`, correct: selectedId === current.target.id } : null}
+      />
 
       <div className="rafiq-q-scroll space-y-3">
       <div className="tactile-card rounded-3xl p-4 sm:p-5 text-center space-y-3">

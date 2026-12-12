@@ -66,6 +66,39 @@ export const GRADE_STAGE_LABELS: Record<GradeOption["stage"], string> = {
   university: "جامعة",
 };
 
+export interface StageCardDef {
+  stage: Exclude<GradeOption["stage"], "kg">;
+  label: string;
+  hint: string;
+  emoji: string;
+}
+
+/** الأربع مراحل الرئيسية لما ولي الأمر يدخل يضيف أو يعدّل طالب. */
+export const MAIN_STAGE_CARDS: StageCardDef[] = [
+  { stage: "primary", label: "ابتدائي", hint: "الصف 1 – 6", emoji: "🎒" },
+  { stage: "prep", label: "إعدادي", hint: "الصف 1 – 3", emoji: "📘" },
+  { stage: "secondary", label: "ثانوي", hint: "الصف 1 – 3", emoji: "🎓" },
+  { stage: "university", label: "كلية أو جامعة", hint: "سنة 1 – 6 + التخصص", emoji: "🏛️" },
+];
+
+/** الكليات الشائعة لطلاب المرحلة الجامعية (مع إمكانية كتابة أي كلية تانية). */
+export const COLLEGE_TYPES = [
+  "طب بشري",
+  "صيدلة",
+  "صيدلة إكلينيكية",
+  "طب أسنان",
+  "هندسة",
+  "حاسبات ومعلومات",
+  "علوم",
+  "تجارة",
+  "حقوق",
+  "آداب",
+  "تربية",
+  "تمريض",
+  "علاج طبيعي",
+  "إعلام",
+] as const;
+
 function normAr(s: string): string {
   return String(s || "")
     .trim()

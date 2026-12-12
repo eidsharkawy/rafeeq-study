@@ -37,16 +37,16 @@ export function villainForTotal(total: number): VillainTier {
 }
 
 export const RAFIQ_MAX_HP = 100;
-/** ضرر خبطة الفأر بالمطرقة عند الإجابة الصح. */
-export const RAFIQ_HIT_DAMAGE = 20;
+/** ضرر خبطة البطل عند الإجابة الصح (كل سؤال بـ 10 نقط صحة). */
+export const RAFIQ_HIT_DAMAGE = 10;
 
 /**
- * دم الشرير: يحتاج إجابات صح بعدد ٦٠٪ من الأسئلة تقريباً عشان يموت
- * قبل نهاية المجموعة، بحد أدنى ضربتين وحد أقصى عدد الأسئلة نفسه.
+ * دم الشرير: يمشي مع عدد الأسئلة بالظبط × 10
+ * (10 أسئلة = 100 صحة، 20 سؤال = 200 صحة).
  */
 export function villainMaxHp(total: number): number {
-  const hitsNeeded = Math.min(Math.max(Math.ceil(total * 0.6), 2), Math.max(total, 1));
-  return hitsNeeded * RAFIQ_HIT_DAMAGE;
+  const count = Math.max(1, Math.round(Number(total) || 1));
+  return count * RAFIQ_HIT_DAMAGE;
 }
 
 export interface BattleState {

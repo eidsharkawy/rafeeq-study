@@ -42,7 +42,10 @@ export function parentPathFor(pathname: string): string {
 
   switch (head) {
     case "play":
-      // لعبة داخل درس → الدرس نفسه
+      // لعبة داخل درس → الدرس نفسه (أو الكلمات الصعبة / المراجعة / صالة الألعاب)
+      if (second === "all-words") return "/games";
+      if (second === "weak") return "/weak-words";
+      if (second === "review") return "/review";
       return second ? `/folder/${second}` : "/";
     case "folder":
     case "kg":

@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, CalendarCheck, CheckCircle2, ClipboardCheck, Clo
 import { AppShell } from "@/components/AppShell";
 import { RewardsCelebration } from "@/components/RewardsCelebration";
 import { ChoiceQuestion } from "@/components/learn/ChoiceQuestion";
+import { BattleProvider } from "@/components/learn/BattleArena";
 import { MistakeExplanation } from "@/components/learn/MistakeExplanation";
 import { quizDue } from "@/components/ParentQuizzesCard";
 import { formatClock } from "@/lib/learn-shared";
@@ -93,6 +94,7 @@ function Runner({ a, onDone }: { a: Assignment; onDone: (x: Assignment) => void 
   const [confirming, setConfirming] = useState(false);
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [lastBattle, setLastBattle] = useState<{ key: string; correct: boolean } | null>(null);
   const sent = useRef(false);
   const answersRef = useRef(answers);
   answersRef.current = answers;
@@ -136,6 +138,7 @@ function Runner({ a, onDone }: { a: Assignment; onDone: (x: Assignment) => void 
 
   const setAnswer = (qid: string, v: string) => {
     setAnswers((cur) => ({ ...cur, [qid]: v }));
+    setLastBattle({ key: `q:${qid}`, correct: true });
     // answers are saved on the server as the child goes, so a closed tab or a second device resumes where they left off
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
@@ -182,6 +185,12 @@ function Runner({ a, onDone }: { a: Assignment; onDone: (x: Assignment) => void 
           );
         })}
       </div>
+
+      <BattleProvider
+        total={questions.length}
+        setKey={`parent-quiz:${a.assignment_id}:${a.attempt_no || 1}`}
+        lastResult={lastBattle}
+      />
 
       {q && (
         <ChoiceQuestion

@@ -4,6 +4,7 @@ import { Compass, DoorOpen, Play, Trophy } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { ChoiceQuestion, Feedback, SpeakButton, WowHeader, wowPost } from "@/components/WowShared";
+import { BattleProvider } from "@/components/learn/BattleArena";
 import { adventureChapter } from "@/lib/wow-core";
 
 interface State {
@@ -22,9 +23,11 @@ function Inner() {
   const [outcome, setOutcome] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [lastBattle, setLastBattle] = useState<{ key: string; correct: boolean } | null>(null);
+  const battleSeq = React.useRef(0);
 
   async function start() {
-    setBusy(true); setError(""); setFeedback(null); setOutcome("");
+    setBusy(true); setError(""); setFeedback(null); setOutcome(""); setLastBattle(null);
     const { ok, json } = await wowPost({ action: "adventure-start" });
     setBusy(false);
     if (!ok) { setError(json?.error || "مش قادر أبدأ المغامرة"); return; }
@@ -36,6 +39,8 @@ function Inner() {
     const { ok, json } = await wowPost({ action: "adventure-answer", sessionId: state.sessionId, answer: opt });
     setBusy(false);
     if (!ok) { setError(json?.error || "حصلت مشكلة"); return; }
+    battleSeq.current += 1;
+    setLastBattle({ key: `adv:${state.sessionId}:${state.idx}:${battleSeq.current}`, correct: Boolean(json?.correct) });
     setFeedback(json); setState(json);
   }
   async function choose(idx: number) {
@@ -69,6 +74,7 @@ function Inner() {
 
       {state && !state.done && chapter && (
         <section className="tactile-card rounded-3xl p-4 sm:p-5 space-y-3" data-testid="adventure-chapter">
+          <BattleProvider total={Math.max(2, state.total)} setKey={`adventure:${state.sessionId}`} lastResult={lastBattle} />
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-extrabold text-[#5C6370]">الفصل {state.idx + 1} من {state.total} • أبواب اتفتحت: {state.doors}</span>
             <div className="flex gap-1" aria-hidden="true">

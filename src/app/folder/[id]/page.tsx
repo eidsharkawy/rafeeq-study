@@ -370,12 +370,40 @@ function FolderDetailInner() {
 
   const englishGames = [
     {
+      mode: "word-catch",
+      title: "صياد الكلمات 🎈",
+      desc: "اصطد البالون الصح قبل ما يطير",
+      icon: Sparkles,
+      accent: "bg-[#C44A20] text-[#FFFDF9]",
+      enabled: activeWords.length >= 2 || effectiveQuizCount >= 2,
+      minHint: "تحتاج كلمتين أو سؤالين على الأقل",
+    },
+    {
+      mode: "memory-flip",
+      title: "لعبة الذاكرة 🃏",
+      desc: "اقلب البطاقات وطابق الكلمة بمعناها",
+      icon: Layers,
+      accent: "bg-[#7A4FB5] text-[#FFFDF9]",
+      enabled: activeWords.length >= 2,
+      minHint: "تحتاج كلمتين على الأقل",
+    },
+    {
+      mode: "sentence-hero",
+      title: "سباق البطل 🏁",
+      desc: "اختار شخصيتك واسبق المنافس",
+      icon: Gamepad2,
+      accent: "bg-[#146B5E] text-[#FFFDF9]",
+      enabled: activeWords.length >= 2 || effectiveQuizCount >= 2,
+      minHint: "تحتاج كلمتين أو سؤالين على الأقل",
+    },
+    {
       mode: "flashcards",
       title: "بطاقات النطق",
       desc: "اقلب البطاقة واسمع الكلمة",
-      icon: Layers,
+      icon: BookOpen,
       accent: "bg-[#2457A7] text-[#FFFDF9]",
       enabled: activeWords.length >= 1,
+      minHint: "تحتاج كلمة واحدة على الأقل",
     },
     {
       mode: "vocab-mcq",
@@ -384,6 +412,7 @@ function FolderDetailInner() {
       icon: CheckCircle2,
       accent: "bg-[#146B5E] text-[#FFFDF9]",
       enabled: activeWords.length >= 2,
+      minHint: "تحتاج كلمتين على الأقل",
     },
     {
       mode: "listen-pick",
@@ -392,6 +421,7 @@ function FolderDetailInner() {
       icon: Ear,
       accent: "bg-[#C44A20] text-[#FFFDF9]",
       enabled: activeWords.length >= 2,
+      minHint: "تحتاج كلمتين على الأقل",
     },
     {
       mode: "match-pairs",
@@ -400,6 +430,7 @@ function FolderDetailInner() {
       icon: Puzzle,
       accent: "bg-[#9A6B16] text-[#FFFDF9]",
       enabled: activeWords.length >= 2,
+      minHint: "تحتاج كلمتين على الأقل",
     },
     {
       mode: "spell-builder",
@@ -408,6 +439,7 @@ function FolderDetailInner() {
       icon: Keyboard,
       accent: "bg-[#B85C38] text-[#FFFDF9]",
       enabled: activeWords.length >= 1,
+      minHint: "تحتاج كلمة واحدة على الأقل",
     },
     {
       mode: "dictation",
@@ -416,6 +448,7 @@ function FolderDetailInner() {
       icon: PenLine,
       accent: "bg-[#7A5A12] text-[#FFFDF9]",
       enabled: activeWords.length >= 1,
+      minHint: "تحتاج كلمة واحدة على الأقل",
     },
     {
       mode: "pronounce",
@@ -424,6 +457,7 @@ function FolderDetailInner() {
       icon: Mic,
       accent: "bg-[#7A4FB5] text-[#FFFDF9]",
       enabled: activeWords.length >= 1,
+      minHint: "تحتاج كلمة واحدة على الأقل",
     },
   ];
 
@@ -946,25 +980,30 @@ function FolderDetailInner() {
         </section>
       )}
 
-      {/* English Games Launcher */}
-      {(words.length > 0 || activeWords.length > 0) && (
+      {/* English & Interactive Games Launcher */}
+      {(words.length > 0 || activeWords.length > 0 || (folder.subject_type === "english" && (effectiveQuizCount > 0 || activeCards.length > 0))) && (
         <section className="mb-8 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B] flex items-center gap-2">
               <Gamepad2 className="w-5 h-5 text-[#C44A20]" />
-              <span>ألعاب حفظ الكلمات الإنجليزية</span>
+              <span>{folder.subject_type === "english" ? "ألعاب اللغة الإنجليزية التفاعلية" : "ألعاب حفظ الكلمات الإنجليزية"}</span>
             </h2>
-            {selectedPages.length > 0 ? (
-              <span className="text-xs font-bold text-[#2457A7] bg-[#2457A7]/10 px-3 py-1 rounded-full">
-                على {selectedPagesLabel} ({activeWords.length} كلمة)
-              </span>
-            ) : (
-              children.length > 0 && (
-                <span className="text-xs font-bold text-[#146B5E] bg-[#146B5E]/10 px-3 py-1 rounded-full">
-                  مراجعة شاملة لكل الدروس ({words.length} كلمة)
+            <div className="flex flex-wrap items-center gap-2">
+              {selectedPages.length > 0 ? (
+                <span className="text-xs font-bold text-[#2457A7] bg-[#2457A7]/10 px-3 py-1 rounded-full">
+                  على {selectedPagesLabel} ({activeWords.length} كلمة)
                 </span>
-              )
-            )}
+              ) : (
+                children.length > 0 && words.length > 0 && (
+                  <span className="text-xs font-bold text-[#146B5E] bg-[#146B5E]/10 px-3 py-1 rounded-full">
+                    مراجعة شاملة لكل الدروس ({words.length} كلمة)
+                  </span>
+                )
+              )}
+              <Link href="/games" className="text-xs font-extrabold text-[#7A4FB5] bg-[#7A4FB5]/10 px-3 py-1 rounded-full hover:bg-[#7A4FB5]/20">
+                صالة الألعاب والشخصيات 🎮
+              </Link>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
@@ -980,7 +1019,7 @@ function FolderDetailInner() {
                       <Icon className="w-5 h-5" />
                     </div>
                     <div className="font-bold text-sm text-[#1F242B]">{g.title}</div>
-                    <div className="text-[11px] text-[#5C6370]">تحتاج كلمتين على الأقل</div>
+                    <div className="text-[11px] text-[#5C6370]">{g.minHint}</div>
                   </div>
                 );
               }

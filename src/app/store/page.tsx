@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { Coins, Store, Check, Glasses, HardHat, Palette, Shirt, ShoppingBag, UserRound } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
-import { LOOK_CHANGED_EVENT, RafiqAvatar } from "@/components/learn/RafiqAvatar";
+import { AccessoryArt, LOOK_CHANGED_EVENT, RafiqAvatar } from "@/components/learn/RafiqAvatar";
 import { RAFIQ_CHARACTERS, type EquippedLook } from "@/lib/rafiq-companion-core";
 import { NewBadge } from "@/components/NewBadge";
 
@@ -39,7 +39,10 @@ function Inner() {
   const look = (slot: string) => state?.items.find((i) => i.id === state.equipped[slot]);
   const theme = look("theme");
   const equipped: EquippedLook = { ...(state?.equipped || {}) };
-  if (preview) equipped[preview.slot as keyof EquippedLook] = preview.id;
+  if (preview) {
+    if (preview.id === "outfit-original") delete equipped.outfit;
+    else equipped[preview.slot as keyof EquippedLook] = preview.id;
+  }
   return (
     <div className="max-w-3xl mx-auto space-y-5">
       <section className="tactile-card rounded-3xl p-6 text-center space-y-3" style={theme?.color ? { borderTop: `8px solid ${theme.color}` } : undefined}>
@@ -87,6 +90,52 @@ function Inner() {
             {SLOT_META[slot].label}
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {slot === "outfit" && (
+              <div
+                onMouseEnter={() =>
+                  setPreview({
+                    id: "outfit-original",
+                    name: "الزي الأصلي",
+                    emoji: "👕",
+                    price: 0,
+                    slot: "outfit",
+                    owned: true,
+                    equipped: !state.equipped.outfit,
+                  })
+                }
+                onMouseLeave={() => setPreview(null)}
+                onClick={() =>
+                  setPreview({
+                    id: "outfit-original",
+                    name: "الزي الأصلي",
+                    emoji: "👕",
+                    price: 0,
+                    slot: "outfit",
+                    owned: true,
+                    equipped: !state.equipped.outfit,
+                  })
+                }
+                className={`tactile-card rounded-3xl p-4 text-center space-y-2 ${!state.equipped.outfit ? "ring-4 ring-[#146B5E]/40" : ""} ${preview?.id === "outfit-original" ? "ring-4 ring-[#E6A817]/50" : ""}`}
+              >
+                <div className="h-12 flex items-center justify-center">
+                  <RafiqAvatar mood="happy" equipped={{ ...equipped, outfit: undefined }} className="w-10" />
+                </div>
+                <div className="font-extrabold text-sm">الزي الأصلي</div>
+                <button
+                  type="button"
+                  onClick={() => void act("unequip", undefined, "outfit")}
+                  className={`w-full py-2.5 rounded-xl font-extrabold text-sm min-h-[44px] inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                    !state.equipped.outfit ? "bg-[#146B5E] text-white" : "bg-[#F2EADB]"
+                  }`}
+                >
+                  {!state.equipped.outfit ? (
+                    <><Check className="w-4 h-4" aria-hidden="true" /> لابسها</>
+                  ) : (
+                    <><Shirt className="w-4 h-4" aria-hidden="true" /> لبّسها</>
+                  )}
+                </button>
+              </div>
+            )}
             {state.items.filter((i) => i.slot === slot).map((i) => (
               <div
                 key={i.id}
@@ -97,7 +146,13 @@ function Inner() {
                 onClick={() => setPreview(i)}
                 className={`tactile-card rounded-3xl p-4 text-center space-y-2 ${i.equipped ? "ring-4 ring-[#146B5E]/40" : ""} ${preview?.id === i.id ? "ring-4 ring-[#E6A817]/50" : ""}`}
               >
-                <div className="text-4xl">{i.emoji}</div>
+                {slot === "theme" ? (
+                  <div className="text-4xl h-12 flex items-center justify-center">{i.emoji}</div>
+                ) : (
+                  <div className="h-12 w-24 mx-auto flex items-center justify-center">
+                    <AccessoryArt itemId={i.id} />
+                  </div>
+                )}
                 <div className="font-extrabold text-sm">{i.name}</div>
                 {i.owned ? (
                   <button type="button" onClick={() => void act(i.equipped ? "unequip" : "equip", i.id, slot)}

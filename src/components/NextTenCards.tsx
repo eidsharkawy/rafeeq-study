@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { AudioLines, Bell, BellOff, BookOpen, Brain, LibraryBig, CalendarClock, ChevronLeft, Bot, Calculator, ClipboardList, Compass, FlaskConical, Gem, Landmark, Map as MapIcon, Medal, Megaphone, Mic, Pin, School, ShoppingBag, Swords, Trophy, Users, Wrench } from "lucide-react";
+import { AudioLines, Bell, BellOff, BookOpen, Brain, LibraryBig, CalendarClock, ChevronLeft, Bot, Calculator, ClipboardList, Compass, FlaskConical, Gamepad2, Gem, Landmark, Map as MapIcon, Medal, Megaphone, Mic, Pin, School, ShoppingBag, Swords, Trophy, Users, Wrench } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { urlBase64ToUint8Array } from "@/lib/next-ten-core";
 import { NewBadge } from "./NewBadge";
@@ -21,6 +21,7 @@ const STUDY_TOOL_LINKS = [
 ];
 
 const PROGRESS_LINKS = [
+  { href: "/games", Icon: Gamepad2, cls: "bg-[#C44A20]/12 text-[#C44A20]", title: "صالة الألعاب والشخصيات", sub: "ألعاب إنجليزية واختيار الشخصيات" },
   { href: "/store", Icon: ShoppingBag, cls: "bg-[#9A6B16]/12 text-[#9A6B16]", title: "متجر رفيق", sub: "عملات وإكسسوارات وألوان" },
   { href: "/season", Icon: Trophy, cls: "bg-[#9A6B16]/12 text-[#9A6B16]", title: "بطولة الشهر", sub: "مهام وشارة موسمية" },
   { href: "/journey", Icon: MapIcon, cls: "bg-[#146B5E]/12 text-[#146B5E]", title: "خريطة رحلة التعلم", sub: "وحداتك محطات على الخريطة" },

@@ -8,6 +8,7 @@ import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { RewardsCelebration } from "@/components/RewardsCelebration";
 import { ChoiceQuestion } from "@/components/learn/ChoiceQuestion";
+import { BattleProvider } from "@/components/learn/BattleArena";
 import { MistakeExplanation } from "@/components/learn/MistakeExplanation";
 import { QuizRunner, type RunnerAnswer } from "@/components/times/QuizRunner";
 import { formatClock, type PublicQuestion } from "@/lib/learn-shared";
@@ -37,6 +38,7 @@ export default function ChallengeRunPage({ params }: { params: Promise<{ id: str
   const [result, setResult] = useState<Result | null>(null);
   const [sending, setSending] = useState(false);
   const [elapsed, setElapsed] = useState(0);
+  const [lastBattle, setLastBattle] = useState<{ key: string; correct: boolean } | null>(null);
   const startedAt = useRef(0);
 
   const start = async () => {
@@ -173,13 +175,17 @@ export default function ChallengeRunPage({ params }: { params: Promise<{ id: str
         <div className="h-2.5 rounded-full bg-[#F2EADB] border border-[#E4D9C8] overflow-hidden">
           <div className="h-full bg-[#9A6B16] transition-all" style={{ width: `${Math.round((answered / data.questions.length) * 100)}%` }} />
         </div>
+        <BattleProvider total={data.questions.length} setKey={`challenge:${data.id}`} lastResult={lastBattle} />
         {q && (
           <ChoiceQuestion
             key={q.id}
             question={q}
             value={answers[q.id] || ""}
             disabled={sending}
-            onChange={(v) => setAnswers((a) => ({ ...a, [q.id]: v }))}
+            onChange={(v) => {
+              setAnswers((a) => ({ ...a, [q.id]: v }));
+              setLastBattle({ key: `chal:${q.id}`, correct: true });
+            }}
           />
         )}
         <div className="rafiq-next-bar flex justify-end">
