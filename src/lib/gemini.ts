@@ -10,6 +10,11 @@ import {
   synthesizeBlocksWithElevenLabs,
   synthesizeWithElevenLabs,
 } from "./elevenlabs";
+import {
+  hasOpenAiTtsKeys,
+  synthesizeBlocksWithOpenAiTts,
+  synthesizeWithOpenAiTts,
+} from "./openai-tts";
 import { ensureWavBuffer, transcodeMp3ToWav } from "./media-storage";
 import {
   buildSummaryPrompt,
@@ -1759,7 +1764,37 @@ ${params.contextText.slice(0, 8000)}`;
     throw new Error("تعذر إنشاء نص الشرح الصوتي");
   }
 
-  // Tier 1: ElevenLabs human-like voices (`eleven_v3`)
+  // Tier 1: OpenAI (`gpt-4o-mini-tts`) natural Egyptian voices
+  if (hasOpenAiTtsKeys()) {
+    const blocks =
+      style === "podcast"
+        ? parseDialogueTurns(scriptText).map((turn) => ({
+            text: turn.text,
+            role: (turn.speaker === "teacher" ? "teacher" : "student") as "teacher" | "student",
+            pauseAfterMs: 180,
+          }))
+        : [
+            {
+              text: scriptText,
+              role: "ar" as const,
+              pauseAfterMs: 0,
+            },
+          ];
+
+    if (blocks.length > 0) {
+      const oaRes = await synthesizeBlocksWithOpenAiTts(blocks);
+      if (oaRes && oaRes.buffer.length >= 2000) {
+        return {
+          scriptText,
+          audioBuffer: oaRes.buffer,
+          mimeType: "audio/mpeg",
+          ext: "mp3",
+        };
+      }
+    }
+  }
+
+  // Tier 2: ElevenLabs human-like voices (`eleven_v3`)
   if (hasElevenLabsKeys()) {
     const longModel = getElevenLabsLongModel();
     const blocks =
@@ -2049,8 +2084,20 @@ ${params.contextText.slice(0, 9000)}`;
   return { title: clean(parsed.title, 90) || params.title, slides };
 }
 
-/** Step 2: one TTS call per slide narration. Uses ElevenLabs first, then Gemini 2.5 TTS. Returns a WAV buffer. */
+/** Step 2: one TTS call per slide narration. Uses OpenAI first, then ElevenLabs, then Gemini 2.5 TTS. Returns a WAV buffer. */
 export async function generateSlideNarration(text: string): Promise<Buffer> {
+  if (hasOpenAiTtsKeys()) {
+    const oaRes = await synthesizeWithOpenAiTts({
+      text,
+      role: "ar",
+      timeoutMs: 45_000,
+    });
+    if (oaRes) {
+      const wav = await transcodeMp3ToWav(oaRes.buffer, 60_000);
+      if (wav && wav.length > 100) return wav;
+    }
+  }
+
   if (hasElevenLabsKeys()) {
     const elRes = await synthesizeWithElevenLabs({
       text,
