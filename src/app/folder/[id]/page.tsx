@@ -47,6 +47,13 @@ import { SUBJECT_META } from "@/components/SubjectBadge";
 import { FolderCover } from "@/components/FolderCover";
 import { WordCard } from "@/components/WordCard";
 import { estimateSmartQuizCount } from "@/lib/quiz-builder";
+import {
+  computeAvailableFolderTabs,
+  DEFAULT_CARDS_BATCH,
+  nextVisibleCount,
+  resolveInitialFolderTab,
+  type FolderTabId,
+} from "@/lib/folder-tabs-core";
 import { speakEnglish } from "@/lib/tts";
 import type {
   Folder,
@@ -99,6 +106,15 @@ function FolderDetailInner() {
   const [showSourceImporter, setShowSourceImporter] = useState(false);
   const [generatingAiQuiz, setGeneratingAiQuiz] = useState(false);
   const [aiQuizStatus, setAiQuizStatus] = useState("");
+  const [selectedTabState, setSelectedTabState] = useState<{ folderId: string; tab: FolderTabId } | null>(null);
+  const [visibleCardsState, setVisibleCardsState] = useState<{ key: string; count: number }>({
+    key: "",
+    count: DEFAULT_CARDS_BATCH,
+  });
+  const [visibleWordsState, setVisibleWordsState] = useState<{ key: string; count: number }>({
+    key: "",
+    count: DEFAULT_CARDS_BATCH,
+  });
   const [selectedPages, setSelectedPages] = useState<number[]>(() =>
     initialPagesParam
       ? initialPagesParam
@@ -368,6 +384,64 @@ function FolderDetailInner() {
   const { folder, breadcrumbs, children, words, cards, questions, folderNames = {} } = data;
   const meta = SUBJECT_META[folder.subject_type] || SUBJECT_META.other;
 
+  const availableTabs = computeAvailableFolderTabs({
+    isUnit: folder.kind === "unit",
+    hasChildren: children.length > 0,
+    hasWords: words.length > 0,
+    hasCards: cards.length > 0,
+    hasQuestions: questions.length > 0,
+    hasPages: hasNumberedPages,
+    hasMedia: activeMedia.length > 0,
+    isScienceLeaf: folder.kind === "unit" && children.length === 0 && folder.subject_type === "science",
+    canManageMedia: authenticated,
+    canAddSources: Boolean(data.canAddSources),
+    canUploadLectures: authenticated || Boolean(activeChild?.can_upload_lectures),
+    sourcesCount: (data.sources || []).length,
+  });
+  const defaultTab = resolveInitialFolderTab(availableTabs, {
+    addParam: searchParams.get("add") === "1",
+    hasPagesParam: initialPagesParam.length > 0,
+    tabParam: searchParams.get("tab"),
+  });
+  const activeTab: FolderTabId | null =
+    selectedTabState &&
+    selectedTabState.folderId === folderId &&
+    availableTabs.includes(selectedTabState.tab)
+      ? selectedTabState.tab
+      : defaultTab;
+  const showTab = (tab: FolderTabId) => availableTabs.length < 2 || activeTab === tab;
+
+  const cardsPaginationKey = `${folderId}:${selectedPages.join(",")}`;
+  const wordsPaginationKey = `${folderId}:${selectedPages.join(",")}:${wordFilter}`;
+  const visibleCardsCount =
+    visibleCardsState.key === cardsPaginationKey ? visibleCardsState.count : DEFAULT_CARDS_BATCH;
+  const visibleWordsCount =
+    visibleWordsState.key === wordsPaginationKey ? visibleWordsState.count : DEFAULT_CARDS_BATCH;
+  const visibleWords = filteredWords.slice(0, visibleWordsCount);
+  const visibleCards = activeCards.slice(0, visibleCardsCount);
+
+  const tabGridColsClass =
+    availableTabs.length === 4
+      ? "grid-cols-4"
+      : availableTabs.length === 3
+        ? "grid-cols-3"
+        : "grid-cols-2";
+
+  const folderTabMeta: Record<
+    FolderTabId,
+    { shortLabel: string; fullLabel: string; Icon: React.ComponentType<{ className?: string }>; badge?: number }
+  > = {
+    study: { shortLabel: "الشرح", fullLabel: "الشرح والملخص", Icon: Sparkles },
+    practice: { shortLabel: "اختبار", fullLabel: "تدريب واختبار", Icon: Gamepad2 },
+    cards: {
+      shortLabel: "بطاقات",
+      fullLabel: "البطاقات والكلمات",
+      Icon: Layers,
+      badge: activeCards.length + activeWords.length,
+    },
+    sources: { shortLabel: "مصادر", fullLabel: "المصادر والمحاضرات", Icon: FilePlus },
+  };
+
   const englishGames = [
     {
       mode: "word-catch",
@@ -515,8 +589,34 @@ function FolderDetailInner() {
           />
         )}
 
-        {/* Summary Counters */}
+        {/* Summary Counters & Quick Launch */}
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {(effectiveQuizCount > 0 || activeWords.length >= 2) && (
+            <Link
+              href={
+                effectiveQuizCount > 0
+                  ? `/play/${folder.id}/subject-quiz${pagesQuery}`
+                  : `/play/${folder.id}/vocab-mcq${pagesQuery}`
+              }
+              className="tactile-btn tactile-btn-primary min-h-[44px] px-3.5 py-2 rounded-2xl text-xs font-extrabold inline-flex items-center gap-1.5"
+            >
+              <FileQuestion className="w-4 h-4" />
+              <span>ابدأ الاختبار</span>
+            </Link>
+          )}
+          {(activeCards.length > 0 || activeWords.length >= 1) && (
+            <Link
+              href={
+                activeCards.length > 0
+                  ? `/play/${folder.id}/concept-cards${pagesQuery}`
+                  : `/play/${folder.id}/flashcards${pagesQuery}`
+              }
+              className="tactile-btn tactile-btn-teal min-h-[44px] px-3.5 py-2 rounded-2xl text-xs font-extrabold inline-flex items-center gap-1.5"
+            >
+              <BookOpen className="w-4 h-4" />
+              <span>بطاقات المراجعة</span>
+            </Link>
+          )}
           {authenticated && activeWords.length > 0 && (
             <Link
               href={`/worksheet/${folder.id}${pagesQuery}`}
@@ -549,7 +649,15 @@ function FolderDetailInner() {
         </div>
       </section>
 
-      {/* Sub-folders (units inside a subject, or lessons inside a unit) — shown right under the header above the long summary */}
+      {/* Science / Bulk / Times banners kept visible above tabs for subject folders */}
+      {folder.kind === "subject" && folder.subject_type === "science" && (
+        <ScienceLabCard folderId={folder.id} />
+      )}
+      {folder.kind === "subject" && authenticated && (
+        <SubjectSummaryBulkCard folderId={folder.id} />
+      )}
+
+      {/* Sub-folders (units inside a subject, or lessons inside a unit) — shown right under the header above tabs */}
       {children.length > 0 && (
         <section className="mb-8 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -612,27 +720,108 @@ function FolderDetailInner() {
         </section>
       )}
 
-      {/* AI explanatory summary of the lesson (every subject), above cards and questions */}
-      {folder.kind === "unit" &&
-        (children.length === 0 || words.length > 0 || cards.length > 0 || questions.length > 0) && (
-          <LessonSummaryPanel folderId={folder.id} />
-        )}
-      {folder.kind === "unit" && children.length === 0 && folder.subject_type === "science" && (
-        <ScienceLabPanel folderId={folder.id} />
-      )}
-      {folder.kind === "subject" && folder.subject_type === "science" && (
-        <ScienceLabCard folderId={folder.id} />
-      )}
-      {folder.kind === "subject" && authenticated && (
-        <SubjectSummaryBulkCard folderId={folder.id} />
-      )}
-
       {/* Times tables entry point moved here from the home page; routes, API
           and tt_* progress are unchanged, eligibility stays primary/prep. */}
       {isFoundationMathSubjectId(folder.id) && <TimesHub />}
 
-      {/* Quick Word/Concept Search inside Folder (shows unit & page number) */}
-      {(words.length > 0 || cards.length > 0) && (
+      {/* Responsive Folder Tabs Bar (Mobile / iPad / Desktop) */}
+      {availableTabs.length >= 2 && (
+        <div className="mb-6">
+          <div
+            role="tablist"
+            aria-label="أقسام الصفحة"
+            className={`grid ${tabGridColsClass} gap-1.5 sm:gap-2 p-1.5 rounded-2xl bg-[#F2EADB] border border-[#E4D9C8]`}
+          >
+            {availableTabs.map((tabId) => {
+              const info = folderTabMeta[tabId];
+              const Icon = info.Icon;
+              const isSelected = activeTab === tabId;
+              return (
+                <button
+                  key={tabId}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  data-testid={`folder-tab-${tabId}`}
+                  onClick={() => setSelectedTabState({ folderId, tab: tabId })}
+                  className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 min-h-[52px] sm:min-h-[48px] px-1.5 sm:px-3 py-2 rounded-xl font-extrabold transition-all cursor-pointer ${
+                    isSelected
+                      ? "bg-[#FFFDF9] text-[#1F242B] shadow-xs border border-[#E4D9C8]"
+                      : "text-[#5C6370] hover:text-[#1F242B] hover:bg-[#FFFDF9]/50"
+                  }`}
+                >
+                  <Icon className={`w-4 h-4 shrink-0 ${isSelected ? "text-[#C44A20]" : ""}`} aria-hidden="true" />
+                  <span className="text-[11px] sm:hidden leading-tight text-center">{info.shortLabel}</span>
+                  <span className="hidden sm:inline text-xs md:text-sm leading-tight truncate">{info.fullLabel}</span>
+                  {info.badge != null && info.badge > 0 && (
+                    <span
+                      className={`hidden md:inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[11px] font-extrabold ${
+                        isSelected ? "bg-[#C44A20]/12 text-[#C44A20]" : "bg-[#E4D9C8]/80 text-[#5C6370]"
+                      }`}
+                    >
+                      {info.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 1: Study (Lesson Summary + Science Lab + Podcasts/Videos) */}
+      {showTab("study") && (
+        <>
+          {/* AI explanatory summary of the lesson (every subject), above cards and questions */}
+          {folder.kind === "unit" &&
+            (children.length === 0 || words.length > 0 || cards.length > 0 || questions.length > 0) && (
+              <LessonSummaryPanel folderId={folder.id} />
+            )}
+          {folder.kind === "unit" && children.length === 0 && folder.subject_type === "science" && (
+            <ScienceLabPanel folderId={folder.id} />
+          )}
+          {/* Audio & Video Lesson Explanations (NotebookLM + AI Podcast) */}
+          {(activeMedia.length > 0 || authenticated) && (
+            <LessonMediaPlayer
+              folderId={folder.id}
+              media={activeMedia}
+              selectedPages={selectedPages}
+              canManage={authenticated}
+              onMediaChanged={() => setRefreshNonce((n) => n + 1)}
+            />
+          )}
+        </>
+      )}
+
+      {/* Quick Word/Concept Search inside Folder (Cards tab) */}
+      {showTab("cards") && selectedPages.length > 0 && (
+        <div className="mb-4 p-3.5 rounded-2xl bg-[#2457A7]/8 border border-[#2457A7]/30 flex flex-wrap items-center justify-between gap-2">
+          <div className="text-xs sm:text-sm font-extrabold text-[#1F242B]">
+            التصفية مفعّلة على: {selectedPagesLabel}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {effectiveQuizCount > 0 && (
+              <Link
+                href={`/play/${folder.id}/subject-quiz${pagesQuery}`}
+                className="tactile-btn tactile-btn-primary px-3 py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center gap-1"
+              >
+                <FileQuestion className="w-3.5 h-3.5" />
+                <span>ابدأ الاختبار</span>
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={() => setSelectedPages([])}
+              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#C93B3B]/10 text-[#C93B3B] hover:bg-[#C93B3B]/20 inline-flex items-center gap-1 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>مسح التحديد</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {showTab("cards") && (words.length > 0 || cards.length > 0) && (
         <section className="mb-6 tactile-card rounded-3xl p-4 sm:p-5 space-y-3">
           <div className="relative flex items-center">
             <Search className="w-4 h-4 text-[#5C6370] absolute right-4 pointer-events-none" />
@@ -792,8 +981,8 @@ function FolderDetailInner() {
         </section>
       )}
 
-      {/* Page-by-Page Breakdown & Multi-Select Section (Collapsed by Default) */}
-      {hasNumberedPages && (
+      {/* Page-by-Page Breakdown & Multi-Select Section (Practice tab) */}
+      {showTab("practice") && hasNumberedPages && (
         <section className="mb-8 tactile-card rounded-3xl p-4 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -980,8 +1169,9 @@ function FolderDetailInner() {
         </section>
       )}
 
-      {/* English & Interactive Games Launcher */}
-      {(words.length > 0 || activeWords.length > 0 || (folder.subject_type === "english" && (effectiveQuizCount > 0 || activeCards.length > 0))) && (
+      {/* English & Interactive Games Launcher (Practice tab) */}
+      {showTab("practice") &&
+        (words.length > 0 || activeWords.length > 0 || (folder.subject_type === "english" && (effectiveQuizCount > 0 || activeCards.length > 0))) && (
         <section className="mb-8 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B] flex items-center gap-2">
@@ -1045,71 +1235,64 @@ function FolderDetailInner() {
         </section>
       )}
 
-      {/* Audio lectures (recorded lectures + transcripts) */}
-      <FolderLectures folderId={folder.id} canUpload={authenticated || Boolean(activeChild?.can_upload_lectures)} />
+      {/* TAB 4: Sources & Audio Lectures */}
+      {showTab("sources") && (
+        <>
+          <FolderLectures folderId={folder.id} canUpload={authenticated || Boolean(activeChild?.can_upload_lectures)} />
 
-      {Boolean(data.canAddSources) && (
-        <section className="mb-8 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B] flex items-center gap-2">
-              <FileText className="w-5 h-5 text-[#C44A20]" />
-              <span>أضف مصدر للدرس</span>
-            </h2>
-            <button
-              type="button"
-              onClick={() => setShowSourceImporter((v) => !v)}
-              className="tactile-btn tactile-btn-primary min-h-[44px] px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-2"
-            >
-              {showSourceImporter ? <><X className="w-4 h-4" aria-hidden="true" /> إخفاء نموذج الإضافة</> : <><FilePlus className="w-4 h-4" aria-hidden="true" /> PDF أو صور أو نص</>}
-            </button>
-          </div>
-          <CameraPagesUpload
-            folders={[folder, ...(data.children || [])].map((f) => ({
-              id: f.id,
-              label: f.id === folder.id ? folder.name : `${folder.name} › ${f.name}`,
-            }))}
-            defaultFolderId={folder.id}
-            defaultOtherSources={folder.kind !== "grade"}
-            canGenerate={Boolean(data.canGenerateAi)}
-            onSaved={async () => setRefreshNonce((n) => n + 1)}
-          />
-          {showSourceImporter && (
-            <div className="tactile-card rounded-3xl p-5 sm:p-6">
-              <SourceImporter
-                folder={folder}
+          {Boolean(data.canAddSources) && (
+            <section className="mb-8 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B] flex items-center gap-2">
+                  <FileText className="w-5 h-5 text-[#C44A20]" />
+                  <span>أضف مصدر للدرس</span>
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setShowSourceImporter((v) => !v)}
+                  className="tactile-btn tactile-btn-primary min-h-[44px] px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-2"
+                >
+                  {showSourceImporter ? <><X className="w-4 h-4" aria-hidden="true" /> إخفاء نموذج الإضافة</> : <><FilePlus className="w-4 h-4" aria-hidden="true" /> PDF أو صور أو نص</>}
+                </button>
+              </div>
+              <CameraPagesUpload
+                folders={[folder, ...(data.children || [])].map((f) => ({
+                  id: f.id,
+                  label: f.id === folder.id ? folder.name : `${folder.name} › ${f.name}`,
+                }))}
+                defaultFolderId={folder.id}
                 defaultOtherSources={folder.kind !== "grade"}
-                onSaved={async () => {
-                  setRefreshNonce((n) => n + 1);
-                }}
+                canGenerate={Boolean(data.canGenerateAi)}
+                onSaved={async () => setRefreshNonce((n) => n + 1)}
               />
-            </div>
+              {showSourceImporter && (
+                <div className="tactile-card rounded-3xl p-5 sm:p-6">
+                  <SourceImporter
+                    folder={folder}
+                    defaultOtherSources={folder.kind !== "grade"}
+                    onSaved={async () => {
+                      setRefreshNonce((n) => n + 1);
+                    }}
+                  />
+                </div>
+              )}
+            </section>
           )}
-        </section>
+
+          {Boolean(data.canAddSources) && (
+            <FolderYoutube folderId={folder.id} onSourceAdded={async () => setRefreshNonce((n) => n + 1)} />
+          )}
+
+          <FolderSources
+            sources={data.sources || []}
+            canGenerate={Boolean(data.canGenerateAi)}
+            onChanged={async () => setRefreshNonce((n) => n + 1)}
+          />
+        </>
       )}
 
-      {Boolean(data.canAddSources) && (
-        <FolderYoutube folderId={folder.id} onSourceAdded={async () => setRefreshNonce((n) => n + 1)} />
-      )}
-
-      <FolderSources
-        sources={data.sources || []}
-        canGenerate={Boolean(data.canGenerateAi)}
-        onChanged={async () => setRefreshNonce((n) => n + 1)}
-      />
-
-      {/* Audio & Video Lesson Explanations (NotebookLM + AI Podcast) */}
-      {(activeMedia.length > 0 || authenticated) && (
-        <LessonMediaPlayer
-          folderId={folder.id}
-          media={activeMedia}
-          selectedPages={selectedPages}
-          canManage={authenticated}
-          onMediaChanged={() => setRefreshNonce((n) => n + 1)}
-        />
-      )}
-
-      {/* Subject Study Cards & Quiz Actions (for Science, Arabic, Social, AND English extra quizzes) */}
-      {(activeCards.length > 0 || effectiveQuizCount > 0) && (
+      {/* Subject Study Cards & Quiz Actions (Practice tab) */}
+      {showTab("practice") && (activeCards.length > 0 || effectiveQuizCount > 0) && (
         <section className="mb-8 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B] flex items-center gap-2">
@@ -1196,8 +1379,8 @@ function FolderDetailInner() {
         </section>
       )}
 
-      {/* Interactive English Word Wall */}
-      {activeWords.length > 0 && (
+      {/* Interactive English Word Wall (Cards tab, paginated) */}
+      {showTab("cards") && activeWords.length > 0 && (
         <section className="mb-8 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -1236,25 +1419,61 @@ function FolderDetailInner() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredWords.map((w) => (
+            {visibleWords.map((w) => (
               <WordCard key={w.id} word={w} />
             ))}
           </div>
+
+          {filteredWords.length > visibleWords.length && (
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+              <span className="w-full text-center text-xs font-bold text-[#5C6370]">
+                عرض {visibleWords.length} من {filteredWords.length} كلمة
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setVisibleWordsState({
+                    key: wordsPaginationKey,
+                    count: nextVisibleCount(visibleWordsCount, filteredWords.length),
+                  })
+                }
+                className="tactile-btn tactile-btn-primary min-h-[44px] px-5 rounded-xl text-xs font-extrabold cursor-pointer"
+              >
+                عرض المزيد (+{DEFAULT_CARDS_BATCH})
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setVisibleWordsState({ key: wordsPaginationKey, count: filteredWords.length })
+                }
+                className="tactile-btn tactile-btn-soft min-h-[44px] px-4 rounded-xl text-xs font-extrabold cursor-pointer"
+              >
+                عرض الكل ({filteredWords.length})
+              </button>
+            </div>
+          )}
         </section>
       )}
 
-      {/* Concept / Grammar Cards Preview */}
-      {activeCards.length > 0 && (
+      {/* Concept / Grammar Cards Preview (Cards tab, paginated) */}
+      {showTab("cards") && activeCards.length > 0 && (
         <section className="mb-8 space-y-3">
-          <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B] flex items-center gap-2">
-            <Layers className="w-6 h-6 text-[#146B5E] shrink-0" aria-hidden="true" />
-            {folder.subject_type === "english"
-              ? "ملخص القواعد والأزمنة وملاحظات الدرس"
-              : "ملخص أهم نقاط الدرس"}
-            {selectedPages.length > 0 ? ` — ${selectedPagesLabel}` : ""}
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B] flex items-center gap-2">
+              <Layers className="w-6 h-6 text-[#146B5E] shrink-0" aria-hidden="true" />
+              {folder.subject_type === "english"
+                ? "ملخص القواعد والأزمنة وملاحظات الدرس"
+                : "ملخص أهم نقاط الدرس"}
+              {selectedPages.length > 0 ? ` — ${selectedPagesLabel}` : ""}
+            </h2>
+            {activeCards.length > DEFAULT_CARDS_BATCH && (
+              <span className="text-xs font-bold text-[#5C6370] bg-[#F2EADB] px-3 py-1 rounded-full">
+                عرض {visibleCards.length} من {activeCards.length} بطاقة
+              </span>
+            )}
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-            {activeCards.map((card) => (
+            {visibleCards.map((card) => (
               <div key={card.id} className="tactile-card rounded-2xl p-4 space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   <div className="font-bold text-base text-[#1F242B]">{card.front}</div>
@@ -1276,6 +1495,34 @@ function FolderDetailInner() {
               </div>
             ))}
           </div>
+
+          {activeCards.length > visibleCards.length && (
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setVisibleCardsState({
+                    key: cardsPaginationKey,
+                    count: nextVisibleCount(visibleCardsCount, activeCards.length),
+                  })
+                }
+                data-testid="cards-show-more"
+                className="tactile-btn tactile-btn-primary min-h-[44px] px-5 rounded-xl text-xs font-extrabold cursor-pointer"
+              >
+                عرض المزيد (+{DEFAULT_CARDS_BATCH})
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setVisibleCardsState({ key: cardsPaginationKey, count: activeCards.length })
+                }
+                data-testid="cards-show-all"
+                className="tactile-btn tactile-btn-soft min-h-[44px] px-4 rounded-xl text-xs font-extrabold cursor-pointer"
+              >
+                عرض الكل ({activeCards.length})
+              </button>
+            </div>
+          )}
         </section>
       )}
 
