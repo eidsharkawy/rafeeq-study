@@ -549,6 +549,69 @@ function FolderDetailInner() {
         </div>
       </section>
 
+      {/* Sub-folders (units inside a subject, or lessons inside a unit) — shown right under the header above the long summary */}
+      {children.length > 0 && (
+        <section className="mb-8 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B] flex items-center gap-2"><FolderOpen className="w-6 h-6 text-[#C44A20]" aria-hidden="true" /> الدروس والمجلدات الفرعية</h2>
+            <ShowHiddenToggle
+              count={children.filter((c) => hiddenOverride[c.id] ?? c.hidden).length}
+              showing={showHiddenKids}
+              onToggle={() => setShowHiddenKids((v) => !v)}
+            />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {children
+              .filter((c) => showHiddenKids || !(hiddenOverride[c.id] ?? c.hidden))
+              .map((child) => {
+              const isHidden = Boolean(hiddenOverride[child.id] ?? child.hidden);
+              return (
+                <div key={child.id} className={`relative ${isHidden ? "opacity-60" : ""}`}>
+                <HideBookButton
+                  folderId={child.id}
+                  hidden={isHidden}
+                  childId={activeChild?.id}
+                  onChange={(h) => setHiddenOverride((prev) => ({ ...prev, [child.id]: h }))}
+                  className="absolute top-1/2 -translate-y-1/2 left-10 z-10"
+                />
+                <Link
+                  href={`/folder/${child.id}`}
+                  className="tactile-card tactile-card-interactive rounded-2xl p-3 pl-24 sm:p-4 sm:pl-28 flex items-center justify-between gap-2 sm:gap-3 group h-full"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    {foundationArtForFolder(child.id) ? (
+                      <FoundationArt
+                        art={foundationArtForFolder(child.id)!}
+                        className="w-14 h-14 sm:w-24 sm:h-[4.5rem] object-cover rounded-xl border border-[#E4D9C8] shrink-0"
+                      />
+                    ) : (
+                      <FolderCover folder={child} variant="small" />
+                    )}
+                    <div className="min-w-0">
+                      <div className="font-bold text-base text-[#1F242B] group-hover:text-[#C44A20] flex flex-wrap items-center gap-1.5">
+                        <span className="min-w-0 leading-snug">{child.name}</span>
+                        {child.id === "foundation-english-paragraph-writing" && <NewBadge featureId="paragraph-writing" />}
+                      </div>
+                      <div className="text-xs text-[#5C6370] mt-0.5">
+                        {child.words_count > 0 && `${child.words_count} كلمة `}
+                        {child.cards_count > 0 && `${child.cards_count} بطاقة `}
+                        {child.questions_count > 0 && `• ${child.questions_count} سؤال`}
+                        {child.words_count === 0 &&
+                          child.cards_count === 0 &&
+                          child.questions_count === 0 &&
+                          "مجلد فارغ"}
+                      </div>
+                    </div>
+                  </div>
+                  <ArrowLeft className="w-4 h-4 text-[#5C6370] group-hover:text-[#C44A20] shrink-0" />
+                </Link>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* AI explanatory summary of the lesson (every subject), above cards and questions */}
       {folder.kind === "unit" &&
         (children.length === 0 || words.length > 0 || cards.length > 0 || questions.length > 0) && (
@@ -914,69 +977,6 @@ function FolderDetailInner() {
               </div>
             </div>
           )}
-        </section>
-      )}
-
-      {/* Sub-folders (if Grade or Subject folder) */}
-      {children.length > 0 && (
-        <section className="mb-8 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B] flex items-center gap-2"><FolderOpen className="w-6 h-6 text-[#C44A20]" aria-hidden="true" /> الدروس والمجلدات الفرعية</h2>
-            <ShowHiddenToggle
-              count={children.filter((c) => hiddenOverride[c.id] ?? c.hidden).length}
-              showing={showHiddenKids}
-              onToggle={() => setShowHiddenKids((v) => !v)}
-            />
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {children
-              .filter((c) => showHiddenKids || !(hiddenOverride[c.id] ?? c.hidden))
-              .map((child) => {
-              const isHidden = Boolean(hiddenOverride[child.id] ?? child.hidden);
-              return (
-                <div key={child.id} className={`relative ${isHidden ? "opacity-60" : ""}`}>
-                <HideBookButton
-                  folderId={child.id}
-                  hidden={isHidden}
-                  childId={activeChild?.id}
-                  onChange={(h) => setHiddenOverride((prev) => ({ ...prev, [child.id]: h }))}
-                  className="absolute top-1/2 -translate-y-1/2 left-10 z-10"
-                />
-                <Link
-                  href={`/folder/${child.id}`}
-                  className="tactile-card tactile-card-interactive rounded-2xl p-3 pl-24 sm:p-4 sm:pl-28 flex items-center justify-between gap-2 sm:gap-3 group h-full"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    {foundationArtForFolder(child.id) ? (
-                      <FoundationArt
-                        art={foundationArtForFolder(child.id)!}
-                        className="w-14 h-14 sm:w-24 sm:h-[4.5rem] object-cover rounded-xl border border-[#E4D9C8] shrink-0"
-                      />
-                    ) : (
-                      <FolderCover folder={child} variant="small" />
-                    )}
-                    <div className="min-w-0">
-                      <div className="font-bold text-base text-[#1F242B] group-hover:text-[#C44A20] flex flex-wrap items-center gap-1.5">
-                        <span className="min-w-0 leading-snug">{child.name}</span>
-                        {child.id === "foundation-english-paragraph-writing" && <NewBadge featureId="paragraph-writing" />}
-                      </div>
-                      <div className="text-xs text-[#5C6370] mt-0.5">
-                        {child.words_count > 0 && `${child.words_count} كلمة `}
-                        {child.cards_count > 0 && `${child.cards_count} بطاقة `}
-                        {child.questions_count > 0 && `• ${child.questions_count} سؤال`}
-                        {child.words_count === 0 &&
-                          child.cards_count === 0 &&
-                          child.questions_count === 0 &&
-                          "مجلد فارغ"}
-                      </div>
-                    </div>
-                  </div>
-                  <ArrowLeft className="w-4 h-4 text-[#5C6370] group-hover:text-[#C44A20] shrink-0" />
-                </Link>
-                </div>
-              );
-            })}
-          </div>
         </section>
       )}
 
