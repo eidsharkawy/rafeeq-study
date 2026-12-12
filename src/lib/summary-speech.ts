@@ -143,6 +143,16 @@ const LETTER_NAMES: Record<string, string> = {
   w: "و",
 };
 
+/** Standard uppercase number-set symbols read aloud by name in math summaries. */
+const NUMBER_SET_NAMES: Record<string, string> = {
+  R: "مجموعة الأعداد الحقيقية",
+  Q: "مجموعة الأعداد النسبية",
+  Z: "مجموعة الأعداد الصحيحة",
+  N: "مجموعة الأعداد الطبيعية",
+};
+
+const LONE_SET_TOKEN_RE = /^(?:[RQZN]|Q['’′\u0304]|[ℝℚℤℕ])$/;
+
 const LATIN_UNITS: Record<string, string> = {
   km: "كيلومتر",
   m: "متر",
@@ -192,10 +202,14 @@ const SYMBOL_WORDS: Record<string, string> = {
   "∉": "لا ينتمي إلى",
   "∪": "اتحاد",
   "∩": "تقاطع",
-  "⊂": "محتواة في",
-  "⊄": "غير محتواة في",
+  "⊂": "مجموعة جزئية من",
+  "⊄": "ليست مجموعة جزئية من",
   "⊆": "محتواة في أو تساوي",
   "∅": "المجموعة الخالية",
+  "ℝ": "مجموعة الأعداد الحقيقية",
+  "ℚ": "مجموعة الأعداد النسبية",
+  "ℤ": "مجموعة الأعداد الصحيحة",
+  "ℕ": "مجموعة الأعداد الطبيعية",
   "°": "درجة",
   "∠": "الزاوية",
   "△": "المثلث",
@@ -220,89 +234,182 @@ const SUPERSCRIPTS: Record<string, string> = {
   "⁻¹": "أُس سالب واحد",
 };
 
-/** Reads an interval like "[2, 5[" or "]-∞, 3]" aloud. */
-function speakInterval(expr: string): string | null {
-  const m = expr.trim().match(/^([\[\]])\s*([^,;\[\]]+?)\s*[,;،]\s*([^,;\[\]]+?)\s*([\[\]])$/);
-  if (!m) return null;
-  const closedLeft = m[1] === "[";
-  const closedRight = m[4] === "]";
-  const a = speakMathExpression(m[2]);
-  const b = speakMathExpression(m[3]);
-  const left = closedLeft ? `تشمل ${a}` : `من غير ${a}`;
-  const right = closedRight ? `وتشمل ${b}` : `ومن غير ${b}`;
-  return `من ${a} إلى ${b}، ${left} ${right}`;
+const INTERVAL_RE = /([\[\]])\s*([^,;\[\]]+?)\s*[,;،]\s*([^,;\[\]]+?)\s*([\[\]])/g;
+
+function prefixLi(word: string): string {
+  const clean = word.trim();
+  if (clean.startsWith("ال")) return `لل${clean.slice(2)}`;
+  return `ل${clean}`;
+}
+
+/** Reads finite or unbounded intervals like "[2, 5[" or "]-∞, 3]" naturally in Arabic. */
+function formatInterval(
+  leftBracket: string,
+  rawLeft: string,
+  rawRight: string,
+  rightBracket: string
+): string {
+  const closedLeft = leftBracket === "[";
+  const closedRight = rightBracket === "]";
+  const leftInf = /∞/.test(rawLeft);
+  const rightInf = /∞/.test(rawRight);
+  const a = speakMathExpression(rawLeft);
+  const b = speakMathExpression(rawRight);
+  const toB = prefixLi(b);
+
+  if (leftInf && rightInf) {
+    return `الفترة المفتوحة من ${a} ${toB}`;
+  }
+  if (leftInf && !rightInf) {
+    return closedRight
+      ? `الفترة من ${a} ${toB}، وتشمل ${b}`
+      : `الفترة من ${a} ${toB}، من غير ${b}`;
+  }
+  if (!leftInf && rightInf) {
+    return closedLeft
+      ? `الفترة من ${a} ${toB}، وتشمل ${a}`
+      : `الفترة من ${a} ${toB}، من غير ${a}`;
+  }
+  if (closedLeft && closedRight) {
+    return `الفترة المغلقة من ${a} ${toB}`;
+  }
+  if (!closedLeft && !closedRight) {
+    return `الفترة المفتوحة من ${a} ${toB}`;
+  }
+  if (closedLeft) {
+    return `الفترة من ${a} ${toB}، تشمل ${a} ومن غير ${b}`;
+  }
+  return `الفترة من ${a} ${toB}، من غير ${a} وتشمل ${b}`;
 }
 
 export function speakMathExpression(rawExpr: string): string {
   let expr = westernDigits(rawExpr).replace(/\s+/g, " ").trim();
-  const interval = speakInterval(expr);
-  if (interval) return interval;
-  expr = expr.replace(/(\d),(\d{3})(?!\d)/g, "$1$2");
+  const intervalMap = new Map<string, string>();
+  let intervalIdx = 0;
+  expr = expr.replace(INTERVAL_RE, (_all, lb: string, left: string, right: string, rb: string) => {
+    const token = `\uE000INT${intervalIdx++}\uE001`;
+    intervalMap.set(token, formatInterval(lb, left, right, rb));
+    return ` ${token} `;
+  });
+  const trimmedAfterIntervals = expr.trim();
+  if (intervalMap.size === 1 && intervalMap.has(trimmedAfterIntervals)) {
+    return intervalMap.get(trimmedAfterIntervals)!;
+  }
+  expr = expr.replace(/(\d),(\d{3})(?!\d)/g, "$1$2").replace(/\s+/g, " ").trim();
 
   const out: string[] = [];
-  const tokenRe = /(\d+(?:\.\d+)?)|(⁻¹|[²³⁴⁵⁶])|(\^)|([A-Za-z]+)|([\u0600-\u06FF]+)|(\s+)|(.)/gu;
-  let prevOperand = false; // last emitted token was a number / variable / closing bracket
+  const tokenRe =
+    /(\uE000INT\d+\uE001)|(\d+(?:\.\d+)?)|(⁻¹|[²³⁴⁵⁶])|(\^)|([A-Za-z]+(?:['’′\u0304])?)|([\u0600-\u06FF]+)|(\s+)|(.)/gu;
+  let prevOperand = false; // last emitted token was a number / variable / set / closing bracket
+  let prevIsSet = false; // true when last operand represents a set or interval (so "-" means "فرق")
   let m: RegExpExecArray | null;
   let pendingPower = false;
   while ((m = tokenRe.exec(expr))) {
-    const [, num, sup, caret, latin, arabic, space, sym] = m;
+    const [, intervalToken, num, sup, caret, latin, arabic, space, sym] = m;
     if (space) continue;
-    if (num) {
+    if (intervalToken) {
+      out.push(intervalMap.get(intervalToken) || "");
+      pendingPower = false;
+      prevOperand = true;
+      prevIsSet = true;
+    } else if (num) {
       out.push(pendingPower ? numberToArabicWords(num) : numberToArabicWords(num));
       pendingPower = false;
       prevOperand = true;
+      prevIsSet = false;
     } else if (sup) {
       out.push(SUPERSCRIPTS[sup] || "");
       prevOperand = true;
+      prevIsSet = false;
     } else if (caret) {
       out.push("أُس");
       pendingPower = true;
       prevOperand = false;
+      prevIsSet = false;
     } else if (latin) {
-      const lower = latin.toLowerCase();
+      const hasPrime = /['’′\u0304]$/.test(latin);
+      const base = hasPrime ? latin.slice(0, -1) : latin;
+      const lower = base.toLowerCase();
       const afterNumber = prevOperand && out.length > 0;
-      if (latin.length === 1) {
-        // a single letter after a number is a unit (5 m) only for l/g/m/s/h; otherwise it is a variable
-        out.push(afterNumber && LATIN_UNITS[lower] && /^[lgmsh]$/.test(lower) && /\d/.test(expr) && !/[xyz]/.test(lower) ? LATIN_UNITS[lower] : LETTER_NAMES[lower] || latin);
-      } else if (LATIN_UNITS[lower]) {
+      if (base.length === 1) {
+        if (base === "Q" && hasPrime) {
+          out.push("مجموعة الأعداد غير النسبية");
+          prevIsSet = true;
+        } else if (!hasPrime && NUMBER_SET_NAMES[base]) {
+          out.push(NUMBER_SET_NAMES[base]);
+          prevIsSet = true;
+        } else if (hasPrime) {
+          const target = NUMBER_SET_NAMES[base] || LETTER_NAMES[lower] || base;
+          out.push(`مكملة ${target}`);
+          prevIsSet = true;
+        } else {
+          // a single letter after a number is a unit (5 m) only for l/g/m/s/h; otherwise it is a variable
+          const isUnit = afterNumber && LATIN_UNITS[lower] && /^[lgmsh]$/.test(lower) && /\d/.test(expr) && !/[xyz]/.test(lower);
+          out.push(isUnit ? LATIN_UNITS[lower] : LETTER_NAMES[lower] || base);
+          prevIsSet = !isUnit && /^[A-Z]$/.test(base);
+        }
+      } else if (!hasPrime && LATIN_UNITS[lower]) {
         out.push(LATIN_UNITS[lower]);
+        prevIsSet = false;
       } else {
-        out.push(latin.split("").map((c) => LETTER_NAMES[c.toLowerCase()] || c).join(" "));
+        const mapped = base.split("").map((c) => LETTER_NAMES[c.toLowerCase()] || c).join(" ");
+        out.push(hasPrime ? `مكملة ${mapped}` : mapped);
+        prevIsSet = hasPrime;
       }
       prevOperand = true;
     } else if (arabic) {
-      out.push(ARABIC_UNIT_ABBR[arabic] || arabic);
+      if (arabic === "فاي") {
+        out.push("المجموعة الخالية");
+        prevIsSet = true;
+      } else {
+        out.push(ARABIC_UNIT_ABBR[arabic] || arabic);
+        prevIsSet = false;
+      }
       prevOperand = true;
     } else if (sym) {
       if (sym === "-" || sym === "−" || sym === "–") {
-        out.push(prevOperand ? "ناقص" : "سالب");
+        out.push(!prevOperand ? "سالب" : prevIsSet ? "فرق" : "ناقص");
         prevOperand = false;
+        prevIsSet = false;
       } else if (sym === "/") {
         out.push("على");
         prevOperand = false;
+        prevIsSet = false;
       } else if (sym === ":") {
         out.push("إلى");
         prevOperand = false;
+        prevIsSet = false;
       } else if (sym === "(" || sym === "[" || sym === "{") {
         out.push(",");
         prevOperand = false;
+        prevIsSet = false;
       } else if (sym === ")" || sym === "]" || sym === "}") {
         out.push(",");
         prevOperand = true;
+        prevIsSet = false;
       } else if (sym === "," || sym === "،" || sym === ";") {
         out.push("،");
         prevOperand = false;
+        prevIsSet = false;
       } else if (sym === "|") {
         prevOperand = false;
+        prevIsSet = false;
       } else if (sym === "!") {
         out.push("مضروب");
         prevOperand = true;
+        prevIsSet = false;
+      } else if (sym === "∅" || sym === "ℝ" || sym === "ℚ" || sym === "ℤ" || sym === "ℕ") {
+        out.push(SYMBOL_WORDS[sym]);
+        prevOperand = true;
+        prevIsSet = true;
       } else if (SYMBOL_WORDS[sym]) {
         out.push(SYMBOL_WORDS[sym]);
         prevOperand = sym === "°" || sym === "%" || sym === "∞" || sym === "π";
+        prevIsSet = false;
       } else if (/[.\u2026]/.test(sym)) {
         out.push("");
         prevOperand = false;
+        prevIsSet = false;
       }
       // anything else (stray punctuation) is dropped
     }
@@ -322,7 +429,35 @@ export function speakMathExpression(rawExpr: string): string {
 const HAS_ARABIC = /[\u0600-\u06FF]/;
 const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}\u{2B50}\u{2B06}\u{2B07}]/gu;
 // A run of English words (and the spaces / punctuation between them), e.g. "The cat is on the box."
-const LATIN_RUN = /[A-Za-z][A-Za-z0-9'’\-]*(?:[\s.,!?;:'’\-]+[A-Za-z0-9][A-Za-z0-9'’\-]*)*[.!?]?/g;
+const LATIN_RUN = /[A-Za-z][A-Za-z0-9'’′\u0304\-]*(?:[\s.,!?;:'’′\u0304\-]+[A-Za-z0-9][A-Za-z0-9'’′\u0304\-]*)*[.!?]?/g;
+const MATH_CODE_RE = /[0-9=+×÷√∛²³^<>≤≥≠≈±∈∉∪∩⊂⊄⊆∅∞π\[\]]/;
+
+function isLoneSetToken(t: string): boolean {
+  return LONE_SET_TOKEN_RE.test(t.trim());
+}
+
+/** Avoids reading "مجموعة الأعداد الحقيقية `R`" as the same phrase twice back-to-back. */
+function alreadyEndsWithPhrase(prevText: string, spoken: string): boolean {
+  const cleanPrev = prevText.replace(/[.,!؟،:()]+$/g, "").trim();
+  return Boolean(cleanPrev && (cleanPrev.endsWith(spoken) || cleanPrev.endsWith(`ال${spoken}`)));
+}
+
+/** Converts a short Latin symbol/unit inside math Arabic prose while keeping multi-letter English runs verbatim. */
+function speakMathPlainRun(
+  before: string,
+  run: string
+): { spoken: string; trailing: string; isSet: boolean } | null {
+  const m = run.trim().match(/^(.+?)([.,!?؟،]*)$/);
+  const core = m ? m[1] : run.trim();
+  const trailing = m ? m[2] : "";
+  if (/^[A-Za-z](?:['’′\u0304])?$/.test(core) || (core.length <= 2 && /^[A-Za-z]+$/.test(core))) {
+    if (/\d\s*$/.test(before) && LATIN_UNITS[core.toLowerCase()]) {
+      return { spoken: LATIN_UNITS[core.toLowerCase()], trailing, isSet: false };
+    }
+    return { spoken: speakMathExpression(core), trailing, isSet: isLoneSetToken(core) };
+  }
+  return null;
+}
 
 function cleanArabicChunk(text: string): string {
   return westernDigits(text)
@@ -374,10 +509,17 @@ function addPlain(b: Builder, text: string, isMathKind: boolean) {
     const run = m[0];
     const before = text.slice(last, m.index);
     last = m.index + run.length;
-    const isSingleLetter = /^[A-Za-z]$/.test(run.trim());
-    if (isMathKind && (isSingleLetter || run.trim().length <= 2)) {
-      b.speech("ar", cleanArabicChunk(before));
-      b.speech("ar", speakMathExpression(run));
+    const mathPlain = isMathKind ? speakMathPlainRun(before, run) : null;
+    if (mathPlain) {
+      const cleanedBefore = cleanArabicChunk(before);
+      b.speech("ar", cleanedBefore);
+      const prev = b.pieces[b.pieces.length - 1];
+      const prevText = prev && prev.kind === "speech" && prev.lang === "ar" ? prev.text : "";
+      if (mathPlain.isSet && alreadyEndsWithPhrase(prevText, mathPlain.spoken)) {
+        if (mathPlain.trailing) b.speech("ar", mathPlain.trailing);
+      } else {
+        b.speech("ar", `${mathPlain.spoken}${mathPlain.trailing}`);
+      }
     } else {
       b.speech("ar", cleanArabicChunk(before));
       b.speech("en", run.replace(/\s+/g, " "));
@@ -389,7 +531,7 @@ function addPlain(b: Builder, text: string, isMathKind: boolean) {
 function addCode(b: Builder, code: string, isMathKind: boolean) {
   const t = code.trim();
   if (!t) return;
-  if (HAS_ARABIC.test(t) && !/[0-9=+×÷√²³^]/.test(t)) {
+  if (HAS_ARABIC.test(t) && t !== "فاي" && !MATH_CODE_RE.test(t)) {
     // an Arabic phrase or an arrow chain between backticks
     b.speech("ar", cleanArabicChunk(t));
     return;
@@ -399,11 +541,19 @@ function addCode(b: Builder, code: string, isMathKind: boolean) {
     b.speech("en", t);
     return;
   }
-  if (isMathKind || /[0-9=+×÷√²³^<>≤≥∈∪∩]/.test(t)) {
+  if (isMathKind || t === "فاي" || MATH_CODE_RE.test(t)) {
     const spoken = speakMathExpression(t);
-    // a lone symbol right after its own name ("تقاطع ∩") would be said twice
     const prev = b.pieces[b.pieces.length - 1];
-    if (/^[^\w\s\u0600-\u06FF]$/u.test(t) && prev && prev.kind === "speech" && (prev.text.endsWith(spoken) || prev.text.endsWith(`ال${spoken}`))) return;
+    const prevText = prev && prev.kind === "speech" ? prev.text : "";
+    // avoid repeating a lone symbol/set right after its own Arabic name
+    if (
+      prev &&
+      prev.kind === "speech" &&
+      (isLoneSetToken(t) || /^[^\w\s\u0600-\u06FF]$/u.test(t)) &&
+      alreadyEndsWithPhrase(prevText, spoken)
+    ) {
+      return;
+    }
     b.speech("ar", spoken);
   } else if (englishWords >= 1) {
     b.speech("en", t);
@@ -446,12 +596,12 @@ export function buildSummarySpeech(input: { title: string; content: LessonSummar
   if (content.vocab && content.vocab.length > 0) {
     section(isMath ? "كلمات مهمة" : "الكلمات المهمة ومعناها");
     for (const v of content.vocab) {
-      addBlockText(b, v.word, false);
+      addBlockText(b, v.word, isMath);
       b.pause(200);
-      addBlockText(b, v.meaning, false);
+      addBlockText(b, v.meaning, isMath);
       if (v.example) {
         b.pause(150);
-        addBlockText(b, v.example, false);
+        addBlockText(b, v.example, isMath);
       }
       b.pause(450);
     }
@@ -541,12 +691,20 @@ function formatNaturalText(raw: string, isMathKind: boolean): string {
     if (seg.startsWith("`") && seg.endsWith("`") && seg.length >= 2) {
       const inner = seg.slice(1, -1).trim();
       if (!inner) continue;
-      if (HAS_ARABIC.test(inner) && !/[0-9=+×÷√²³^]/.test(inner)) {
+      if (HAS_ARABIC.test(inner) && inner !== "فاي" && !MATH_CODE_RE.test(inner)) {
         out.push(cleanArabicChunk(inner));
-      } else if (!isMathKind && /[A-Za-z]{2,}/.test(inner) && !/[0-9=+×÷√²³^<>≤≥∈∪∩]/.test(inner)) {
+      } else if (!isMathKind && /[A-Za-z]{2,}/.test(inner) && !MATH_CODE_RE.test(inner)) {
         out.push(inner.replace(EMOJI_RE, " ").replace(/\s+/g, " ").trim());
-      } else if (isMathKind || /[0-9=+×÷√²³^<>≤≥∈∪∩]/.test(inner)) {
-        out.push(speakMathExpression(inner));
+      } else if (isMathKind || inner === "فاي" || MATH_CODE_RE.test(inner)) {
+        const spoken = speakMathExpression(inner);
+        const lastOut = out[out.length - 1] || "";
+        if (
+          (isLoneSetToken(inner) || /^[^\w\s\u0600-\u06FF]$/u.test(inner)) &&
+          alreadyEndsWithPhrase(lastOut, spoken)
+        ) {
+          continue;
+        }
+        out.push(spoken);
       } else {
         out.push(inner.replace(/\s+/g, " ").trim());
       }
@@ -562,11 +720,16 @@ function formatNaturalText(raw: string, isMathKind: boolean): string {
       const before = seg.slice(last, m.index);
       last = m.index + run.length;
       if (before) out.push(cleanArabicChunk(before));
-      const trimmedRun = run.trim();
-      if (isMathKind && trimmedRun.length <= 2 && /^[A-Za-z]+$/.test(trimmedRun)) {
-        out.push(speakMathExpression(trimmedRun));
+      const mathPlain = isMathKind ? speakMathPlainRun(before, run) : null;
+      if (mathPlain) {
+        const lastOut = out[out.length - 1] || "";
+        if (mathPlain.isSet && alreadyEndsWithPhrase(lastOut, mathPlain.spoken)) {
+          if (mathPlain.trailing) out.push(mathPlain.trailing);
+        } else {
+          out.push(`${mathPlain.spoken}${mathPlain.trailing}`);
+        }
       } else {
-        out.push(trimmedRun.replace(/\s+/g, " "));
+        out.push(run.trim().replace(/\s+/g, " "));
       }
     }
     const tail = seg.slice(last);
@@ -619,9 +782,9 @@ export function buildNaturalSummaryBlocks(input: {
   if (content.vocab && content.vocab.length > 0) {
     const vocabLines = content.vocab
       .map((v) => {
-        const w = formatNaturalText(v.word, false);
-        const meaning = formatNaturalText(v.meaning, false);
-        const ex = v.example ? formatNaturalText(v.example, false) : "";
+        const w = formatNaturalText(v.word, isMath);
+        const meaning = formatNaturalText(v.meaning, isMath);
+        const ex = v.example ? formatNaturalText(v.example, isMath) : "";
         if (!w && !meaning) return "";
         return `${w}${meaning ? `، ومعناها ${meaning}` : ""}${ex ? `. ومثال عليها: ${ex}` : ""}.`;
       })
