@@ -1,12 +1,12 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import thinkingFace from "../../../assets/رفيق بيفكر.png";
-import happyFace from "../../../assets/رفيق فرحان بالإجابة الصح.png";
-import sadFace from "../../../assets/رفيق حزين بالإجابة الغلط.png";
-import girlThinkingFace from "../../../assets/رفيقة بتفكر.png";
-import girlHappyFace from "../../../assets/رفيقة فرحانة بالإجابة الصح.png";
-import girlSadFace from "../../../assets/رفيقة حزينة بالإجابة الغلط.png";
+import thinkingFace from "../../../assets/رفيق بيفكر.webp";
+import happyFace from "../../../assets/رفيق فرحان بالإجابة الصح.webp";
+import sadFace from "../../../assets/رفيق حزين بالإجابة الغلط.webp";
+import girlThinkingFace from "../../../assets/رفيقة بتفكر.webp";
+import girlHappyFace from "../../../assets/رفيقة فرحانة بالإجابة الصح.webp";
+import girlSadFace from "../../../assets/رفيقة حزينة بالإجابة الغلط.webp";
 import { useApp } from "../AppProvider";
 import {
   ACCESSORY_ART,

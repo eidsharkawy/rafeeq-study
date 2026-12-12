@@ -7,7 +7,7 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "rafeeq-finals-test-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { getDb } from "../db";
+import { getDb, closeDb } from "../db";
 import {
   buildFinalsSchedule,
   completeFinalsDay,
@@ -23,7 +23,12 @@ import {
 } from "../finals-revision";
 
 afterAll(() => {
-  fs.rmSync(tmpDir, { recursive: true, force: true });
+  closeDb();
+  try {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  } catch {
+    // ignore transient Windows file lock
+  }
 });
 
 const NOW = new Date().toISOString();

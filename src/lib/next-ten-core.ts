@@ -143,7 +143,7 @@ function tokenize(expr: string): Tok[] | null {
 }
 /** Evaluate with visible reduction steps (parentheses → powers → ×÷ → +−). */
 export function solveArithmetic(exprRaw: string): MathResult {
-  let expr = toLatinDigits(exprRaw).replace(/=/g, " ").trim();
+  const expr = toLatinDigits(exprRaw).replace(/=/g, " ").trim();
   const toks0 = tokenize(expr);
   if (!toks0 || toks0.filter((t) => t.t === "num").length < 2) return { supported: false, reason: "اكتب عملية حسابية فيها رقمين على الأقل." };
   const steps: MathStep[] = [];

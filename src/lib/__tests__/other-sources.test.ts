@@ -7,7 +7,7 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "rafeeq-other-sources-test-
 process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
 
 import { afterAll, describe, expect, it } from "vitest";
-import { addLessonSource, getDb, getFoldersWithStats } from "../db";
+import { addLessonSource, getDb, getFoldersWithStats, closeDb } from "../db";
 import {
   OTHER_SOURCES_UNIT_NAME,
   ensureOtherSourcesUnit,
@@ -18,7 +18,12 @@ import {
 } from "../other-sources";
 
 afterAll(() => {
-  fs.rmSync(tmpDir, { recursive: true, force: true });
+  closeDb();
+  try {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  } catch {
+    // ignore transient Windows file lock
+  }
 });
 
 const now = new Date().toISOString();

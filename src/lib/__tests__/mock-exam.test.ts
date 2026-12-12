@@ -9,7 +9,7 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "rafeeq-mock-exam-test-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
 
 import { afterAll, describe, expect, it } from "vitest";
-import { getDb } from "../db";
+import { getDb, closeDb } from "../db";
 import {
   createMockExam,
   ensureLearningSchema,
@@ -51,7 +51,12 @@ const openExam = (childId: string, id: string) => getMockExam(childId, id) as un
 const doneExam = (childId: string, id: string) => getMockExam(childId, id) as unknown as DoneExam;
 
 afterAll(() => {
-  fs.rmSync(tmpDir, { recursive: true, force: true });
+  closeDb();
+  try {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  } catch {
+    // ignore transient Windows file lock
+  }
 });
 
 ensureLearningSchema();

@@ -7,7 +7,7 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "rafeeq-next-ten-test-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
 
 import { afterAll, describe, expect, it } from "vitest";
-import { getDb } from "../db";
+import { getDb, closeDb } from "../db";
 import {
   assistantSafetyCheck, checkMathStep, coinBalance, duelWinner, honorHighlights,
   journeyStations, parseAssistantAnswer, scorePronunciationText, seasonMissions,
@@ -21,7 +21,14 @@ import {
 } from "../next-ten";
 import { encryptPushPayload, getOrCreateVapidKeys } from "../push-server";
 
-afterAll(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
+afterAll(() => {
+  closeDb();
+  try {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  } catch {
+    // ignore transient Windows file lock
+  }
+});
 
 // Seed: parent + 2 kids + subject/unit + questions/cards/words
 const db = getDb();

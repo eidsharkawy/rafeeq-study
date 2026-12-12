@@ -7,7 +7,7 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "rafeeq-covers-test-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
 
 import { afterAll, describe, expect, it } from "vitest";
-import { getDb, getFoldersWithStats } from "../db";
+import { getDb, getFoldersWithStats, closeDb } from "../db";
 import {
   coverUrlForBook,
   ensureFolderCoverBackfill,
@@ -19,7 +19,12 @@ import {
 } from "../book-covers";
 
 afterAll(() => {
-  fs.rmSync(tmpDir, { recursive: true, force: true });
+  closeDb();
+  try {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  } catch {
+    // ignore transient Windows file lock
+  }
 });
 
 const now = new Date().toISOString();

@@ -6,10 +6,17 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "rafeeq-delete-account-test
 process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
 
 import { afterAll, describe, expect, it } from "vitest";
-import { getDb } from "../db";
+import { getDb, closeDb } from "../db";
 import { deleteParentAccount } from "../account-deletion";
 
-afterAll(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
+afterAll(() => {
+  closeDb();
+  try {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  } catch {
+    // ignore transient Windows file lock
+  }
+});
 
 const db = getDb();
 const now = new Date().toISOString();

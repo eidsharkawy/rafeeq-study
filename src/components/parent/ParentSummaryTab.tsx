@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { CalendarCheck, ChevronLeft, HandHeart, Target } from "lucide-react";
 import { useApp } from "../AppProvider";
 import { NewBadge } from "../NewBadge";
@@ -21,6 +22,7 @@ import type { ParentTab } from "@/lib/parent-nav";
  * التقارير والإعدادات في أقسامها المنفصلة بعدها.
  */
 export function ParentSummaryTab({ onOpenTab }: { onOpenTab: (tab: ParentTab) => void }) {
+  const router = useRouter();
   const { activeChild, selectChild } = useApp();
   const [summary, setSummary] = useState<ParentSummary | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "error" | "empty">("loading");
@@ -78,7 +80,7 @@ export function ParentSummaryTab({ onOpenTab }: { onOpenTab: (tab: ParentTab) =>
 
   const startHref = async (href: string) => {
     await selectChild(activeChild.id);
-    window.location.href = href;
+    router.push(href);
   };
 
   return (

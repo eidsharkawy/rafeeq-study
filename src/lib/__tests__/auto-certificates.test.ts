@@ -6,7 +6,7 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "rafeeq-auto-certificates-t
 process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
 
 import { afterAll, describe, expect, it } from "vitest";
-import { getDb } from "../db";
+import { getDb, closeDb } from "../db";
 import { ensureEightIdeasSchema } from "../eight-ideas";
 import { isNewDiscovery } from "../auto-certificates-core";
 import {
@@ -20,7 +20,12 @@ import {
 } from "../auto-certificates";
 
 afterAll(() => {
-  fs.rmSync(tmpDir, { recursive: true, force: true });
+  closeDb();
+  try {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  } catch {
+    // ignore transient Windows file lock
+  }
 });
 
 // Sat 2026-12-19 noon Riyadh; previous family week 12-12..17 is finished.

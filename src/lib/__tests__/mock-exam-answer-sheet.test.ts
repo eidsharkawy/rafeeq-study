@@ -6,13 +6,18 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "rafeeq-answer-sheet-test-"
 process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
 
 import { afterAll, describe, expect, it } from "vitest";
-import { getDb } from "../db";
+import { getDb, closeDb } from "../db";
 import { createMockExam, ensureLearningSchema, getMockExam, submitMockExam } from "../learning";
 import { buildAnswerSheet, mockExamGrade, type AnswerSheetReviewItem } from "../mock-exam-core";
 import { getMockExamAnswerSheet } from "../mock-exam-answer-sheet";
 
 afterAll(() => {
-  fs.rmSync(tmpDir, { recursive: true, force: true });
+  closeDb();
+  try {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  } catch {
+    // ignore transient Windows file lock
+  }
 });
 
 function item(partial: Partial<AnswerSheetReviewItem>): AnswerSheetReviewItem {
