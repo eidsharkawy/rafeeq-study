@@ -38,6 +38,7 @@ export default function ChallengeRunPage({ params }: { params: Promise<{ id: str
   const [result, setResult] = useState<Result | null>(null);
   const [sending, setSending] = useState(false);
   const [elapsed, setElapsed] = useState(0);
+  const [lockedIds, setLockedIds] = useState<Record<string, boolean>>({});
   const [lastBattle, setLastBattle] = useState<{ key: string; correct: boolean } | null>(null);
   const startedAt = useRef(0);
 
@@ -166,6 +167,19 @@ export default function ChallengeRunPage({ params }: { params: Promise<{ id: str
     const q = data.questions[index];
     const answered = data.questions.filter((x) => answers[x.id]).length;
     const last = index >= data.questions.length - 1;
+    const checkAnswerForBattle = (questionId: string, given: string) => {
+      if (!given.trim()) return;
+      void fetch(`/api/learn/challenges/${id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "check", questionId, answer: given }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => {
+          if (j?.ok) setLastBattle({ key: `chal:${questionId}`, correct: Boolean(j.correct) });
+        })
+        .catch(() => undefined);
+    };
     body = (
       <div className="rafiq-qfit max-w-2xl mx-auto" data-testid="grade-challenge">
         <div className="flex items-center justify-between text-xs font-bold text-[#5C6370]">
@@ -181,11 +195,8 @@ export default function ChallengeRunPage({ params }: { params: Promise<{ id: str
             key={q.id}
             question={q}
             value={answers[q.id] || ""}
-            disabled={sending}
-            onChange={(v) => {
-              setAnswers((a) => ({ ...a, [q.id]: v }));
-              setLastBattle({ key: `chal:${q.id}`, correct: true });
-            }}
+            disabled={sending || Boolean(lockedIds[q.id])}
+            onChange={(v) => setAnswers((a) => ({ ...a, [q.id]: v }))}
           />
         )}
         <div className="rafiq-next-bar flex justify-end">
@@ -193,7 +204,13 @@ export default function ChallengeRunPage({ params }: { params: Promise<{ id: str
             <button
               type="button"
               disabled={sending}
-              onClick={() => submit(answers)}
+              onClick={() => {
+                if (q && answers[q.id] && !lockedIds[q.id]) {
+                  setLockedIds((l) => ({ ...l, [q.id]: true }));
+                  checkAnswerForBattle(q.id, answers[q.id]);
+                }
+                void submit(answers);
+              }}
               data-testid="submit-challenge"
               className="tactile-btn tactile-btn-primary min-h-[48px] px-6 rounded-2xl font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
             >
@@ -203,7 +220,13 @@ export default function ChallengeRunPage({ params }: { params: Promise<{ id: str
             <button
               type="button"
               disabled={!answers[q?.id || ""]}
-              onClick={() => setIndex((i) => i + 1)}
+              onClick={() => {
+                if (q && answers[q.id] && !lockedIds[q.id]) {
+                  setLockedIds((l) => ({ ...l, [q.id]: true }));
+                  checkAnswerForBattle(q.id, answers[q.id]);
+                }
+                setIndex((i) => i + 1);
+              }}
               className="tactile-btn tactile-btn-primary min-h-[48px] px-6 rounded-2xl font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-45"
             >
               اللي بعده <ArrowLeft className="w-4 h-4" />

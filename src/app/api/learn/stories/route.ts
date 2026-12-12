@@ -20,7 +20,20 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const { access, error } = await requireChildAccess(request);
   if (error) return error;
-  const body = (await request.json().catch(() => ({}))) as { storyId?: string; answers?: number[] };
+  const body = (await request.json().catch(() => ({}))) as {
+    action?: string;
+    storyId?: string;
+    answers?: number[];
+    questionIndex?: number;
+    answerIndex?: number;
+  };
+  if (body.action === "check") {
+    const story = STORIES.find((s) => s.id === String(body.storyId || ""));
+    if (!story) return NextResponse.json({ error: "القصة مش موجودة" }, { status: 404 });
+    const q = story.questions[Math.round(Number(body.questionIndex ?? -1))];
+    if (!q) return NextResponse.json({ error: "السؤال مش موجود" }, { status: 404 });
+    return NextResponse.json({ ok: true, correct: q.correctIndex === Number(body.answerIndex ?? -1) });
+  }
   const result = completeStory(access.childId!, String(body.storyId || ""), body.answers || []);
   if (!result) return NextResponse.json({ error: "القصة مش موجودة" }, { status: 404 });
   return NextResponse.json(result);

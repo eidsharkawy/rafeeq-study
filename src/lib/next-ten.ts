@@ -551,6 +551,21 @@ export function submitDuel(childId: string, code: string, answers: string[], sec
   return { ok: true as const, room: duelState(childId, code) };
 }
 
+/** تقييم إجابة واحدة في تحدي الأخ المباشر دون كشف الإجابة الصحيحة. */
+export function checkDuelAnswer(childId: string, code: string, index: number, answer: string) {
+  const row = duelRow(String(code || ""));
+  if (!row) return { ok: false as const, error: "الكود مش صحيح" };
+  const isMember = row.host_child_id === childId || row.guest_child_id === childId;
+  if (!isMember) return { ok: false as const, error: "إنت مش في التحدي ده" };
+  const questions = JSON.parse(row.questions_json) as DuelQuestion[];
+  const q = questions[Math.round(Number(index))];
+  if (!q) return { ok: false as const, error: "السؤال مش موجود" };
+  return {
+    ok: true as const,
+    correct: String(answer || "").trim() === String(q.correct || "").trim(),
+  };
+}
+
 // ---------------------------------------------------------------- 9 journey
 export function journeyMap(childId: string) {
   const folders = visibleFolders(childId);

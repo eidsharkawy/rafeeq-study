@@ -525,6 +525,26 @@ export function finishWordSprint(childId: string, sessionId: string, answers: Ar
   };
 }
 
+/** تقييم إجابة واحدة في تحدي الدقيقة دون كشف الإجابة الصحيحة للعميل. */
+export function checkWordSprintAnswer(
+  childId: string,
+  sessionId: string,
+  wordId: string,
+  meaningAr: string
+) {
+  const row = db().prepare(
+    "SELECT deck_json, finished_at FROM word_sprint_sessions WHERE id = ? AND child_id = ?"
+  ).get(sessionId, childId) as { deck_json: string; finished_at: string | null } | undefined;
+  if (!row || row.finished_at) return { ok: false as const, error: "جلسة التحدي غير متاحة" };
+  const deck = JSON.parse(row.deck_json) as Array<{ word_id: string; meaning_ar: string }>;
+  const entry = deck.find((d) => d.word_id === wordId);
+  if (!entry) return { ok: false as const, error: "الكلمة مش موجودة في الجلسة" };
+  return {
+    ok: true as const,
+    correct: String(meaningAr || "").trim() === entry.meaning_ar.trim(),
+  };
+}
+
 // ----------------------------------------- 10 weekly voice summary (child)
 export function weeklyChildSummary(childId: string, today = dayKey()) {
   const weekKey = saturdayWeekKey(today);

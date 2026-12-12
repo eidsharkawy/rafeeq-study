@@ -3,6 +3,7 @@ import path from "node:path";
 import { contentOwnerIdsForChild, getDb } from "./db";
 import { dayKey } from "./dates";
 import { awardActivityXp } from "./gamification";
+import { isRightAnswer } from "./learn-shared";
 import {
   sanitizePerfMessage,
   sanitizeRoute,
@@ -328,6 +329,24 @@ export function answerChallenge(childId: string, answers: Array<{ id: string; an
   const correct = results.filter((r) => r.ok).length;
   const xp = correct > 0 ? awardActivityXp(childId, "challenge-plus", correct * 5, dayKey(), 40) : 0;
   return { correct, total: results.length, xp, results };
+}
+
+/** تقييم إجابة واحدة في تحدي الأذكياء دون كشف الإجابة الصحيحة للعميل. */
+export function checkChallengePlusAnswer(childId: string, questionId: string, answer: string) {
+  const owners = contentOwnerIdsForChild(childId);
+  if (!owners.length) return { ok: false as const, error: "السؤال غير متاح" };
+  const row = db()
+    .prepare(
+      `SELECT q.correct_answer FROM questions q
+       JOIN folders f ON f.id = q.folder_id
+       WHERE q.id = ? AND f.child_id IN (${owners.map(() => "?").join(",")})`
+    )
+    .get(questionId, ...owners) as { correct_answer: string } | undefined;
+  if (!row) return { ok: false as const, error: "السؤال مش موجود" };
+  return {
+    ok: true as const,
+    correct: Boolean(String(answer || "").trim()) && isRightAnswer(String(answer || ""), row.correct_answer),
+  };
 }
 
 /* ---------------- stories ---------------- */

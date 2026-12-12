@@ -60,9 +60,19 @@ function Inner() {
   function startPlay() { setPlaying(true); setQIdx(0); setAnswers([]); setLastBattle(null); startRef.current = Date.now(); }
   async function answer(opt: string) {
     if (!room) return;
-    setLastBattle({ key: `family:${room.code}:${qIdx}`, correct: true });
-    const next = [...answers, opt]; setAnswers(next);
-    if (qIdx + 1 < room.questions.length) { setQIdx(qIdx + 1); return; }
+    const code = room.code;
+    const index = qIdx;
+    const next = [...answers, opt];
+    setAnswers(next);
+    if (qIdx + 1 < room.questions.length) {
+      setQIdx(qIdx + 1);
+      void wowPost({ action: "family-check", code, index, answer: opt })
+        .then(({ ok, json }) => {
+          if (ok && json?.ok) setLastBattle({ key: `family:${code}:${index}`, correct: Boolean(json.correct) });
+        })
+        .catch(() => undefined);
+      return;
+    }
     setPlaying(false);
     const json = await post({
       action: "family-submit", code: room.code, playerKey, answers: next,

@@ -51,9 +51,24 @@ function Inner() {
   function startPlay() { setPlaying(true); setQIdx(0); setAnswers([]); setLastBattle(null); startRef.current = Date.now(); }
   async function answer(opt: string) {
     if (!room) return;
-    setLastBattle({ key: `duel:${room.code}:${qIdx}`, correct: true });
-    const next = [...answers, opt]; setAnswers(next);
-    if (qIdx + 1 < room.questions.length) { setQIdx(qIdx + 1); return; }
+    const code = room.code;
+    const index = qIdx;
+    const next = [...answers, opt];
+    setAnswers(next);
+    if (qIdx + 1 < room.questions.length) {
+      setQIdx(qIdx + 1);
+      void fetch("/api/learn/duel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "check", code, index, answer: opt }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => {
+          if (j?.ok) setLastBattle({ key: `duel:${code}:${index}`, correct: Boolean(j.correct) });
+        })
+        .catch(() => undefined);
+      return;
+    }
     setPlaying(false);
     await post({ action: "submit", code: room.code, answers: next, seconds: Math.round((Date.now() - startRef.current) / 1000) });
   }

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { requireChildAccess } from "@/lib/auth";
 import {
   answerAdventure, answerSmartBank, answerTreasureMap, answerVirtualLab,
-  bedtimeStory, chooseAdventure, completeBedtimeStory, createFamilyRoom,
+  bedtimeStory, checkFamilyAnswer, chooseAdventure, completeBedtimeStory, createFamilyRoom,
   familyRoomState, familySubjects, honorVoiceBoard, joinFamilyRoom,
   logVoiceQuestion, miniTutorPlan, smartBankState, startAdventure,
   startTreasureMap, submitFamilyRoom, treasureMapState, virtualLabState,
@@ -64,6 +64,10 @@ export async function POST(request: Request) {
     }
     case "family-join": {
       const r = joinFamilyRoom(childId, str("code"), str("playerName"), str("role"));
+      return NextResponse.json(r, { status: r.ok ? 200 : 400 });
+    }
+    case "family-check": {
+      const r = checkFamilyAnswer(childId, str("code"), Number(body.index ?? -1), str("answer"));
       return NextResponse.json(r, { status: r.ok ? 200 : 400 });
     }
     case "family-submit": {

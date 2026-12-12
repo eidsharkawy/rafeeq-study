@@ -145,9 +145,27 @@ function Inner() {
                 </div>
                 <div className="grid sm:grid-cols-2 gap-2">
                   {q.options.map((opt) => (
-                    <button key={opt} type="button" onClick={() => { setAnswers((a) => ({ ...a, [q.id]: opt })); setLastBattle({ key: `sim:${q.id}`, correct: true }); }}
+                    <button
+                      key={opt}
+                      type="button"
+                      disabled={busy || Boolean(answers[q.id])}
+                      onClick={() => {
+                        if (answers[q.id]) return;
+                        setAnswers((a) => ({ ...a, [q.id]: opt }));
+                        void fetch(`/api/learn/exam/${exam.id}`, {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ action: "check", questionId: q.id, answer: opt }),
+                        })
+                          .then((r) => (r.ok ? r.json() : null))
+                          .then((j) => {
+                            if (j?.ok) setLastBattle({ key: `sim:${q.id}`, correct: Boolean(j.correct) });
+                          })
+                          .catch(() => undefined);
+                      }}
                       aria-pressed={answers[q.id] === opt}
-                      className={`rounded-2xl border-2 p-3.5 font-bold text-right min-h-[48px] ${answers[q.id] === opt ? "border-[#7A4FB5] bg-[#7A4FB5]/10 text-[#7A4FB5]" : "border-[#E4D9C8] bg-white hover:border-[#7A4FB5]/50"}`}>
+                      className={`rounded-2xl border-2 p-3.5 font-bold text-right min-h-[48px] disabled:cursor-default ${answers[q.id] === opt ? "border-[#7A4FB5] bg-[#7A4FB5]/10 text-[#7A4FB5]" : "border-[#E4D9C8] bg-white hover:border-[#7A4FB5]/50"}`}
+                    >
                       {opt}
                     </button>
                   ))}

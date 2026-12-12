@@ -150,6 +150,18 @@ function Runner({ exam, onDone }: { exam: ExamPayload; onDone: (e: ExamPayload) 
       return {};
     }
   });
+  const [lockedIds, setLockedIds] = useState<Record<string, boolean>>(() => {
+    const out: Record<string, boolean> = {};
+    try {
+      const saved = JSON.parse(localStorage.getItem(storeKey) || "{}") as Record<string, string>;
+      for (const [k, v] of Object.entries(saved)) {
+        if (String(v || "").trim()) out[k] = true;
+      }
+    } catch {
+      /* ignore */
+    }
+    return out;
+  });
   const [index, setIndex] = useState(0);
   const [left, setLeft] = useState(exam.seconds_left ?? exam.time_limit_sec);
   const [confirming, setConfirming] = useState(false);
@@ -193,7 +205,18 @@ function Runner({ exam, onDone }: { exam: ExamPayload; onDone: (e: ExamPayload) 
   }, []);
 
   const setAnswer = (qid: string, v: string) => {
-    setLastBattle({ key: `exam:${qid}`, correct: true });
+    if (lockedIds[qid]) return;
+    setLockedIds((cur) => ({ ...cur, [qid]: true }));
+    void fetch(`/api/learn/exam/${exam.id}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "check", questionId: qid, answer: v }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (j?.ok) setLastBattle({ key: `exam:${qid}`, correct: Boolean(j.correct) });
+      })
+      .catch(() => undefined);
     setAnswers((a) => {
       const n = { ...a, [qid]: v };
       try {
@@ -246,7 +269,7 @@ function Runner({ exam, onDone }: { exam: ExamPayload; onDone: (e: ExamPayload) 
           question={q}
           value={answers[q.id] || ""}
           onChange={(v) => setAnswer(q.id, v)}
-          disabled={sending}
+          disabled={sending || Boolean(lockedIds[q.id])}
           tag={<span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#7A4FB5]/10 text-[#7A4FB5] truncate max-w-[220px]">{unitName.get(q.unit_id) || ""}</span>}
         />
       )}
