@@ -463,10 +463,10 @@ function speakWithWebSpeech(
   }, 280);
 }
 
-function buildTtsUrl(text: string, accent: TtsAccent, slow: boolean): string {
+function buildTtsUrl(text: string, accent: TtsAccent, slow: boolean, kind?: string): string {
   return `/api/tts?text=${encodeURIComponent(text)}&accent=${encodeURIComponent(accent)}${
     slow ? "&slow=1" : ""
-  }`;
+  }${kind ? `&kind=${encodeURIComponent(kind)}` : ""}`;
 }
 
 export function speakEnglish(
@@ -530,6 +530,8 @@ export async function speakArabicAudio(
   text: string,
   options?: {
     slow?: boolean;
+    /** Content kind for the spoken-Fusha layer; omit for encouragement/instructions. */
+    kind?: "summary" | "story" | "word-card";
     waitForEnd?: boolean;
     onStart?: () => void;
     onEnd?: () => void;
@@ -590,8 +592,8 @@ export async function speakArabicAudio(
   };
 
   const slow = Boolean(options?.slow);
-  const url = buildTtsUrl(clean, "ar-EG", slow);
-  const cacheKey = `ar-EG:${slow ? "slow:" : ""}${clean}`;
+  const url = buildTtsUrl(clean, "ar-EG", slow, options?.kind);
+  const cacheKey = `ar-EG:${options?.kind ? `${options.kind}:` : ""}${slow ? "slow:" : ""}${clean}`;
   const bytes = await fetchAudioBytes(url, cacheKey);
   if (reqId !== speakRequestId) {
     return { spoken: false, usedServer: false, cancelled: true };
@@ -766,6 +768,8 @@ export async function speakStorySequence(
   options?: {
     lang?: "ar" | "en";
     accent?: "en-US" | "en-GB";
+    /** "story" speaks simple Fusha; omit for encouragement/instructions. */
+    kind?: "story";
     onParagraphChange?: (paragraphIndex: number | null) => void;
     isCancelled?: () => boolean;
   }
@@ -790,7 +794,7 @@ export async function speakStorySequence(
         return false;
       }
     } else {
-      const res = await speakArabicAudio(chunk.text, { waitForEnd: true });
+      const res = await speakArabicAudio(chunk.text, { waitForEnd: true, kind: options?.kind });
       if (res.cancelled || options?.isCancelled?.()) {
         options?.onParagraphChange?.(null);
         return false;

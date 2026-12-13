@@ -113,6 +113,7 @@ function WordStoryInner() {
     stopReadRef.current = false;
     setReading(true);
     await speakStorySequence(data.paragraphs, {
+        kind: "story",
       lang: "ar",
       onParagraphChange: setActivePara,
       isCancelled: () => stopReadRef.current,
