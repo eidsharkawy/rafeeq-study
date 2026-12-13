@@ -23,7 +23,7 @@ function Inner() {
   async function listen() {
     if (!story) return;
     if (speaking) { stop(); return; }
-    await speak(story.paragraphs.length ? story.paragraphs : story.spoken);
+    await speak(story.paragraphs.length ? story.paragraphs : story.spoken, "ar", "story");
     if (!done) {
       setDone(true);
       void wowPost({ action: "bedtime-story-done", words: story.words.length });

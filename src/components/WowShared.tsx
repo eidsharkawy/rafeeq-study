@@ -29,13 +29,14 @@ export function useRafiqVoice() {
     setSpeaking(false);
     setActiveParagraph(null);
   }, []);
-  const speak = useCallback(async (input: string | readonly string[], lang: "ar" | "en" = "ar") => {
+  const speak = useCallback(async (input: string | readonly string[], lang: "ar" | "en" = "ar", kind?: "story") => {
     stopRef.current = false;
     setSpeaking(true);
     setActiveParagraph(0);
     const list = Array.isArray(input) ? input : [String(input)];
     await speakStorySequence(list, {
       lang,
+      kind,
       onParagraphChange: setActiveParagraph,
       isCancelled: () => stopRef.current,
     }).catch(() => false);

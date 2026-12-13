@@ -34,6 +34,7 @@ function Inner() {
     speakEnglish(c.word, {
       onEnd: () => {
         void speakArabicAudio(`يعني ${c.meaning_ar}. يلا قولها ورايا: ${c.word}`, {
+        kind: "word-card",
           onEnd: () => setSpeaking(false),
         }).catch(() => setSpeaking(false));
       },

@@ -33,10 +33,10 @@ export function resolveSummaryAudioState(input: {
   return "none";
 }
 
-/** True when a stored summary-audio voice label is a natural voice (VoiceTut, OpenAI, or ElevenLabs). */
+/** True when a stored summary-audio voice label is a natural voice (Phonon, OpenAI, ElevenLabs, or legacy VoiceTut rows). */
 export function isNaturalSummaryVoice(voice: string | null | undefined): boolean {
   const v = String(voice || "");
-  return v.startsWith("voicetut:") || v.startsWith("openai:") || v.startsWith("elevenlabs:");
+  return v.startsWith("phonon:") || v.startsWith("voicetut:") || v.startsWith("openai:") || v.startsWith("elevenlabs:");
 }
 
 /** How long a fallback (non-natural) summary stays before auto-retrying a natural voice. */

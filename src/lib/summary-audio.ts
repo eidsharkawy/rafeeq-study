@@ -21,12 +21,11 @@ import {
   synthesizeBlocksWithOpenAiTts,
 } from "./openai-tts";
 import {
-  getVoiceTutConfigSignature,
-  getVoiceTutLastError,
-  getVoiceTutVoice,
-  hasVoiceTutConfig,
-  synthesizeBlocksWithVoiceTut,
-} from "./voicetut-tts";
+  getPhononConfigSignature,
+  getPhononLastError,
+  hasPhononConfig,
+  synthesizeBlocksWithPhonon,
+} from "./phonon-tts";
 import {
   isNaturalSummaryVoice,
   normalizeEdgeRate,
@@ -50,8 +49,8 @@ import {
 
 /**
  * Spoken (Egyptian Arabic) version of every lesson summary.
- * Tier 0: VoiceTut-TTS self-hosted server, only when VOICETUT_TTS_URL is set.
- * Primary: OpenAI (`gpt-4o-mini-tts`) natural human-like narration mastered to 128k 44.1kHz MP3.
+ * Tier 0 / Primary: Phonon (gradium/phonon-40m-ar, CC BY-NC) local service on this server.
+ * Fallback 0: OpenAI (`gpt-4o-mini-tts`) natural human-like narration mastered to 128k 44.1kHz MP3.
  * Fallback 1: ElevenLabs (`eleven_v3`) if keys are configured.
  * Fallback 2: Gemini 2.5 Flash Preview TTS (Egyptian Cairene voice).
  * Fallback 3: Free Edge neural TTS (`ar-EG-SalmaNeural`).
@@ -59,7 +58,7 @@ import {
  */
 
 function hasNaturalVoiceKeys(): boolean {
-  return hasVoiceTutConfig() || hasOpenAiTtsKeys() || hasElevenLabsKeys();
+  return hasPhononConfig() || hasOpenAiTtsKeys() || hasElevenLabsKeys();
 }
 
 const SCHEMA_SQL = `
@@ -186,14 +185,14 @@ function speechForFolder(folderId: string): {
   const title = folderTitle(folderId);
   const pieces = buildSummarySpeech({ title, content: record.content });
   const naturalBlocks = buildNaturalSummaryBlocks({ title, content: record.content });
-  const usingVoiceTut = hasVoiceTutConfig();
-  const usingOpenAi = !usingVoiceTut && hasOpenAiTtsKeys();
-  const usingElevenLabs = !usingVoiceTut && !usingOpenAi && hasElevenLabsKeys();
-  const payload = usingVoiceTut
+  const usingPhonon = hasPhononConfig();
+  const usingOpenAi = !usingPhonon && hasOpenAiTtsKeys();
+  const usingElevenLabs = !usingPhonon && !usingOpenAi && hasElevenLabsKeys();
+  const payload = usingPhonon
     ? {
         v: NATURAL_SPEECH_VERSION,
-        provider: "voicetut",
-        sig: getVoiceTutConfigSignature(),
+        provider: "phonon",
+        sig: getPhononConfigSignature(),
         naturalBlocks,
       }
     : usingOpenAi
@@ -316,7 +315,7 @@ export function getSummaryAudioInfo(folderId: string, opts: { schedule?: boolean
   });
   const fallbackReason = hasPlayableFile && !naturalVoice && naturalKeys
     ? row?.error ||
-      (hasVoiceTutConfig() ? getVoiceTutLastError()?.reasonAr : null) ||
+      (hasPhononConfig() ? getPhononLastError()?.reasonAr : null) ||
       (hasOpenAiTtsKeys() ? getOpenAiTtsLastError()?.reasonAr : null) ||
       (hasElevenLabsKeys() ? getElevenLabsLastError()?.reasonAr : null) ||
       "ده صوت عادي مؤقت — الصوت الطبيعي هيتجدد تلقائياً أول ما يبقى متاح"
@@ -438,26 +437,25 @@ async function generateSummaryAudio(folderId: string): Promise<void> {
   let naturalFailureReason = "";
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "rafeeq-sumaudio-"));
   try {
-    // Tier 0: VoiceTut-TTS self-hosted server (Arabic blocks only), when configured.
+    // Tier 0: Phonon local service (Arabic blocks only), primary voice.
     // Any failure returns null and the chain below continues without an error.
-    if (hasVoiceTutConfig() && speech.naturalBlocks.length > 0) {
-      const vtRes = await synthesizeBlocksWithVoiceTut(
+    if (hasPhononConfig() && speech.naturalBlocks.length > 0) {
+      const phRes = await synthesizeBlocksWithPhonon(
         speech.naturalBlocks.map((b) => ({
           text: b.text,
-          speaker: getVoiceTutVoice("ar"),
           pauseAfterMs: b.pauseAfterMs,
         }))
       );
-      if (vtRes && vtRes.buffer.length >= 2000) {
-        const outVt = path.join(work, "final-vt.mp3");
-        fs.writeFileSync(outVt, vtRes.buffer);
-        await persistSummaryAudioFile(folderId, hash, outVt, `voicetut:${vtRes.speaker}`);
+      if (phRes && phRes.buffer.length >= 2000) {
+        const outPh = path.join(work, "final-ph.mp3");
+        fs.writeFileSync(outPh, phRes.buffer);
+        await persistSummaryAudioFile(folderId, hash, outPh, `phonon:${phRes.model}`);
         return;
       }
       naturalFailureReason =
-        getVoiceTutLastError()?.reasonAr ||
-        "صوت VoiceTut المحلي ما اشتغلش المرة دي، هنحاول تاني تلقائياً";
-      console.error(`[summary-audio] ${folderId} voicetut failed: ${naturalFailureReason}`);
+        getPhononLastError()?.reasonAr ||
+        "الصوت الطبيعي المحلي (فونون) ما اشتغلش المرة دي، هنحاول تاني تلقائياً";
+      console.error(`[summary-audio] ${folderId} phonon failed: ${naturalFailureReason}`);
     }
 
     // Tier 1: OpenAI (`gpt-4o-mini-tts`) natural Egyptian narration

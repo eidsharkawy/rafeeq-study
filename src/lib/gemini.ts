@@ -17,11 +17,10 @@ import {
 } from "./openai-tts";
 import { ensureWavBuffer, transcodeMp3ToWav } from "./media-storage";
 import {
-  getVoiceTutVoice,
-  hasVoiceTutConfig,
-  synthesizeBlocksWithVoiceTut,
-  synthesizeWithVoiceTut,
-} from "./voicetut-tts";
+  hasPhononConfig,
+  synthesizeBlocksWithPhonon,
+  synthesizeWithPhonon,
+} from "./phonon-tts";
 import {
   buildSummaryPrompt,
   findUngroundedQuotes,
@@ -1770,30 +1769,28 @@ ${params.contextText.slice(0, 8000)}`;
     throw new Error("تعذر إنشاء نص الشرح الصوتي");
   }
 
-  // Tier 0: VoiceTut-TTS self-hosted server (Arabic script), when configured.
+  // Tier 0: Phonon local service (Arabic script), primary voice.
   // Null falls through immediately to OpenAI / ElevenLabs / Gemini.
-  if (hasVoiceTutConfig()) {
+  if (hasPhononConfig()) {
     const blocks =
       style === "podcast"
         ? parseDialogueTurns(scriptText).map((turn) => ({
             text: turn.text,
-            speaker: getVoiceTutVoice(turn.speaker === "teacher" ? "teacher" : "student"),
             pauseAfterMs: 180,
           }))
         : [
             {
               text: scriptText,
-              speaker: getVoiceTutVoice("ar"),
               pauseAfterMs: 0,
             },
           ];
 
     if (blocks.length > 0) {
-      const vtRes = await synthesizeBlocksWithVoiceTut(blocks);
-      if (vtRes && vtRes.buffer.length >= 2000) {
+      const phRes = await synthesizeBlocksWithPhonon(blocks);
+      if (phRes && phRes.buffer.length >= 2000) {
         return {
           scriptText,
-          audioBuffer: vtRes.buffer,
+          audioBuffer: phRes.buffer,
           mimeType: "audio/mpeg",
           ext: "mp3",
         };
@@ -2121,16 +2118,15 @@ ${params.contextText.slice(0, 9000)}`;
   return { title: clean(parsed.title, 90) || params.title, slides };
 }
 
-/** Step 2: one TTS call per slide narration. Uses VoiceTut (Arabic, when configured) first, then OpenAI, ElevenLabs, Gemini 2.5 TTS. Returns a WAV buffer. */
+/** Step 2: one TTS call per slide narration. Uses Phonon (Arabic) first, then OpenAI, ElevenLabs, Gemini 2.5 TTS. Returns a WAV buffer. */
 export async function generateSlideNarration(text: string): Promise<Buffer> {
-  if (hasVoiceTutConfig()) {
-    const vtRes = await synthesizeWithVoiceTut({
+  if (hasPhononConfig()) {
+    const phRes = await synthesizeWithPhonon({
       text,
-      speaker: getVoiceTutVoice("ar"),
       timeoutMs: 60_000,
     });
-    if (vtRes) {
-      const wav = await transcodeMp3ToWav(vtRes.buffer, 60_000);
+    if (phRes) {
+      const wav = await transcodeMp3ToWav(phRes.buffer, 60_000);
       if (wav && wav.length > 100) return wav;
     }
   }

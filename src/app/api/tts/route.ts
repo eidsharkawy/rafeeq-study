@@ -18,11 +18,7 @@ import {
   type OpenAiVoiceRole,
 } from "@/lib/openai-tts";
 import { allowRequest, getClientIp } from "@/lib/rate-limit";
-import {
-  getVoiceTutVoice,
-  hasVoiceTutConfig,
-  synthesizeWithVoiceTut,
-} from "@/lib/voicetut-tts";
+import { hasPhononConfig, synthesizeWithPhonon } from "@/lib/phonon-tts";
 import {
   buildTtsCacheKey,
   edgeVoiceForAccent,
@@ -31,6 +27,7 @@ import {
   prepareEgyptianSpeechText,
   type TtsAccent,
 } from "@/lib/tts-core";
+import { isSpokenFushaEnabled, toSpokenFusha, type SpokenContentKind } from "@/lib/spoken-fusha";
 
 export const runtime = "nodejs";
 
@@ -132,25 +129,22 @@ async function synthesize(
   text: string,
   slow: boolean
 ): Promise<SynthOutcome | null> {
-  // Tier 0 (Arabic only): VoiceTut-TTS self-hosted server, when configured.
+  // Tier 0 (Arabic only): Phonon local service, primary voice.
   // Short timeout + permanent disk cache; null falls through immediately.
-  const voiceTutAr = accent === "ar-EG" && hasVoiceTutConfig();
-  if (voiceTutAr) {
-    const vtRes = await synthesizeWithVoiceTut({
+  const phononAr = accent === "ar-EG" && hasPhononConfig();
+  if (phononAr) {
+    const phRes = await synthesizeWithPhonon({
       text,
-      speaker: getVoiceTutVoice("ar"),
-      speed: slow ? 0.85 : 1,
-      timeoutMs: 8_000,
+      timeoutMs: 15_000,
     });
-    if (vtRes) {
-      return { buffer: vtRes.buffer, cacheOnDisk: true, source: "voicetut" };
+    if (phRes) {
+      return { buffer: phRes.buffer, cacheOnDisk: true, source: "phonon" };
     }
   }
 
   // Primary (all accents): OpenAI `gpt-4o-mini-tts` natural human-like audio.
-  // When VoiceTut is configured for Arabic, a fallback result is not disk
-  // cached under the VoiceTut namespace, so VoiceTut is retried next time
-  // (its 60s cooldown keeps a dead tunnel from adding latency).
+  // A fallback result is not disk cached under the Phonon namespace, so
+  // Phonon is retried next time (its 60s cooldown bounds added latency).
   if (hasOpenAiTtsKeys()) {
     const oaRes = await synthesizeWithOpenAiTts({
       text,
@@ -161,7 +155,7 @@ async function synthesize(
     if (oaRes) {
       return {
         buffer: oaRes.buffer,
-        cacheOnDisk: !voiceTutAr,
+        cacheOnDisk: !phononAr,
         source: `openai:${oaRes.model}`,
       };
     }
@@ -181,14 +175,14 @@ async function synthesize(
     if (elRes) {
       return {
         buffer: elRes.buffer,
-        cacheOnDisk: !voiceTutAr,
+        cacheOnDisk: !phononAr,
         source: `elevenlabs:${elRes.modelId}`,
       };
     }
   }
 
   const allowFallbackDiskCache =
-    !hasOpenAiTtsKeys() && !hasElevenLabsKeys() && !voiceTutAr;
+    !hasOpenAiTtsKeys() && !hasElevenLabsKeys() && !phononAr;
 
   if (accent === "ar-EG") {
     const edgeBuf = await synthesizeWithEdgeTts({
@@ -278,7 +272,20 @@ export async function GET(request: Request) {
   const slow =
     searchParams.get("slow") === "1" || searchParams.get("slow") === "true";
 
-  const text = accent === "ar-EG" ? prepareEgyptianSpeechText(rawText) : rawText;
+  // Summaries/stories/word cards speak simple Fusha with Phonon primary
+  // (RAFIQ_SPOKEN_FUSHA=1); encouragement/instructions (no kind) stay Egyptian.
+  // The spoken text feeds the cache key, so audio is stored with its spoken copy.
+  const kindParam = searchParams.get("kind");
+  const spokenKind: SpokenContentKind | null =
+    kindParam === "summary" || kindParam === "story" || kindParam === "word-card"
+      ? kindParam
+      : null;
+  const text =
+    accent === "ar-EG" && spokenKind && isSpokenFushaEnabled()
+      ? toSpokenFusha(rawText, spokenKind)
+      : accent === "ar-EG"
+        ? prepareEgyptianSpeechText(rawText)
+        : rawText;
 
   if (!text || text.length > MAX_TEXT_LENGTH || !isSpeakableText(text)) {
     return NextResponse.json({ error: "Invalid text" }, { status: 400 });
@@ -288,8 +295,8 @@ export async function GET(request: Request) {
   const role = openAiRoleForAccent(accent);
   // Separate namespaces so fallback caches never mask natural-voice upgrades.
   const cacheKey =
-    accent === "ar-EG" && hasVoiceTutConfig()
-      ? `vt-v1:${getVoiceTutVoice("ar")}:${baseKey}`
+    accent === "ar-EG" && hasPhononConfig()
+      ? `ph-v1:${baseKey}`
       : hasOpenAiTtsKeys()
         ? `oa-v1:${getOpenAiTtsModel()}:${getOpenAiVoice(role)}:${baseKey}`
         : hasElevenLabsKeys()

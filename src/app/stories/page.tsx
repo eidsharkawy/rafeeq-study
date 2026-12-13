@@ -155,6 +155,7 @@ export default function StoriesPage() {
                     stopReadRef.current = false;
                     setReading(true);
                     await speakStorySequence(open.paragraphs, {
+                      kind: "story",
                       lang: open.lang,
                       onParagraphChange: setActivePara,
                       isCancelled: () => stopReadRef.current,
