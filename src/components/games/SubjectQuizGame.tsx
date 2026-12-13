@@ -197,7 +197,7 @@ export function SubjectQuizGame({
 
         <div className="flex items-start gap-3">
           <RafiqFace mood={mood} className="w-12 shrink-0 sm:w-14" />
-          <h2 className="rafiq-question-prompt text-[19px] sm:text-2xl font-extrabold text-[#1F242B] leading-[1.65]">
+          <h2 className="rafiq-question-prompt text-[19px] lg:text-2xl font-extrabold text-[#1F242B] leading-[1.65]">
             {current.prompt}
           </h2>
         </div>

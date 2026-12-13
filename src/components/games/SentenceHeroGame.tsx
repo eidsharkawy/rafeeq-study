@@ -249,7 +249,7 @@ export function SentenceHeroGame({
                 disabled={picked !== null}
                 onClick={() => choose(opt)}
                 dir={current.optionsEn ? "ltr" : "rtl"}
-                className={`min-h-[52px] px-4 py-3 rounded-2xl border-2 font-extrabold text-base flex items-center justify-between gap-2 transition-all cursor-pointer disabled:cursor-default ${
+                className={`rafiq-question-option min-h-[52px] px-4 py-3 rounded-2xl border-2 font-extrabold text-base flex items-center justify-between gap-2 transition-all cursor-pointer disabled:cursor-default ${
                   current.optionsEn ? "font-english" : ""
                 } ${style}`}
               >

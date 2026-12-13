@@ -119,10 +119,10 @@ export function ChoiceQuestion({ prompt, options, onAnswer, disabled, meta }: {
   prompt: string; options: string[]; onAnswer: (opt: string) => void; disabled?: boolean; meta?: string;
 }) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-2 lg:space-y-3">
       {meta && <div className="text-xs font-extrabold text-[#5C6370]">{meta}</div>}
       <div className="rafiq-question-prompt font-extrabold text-lg sm:text-xl text-[#1F242B] leading-[1.65]">{prompt}</div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 lg:gap-2.5">
         {options.map((opt) => (
           <button key={opt} type="button" disabled={disabled} onClick={() => onAnswer(opt)}
             className="rafiq-question-option rounded-2xl border-2 border-[#E4D9C8] bg-white px-4 py-3 font-extrabold text-right min-h-[52px] hover:border-[#146B5E] disabled:opacity-50">
