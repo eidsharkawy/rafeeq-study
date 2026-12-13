@@ -268,7 +268,7 @@ export function WordCatchGame({
                 disabled={Boolean(pickedId)}
                 onClick={() => handleCatch(opt)}
                 dir={opt.isEn ? "ltr" : "rtl"}
-                className={`rounded-full border-[3px] px-5 py-4 min-h-[60px] font-extrabold text-base sm:text-lg shadow-sm transition-all flex items-center justify-between gap-2 cursor-pointer disabled:cursor-default ${
+                className={`rafiq-question-option rounded-full border-[3px] px-5 py-4 min-h-[60px] font-extrabold text-base sm:text-lg shadow-sm transition-all flex items-center justify-between gap-2 cursor-pointer disabled:cursor-default ${
                   opt.isEn ? "font-english" : ""
                 } ${cls}`}
               >

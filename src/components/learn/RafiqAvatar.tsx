@@ -349,7 +349,7 @@ export function RafiqAvatar({
         className="absolute inset-0 h-full w-full select-none"
         style={{ zIndex: 10 }}
       />
-      {layer(look.outfit, 20)}
+      {look.outfit !== "outfit-ball" && layer(look.outfit, 20)}
       {layer(look.glasses, 30)}
       {layer(look.hat, 40)}
       {childAvatar ? (

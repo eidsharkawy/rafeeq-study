@@ -59,8 +59,8 @@ export function ChoiceQuestion({
   }, [battle, reveal, correct, value, question.id]);
 
   return (
-    <div className="rafiq-q-scroll space-y-3">
-      <div className="tactile-card rounded-3xl p-4 sm:p-5 space-y-2">
+    <div className="rafiq-q-scroll space-y-2 lg:space-y-3">
+      <div className="rafiq-question-card tactile-card rounded-3xl p-4 sm:p-5 space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#F2EADB] text-[11px] font-bold text-[#5C6370]">
             <HelpCircle className="w-3.5 h-3.5" />
@@ -70,8 +70,8 @@ export function ChoiceQuestion({
           {tag}
         </div>
         <div className="flex items-start gap-3">
-          <RafiqFace mood={mood} className="w-12 shrink-0 sm:w-14" />
-          <h2 className="rafiq-question-prompt text-[19px] sm:text-2xl font-extrabold text-[#1F242B] leading-[1.65]">{question.prompt}</h2>
+          <RafiqFace mood={mood} className="w-10 shrink-0 lg:w-14" />
+          <h2 className="rafiq-question-prompt text-[19px] lg:text-2xl font-extrabold text-[#1F242B] leading-[1.65]">{question.prompt}</h2>
         </div>
       </div>
 
@@ -110,7 +110,7 @@ export function ChoiceQuestion({
           )}
         </form>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 lg:gap-2.5">
           {options.map((opt, idx) => {
             const picked = value === opt;
             const right = reveal !== undefined && normalizeAnswer(opt) === normalizeAnswer(reveal);

@@ -1212,6 +1212,83 @@ html[data-display-mode="kids"] .rafiq-qfit { height: calc(100dvh - 196px); }
   .rafiq-qfit-standalone { height: calc(100dvh - 24px); }
 }
 
+/* ---------- ضغط شاشات الأسئلة على الجوال والتابلت ----------
+   الأولاد كانوا بيضطروا يعملوا سكرول عشان يشوفوا الإجابات تحت:
+   وضع الصغيرين كان بيكبّر السؤال لـ30px والإجابة لـ81px. هنا مقاسات
+   ثابتة بالبكسل (مش rem) للجوال والتابلت بس: السؤال والإجابات الأربعة
+   وزرار التالي يبانوا في شاشة واحدة، واللمس لسه 44px+ والخط واضح.
+   اللابتوب (1024+) زي ما هو. */
+@media (max-width: 1023px) {
+  .rafiq-question-prompt {
+    font-size: 18px;
+    line-height: 1.5;
+  }
+  html[data-display-mode="kids"] .rafiq-question-prompt {
+    font-size: 19px;
+    line-height: 1.5;
+  }
+  .rafiq-question-option,
+  html[data-display-mode="kids"] .rafiq-question-option {
+    min-height: 48px;
+    padding: 8px 12px;
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  html[data-display-mode="kids"] .rafiq-question-option {
+    font-size: 17px;
+  }
+  .rafiq-question-card,
+  .rafiq-qfit .tactile-card {
+    padding: 12px;
+  }
+  .rafiq-qfit {
+    gap: 8px;
+  }
+  html[data-display-mode="kids"] .rafiq-next-bar > button,
+  .rafiq-next-bar > button {
+    min-height: 48px;
+    padding-block: 10px;
+  }
+  /* كروت الألعاب الكبيرة (ذاكرة/مطابقة/KG): أصغر شوية على الجوال
+     والتابلت عشان الشبكة كلها تبان، ولسه فوق 60px لمس. */
+  .min-h-\[104px\] { min-height: 80px; }
+  .min-h-\[96px\] { min-height: 76px; }
+  .min-h-\[88px\] { min-height: 72px; }
+  .min-h-\[86px\] { min-height: 70px; }
+  .min-h-\[84px\] { min-height: 68px; }
+  .min-h-\[80px\] { min-height: 64px; }
+  .min-h-\[76px\] { min-height: 60px; }
+  .min-h-\[72px\] { min-height: 60px; }
+  .flip-perspective { height: 280px; }
+}
+/* شاشات قصيرة (جوال صغير): ضغط زيادة، وعمودين للاختيارات في الأقصر
+   عشان الأربعة يبانوا من غير سكرول، واللمس لسه 44px. */
+@media (max-width: 1023px) and (max-height: 720px) {
+  .rafiq-question-prompt,
+  html[data-display-mode="kids"] .rafiq-question-prompt { font-size: 17px; line-height: 1.45; }
+  .rafiq-question-option,
+  html[data-display-mode="kids"] .rafiq-question-option {
+    min-height: 44px; padding: 6px 12px; font-size: 15px;
+  }
+  html[data-display-mode="kids"] .rafiq-question-option { font-size: 16px; }
+  .rafiq-question-card, .rafiq-qfit .tactile-card { padding: 10px; }
+  .rafiq-qfit { gap: 6px; }
+  html[data-display-mode="kids"] .rafiq-next-bar > button,
+  .rafiq-next-bar > button { min-height: 44px; padding-block: 8px; }
+}
+@media (max-width: 639px) and (max-height: 620px) {
+  /* شاشة قصيرة جداً: الاختيارات عمودين عشان الأربعة يبانوا */
+  .rafiq-q-scroll .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 1023px) and (max-height: 720px) {
+  .rafiq-question-card img { width: 32px; }
+  .rafiq-q-scroll .grid { gap: 6px; }
+  .rafiq-qfit > .tactile-card { padding: 8px 10px; }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .flip-perspective { height: 300px; }
+}
+
 /* =====================================================================
    نظام تصميم رفيق الموحد (UI review 2026-12-10)
    ---------------------------------------------------------------------
