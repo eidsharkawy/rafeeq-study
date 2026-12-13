@@ -1,12 +1,11 @@
 /**
  * Spoken-text layer for Rafiq's Arabic voice (Phonon, gradium/phonon-40m-ar).
  *
- * Lesson summaries, stories and word-card meanings are *spoken* in simple
+ * Everything Rafiq speaks — lesson summaries, stories, word-card meanings,
+ * and his encouragement/instruction templates too — is *spoken* in simple
  * Modern Standard Arabic (فصحى مبسطة) that suits the child's age, while the
  * text the child reads on screen stays byte-for-byte unchanged: this module
  * only ever produces a separate spoken copy, it never mutates display text.
- * Rafiq's encouragement and instructions keep their light Egyptian wording —
- * kinds "encouragement" / "instruction" pass through untouched.
  *
  * The conversion is deterministic and rule-based (dictionary + number/unit
  * verbalization), memoized per (kind, text) so repeated requests never
@@ -19,7 +18,7 @@
  * starts speaking Fusha with no code change.
  */
 
-export const SPOKEN_FUSHA_VERSION = 1;
+export const SPOKEN_FUSHA_VERSION = 2;
 
 export type SpokenContentKind =
   | "summary"
@@ -32,6 +31,8 @@ const CONVERTED_KINDS: ReadonlySet<SpokenContentKind> = new Set([
   "summary",
   "story",
   "word-card",
+  "encouragement",
+  "instruction",
 ]);
 
 export function isSpokenFushaEnabled(): boolean {
@@ -275,10 +276,54 @@ const WORD_MAP: Record<string, string> = {
   تمنمية: "ثمانمئة",
   تسعمية: "تسعمئة",
   ألفين: "ألفان",
+  // encouragement / instruction templates
+  يلا: "هيا",
+  تعالى: "هيا بنا",
+  برافو: "أحسنت",
+  هنراجع: "سنراجع",
+  هنتعلم: "سنتعلم",
+  هنشوف: "سنرى",
+  نشوف: "نرى",
+  معايا: "معي",
+  ورايا: "معي",
+  قولها: "قلها",
+  قول: "قل",
+  خلصنا: "أنهينا",
+  "خلّصنا": "أنهينا",
+  خلصت: "أنهيت",
+  "خلّصت": "أنهيت",
+  الغلط: "الخطأ",
+  غلط: "خطأ",
+  غلطة: "خطأ",
+  غلطات: "أخطاء",
+  الصح: "الصواب",
+  صح: "صواب",
+  ركّز: "ركز",
+  فكّر: "فكر",
+  بيك: "بك",
+  ليك: "لك",
+  الجاي: "القادم",
+  فات: "الماضي",
+  أكتر: "أكثر",
+  كويس: "جيد",
+  دقايق: "دقائق",
+  بيغلط: "يخطئ",
+  بتتنسي: "تُنسى",
+  محتاجة: "تحتاج إلى",
+  نكمّل: "نكمل",
+  حلّيت: "حللت",
+  أحسن: "أفضل",
+  عندك: "لديك",
 };
 
 /** Multi-word phrases, applied before single words. */
 const PHRASE_MAP: Array<[RegExp, string]> = [
+  [/خلّي بالك/g, "انتبه"],
+  [/خلي بالك/g, "انتبه"],
+  [/يلا بينا/g, "هيا بنا"],
+  [/أهلاً بيك/g, "أهلًا بك"],
+  [/أهلاً يا/g, "أهلًا بك يا"],
+  [/من غير/g, "من دون"],
   [/لازم أن/g, "يجب أن"],
   [/عشان كده/g, "لذلك"],
   [/علشان كده/g, "لذلك"],
@@ -388,8 +433,10 @@ function convertContent(raw: string): string {
   // Whole-word Egyptian → Fusha; glued conjunction و (والميه، وعشرين) and
   // definite ال (الحاجة) are kept and the rest of the word is converted.
   const lookup = (w: string): string | undefined =>
-    WORD_MAP[w] || ARABIC_UNIT_ABBR[w];
-  text = text.replace(/[\u0621-\u064A\u066E-\u06D3]+/g, (w) => {
+    WORD_MAP[w] ||
+    WORD_MAP[w.replace(/[\u064B-\u0652\u0670]/g, "")] ||
+    ARABIC_UNIT_ABBR[w];
+  text = text.replace(/[\u0621-\u064A\u064B-\u0652\u066E-\u06D3\u0670]+/g, (w) => {
     const direct = lookup(w);
     if (direct) return direct;
     if (w.startsWith("وال") && w.length > 4) {
@@ -414,10 +461,10 @@ const memo = new Map<string, string>();
 const MEMO_MAX = 500;
 
 /**
- * Spoken copy of `text` for the given content kind. Encouragement and
- * instructions return the exact input (light Egyptian, unchanged); summary,
- * story and word-card content return simple-Fusha spoken text. The display
- * text is never modified — callers keep showing the original.
+ * Spoken copy of `text` for the given content kind. Every kind — summary,
+ * story, word-card, encouragement and instruction — returns simple-Fusha
+ * spoken text. The display text is never modified — callers keep showing
+ * the original.
  */
 export function toSpokenFusha(text: string, kind: SpokenContentKind): string {
   if (!CONVERTED_KINDS.has(kind)) return text;

@@ -50,14 +50,20 @@ describe("spoken Fusha layer (Phonon)", () => {
     );
   });
 
-  it("never converts encouragement or instructions", () => {
-    const cheer = "برافو عليك يا بطل! كده خلّصنا، يلا بينا نكمل دلوقتي";
-    expect(toSpokenFusha(cheer, "encouragement")).toBe(cheer);
-    const instruction = "خلّي بالك وركّز كده واختار الإجابة الصح";
-    expect(toSpokenFusha(instruction, "instruction")).toBe(instruction);
+  it("converts encouragement and instructions to simple Fusha too", () => {
+    expect(
+      toSpokenFusha("برافو عليك يا بطل! كده خلّصنا، يلا بينا نكمل دلوقتي", "encouragement")
+    ).toBe("أحسنت عليك يا بطل! هكذا أنهينا، هيا بنا نكمل الآن");
+    expect(
+      toSpokenFusha("خلّي بالك وركّز كده واختار الإجابة الصح", "instruction")
+    ).toBe("انتبه وركز هكذا واختار الإجابة الصواب");
+    expect(
+      toSpokenFusha("أهلاً يا بطل! النهارده هنراجع مع بعض", "encouragement")
+    ).toBe("أهلًا بك يا بطل! اليوم سنراجع مع بعض");
+    expect(toSpokenFusha("يلا قولها ورايا", "word-card")).toBe("هيا قلها معي");
   });
 
-  it("summary builders speak Fusha content, keep Egyptian templates, and never mutate display text", () => {
+  it("summary builders speak Fusha content and templates, and never mutate display text", () => {
     const content: LessonSummaryContent = {
       kind: "science",
       idea: "النبات بيكبر عشان الشمس والميه، وده بيحصل كل يوم",
@@ -78,9 +84,11 @@ describe("spoken Fusha layer (Phonon)", () => {
       .join(" ");
     expect(natural).toContain("النبات يكبر لأن الشمس والماء");
     expect(natural).toContain("sun"); // English vocab stays English
-    // Encouragement templates stay light Egyptian.
-    expect(natural).toContain("أهلاً يا بطل! النهارده هنراجع مع بعض");
-    expect(natural).toContain("برافو عليك يا بطل!");
+    // Encouragement/instruction templates speak simple Fusha too.
+    expect(natural).toContain("أهلًا بك يا بطل! اليوم سنراجع معًا ملخص درس: النبات.");
+    expect(natural).toContain("أحسنت يا بطل! هكذا أنهينا الملخص. بالتوفيق!");
+    expect(natural).not.toContain("النهارده");
+    expect(natural).not.toContain("برافو");
 
     const edge = speechText(
       buildSummarySpeech({ title: "النبات", content, register: "fusha" })

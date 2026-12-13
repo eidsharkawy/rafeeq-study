@@ -39,14 +39,14 @@ describe("openai-tts-core", () => {
     expect(openAiTtsFallbackReason("other")).toContain("OpenAI");
   });
 
-  it("builds role-specific Egyptian Arabic and English instructions", () => {
+  it("builds role-specific simple-Fusha Arabic and English instructions", () => {
     const ar = instructionsForOpenAiRole("ar");
     const arSlow = instructionsForOpenAiRole("ar", true);
     const student = instructionsForOpenAiRole("student");
     const enUs = instructionsForOpenAiRole("en-US", true);
     const enGb = instructionsForOpenAiRole("en-GB");
 
-    expect(ar).toContain("Egyptian Arabic");
+    expect(ar).toContain("Modern Standard Arabic (Fusha)");
     expect(arSlow).toContain("slowly");
     expect(student).toContain("child student");
     expect(enUs).toContain("American English");

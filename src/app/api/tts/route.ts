@@ -272,16 +272,21 @@ export async function GET(request: Request) {
   const slow =
     searchParams.get("slow") === "1" || searchParams.get("slow") === "true";
 
-  // Summaries/stories/word cards speak simple Fusha with Phonon primary
-  // (RAFIQ_SPOKEN_FUSHA=1); encouragement/instructions (no kind) stay Egyptian.
+  // All Arabic speech is simple Fusha with Phonon primary
+  // (RAFIQ_SPOKEN_FUSHA=1): summaries/stories/word cards and the
+  // encouragement/instruction templates (no kind) alike.
   // The spoken text feeds the cache key, so audio is stored with its spoken copy.
   const kindParam = searchParams.get("kind");
-  const spokenKind: SpokenContentKind | null =
-    kindParam === "summary" || kindParam === "story" || kindParam === "word-card"
+  const spokenKind: SpokenContentKind =
+    kindParam === "summary" ||
+    kindParam === "story" ||
+    kindParam === "word-card" ||
+    kindParam === "encouragement" ||
+    kindParam === "instruction"
       ? kindParam
-      : null;
+      : "instruction";
   const text =
-    accent === "ar-EG" && spokenKind && isSpokenFushaEnabled()
+    accent === "ar-EG" && isSpokenFushaEnabled()
       ? toSpokenFusha(rawText, spokenKind)
       : accent === "ar-EG"
         ? prepareEgyptianSpeechText(rawText)

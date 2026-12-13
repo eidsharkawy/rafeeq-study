@@ -10,7 +10,7 @@ import type { ChildWeeklyReport } from "./weekly-parent-report";
  * no network of its own: providers are injected, so every branch is testable.
  */
 
-export const VOICE_REPORT_VERSION = 1;
+export const VOICE_REPORT_VERSION = 2;
 /** Edge neural voice already proven in production (summary-audio + /api/tts). */
 export const VOICE_REPORT_EDGE_VOICE = "ar-EG-SalmaNeural";
 export const VOICE_REPORT_EDGE_RATE = "-5%";
@@ -41,8 +41,8 @@ function joinAr(items: string[]): string {
 
 /**
  * Spoken script for one child's week. Digits stay as digits in the transcript;
- * the server runs prepareEgyptianSpeechText before synthesis so numbers are
- * pronounced as Egyptian words. Empty weeks get an honest short script, never
+ * the server converts it to simple Fusha (spoken-fusha layer) before synthesis
+ * so numbers are pronounced as Fusha words. Empty weeks get an honest short script, never
  * invented activity.
  */
 export function buildVoiceReportScript(report: ChildWeeklyReport, extras: VoiceReportExtras = {}): string {
