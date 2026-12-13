@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { ArrowLeft, CheckCircle2, Volume2, XCircle } from "lucide-react";
-import { playFeedbackSound, speakEnglish } from "@/lib/tts";
+import { playFeedbackSound, speakWordAuto } from "@/lib/tts";
 import type { VocabWord } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
@@ -70,7 +70,7 @@ export function VocabMcqGame({
 
     playFeedbackSound(isCorrect ? "correct" : "wrong", !soundMuted);
     if (current.direction === "ar_to_en") {
-      speakEnglish(current.word.word, { accent: settings.ttsAccent });
+      speakWordAuto(current.word.word, { accent: settings.ttsAccent });
     }
 
     if (isCorrect) {
@@ -176,7 +176,7 @@ export function VocabMcqGame({
             </span>
             <button
               type="button"
-              onClick={() => speakEnglish(current.word.word, { accent: settings.ttsAccent })}
+              onClick={() => speakWordAuto(current.word.word, { accent: settings.ttsAccent })}
               className="w-11 h-11 rounded-xl bg-[#2457A7]/12 text-[#2457A7] flex items-center justify-center cursor-pointer"
               aria-label="نطق الكلمة"
             >

@@ -16,6 +16,7 @@ export function KgListenTapActivity({
   ttsAccent,
   onNoArabicVoice,
   onComplete,
+  onAnswer,
 }: {
   rounds: KgListenTapRound[];
   isKg1: boolean;
@@ -24,6 +25,7 @@ export function KgListenTapActivity({
   ttsAccent: "en-US" | "en-GB";
   onNoArabicVoice: () => void;
   onComplete: (mistakes: number) => void;
+  onAnswer?: (correct: boolean) => void;
 }) {
   const [index, setIndex] = useState(0);
   const [roundWrong, setRoundWrong] = useState(0);
@@ -78,6 +80,7 @@ export function KgListenTapActivity({
     if (optId === current.answerId) {
       setSolved(true);
       setFeedback("أحسنت! 🌟");
+      onAnswer?.(true);
       playFeedbackSound("correct", !soundMuted);
       setTimeout(() => {
         if (index + 1 >= rounds.length) {
@@ -89,6 +92,7 @@ export function KgListenTapActivity({
     } else {
       playFeedbackSound("tap", !soundMuted);
       setRoundWrong((w) => w + 1);
+      onAnswer?.(false);
       setTotalMistakes((m) => m + 1);
       setShakingId(optId);
       setFeedback("جرّب تاني 💪");

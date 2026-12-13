@@ -6,6 +6,7 @@ import type { KgMemoryCard, KgMemoryRound } from "@/lib/kg-engine";
 import { playFeedbackSound } from "@/lib/tts";
 import { KgIllustration } from "./KgIllustration";
 import { RafiqFace } from "../learn/RafiqFace";
+import { useMemoryPreview } from "@/lib/memory-preview";
 
 export function KgMemoryActivity({
   rounds,
@@ -14,6 +15,7 @@ export function KgMemoryActivity({
   ttsAccent,
   onNoArabicVoice,
   onComplete,
+  onAnswer,
 }: {
   rounds: KgMemoryRound[];
   isKg1: boolean;
@@ -21,6 +23,7 @@ export function KgMemoryActivity({
   ttsAccent: "en-US" | "en-GB";
   onNoArabicVoice: () => void;
   onComplete: (mistakes: number) => void;
+  onAnswer?: (correct: boolean) => void;
 }) {
   const round = rounds[0];
   const [flippedIds, setFlippedIds] = useState<string[]>([]);
@@ -28,6 +31,7 @@ export function KgMemoryActivity({
   const [totalFlips, setTotalFlips] = useState(0);
   const [busy, setBusy] = useState(false);
   const [lastMatch, setLastMatch] = useState<boolean | null>(null);
+  const { previewing, secondsLeft, skipPreview } = useMemoryPreview(round?.id ?? "kg-memory");
 
   useEffect(() => {
     setFlippedIds([]);
@@ -51,7 +55,7 @@ export function KgMemoryActivity({
   };
 
   const handleFlip = (card: KgMemoryCard) => {
-    if (busy || matchedPairIds.includes(card.pairId) || flippedIds.includes(card.cardId)) {
+    if (previewing || busy || matchedPairIds.includes(card.pairId) || flippedIds.includes(card.cardId)) {
       return;
     }
 
@@ -59,6 +63,7 @@ export function KgMemoryActivity({
     setTotalFlips(nextFlips);
     playFeedbackSound("tap", !soundMuted);
 
+    speakCard(card);
     const nextFlipped = [...flippedIds, card.cardId];
     setFlippedIds(nextFlipped);
 
@@ -68,6 +73,7 @@ export function KgMemoryActivity({
     if (!firstCard) return;
 
     if (firstCard.pairId === card.pairId) {
+      onAnswer?.(true);
       setLastMatch(true);
       const nextMatched = [...matchedPairIds, card.pairId];
       setMatchedPairIds(nextMatched);
@@ -80,6 +86,8 @@ export function KgMemoryActivity({
         setTimeout(() => onComplete(mistakes), 750);
       }
     } else {
+      onAnswer?.(false);
+      playFeedbackSound("wrong", !soundMuted);
       setLastMatch(false);
       setBusy(true);
       setTimeout(() => {
@@ -104,6 +112,17 @@ export function KgMemoryActivity({
         </span>
       </div>
 
+      {previewing && (
+        <div className="flex flex-wrap items-center justify-center gap-2 text-center rounded-2xl bg-[#2457A7]/10 border border-[#2457A7]/25 px-4 py-3">
+          <p className="text-base sm:text-lg font-extrabold text-[#1F242B]" role="status">
+            👀 بص على الكروت واحفظ أماكنها… هتتقلب بعد {secondsLeft} ثواني
+          </p>
+          <button type="button" onClick={skipPreview} className="tactile-btn tactile-btn-primary min-h-[48px] px-5 py-2.5 rounded-2xl text-sm font-extrabold cursor-pointer">
+            أنا جاهز، ابدأ ▶
+          </button>
+        </div>
+      )}
+
       <div
         className={`grid gap-3 ${
           round.cards.length <= 6
@@ -113,7 +132,7 @@ export function KgMemoryActivity({
       >
         {round.cards.map((card) => {
           const isMatched = matchedPairIds.includes(card.pairId);
-          const isRevealed = isMatched || flippedIds.includes(card.cardId);
+          const isRevealed = previewing || isMatched || flippedIds.includes(card.cardId);
 
           return (
             <button

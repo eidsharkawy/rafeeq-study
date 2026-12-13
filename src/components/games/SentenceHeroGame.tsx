@@ -2,7 +2,7 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import { ArrowLeft, CheckCircle2, Flag, Volume2, XCircle } from "lucide-react";
-import { playFeedbackSound, speakEnglish } from "@/lib/tts";
+import { playFeedbackSound, speakWordAuto } from "@/lib/tts";
 import { shuffleDeterministic } from "@/lib/game-characters";
 import type { QuizQuestion, VocabWord } from "@/lib/types";
 import { useApp } from "../AppProvider";
@@ -101,7 +101,7 @@ export function SentenceHeroGame({
     setPicked(opt);
     const ok = opt.trim().toLowerCase() === current.answer.trim().toLowerCase();
     playFeedbackSound(ok ? "correct" : "wrong", !soundMuted);
-    if (current.speakText) speakEnglish(current.speakText, { accent: settings.ttsAccent });
+    if (current.speakText) speakWordAuto(current.speakText, { accent: settings.ttsAccent });
     if (ok) setScore((s) => s + 1);
     else setFoeSteps((f) => f + 1);
 
@@ -223,7 +223,7 @@ export function SentenceHeroGame({
           {current.speakText && (
             <button
               type="button"
-              onClick={() => speakEnglish(current.speakText!, { accent: settings.ttsAccent })}
+              onClick={() => speakWordAuto(current.speakText!, { accent: settings.ttsAccent })}
               className="w-10 h-10 rounded-xl bg-[#2457A7]/12 text-[#2457A7] inline-flex items-center justify-center shrink-0 cursor-pointer"
               aria-label="نطق"
             >

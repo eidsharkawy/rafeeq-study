@@ -47,6 +47,7 @@ import { SUBJECT_META } from "@/components/SubjectBadge";
 import { FolderCover } from "@/components/FolderCover";
 import { WordCard } from "@/components/WordCard";
 import { estimateSmartQuizCount } from "@/lib/quiz-builder";
+import { gameWordsFor } from "@/lib/subject-games";
 import {
   computeAvailableFolderTabs,
   DEFAULT_CARDS_BATCH,
@@ -442,6 +443,8 @@ function FolderDetailInner() {
     sources: { shortLabel: "مصادر", fullLabel: "المصادر والمحاضرات", Icon: FilePlus },
   };
 
+  const gamePairCount = gameWordsFor(folder.id, activeWords, activeCards, activeQuestions).length;
+  const isEnglishSubject = folder.subject_type === "english";
   const englishGames = [
     {
       mode: "word-catch",
@@ -449,7 +452,7 @@ function FolderDetailInner() {
       desc: "اصطد البالون الصح قبل ما يطير",
       icon: Sparkles,
       accent: "bg-[#C44A20] text-[#FFFDF9]",
-      enabled: activeWords.length >= 2 || effectiveQuizCount >= 2,
+      enabled: gamePairCount >= 2 || effectiveQuizCount >= 2,
       minHint: "تحتاج كلمتين أو سؤالين على الأقل",
     },
     {
@@ -458,7 +461,7 @@ function FolderDetailInner() {
       desc: "اقلب البطاقات وطابق الكلمة بمعناها",
       icon: Layers,
       accent: "bg-[#7A4FB5] text-[#FFFDF9]",
-      enabled: activeWords.length >= 2,
+      enabled: gamePairCount >= 2,
       minHint: "تحتاج كلمتين على الأقل",
     },
     {
@@ -467,7 +470,7 @@ function FolderDetailInner() {
       desc: "اختار شخصيتك واسبق المنافس",
       icon: Gamepad2,
       accent: "bg-[#146B5E] text-[#FFFDF9]",
-      enabled: activeWords.length >= 2 || effectiveQuizCount >= 2,
+      enabled: gamePairCount >= 2 || effectiveQuizCount >= 2,
       minHint: "تحتاج كلمتين أو سؤالين على الأقل",
     },
     {
@@ -476,7 +479,7 @@ function FolderDetailInner() {
       desc: "اقلب البطاقة واسمع الكلمة",
       icon: BookOpen,
       accent: "bg-[#2457A7] text-[#FFFDF9]",
-      enabled: activeWords.length >= 1,
+      enabled: gamePairCount >= 1,
       minHint: "تحتاج كلمة واحدة على الأقل",
     },
     {
@@ -485,7 +488,7 @@ function FolderDetailInner() {
       desc: "اختر المعنى الصحيح",
       icon: CheckCircle2,
       accent: "bg-[#146B5E] text-[#FFFDF9]",
-      enabled: activeWords.length >= 2,
+      enabled: gamePairCount >= 2,
       minHint: "تحتاج كلمتين على الأقل",
     },
     {
@@ -494,7 +497,7 @@ function FolderDetailInner() {
       desc: "استمع للنطق وحدد الكلمة",
       icon: Ear,
       accent: "bg-[#C44A20] text-[#FFFDF9]",
-      enabled: activeWords.length >= 2,
+      enabled: gamePairCount >= 2,
       minHint: "تحتاج كلمتين على الأقل",
     },
     {
@@ -503,7 +506,7 @@ function FolderDetailInner() {
       desc: "وصّل كل كلمة بمعناها",
       icon: Puzzle,
       accent: "bg-[#9A6B16] text-[#FFFDF9]",
-      enabled: activeWords.length >= 2,
+      enabled: gamePairCount >= 2,
       minHint: "تحتاج كلمتين على الأقل",
     },
     {
@@ -1171,12 +1174,12 @@ function FolderDetailInner() {
 
       {/* English & Interactive Games Launcher (Practice tab) */}
       {showTab("practice") &&
-        (words.length > 0 || activeWords.length > 0 || (folder.subject_type === "english" && (effectiveQuizCount > 0 || activeCards.length > 0))) && (
+        (gamePairCount > 0 || effectiveQuizCount > 0) && (
         <section className="mb-8 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B] flex items-center gap-2">
               <Gamepad2 className="w-5 h-5 text-[#C44A20]" />
-              <span>{folder.subject_type === "english" ? "ألعاب اللغة الإنجليزية التفاعلية" : "ألعاب حفظ الكلمات الإنجليزية"}</span>
+              <span>{isEnglishSubject ? "ألعاب اللغة الإنجليزية التفاعلية" : "ألعاب تفاعلية بمحتوى الدرس 🎮"}</span>
             </h2>
             <div className="flex flex-wrap items-center gap-2">
               {selectedPages.length > 0 ? (

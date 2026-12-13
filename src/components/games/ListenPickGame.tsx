@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, CheckCircle2, Turtle, Volume2, XCircle } from "lucide-react";
-import { playFeedbackSound, speakEnglish } from "@/lib/tts";
+import { playFeedbackSound, speakWordAuto } from "@/lib/tts";
 import type { VocabWord } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
@@ -52,7 +52,7 @@ export function ListenPickGame({
   useEffect(() => {
     if (!finished && current) {
       const t = setTimeout(() => {
-        speakEnglish(current.target.word, {
+        speakWordAuto(current.target.word, {
           accent: settings.ttsAccent,
           onStart: () => setSpeaking(true),
           onEnd: () => setSpeaking(false),
@@ -155,7 +155,7 @@ export function ListenPickGame({
           <button
             type="button"
             onClick={() =>
-              speakEnglish(current.target.word, {
+              speakWordAuto(current.target.word, {
                 accent: settings.ttsAccent,
                 onStart: () => setSpeaking(true),
                 onEnd: () => setSpeaking(false),
@@ -172,7 +172,7 @@ export function ListenPickGame({
           <button
             type="button"
             onClick={() =>
-              speakEnglish(current.target.word, {
+              speakWordAuto(current.target.word, {
                 slow: true,
                 accent: settings.ttsAccent,
               })

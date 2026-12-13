@@ -17,6 +17,7 @@ import { SubjectQuizGame } from "@/components/games/SubjectQuizGame";
 import { VocabMcqGame } from "@/components/games/VocabMcqGame";
 import { WordCatchGame } from "@/components/games/WordCatchGame";
 import { buildSmartQuizQuestions } from "@/lib/quiz-builder";
+import { gameWordsFor } from "@/lib/subject-games";
 import type { QuizQuestion, StudyCard, VocabWord } from "@/lib/types";
 import { foundationArtForFolder } from "@/lib/foundation";
 import { FoundationArt } from "@/components/FoundationArt";
@@ -146,6 +147,11 @@ function PlayPageInner() {
         : `/folder/${folderId}${pagesParam ? `?pages=${encodeURIComponent(pagesParam)}` : ""}`;
   const dbFolderId = isVirtualFolder ? null : folderId;
 
+  const gameWords = useMemo(
+    () => gameWordsFor(folderId, words, cards, questions),
+    [folderId, words, cards, questions]
+  );
+
   const effectiveQuizQuestions = useMemo(
     () =>
       buildSmartQuizQuestions({
@@ -191,20 +197,20 @@ function PlayPageInner() {
             العودة
           </Link>
         </div>
-      ) : mode === "flashcards" && words.length > 0 ? (
-        <FlashcardsGame words={words} folderId={dbFolderId} backHref={backHref} />
-      ) : mode === "vocab-mcq" && words.length >= 2 ? (
-        <VocabMcqGame words={words} folderId={dbFolderId} backHref={backHref} />
-      ) : mode === "listen-pick" && words.length >= 2 ? (
-        <ListenPickGame words={words} folderId={dbFolderId} backHref={backHref} />
-      ) : mode === "match-pairs" && words.length >= 2 ? (
-        <MatchPairsGame words={words} folderId={dbFolderId} backHref={backHref} />
-      ) : mode === "word-catch" && (words.length >= 2 || effectiveQuizQuestions.length >= 2) ? (
-        <WordCatchGame words={words} questions={effectiveQuizQuestions} folderId={dbFolderId} backHref={backHref} />
-      ) : mode === "memory-flip" && words.length >= 2 ? (
-        <MemoryFlipGame words={words} folderId={dbFolderId} backHref={backHref} />
-      ) : mode === "sentence-hero" && (words.length >= 2 || effectiveQuizQuestions.length >= 2) ? (
-        <SentenceHeroGame words={words} questions={effectiveQuizQuestions} folderId={dbFolderId} backHref={backHref} />
+      ) : mode === "flashcards" && gameWords.length > 0 ? (
+        <FlashcardsGame words={gameWords} folderId={dbFolderId} backHref={backHref} />
+      ) : mode === "vocab-mcq" && gameWords.length >= 2 ? (
+        <VocabMcqGame words={gameWords} folderId={dbFolderId} backHref={backHref} />
+      ) : mode === "listen-pick" && gameWords.length >= 2 ? (
+        <ListenPickGame words={gameWords} folderId={dbFolderId} backHref={backHref} />
+      ) : mode === "match-pairs" && gameWords.length >= 2 ? (
+        <MatchPairsGame words={gameWords} folderId={dbFolderId} backHref={backHref} />
+      ) : mode === "word-catch" && (gameWords.length >= 2 || effectiveQuizQuestions.length >= 2) ? (
+        <WordCatchGame words={gameWords} questions={effectiveQuizQuestions} folderId={dbFolderId} backHref={backHref} />
+      ) : mode === "memory-flip" && gameWords.length >= 2 ? (
+        <MemoryFlipGame words={gameWords} folderId={dbFolderId} backHref={backHref} />
+      ) : mode === "sentence-hero" && (gameWords.length >= 2 || effectiveQuizQuestions.length >= 2) ? (
+        <SentenceHeroGame words={gameWords} questions={effectiveQuizQuestions} folderId={dbFolderId} backHref={backHref} />
       ) : mode === "spell-builder" && words.length > 0 ? (
         <SpellBuilderGame words={words} folderId={dbFolderId} backHref={backHref} />
       ) : mode === "dictation" && words.length > 0 ? (
