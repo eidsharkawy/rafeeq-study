@@ -91,13 +91,7 @@ export default function DeleteAccountPage() {
               </Link>
               <p className="text-[#5C6370]">
                 لو مش قادر تسجّل دخول، اطلب الحذف بالبريد:{" "}
-                <a
-                  href="mailto:contact@example.invalid"
-                  className="font-bold text-[#2457A7] underline underline-offset-4"
-                  dir="ltr"
-                >
-                  contact@example.invalid
-                </a>
+                <span className="font-bold">التواصل من داخل التطبيق</span>
               </p>
             </div>
           )}

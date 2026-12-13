@@ -51,13 +51,7 @@ export default function TermsPage() {
         <h2 className="text-base font-extrabold">التواصل</h2>
         <p>
           لأي استفسار أو طلب متعلق بالحساب، راسلنا على:{" "}
-          <a
-            href="mailto:contact@example.invalid"
-            className="font-bold text-[#2457A7] underline underline-offset-4"
-            dir="ltr"
-          >
-            contact@example.invalid
-          </a>
+          <span className="font-bold">التواصل من داخل التطبيق</span>
         </p>
       </section>
     </LegalDocument>
