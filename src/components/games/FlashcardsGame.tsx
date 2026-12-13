@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Check, RotateCw, Turtle, Volume2 } from "lucide-react";
-import { playFeedbackSound, speakEnglish } from "@/lib/tts";
+import { playFeedbackSound, speakWordAuto } from "@/lib/tts";
 import type { VocabWord } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
@@ -34,7 +34,7 @@ export function FlashcardsGame({
   useEffect(() => {
     if (!finished && current && autoSpeak) {
       const timer = setTimeout(() => {
-        speakEnglish(current.word, { accent: settings.ttsAccent });
+        speakWordAuto(current.word, { accent: settings.ttsAccent });
       }, 180);
       return () => clearTimeout(timer);
     }
@@ -183,7 +183,7 @@ export function FlashcardsGame({
             >
               <button
                 type="button"
-                onClick={() => speakEnglish(current.word, { accent: settings.ttsAccent })}
+                onClick={() => speakWordAuto(current.word, { accent: settings.ttsAccent })}
                 className="tactile-btn tactile-btn-soft px-4 py-2.5 rounded-2xl text-sm font-bold inline-flex items-center gap-2 text-[#2457A7] cursor-pointer"
               >
                 <Volume2 className="w-5 h-5" />
@@ -191,7 +191,7 @@ export function FlashcardsGame({
               </button>
               <button
                 type="button"
-                onClick={() => speakEnglish(current.word, { slow: true, accent: settings.ttsAccent })}
+                onClick={() => speakWordAuto(current.word, { slow: true, accent: settings.ttsAccent })}
                 className="tactile-btn tactile-btn-soft px-3.5 py-2.5 rounded-2xl text-sm font-bold inline-flex items-center gap-1.5 text-[#5C6370] cursor-pointer"
               >
                 <Turtle className="w-4 h-4" />
@@ -219,7 +219,7 @@ export function FlashcardsGame({
                 <div
                   onClick={(e) => {
                     e.stopPropagation();
-                    speakEnglish(current.example_en, { accent: settings.ttsAccent });
+                    speakWordAuto(current.example_en, { accent: settings.ttsAccent });
                   }}
                   className="p-4 rounded-2xl bg-[#F2EADB] border border-[#E4D9C8] space-y-1.5 hover:border-[#2457A7] transition-colors"
                 >

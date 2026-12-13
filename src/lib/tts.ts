@@ -526,6 +526,18 @@ export function speakEnglish(
   speakWithWebSpeech(clean, reqId, options);
 }
 
+/** Speak a game word in its own language: Arabic via Phonon/Fusha, English via English voice. */
+export function speakWordAuto(
+  text: string,
+  options?: { slow?: boolean; accent?: "en-US" | "en-GB"; onStart?: () => void; onEnd?: () => void }
+) {
+  if (/[\u0600-\u06FF]/.test(text)) {
+    void speakArabicAudio(text, { slow: options?.slow, kind: "word-card", onStart: options?.onStart, onEnd: options?.onEnd });
+    return;
+  }
+  speakEnglish(text, options);
+}
+
 export async function speakArabicAudio(
   text: string,
   options?: {

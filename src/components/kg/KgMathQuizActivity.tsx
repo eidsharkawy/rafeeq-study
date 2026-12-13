@@ -551,12 +551,14 @@ export function KgMathQuizActivity({
   soundMuted,
   onNoArabicVoice,
   onComplete,
+  onAnswer,
 }: {
   rounds: KgMathQuizRound[];
   isKg1: boolean;
   soundMuted: boolean;
   onNoArabicVoice: () => void;
   onComplete: (mistakes: number) => void;
+  onAnswer?: (correct: boolean) => void;
 }) {
   const [index, setIndex] = useState(0);
   const [roundWrong, setRoundWrong] = useState(0);
@@ -598,6 +600,7 @@ export function KgMathQuizActivity({
     if (optId === current.answerId) {
       setSolved(true);
       setFeedback("برافو! إجابة صحيحة 🌟");
+      onAnswer?.(true);
       playFeedbackSound("correct", !soundMuted);
       setTimeout(() => {
         if (index + 1 >= rounds.length) {
@@ -609,6 +612,7 @@ export function KgMathQuizActivity({
     } else {
       playFeedbackSound("tap", !soundMuted);
       setRoundWrong((w) => w + 1);
+      onAnswer?.(false);
       setTotalMistakes((m) => m + 1);
       setShakingId(optId);
       setFeedback("جرّب تاني 💪");

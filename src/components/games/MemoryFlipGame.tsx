@@ -2,13 +2,14 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import { Sparkles, Volume2 } from "lucide-react";
-import { playFeedbackSound, speakEnglish } from "@/lib/tts";
+import { playFeedbackSound, speakWordAuto } from "@/lib/tts";
 import { shuffleDeterministic } from "@/lib/game-characters";
 import type { VocabWord } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
 import { BattleProvider } from "../learn/BattleArena";
 import { useBattleTheme } from "../learn/useBattleTheme";
+import { useMemoryPreview } from "@/lib/memory-preview";
 
 interface MemoryTile {
   uid: string;
@@ -71,10 +72,12 @@ export function MemoryFlipGame({
     startedAtRef.current = Date.now();
   }
 
+  const { previewing, secondsLeft, skipPreview } = useMemoryPreview(`${seed}:${roundIdx}`);
+
   const tapTile = (tile: MemoryTile) => {
-    if (locked || matchedIds.has(tile.wordId) || flipped.some((f) => f.uid === tile.uid)) return;
+    if (previewing || locked || matchedIds.has(tile.wordId) || flipped.some((f) => f.uid === tile.uid)) return;
     if (tile.side === "en") {
-      speakEnglish(tile.wordText, { accent: settings.ttsAccent });
+      speakWordAuto(tile.wordText, { accent: settings.ttsAccent });
     } else {
       playFeedbackSound("tap", !soundMuted);
     }
@@ -184,19 +187,30 @@ export function MemoryFlipGame({
         className="rounded-3xl border-2 border-[#E4D9C8] p-4 sm:p-5 space-y-3"
         style={{ background: `linear-gradient(180deg, ${theme.skyFrom} 0%, ${theme.skyTo} 100%)` }}
       >
-        <p className="text-center text-xs sm:text-sm font-extrabold text-[#1F242B]">
-          اقلب بطاقتين وطابق الكلمة الإنجليزية بمعناها العربي 🃏
-        </p>
+        {previewing ? (
+          <div className="flex flex-wrap items-center justify-center gap-2 text-center">
+            <p className="text-sm sm:text-base font-extrabold text-[#1F242B]" role="status">
+              👀 بص على الكروت واحفظ أماكنها… هتتقلب بعد {secondsLeft} ثواني
+            </p>
+            <button type="button" onClick={skipPreview} className="tactile-btn tactile-btn-primary min-h-[44px] px-4 py-2 rounded-2xl text-xs font-extrabold cursor-pointer">
+              أنا جاهز، ابدأ ▶
+            </button>
+          </div>
+        ) : (
+          <p className="text-center text-xs sm:text-sm font-extrabold text-[#1F242B]">
+            اقلب بطاقتين وطابق الكلمة بمعناها 🃏
+          </p>
+        )}
 
         <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 sm:gap-3">
           {tiles.map((tile) => {
             const matched = matchedIds.has(tile.wordId);
-            const open = matched || flipped.some((f) => f.uid === tile.uid);
+            const open = previewing || matched || flipped.some((f) => f.uid === tile.uid);
             return (
               <button
                 key={tile.uid}
                 type="button"
-                disabled={matched || locked}
+                disabled={previewing || matched || locked}
                 onClick={() => tapTile(tile)}
                 className={`min-h-[86px] sm:min-h-[96px] rounded-2xl border-2 p-2.5 flex flex-col items-center justify-center gap-1 text-center transition-all cursor-pointer disabled:cursor-default ${
                   matched

@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { CheckCircle2, Volume2 } from "lucide-react";
-import { playFeedbackSound, speakEnglish } from "@/lib/tts";
+import { playFeedbackSound, speakWordAuto } from "@/lib/tts";
 import type { VocabWord } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
@@ -123,7 +123,7 @@ export function MatchPairsGame({
 
   const handleEnTap = (word: VocabWord) => {
     if (matchedIds.has(word.id) || mismatchIds.en) return;
-    speakEnglish(word.word, { accent: settings.ttsAccent });
+    speakWordAuto(word.word, { accent: settings.ttsAccent });
     if (selectedArId) {
       evaluatePair(word.id, selectedArId);
     } else {

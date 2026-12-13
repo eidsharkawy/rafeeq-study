@@ -163,7 +163,7 @@ export default function GamesArcadePage() {
                 صالة الألعاب التفاعلية والشخصيات
               </h1>
               <p className="text-sm font-bold text-[#5C6370]">
-                اختار الشخصيات اللي تحبها والعب ألعاب اللغة الإنجليزية والمغامرات — شخصيتك المختارة بتظهر معاك في كل المعارك والألعاب!
+                اختار الشخصيات اللي تحبها والعب ألعاب كل المواد والمغامرات — شخصيتك المختارة بتظهر معاك في كل المعارك والألعاب!
               </p>
             </div>
             <span className="px-3.5 py-2 rounded-2xl bg-[#FFFDF9] border border-[#E4D9C8] text-xs font-extrabold text-[#1F242B]">
@@ -214,6 +214,14 @@ export default function GamesArcadePage() {
               );
             })}
           </div>
+        </section>
+
+        <section className="tactile-card rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-extrabold text-[#1F242B]">🎮 ألعاب كل المواد</h2>
+            <p className="text-sm font-bold text-[#5C6370]">العربي والرياضيات والعلوم والدراسات والدين — افتح أي درس وادخل تبويب «اختبار» هتلاقي ألعابه بمحتواه.</p>
+          </div>
+          <Link href="/library" className="tactile-btn tactile-btn-primary min-h-[48px] px-5 py-2.5 rounded-2xl text-sm font-extrabold inline-flex items-center">اختار مادة والعب ▶</Link>
         </section>
 
         {/* ألعاب اللغة الإنجليزية التفاعلية */}

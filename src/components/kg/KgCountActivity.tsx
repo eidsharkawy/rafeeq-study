@@ -12,12 +12,14 @@ export function KgCountActivity({
   soundMuted,
   onNoArabicVoice,
   onComplete,
+  onAnswer,
 }: {
   rounds: KgCountTapRound[];
   isKg1: boolean;
   soundMuted: boolean;
   onNoArabicVoice: () => void;
   onComplete: (mistakes: number) => void;
+  onAnswer?: (correct: boolean) => void;
 }) {
   const [index, setIndex] = useState(0);
   const [countedIndices, setCountedIndices] = useState<number[]>([]);
@@ -74,6 +76,7 @@ export function KgCountActivity({
     if (optId === current.answerId) {
       setSolved(true);
       setFeedback(`شاطر! العدد ${current.arabicIndic} 🌟`);
+      onAnswer?.(true);
       playFeedbackSound("correct", !soundMuted);
       if (!soundMuted) {
         void speakArabic(current.speakText, { enabled: !soundMuted }).then((res) => {
@@ -90,6 +93,7 @@ export function KgCountActivity({
     } else {
       playFeedbackSound("tap", !soundMuted);
       setRoundWrong((w) => w + 1);
+      onAnswer?.(false);
       setMistakes((m) => m + 1);
       setShakingId(optId);
       setFeedback("عدّهم تاني بالراحة 💪");

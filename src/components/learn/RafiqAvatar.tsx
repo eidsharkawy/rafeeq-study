@@ -7,6 +7,24 @@ import sadFace from "../../../assets/رفيق حزين بالإجابة الغل
 import girlThinkingFace from "../../../assets/رفيقة بتفكر.webp";
 import girlHappyFace from "../../../assets/رفيقة فرحانة بالإجابة الصح.webp";
 import girlSadFace from "../../../assets/رفيقة حزينة بالإجابة الغلط.webp";
+import boyThinkingBall from "../../../assets/outfits/boy-thinking-outfit-ball.webp";
+import boyHappyBall from "../../../assets/outfits/boy-happy-outfit-ball.webp";
+import boySadBall from "../../../assets/outfits/boy-sad-outfit-ball.webp";
+import boyThinkingRocket from "../../../assets/outfits/boy-thinking-outfit-rocket.webp";
+import boyHappyRocket from "../../../assets/outfits/boy-happy-outfit-rocket.webp";
+import boySadRocket from "../../../assets/outfits/boy-sad-outfit-rocket.webp";
+import boyThinkingPalette from "../../../assets/outfits/boy-thinking-outfit-palette.webp";
+import boyHappyPalette from "../../../assets/outfits/boy-happy-outfit-palette.webp";
+import boySadPalette from "../../../assets/outfits/boy-sad-outfit-palette.webp";
+import girlThinkingBall from "../../../assets/outfits/girl-thinking-outfit-ball.webp";
+import girlHappyBall from "../../../assets/outfits/girl-happy-outfit-ball.webp";
+import girlSadBall from "../../../assets/outfits/girl-sad-outfit-ball.webp";
+import girlThinkingRocket from "../../../assets/outfits/girl-thinking-outfit-rocket.webp";
+import girlHappyRocket from "../../../assets/outfits/girl-happy-outfit-rocket.webp";
+import girlSadRocket from "../../../assets/outfits/girl-sad-outfit-rocket.webp";
+import girlThinkingPalette from "../../../assets/outfits/girl-thinking-outfit-palette.webp";
+import girlHappyPalette from "../../../assets/outfits/girl-happy-outfit-palette.webp";
+import girlSadPalette from "../../../assets/outfits/girl-sad-outfit-palette.webp";
 import { useApp } from "../AppProvider";
 import {
   ACCESSORY_ART,
@@ -23,6 +41,27 @@ export type { EquippedLook, RafiqMood };
 const FACES: Record<RafiqCharacter, Record<RafiqMood, typeof thinkingFace>> = {
   boy: { thinking: thinkingFace, happy: happyFace, sad: sadFace },
   girl: { thinking: girlThinkingFace, happy: girlHappyFace, sad: girlSadFace },
+};
+
+/**
+ * Full-garment outfit artwork: the whole illustration re-dressed (torso,
+ * sleeves and hood recolored with the original shading), so no trace of
+ * the old blue hoodie shows under a pasted-on shirt. This is how dress-up
+ * games do it — swap the character sprite, don't overlay a badge.
+ */
+const OUTFIT_FACES: Record<string, Record<RafiqCharacter, Record<RafiqMood, typeof thinkingFace>>> = {
+  "outfit-ball": {
+    boy: { thinking: boyThinkingBall, happy: boyHappyBall, sad: boySadBall },
+    girl: { thinking: girlThinkingBall, happy: girlHappyBall, sad: girlSadBall },
+  },
+  "outfit-rocket": {
+    boy: { thinking: boyThinkingRocket, happy: boyHappyRocket, sad: boySadRocket },
+    girl: { thinking: girlThinkingRocket, happy: girlHappyRocket, sad: girlSadRocket },
+  },
+  "outfit-palette": {
+    boy: { thinking: boyThinkingPalette, happy: boyHappyPalette, sad: boySadPalette },
+    girl: { thinking: girlThinkingPalette, happy: girlHappyPalette, sad: girlSadPalette },
+  },
 };
 
 /** Fired by the store after buy/equip so every Rafiq on screen re-dresses. */
@@ -173,80 +212,31 @@ export function AccessoryArt({ itemId }: { itemId: string }) {
     }
     case "outfit-rocket":
       return (
-        <svg {...common} viewBox="0 0 220 82">
-          {/* أكمام وجسم بدلة رائد الفضاء البيضاء */}
-          <path
-            d="M42 12 L8 34 L22 54 L46 42 L48 78 Q110 82 172 78 L174 42 L198 54 L212 34 L178 12 Q144 4 110 4 Q76 4 42 12 Z"
-            fill="#F8FAFC"
-            stroke="#64748B"
-            strokeWidth="3.2"
-            strokeLinejoin="round"
-          />
-          {/* شرائط أكتاف وأساور فضائية زرقاء */}
-          <path d="M16 32 L30 50 M190 50 L204 32" stroke="#2457A7" strokeWidth="6" strokeLinecap="round" />
-          <path d="M52 14 L70 30 M168 14 L150 30" stroke="#C44A20" strokeWidth="5.5" strokeLinecap="round" />
-          {/* طوق الخوذة المعدني عند الياقة */}
-          <ellipse cx="110" cy="11" rx="36" ry="8" fill="#CBD5E1" stroke="#475569" strokeWidth="3" />
-          {/* وحدة التحكم الفضائية على الصدر */}
-          <rect x="86" y="24" width="48" height="32" rx="8" fill="#E2E8F0" stroke="#475569" strokeWidth="2.5" />
-          <rect x="93" y="30" width="16" height="10" rx="3" fill="#7FC4E8" stroke="#2457A7" strokeWidth="1.8" />
-          <circle cx="119" cy="35" r="4" fill="#C44A20" />
-          <circle cx="127" cy="35" r="4" fill="#146B5E" />
-          <rect x="93" y="45" width="34" height="5" rx="2.5" fill="#F2B705" />
-          {/* حزام البدلة */}
-          <rect x="49" y="63" width="122" height="10" rx="4" fill="#2457A7" />
-          <rect x="99" y="61" width="22" height="14" rx="4" fill="#F2B705" stroke="#D99A06" strokeWidth="2" />
+        <svg {...common} viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="46" fill="#2457A7" stroke="#FFFDF9" strokeWidth="5" />
+          <path d="M50 14 Q66 34 62 58 L38 58 Q34 34 50 14 Z" fill="#FFFDF9" />
+          <circle cx="50" cy="38" r="8" fill="#7FC4E8" stroke="#2457A7" strokeWidth="3" />
+          <path d="M38 52 L26 68 L40 64 M62 52 L74 68 L60 64" fill="#C44A20" />
+          <path d="M44 62 Q50 82 56 62 Q50 68 44 62 Z" fill="#F2B705" />
         </svg>
       );
     case "outfit-ball":
       return (
-        <svg {...common} viewBox="0 0 220 82">
-          {/* تيشيرت الكورة المقلم بأكمام */}
-          <path
-            d="M44 10 L10 34 L24 54 L48 40 L50 78 Q110 82 170 78 L172 40 L196 54 L210 34 L176 10 Q142 4 110 4 Q78 4 44 10 Z"
-            fill="#146B5E"
-            stroke="#0F4E45"
-            strokeWidth="3.2"
-            strokeLinejoin="round"
-          />
-          {/* خطوط رياضية بيضاء */}
-          <path d="M68 10 V77 M90 8 V78 M130 8 V78 M152 10 V77" stroke="#FFFDF9" strokeWidth="8" opacity="0.24" />
-          {/* ياقة رياضية على شكل V */}
-          <path d="M84 6 L110 26 L136 6" fill="#F2B705" stroke="#0F4E45" strokeWidth="2.8" strokeLinejoin="round" />
-          <path d="M18 32 L32 49 M202 32 L188 49" stroke="#F2B705" strokeWidth="5.5" strokeLinecap="round" />
-          {/* رقم 10 + نجمة البطل على الصدر */}
-          <text x="110" y="55" textAnchor="middle" fill="#FFFDF9" fontSize="24" fontWeight="900" fontFamily="sans-serif">
-            10
-          </text>
-          <polygon points="150,24 153,31 160,31 154,35 156,42 150,38 144,42 146,35 140,31 147,31" fill="#F2B705" />
-          {/* كرة صغيرة كرتونية على الشمال */}
-          <circle cx="72" cy="34" r="9.5" fill="#FFFDF9" stroke="#1F242B" strokeWidth="2.2" />
-          <polygon points="72,29 76,32 74,37 70,37 68,32" fill="#1F242B" />
+        <svg {...common} viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="46" fill="#FFFDF9" stroke="#1F242B" strokeWidth="5" />
+          <polygon points="50,32 67,44 61,64 39,64 33,44" fill="#1F242B" />
+          <path d="M50 32 V14 M67 44 L84 36 M61 64 L72 80 M39 64 L28 80 M33 44 L16 36" stroke="#1F242B" strokeWidth="5" strokeLinecap="round" />
         </svg>
       );
     case "outfit-palette":
       return (
-        <svg {...common} viewBox="0 0 220 82">
-          {/* تيشيرت الفنان الأصفر الفاتح + مريلة الرسم الملونة */}
-          <path
-            d="M44 10 L10 34 L24 54 L48 40 L50 78 Q110 82 170 78 L172 40 L196 54 L210 34 L176 10 Q142 4 110 4 Q78 4 44 10 Z"
-            fill="#FFF3D6"
-            stroke="#C44A20"
-            strokeWidth="3.2"
-            strokeLinejoin="round"
-          />
-          {/* مريلة الفنان */}
-          <path d="M74 14 L84 14 V28 H136 V14 L146 14 L154 78 Q110 82 66 78 Z" fill="#C44A20" stroke="#8E3414" strokeWidth="2.6" strokeLinejoin="round" />
-          {/* ألوان متناثرة كرتونية */}
-          <circle cx="88" cy="40" r="6" fill="#F2B705" />
-          <circle cx="132" cy="36" r="5.5" fill="#7FC4E8" />
-          <circle cx="126" cy="54" r="5" fill="#A7F3D0" />
-          {/* جيب فيه فرش ألوان */}
-          <path d="M90 48 H130 V66 Q110 71 90 66 Z" fill="#FFFDF9" stroke="#8E3414" strokeWidth="2.2" />
-          <path d="M99 48 L95 34 M110 48 L110 32 M121 48 L125 34" stroke="#8A5A2B" strokeWidth="3.4" strokeLinecap="round" />
-          <circle cx="95" cy="33" r="3.8" fill="#2457A7" />
-          <circle cx="110" cy="31" r="3.8" fill="#146B5E" />
-          <circle cx="125" cy="33" r="3.8" fill="#F2B705" />
+        <svg {...common} viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="46" fill="#FFF3D6" stroke="#C44A20" strokeWidth="5" />
+          <circle cx="34" cy="36" r="10" fill="#C44A20" />
+          <circle cx="58" cy="28" r="10" fill="#F2B705" />
+          <circle cx="72" cy="50" r="10" fill="#146B5E" />
+          <circle cx="48" cy="58" r="10" fill="#2457A7" />
+          <circle cx="66" cy="72" r="8" fill="#FFFDF9" stroke="#C44A20" strokeWidth="3" />
         </svg>
       );
     default:
@@ -352,7 +342,7 @@ export function RafiqAvatar({
         />
       )}
       <img
-        src={FACES[characterId][mood].src}
+        src={(look.outfit && OUTFIT_FACES[look.outfit]?.[characterId][mood].src) || FACES[characterId][mood].src}
         alt=""
         aria-hidden="true"
         draggable={false}

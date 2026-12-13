@@ -22,6 +22,8 @@ import {
   type KgUnit,
 } from "@/lib/kg-engine";
 import { KgStars } from "./KgStars";
+import { BattleProvider } from "../learn/BattleArena";
+import { KgArcadeGames, type KgArcadeKind } from "./KgArcadeGames";
 
 const KgTraceActivity = dynamic(
   () => import("./KgTraceActivity").then((m) => m.KgTraceActivity),
@@ -103,6 +105,16 @@ export function KgUnitRunner({ unitId }: { unitId: string }) {
   const [arabicVoiceAvailable, setArabicVoiceAvailable] = useState(true);
   const [noVoiceDismissed, setNoVoiceDismissed] = useState(false);
   const [showNoVoiceBanner, setShowNoVoiceBanner] = useState(false);
+  const [arcade, setArcade] = useState<KgArcadeKind | null>(null);
+  const [battleSeq, setBattleSeq] = useState(0);
+  const [lastBattle, setLastBattle] = useState<{ key: string; correct: boolean } | null>(null);
+  const handleKgAnswer = useCallback((correct: boolean) => {
+    setBattleSeq((n) => {
+      const next = n + 1;
+      setLastBattle({ key: `kg:${next}`, correct });
+      return next;
+    });
+  }, []);
 
   const [celebrateInfo, setCelebrateInfo] = useState<{
     stars: number;
@@ -161,8 +173,19 @@ export function KgUnitRunner({ unitId }: { unitId: string }) {
     return makeRounds(unit, activeActivity, { seed, neighbors: payload?.neighbors });
   }, [unit, activeActivity, seed, payload?.neighbors]);
 
+  const arcadeListenRounds = useMemo(() => {
+    if (!unit || !arcade) return [];
+    return makeRounds(unit, "listen_tap", { seed: `${seed}:arcade`, neighbors: payload?.neighbors }) as KgListenTapRound[];
+  }, [unit, arcade, seed, payload?.neighbors]);
+  const arcadePictureRounds = useMemo(() => {
+    if (!unit || !arcade) return [];
+    return makeRounds(unit, "picture_quiz", { seed: `${seed}:arcade`, neighbors: payload?.neighbors }) as KgPictureQuizRound[];
+  }, [unit, arcade, seed, payload?.neighbors]);
+
   const startActivity = (act: KgActivityKind) => {
     stopKgAudio();
+    setArcade(null);
+    setLastBattle(null);
     setActiveActivity(act);
     setPlayNonce((n) => n + 1);
     setCelebrateInfo(null);
@@ -395,6 +418,21 @@ export function KgUnitRunner({ unitId }: { unitId: string }) {
         </div>
       )}
 
+      {stage === "intro" && (
+        <div className="grid grid-cols-2 gap-3">
+          <button type="button" onClick={() => { stopKgAudio(); setArcade("balloon"); setLastBattle(null); setPlayNonce((n) => n + 1); setStage("playing"); }} className="tactile-card tactile-card-interactive min-h-[88px] rounded-3xl p-4 flex flex-col items-center justify-center gap-1.5 cursor-pointer bg-[#C44A20]/8">
+            <span className="text-3xl leading-none">🎈</span>
+            <span className="text-sm sm:text-base font-extrabold text-[#1F242B]">صياد البالونات</span>
+            <span className="text-xs font-bold text-[#5C6370]">اسمع الكلمة وفرقع البالونة الصح</span>
+          </button>
+          <button type="button" onClick={() => { stopKgAudio(); setArcade("race"); setLastBattle(null); setPlayNonce((n) => n + 1); setStage("playing"); }} className="tactile-card tactile-card-interactive min-h-[88px] rounded-3xl p-4 flex flex-col items-center justify-center gap-1.5 cursor-pointer bg-[#146B5E]/8">
+            <span className="text-3xl leading-none">🏁</span>
+            <span className="text-sm sm:text-base font-extrabold text-[#1F242B]">سباق رفيق</span>
+            <span className="text-xs font-bold text-[#5C6370]">جاوب صح واسبق لخط النهاية</span>
+          </button>
+        </div>
+      )}
+
       {/* Playing stage */}
       {stage === "playing" && (
         <div className="tactile-card rounded-3xl p-4 sm:p-6 bg-[#FFFDF9]">
@@ -423,6 +461,26 @@ export function KgUnitRunner({ unitId }: { unitId: string }) {
             })}
           </div>
 
+          <BattleProvider
+            key={`${seed}:${arcade || activeActivity}`}
+            total={Math.max(5, arcade ? Math.max(arcadeListenRounds.length, arcadePictureRounds.length) : rounds.length)}
+            setKey={`kg:${unit.id}:${arcade || activeActivity}:${playNonce}`}
+            lastResult={lastBattle}
+          />
+
+          {arcade ? (
+            <KgArcadeGames
+              key={`${seed}-arcade-${arcade}`}
+              kind={arcade}
+              listenRounds={arcadeListenRounds}
+              pictureRounds={arcadePictureRounds}
+              soundMuted={soundMuted}
+              ttsAccent={settings.ttsAccent}
+              onNoArabicVoice={handleNoArabicVoice}
+              onAnswer={handleKgAnswer}
+              onComplete={handleActivityComplete}
+            />
+          ) : (<>
           {activeActivity === "trace" && (
             <KgTraceActivity
               key={`${seed}-trace`}
@@ -446,6 +504,7 @@ export function KgUnitRunner({ unitId }: { unitId: string }) {
               ttsAccent={settings.ttsAccent}
               onNoArabicVoice={handleNoArabicVoice}
               onComplete={handleActivityComplete}
+              onAnswer={handleKgAnswer}
             />
           )}
 
@@ -458,6 +517,7 @@ export function KgUnitRunner({ unitId }: { unitId: string }) {
               ttsAccent={settings.ttsAccent}
               onNoArabicVoice={handleNoArabicVoice}
               onComplete={handleActivityComplete}
+              onAnswer={handleKgAnswer}
             />
           )}
 
@@ -469,6 +529,7 @@ export function KgUnitRunner({ unitId }: { unitId: string }) {
               soundMuted={soundMuted}
               onNoArabicVoice={handleNoArabicVoice}
               onComplete={handleActivityComplete}
+              onAnswer={handleKgAnswer}
             />
           )}
 
@@ -481,6 +542,7 @@ export function KgUnitRunner({ unitId }: { unitId: string }) {
               ttsAccent={settings.ttsAccent}
               onNoArabicVoice={handleNoArabicVoice}
               onComplete={handleActivityComplete}
+              onAnswer={handleKgAnswer}
             />
           )}
 
@@ -492,6 +554,7 @@ export function KgUnitRunner({ unitId }: { unitId: string }) {
               soundMuted={soundMuted}
               onNoArabicVoice={handleNoArabicVoice}
               onComplete={handleActivityComplete}
+              onAnswer={handleKgAnswer}
             />
           )}
 
@@ -504,6 +567,7 @@ export function KgUnitRunner({ unitId }: { unitId: string }) {
               ttsAccent={settings.ttsAccent}
               onNoArabicVoice={handleNoArabicVoice}
               onComplete={handleActivityComplete}
+              onAnswer={handleKgAnswer}
             />
           )}
 
@@ -516,8 +580,10 @@ export function KgUnitRunner({ unitId }: { unitId: string }) {
               ttsAccent={settings.ttsAccent}
               onNoArabicVoice={handleNoArabicVoice}
               onComplete={handleActivityComplete}
+              onAnswer={handleKgAnswer}
             />
           )}
+          </>)}
         </div>
       )}
 

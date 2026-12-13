@@ -15,6 +15,7 @@ export function KgBuildWordActivity({
   ttsAccent,
   onNoArabicVoice,
   onComplete,
+  onAnswer,
 }: {
   rounds: KgBuildWordRound[];
   isKg1: boolean;
@@ -22,6 +23,7 @@ export function KgBuildWordActivity({
   ttsAccent: "en-US" | "en-GB";
   onNoArabicVoice: () => void;
   onComplete: (mistakes: number) => void;
+  onAnswer?: (correct: boolean) => void;
 }) {
   const [index, setIndex] = useState(0);
   const [slots, setSlots] = useState<Array<string | null>>([]);
@@ -70,6 +72,7 @@ export function KgBuildWordActivity({
       playFeedbackSound("tap", !soundMuted);
       setShakingTileId(tileId);
       setRoundWrong((w) => w + 1);
+      onAnswer?.(false);
       setMistakes((m) => m + 1);
       setFeedback("الحرف ده في مكان تاني — جرّب تاني 💪");
       setTimeout(() => setShakingTileId(null), 400);
@@ -85,6 +88,7 @@ export function KgBuildWordActivity({
     if (updated.every((s) => s !== null)) {
       setSolved(true);
       setFeedback("رائع! بنيت الكلمة! 🌟");
+      onAnswer?.(true);
       playFeedbackSound("correct", !soundMuted);
       speakWord();
       setTimeout(() => {

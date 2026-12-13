@@ -149,9 +149,9 @@ export const ACCESSORY_ART: Record<string, AccessoryArtSpec> = {
   "hat-party": { slot: "hat", ratio: 160 / 196, widthFactor: 0.6, gripY: 0.94, offsetX: 6, rotate: 10 },
   "glasses-cool": { slot: "glasses", ratio: 240 / 88, widthFactor: 1.34, gripY: 0.5 },
   "glasses-star": { slot: "glasses", ratio: 240 / 96, widthFactor: 1.38, gripY: 0.5 },
-  "outfit-rocket": { slot: "outfit", ratio: 220 / 82, widthFactor: 0.96, gripY: 0.5 },
-  "outfit-ball": { slot: "outfit", ratio: 220 / 82, widthFactor: 0.96, gripY: 0.5 },
-  "outfit-palette": { slot: "outfit", ratio: 220 / 82, widthFactor: 0.96, gripY: 0.5 },
+  "outfit-rocket": { slot: "outfit", ratio: 1, widthFactor: 0.34, gripY: 0.5 },
+  "outfit-ball": { slot: "outfit", ratio: 1, widthFactor: 0.34, gripY: 0.5 },
+  "outfit-palette": { slot: "outfit", ratio: 1, widthFactor: 0.34, gripY: 0.5 },
 };
 
 export interface AccessoryBox {

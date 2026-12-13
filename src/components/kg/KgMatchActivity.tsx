@@ -23,6 +23,7 @@ export function KgMatchActivity({
   ttsAccent,
   onNoArabicVoice,
   onComplete,
+  onAnswer,
 }: {
   rounds: KgMatchRound[];
   isKg1: boolean;
@@ -30,6 +31,7 @@ export function KgMatchActivity({
   ttsAccent: "en-US" | "en-GB";
   onNoArabicVoice: () => void;
   onComplete: (mistakes: number) => void;
+  onAnswer?: (correct: boolean) => void;
 }) {
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<{ side: "left" | "right"; id: string } | null>(null);
@@ -63,6 +65,7 @@ export function KgMatchActivity({
       setSelected(null);
       setWrongCountOnSelected(0);
       setFeedback("توصيل صحيح! ✨");
+      onAnswer?.(true);
       playFeedbackSound("correct", !soundMuted);
 
       const pair = pairMap.get(idA);
@@ -90,6 +93,7 @@ export function KgMatchActivity({
       }
     } else {
       playFeedbackSound("tap", !soundMuted);
+      onAnswer?.(false);
       setMistakes((m) => m + 1);
       setWrongCountOnSelected((w) => w + 1);
       setShakingKey(`${sideB}:${idB}`);
