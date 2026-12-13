@@ -123,7 +123,7 @@ describe("bedtime story + honor announcer", () => {
     ], "2026-12-05", "2026-12-09");
     expect(script).toContain("42");
     expect(script).toContain("88");
-    expect(script).toContain("حذيفة لسه ما بدأش");
+    expect(script).toContain("لم يبدأ حذيفة هذا الأسبوع بعد");
   });
 });
 

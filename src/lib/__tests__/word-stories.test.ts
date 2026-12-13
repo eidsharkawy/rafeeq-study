@@ -24,6 +24,8 @@ describe("قصة الكلمات الصعبة — القصة المحلية", () 
       expect(joined).toContain(w.meaning_ar);
     }
     expect(joined).toContain("I eat an apple.");
+    expect(joined).toContain("أن يجمع الكلمات الصعبة التي يخطئ فيها");
+    expect(joined).not.toContain("دلوقتي");
     expect(story.title.length).toBeGreaterThan(0);
   });
 
@@ -82,9 +84,11 @@ describe("قصة الكلمات الصعبة — تحقق قصة الذكاء ا
     expect(parseAiStory(JSON.stringify({ title: "x", paragraphs: ["apple brave garden quickly"] }), words)).toBeNull();
   });
 
-  it("prompt forbids invented facts and pins the given meanings", () => {
+  it("prompt forbids invented facts, pins the given meanings, and demands simple Fusha", () => {
     const prompt = buildStoryPrompt(words);
-    expect(prompt).toContain("ممنوع تخترع أي معلومة");
+    expect(prompt).toContain("ممنوع اختراع أي معلومة");
+    expect(prompt).toContain("بفصحى مبسطة");
+    expect(prompt).not.toContain("لهجة مصرية");
     expect(prompt).toContain("apple");
     expect(prompt).toContain("تفاحة");
   });
