@@ -20,13 +20,7 @@ export default function PrivacyPage() {
           تحت إشراف أولياء أمورهم. ولي الأمر هو من ينشئ الحساب ويدير ملفات الأبناء والمحتوى
           الدراسي من لوحة التحكم، والطفل يستخدم التطبيق داخل حساب أسرته. للتواصل بخصوص
           الخصوصية:{" "}
-          <a
-            href="mailto:eidsharkawy@gmail.com"
-            className="font-bold text-[#2457A7] underline underline-offset-4"
-            dir="ltr"
-          >
-            eidsharkawy@gmail.com
-          </a>
+          <span className="font-bold">التواصل من داخل التطبيق</span>
         </p>
       </section>
 
@@ -131,13 +125,7 @@ export default function PrivacyPage() {
           </Link>{" "}
           بعد تسجيل الدخول. الحذف فوري ولا يمكن التراجع عنه. لو لم تستطع تسجيل الدخول، اطلب
           الحذف بالبريد:{" "}
-          <a
-            href="mailto:eidsharkawy@gmail.com"
-            className="font-bold text-[#2457A7] underline underline-offset-4"
-            dir="ltr"
-          >
-            eidsharkawy@gmail.com
-          </a>
+          <span className="font-bold">التواصل من داخل التطبيق</span>
         </p>
       </section>
 
