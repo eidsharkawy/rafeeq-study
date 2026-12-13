@@ -456,6 +456,15 @@ async function generateSummaryAudio(folderId: string): Promise<void> {
         getPhononLastError()?.reasonAr ||
         "الصوت الطبيعي المحلي (فونون) ما اشتغلش المرة دي، هنحاول تاني تلقائياً";
       console.error(`[summary-audio] ${folderId} phonon failed: ${naturalFailureReason}`);
+      // Phonon is the summary voice: a failure stays pending for retry and
+      // is never substituted with an ordinary/fallback voice. Any previous
+      // file keeps its old (stale) hash, so it is not reported as fresh.
+      if (existing) {
+        getDb()
+          .prepare("UPDATE summary_audio SET error = ?, updated_at = ? WHERE folder_id = ?")
+          .run(naturalFailureReason.slice(0, 300), new Date().toISOString(), folderId);
+      }
+      throw new Error(naturalFailureReason);
     }
 
     // Tier 1: OpenAI (`gpt-4o-mini-tts`) natural Egyptian narration
