@@ -542,8 +542,8 @@ export async function speakArabicAudio(
   text: string,
   options?: {
     slow?: boolean;
-    /** Content kind for the spoken-Fusha layer; omit for encouragement/instructions. */
-    kind?: "summary" | "story" | "word-card";
+    /** Content kind for the spoken-Fusha layer (all Arabic speaks Fusha). */
+    kind?: "summary" | "story" | "word-card" | "encouragement" | "instruction";
     waitForEnd?: boolean;
     onStart?: () => void;
     onEnd?: () => void;
@@ -780,7 +780,7 @@ export async function speakStorySequence(
   options?: {
     lang?: "ar" | "en";
     accent?: "en-US" | "en-GB";
-    /** "story" speaks simple Fusha; omit for encouragement/instructions. */
+    /** "story" content kind for the spoken-Fusha layer. */
     kind?: "story";
     onParagraphChange?: (paragraphIndex: number | null) => void;
     isCancelled?: () => boolean;

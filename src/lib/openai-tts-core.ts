@@ -61,7 +61,7 @@ export function instructionsForOpenAiRole(role: OpenAiVoiceRole, slow?: boolean)
   switch (role) {
     case "student":
       return [
-        "Speak in a bright, enthusiastic, natural Egyptian Arabic (Cairene) child student voice.",
+        "Speak in a bright, enthusiastic, natural simple Modern Standard Arabic (Fusha) child student voice.",
         "Sound curious and expressive, pronounce any English terms clearly, and read only the provided text.",
         slow ? "Speak slowly and clearly." : "",
       ]
@@ -79,7 +79,7 @@ export function instructionsForOpenAiRole(role: OpenAiVoiceRole, slow?: boolean)
     case "ar":
     default:
       return [
-        "Speak in a warm, friendly Egyptian Arabic (Cairene accent) teacher voice explaining gently to a child, with natural breathing and pauses.",
+        "Speak in a warm, friendly simple Modern Standard Arabic (Fusha) teacher voice explaining gently to a child, with natural breathing and pauses.",
         "Pronounce any embedded English words cleanly with proper English pronunciation.",
         slow ? "Speak slowly and distinctly word by word." : "",
         "Read only the provided text verbatim without adding introductions.",

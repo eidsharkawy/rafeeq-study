@@ -8,6 +8,7 @@ import { hasPhononConfig, synthesizeBlocksWithPhonon } from "./phonon-tts";
 import { getFinalsPlanView } from "./finals-revision";
 import { getSmartDashboard } from "./parent-smart-dashboard";
 import { prepareEgyptianSpeechText } from "./tts-core";
+import { isSpokenFushaEnabled, toSpokenFusha } from "./spoken-fusha";
 import {
   VOICE_REPORT_EDGE_RATE,
   VOICE_REPORT_EDGE_VOICE,
@@ -200,7 +201,10 @@ export async function getOrCreateVoiceReport(
   if (existing) return existing;
 
   const task = (async (): Promise<VoiceReportResult | null> => {
-    const speechText = prepareEgyptianSpeechText(script.replace(/[«»•]/g, " "));
+    const cleanedScript = script.replace(/[«»•]/g, " ");
+    const speechText = isSpokenFushaEnabled()
+      ? toSpokenFusha(cleanedScript, "instruction")
+      : prepareEgyptianSpeechText(cleanedScript);
     if (!speechText) return null;
     const outcome = await synthesizeWithFallback(speechText, providers);
     if (!outcome) return null;

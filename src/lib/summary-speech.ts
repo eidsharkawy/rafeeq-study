@@ -5,9 +5,9 @@
  * voice, Latin text (English words, sentences) with an English voice, and math is read out in words.
  */
 import type { LessonSummaryContent } from "./lesson-summary-core.ts";
-import { isSpokenFushaEnabled, toSpokenFusha } from "./spoken-fusha.ts";
+import { fushaIntegerToWords, isSpokenFushaEnabled, toSpokenFusha } from "./spoken-fusha.ts";
 
-/** Spoken register for summary content; templates/encouragement stay Egyptian. */
+/** Spoken register for the whole summary, templates/encouragement included. */
 export type SummarySpeechRegister = "fusha" | "egyptian";
 function defaultRegister(): SummarySpeechRegister {
   return isSpokenFushaEnabled() ? "fusha" : "egyptian";
@@ -550,7 +550,8 @@ function addCode(b: Builder, code: string, isMathKind: boolean, register: Summar
     return;
   }
   if (isMathKind || t === "فاي" || MATH_CODE_RE.test(t)) {
-    const spoken = speakMathExpression(t);
+    const spoken =
+      register === "fusha" ? toSpokenFusha(speakMathExpression(t), "summary") : speakMathExpression(t);
     const prev = b.pieces[b.pieces.length - 1];
     const prevText = prev && prev.kind === "speech" ? prev.text : "";
     // avoid repeating a lone symbol/set right after its own Arabic name
@@ -619,7 +620,7 @@ export function buildSummarySpeech(input: { title: string; content: LessonSummar
   if (content.rules.length > 0) {
     section(isMath ? "القواعد" : "أهم ما نتعلمه");
     content.rules.forEach((r, i) => {
-      b.speech("ar", `${isMath || kind === "english" ? "القاعدة" : "المعلومة"} ${numberToArabicWords(String(i + 1))}.`);
+      b.speech("ar", `${isMath || kind === "english" ? "القاعدة" : "المعلومة"} ${register === "fusha" ? fushaIntegerToWords(i + 1) : numberToArabicWords(String(i + 1))}.`);
       b.pause(200);
       addBlockText(b, r.name, isMath, register);
       b.pause(300);
@@ -631,7 +632,7 @@ export function buildSummarySpeech(input: { title: string; content: LessonSummar
   if (content.examples.length > 0) {
     section("أمثلة");
     content.examples.forEach((ex, i) => {
-      b.speech("ar", `${kind === "english" ? "جملة" : "مثال"} ${numberToArabicWords(String(i + 1))}.`);
+      b.speech("ar", `${kind === "english" ? "جملة" : "مثال"} ${register === "fusha" ? fushaIntegerToWords(i + 1) : numberToArabicWords(String(i + 1))}.`);
       b.pause(200);
       addBlockText(b, ex.problem, isMath, register);
       for (const s of ex.steps) {
@@ -640,7 +641,7 @@ export function buildSummarySpeech(input: { title: string; content: LessonSummar
       }
       if (ex.answer) {
         b.pause(300);
-        b.speech("ar", isMath ? "الناتج:" : "خلّي بالك:");
+        b.speech("ar", isMath ? "الناتج:" : register === "fusha" ? "انتبه:" : "خلّي بالك:");
         addBlockText(b, ex.answer, isMath, register);
       }
       b.pause(500);
@@ -648,21 +649,21 @@ export function buildSummarySpeech(input: { title: string; content: LessonSummar
   }
 
   if (content.mistakes.length > 0) {
-    section("أخطاء شائعة خلّي بالك منها");
+    section(register === "fusha" ? "أخطاء شائعة انتبه إليها" : "أخطاء شائعة خلّي بالك منها");
     for (const m of content.mistakes) {
-      b.speech("ar", "الغلط:");
+      b.speech("ar", register === "fusha" ? "الخطأ:" : "الغلط:");
       addBlockText(b, m.mistake, isMath, register);
       b.pause(250);
-      b.speech("ar", "والصح:");
+      b.speech("ar", register === "fusha" ? "والصواب:" : "والصح:");
       addBlockText(b, m.correction, isMath, register);
       b.pause(500);
     }
   }
 
   if (content.check.length > 0) {
-    section("اختبر نفسك. فكّر في الإجابة قبل ما أقولها");
+    section(register === "fusha" ? "اختبر نفسك. فكر في الإجابة قبل أن أقولها" : "اختبر نفسك. فكّر في الإجابة قبل ما أقولها");
     content.check.forEach((q, i) => {
-      b.speech("ar", `سؤال ${numberToArabicWords(String(i + 1))}.`);
+      b.speech("ar", `سؤال ${register === "fusha" ? fushaIntegerToWords(i + 1) : numberToArabicWords(String(i + 1))}.`);
       b.pause(200);
       addBlockText(b, q.question, isMath, register);
       b.pause(3500);
@@ -673,7 +674,7 @@ export function buildSummarySpeech(input: { title: string; content: LessonSummar
   }
 
   b.pause(500);
-  b.speech("ar", "كده خلصنا الملخص. بالتوفيق!");
+  b.speech("ar", register === "fusha" ? "أحسنت يا بطل! هكذا أنهينا الملخص. بالتوفيق!" : "كده خلصنا الملخص. بالتوفيق!");
 
   while (b.pieces.length && b.pieces[b.pieces.length - 1].kind === "pause") b.pieces.pop();
   return b.pieces;
@@ -705,7 +706,10 @@ function formatNaturalText(raw: string, isMathKind: boolean, register: SummarySp
       } else if (!isMathKind && /[A-Za-z]{2,}/.test(inner) && !MATH_CODE_RE.test(inner)) {
         out.push(inner.replace(EMOJI_RE, " ").replace(/\s+/g, " ").trim());
       } else if (isMathKind || inner === "فاي" || MATH_CODE_RE.test(inner)) {
-        const spoken = speakMathExpression(inner);
+        const spoken =
+          register === "fusha"
+            ? toSpokenFusha(speakMathExpression(inner), "summary")
+            : speakMathExpression(inner);
         const lastOut = out[out.length - 1] || "";
         if (
           (isLoneSetToken(inner) || /^[^\w\s\u0600-\u06FF]$/u.test(inner)) &&
@@ -757,8 +761,10 @@ function formatNaturalText(raw: string, isMathKind: boolean, register: SummarySp
 }
 
 /**
- * Builds warm, conversational Egyptian Arabic blocks for human-like neural synthesis
- * (`eleven_v3` / Gemini TTS). English terms stay inline inside the same flow.
+ * Builds warm, conversational spoken blocks for human-like neural synthesis
+ * (Phonon / `eleven_v3` / Gemini TTS): simple Fusha throughout — templates
+ * and encouragement included — when the Fusha register is on. English terms
+ * stay inline inside the same flow.
  */
 export function buildNaturalSummaryBlocks(input: {
   title: string;
@@ -782,9 +788,19 @@ export function buildNaturalSummaryBlocks(input: {
     blocks.push({ text: joined, pauseAfterMs });
   };
 
+  const fusha = register === "fusha";
+  const num = (n: number) => (fusha ? fushaIntegerToWords(n) : numberToArabicWords(String(n)));
   const cleanTitle = formatNaturalText(title, false, register);
   pushBlock(
-    [cleanTitle ? `أهلاً يا بطل! النهارده هنراجع مع بعض ملخص درس: ${cleanTitle}.` : "أهلاً يا بطل! النهارده هنراجع مع بعض ملخص الدرس."],
+    [
+      fusha
+        ? cleanTitle
+          ? `أهلًا بك يا بطل! اليوم سنراجع معًا ملخص درس: ${cleanTitle}.`
+          : "أهلًا بك يا بطل! اليوم سنراجع معًا ملخص الدرس."
+        : cleanTitle
+          ? `أهلاً يا بطل! النهارده هنراجع مع بعض ملخص درس: ${cleanTitle}.`
+          : "أهلاً يا بطل! النهارده هنراجع مع بعض ملخص الدرس.",
+    ],
     500
   );
 
@@ -807,7 +823,7 @@ export function buildNaturalSummaryBlocks(input: {
     if (vocabLines.length > 0) {
       for (let i = 0; i < vocabLines.length; i += 4) {
         const chunk = vocabLines.slice(i, i + 4);
-        const prefix = i === 0 ? "تعالى نراجع أهم الكلمات ومعناها: " : "";
+        const prefix = i === 0 ? (fusha ? "هيا نراجع أهم الكلمات ومعانيها: " : "تعالى نراجع أهم الكلمات ومعناها: ") : "";
         pushBlock([`${prefix}${chunk.join(" ")}`], 450);
       }
     }
@@ -819,12 +835,12 @@ export function buildNaturalSummaryBlocks(input: {
         const label = isMath || kind === "english" ? "القاعدة" : "المعلومة";
         const name = formatNaturalText(r.name, isMath, register);
         const stmt = formatNaturalText(r.statement, isMath, register);
-        return `${label} ${numberToArabicWords(String(idx + 1))}: ${name}${stmt ? `. ${stmt}` : ""}`;
+        return `${label} ${num(idx + 1)}: ${name}${stmt ? `. ${stmt}` : ""}`;
       })
       .filter(Boolean);
 
     if (ruleLines.length > 0) {
-      pushBlock(["أهم النقاط والقواعد اللي لازم نركّز عليها:", ...ruleLines], 450);
+      pushBlock([fusha ? "أهم النقاط والقواعد التي يجب أن نركز عليها:" : "أهم النقاط والقواعد اللي لازم نركّز عليها:", ...ruleLines], 450);
     }
   }
 
@@ -834,10 +850,10 @@ export function buildNaturalSummaryBlocks(input: {
       const problem = formatNaturalText(ex.problem, isMath, register);
       const steps = ex.steps.map((s) => formatNaturalText(s, isMath, register)).filter(Boolean);
       const ans = ex.answer
-        ? `${isMath ? "والناتج هو:" : "وخلي بالك:"} ${formatNaturalText(ex.answer, isMath, register)}`
+        ? `${isMath ? "والناتج هو:" : fusha ? "وانتبه:" : "وخلي بالك:"} ${formatNaturalText(ex.answer, isMath, register)}`
         : "";
-      const lead = idx === 0 ? "تعالى نشوف أمثلة مع بعض! " : "";
-      pushBlock([`${lead}${label} ${numberToArabicWords(String(idx + 1))}: ${problem}`, ...steps, ans], 450);
+      const lead = idx === 0 ? (fusha ? "هيا نشاهد أمثلة معًا! " : "تعالى نشوف أمثلة مع بعض! ") : "";
+      pushBlock([`${lead}${label} ${num(idx + 1)}: ${problem}`, ...steps, ans], 450);
     });
   }
 
@@ -845,21 +861,23 @@ export function buildNaturalSummaryBlocks(input: {
     const mistakeLines = content.mistakes.map((m) => {
       const wrong = formatNaturalText(m.mistake, isMath, register);
       const right = formatNaturalText(m.correction, isMath, register);
-      return `الغلط الشائع إننا نقول: ${wrong}. والصح هو: ${right}.`;
+      return fusha
+        ? `الخطأ الشائع أن نقول: ${wrong}. والصواب هو: ${right}.`
+        : `الغلط الشائع إننا نقول: ${wrong}. والصح هو: ${right}.`;
     });
-    pushBlock(["خلّي بالك من الأخطاء الشائعة دي:", ...mistakeLines], 450);
+    pushBlock([fusha ? "انتبه إلى الأخطاء الشائعة التالية:" : "خلّي بالك من الأخطاء الشائعة دي:", ...mistakeLines], 450);
   }
 
   if (content.check && content.check.length > 0) {
-    pushBlock(["ودلوقتي اختبر نفسك! فكّر شوية قبل ما أقولك الإجابة:"], 350);
+    pushBlock([fusha ? "والآن اختبر نفسك! فكر قليلًا قبل أن أخبرك بالإجابة:" : "ودلوقتي اختبر نفسك! فكّر شوية قبل ما أقولك الإجابة:"], 350);
     content.check.forEach((q, idx) => {
       const qText = formatNaturalText(q.question, isMath, register);
       const aText = formatNaturalText(q.answer, isMath, register);
-      pushBlock([`السؤال ${numberToArabicWords(String(idx + 1))}: ${qText}`], 2500);
+      pushBlock([`السؤال ${num(idx + 1)}: ${qText}`], 2500);
       pushBlock([`الإجابة هي: ${aText}`], 550);
     });
   }
 
-  pushBlock(["برافو عليك يا بطل! كده خلّصنا الملخص. بالتوفيق!"], 0);
+  pushBlock([fusha ? "أحسنت يا بطل! هكذا أنهينا الملخص. بالتوفيق!" : "برافو عليك يا بطل! كده خلّصنا الملخص. بالتوفيق!"], 0);
   return blocks;
 }
