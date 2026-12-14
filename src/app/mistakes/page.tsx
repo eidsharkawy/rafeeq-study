@@ -3,7 +3,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import confetti from "canvas-confetti";
-import { BookX, CheckCircle2, Home, RotateCcw, BookOpen, ChevronLeft, Layers, Trophy } from "lucide-react";
+import { BookX, CheckCircle2, Home, RotateCcw, BookOpen, ChevronLeft, Layers, Trophy, Star } from "lucide-react";
+import { NewBadge } from "@/components/NewBadge";
+import { recoveryFeedback } from "@/lib/points-recovery-core";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { ChoiceQuestion } from "@/components/learn/ChoiceQuestion";
@@ -17,6 +19,7 @@ interface MistakeItem {
   subject_id: string;
   subject_name: string;
   status: "open" | "mastered";
+  pending_points?: number;
   wrong_count: number;
   correct_streak: number;
   question: { id: string; question_type: string; prompt: string; options: string[] };
@@ -24,6 +27,13 @@ interface MistakeItem {
   explanation_ar: string;
 }
 interface Notebook {
+  recovery?: {
+    pendingPoints: number;
+    pendingQuestions: number;
+    pointsPerMistake: number;
+    dailyCap: number;
+    recoveredToday: number;
+  };
   openCount: number;
   masteredCount: number;
   subjects: Array<{ subject_id: string; subject_name: string; open: number; mastered: number }>;
@@ -44,7 +54,8 @@ function MistakesInner() {
   const [index, setIndex] = useState(0);
   const [answer, setAnswer] = useState("");
   const [reveal, setReveal] = useState<string | undefined>(undefined);
-  const [lastResult, setLastResult] = useState<{ correct: boolean; status: string } | null>(null);
+  const [lastResult, setLastResult] = useState<{ correct: boolean; status: string; recoveredPoints: number; pendingPoints: number } | null>(null);
+  const [recoveredTotal, setRecoveredTotal] = useState(0);
   const [doneCount, setDoneCount] = useState(0);
 
   const load = useCallback(async () => {
@@ -71,6 +82,7 @@ function MistakesInner() {
     setReveal(undefined);
     setLastResult(null);
     setDoneCount(0);
+    setRecoveredTotal(0);
   };
 
   const current = queue?.[index];
@@ -86,9 +98,17 @@ function MistakesInner() {
     const j = res?.ok ? await res.json() : null;
     const correct = j ? Boolean(j.correct) : value === current.correct_answer;
     setReveal(j?.correctAnswer || current.correct_answer);
-    setLastResult({ correct, status: j?.status || (correct ? "open" : "open") });
+    const recoveredPoints = Number(j?.recoveredPoints || 0);
+    setLastResult({
+      correct,
+      status: j?.status || "open",
+      recoveredPoints,
+      pendingPoints: Number(j?.pendingPoints ?? current.pending_points ?? 0),
+    });
+    if (recoveredPoints > 0) setRecoveredTotal((t) => t + recoveredPoints);
     playFeedbackSound(correct ? "correct" : "wrong", !soundMuted);
-    if (j?.status === "mastered") confetti({ particleCount: 60, spread: 60, origin: { y: 0.65 } });
+    if (j?.status === "mastered" || recoveredPoints > 0)
+      confetti({ particleCount: 60, spread: 60, origin: { y: 0.65 } });
   };
 
   const next = async () => {
@@ -140,11 +160,9 @@ function MistakesInner() {
         {reveal !== undefined && lastResult && (
           <div className="rafiq-next-bar tactile-card rounded-3xl p-3.5 space-y-2" role="status">
             <p className={`font-extrabold ${lastResult.correct ? "text-[#146B5E]" : "text-[#C93B3B]"}`}>
-              {lastResult.correct
-                ? lastResult.status === "mastered"
-                  ? "🎉 برافو! جاوبته صح مرتين ورا بعض — خرج من دفتر الأخطاء وبقى مُتقن"
-                  : "صح! مرة كمان صح ورا بعض ويخرج من الدفتر"
-                : "لسه غلط — هيفضل في الدفتر لحد ما تتقنه، بص على الإجابة الصح فوق"}
+              {lastResult.correct && lastResult.status === "mastered"
+                ? `🎉 برافو! جاوبته صح مرتين ورا بعض — خرج من دفتر الأخطاء وبقى مُتقن${lastResult.recoveredPoints > 0 ? ` ورجعتلك ${lastResult.recoveredPoints} نقط ⭐` : ""}`
+                : recoveryFeedback(lastResult.correct, lastResult.recoveredPoints, lastResult.pendingPoints)}
             </p>
             {current.explanation_ar && <p className="text-sm font-bold text-[#5C6370]">{current.explanation_ar}</p>}
             <button
@@ -166,12 +184,28 @@ function MistakesInner() {
     <div className="max-w-3xl mx-auto space-y-5" data-testid="mistakes-page">
       <div>
         <h1 className="text-2xl font-extrabold text-[#1F242B] inline-flex items-center gap-2">
-          <BookX className="w-6 h-6 text-[#C93B3B]" /> دفتر أخطائي
+          <BookX className="w-6 h-6 text-[#C93B3B]" /> دفتر أخطائي <NewBadge featureId="points-recovery" />
         </h1>
         <p className="text-sm font-bold text-[#5C6370] mt-1">
-          كل سؤال غلطت فيه بيتجمع هنا. راجعه قبل الامتحان، والسؤال اللي تجاوبه صح مرتين ورا بعض يخرج من الدفتر كمُتقن.
+          كل سؤال غلطت فيه بيتجمع هنا، وكل غلطة عليها نقط مستنياك ترجعها. صلّح السؤال وارجع نقطك، والسؤال اللي تجاوبه صح مرتين ورا بعض يخرج من الدفتر كمُتقن.
         </p>
       </div>
+
+      {(data.recovery?.pendingPoints || 0) > 0 && (
+        <div
+          className="rounded-3xl bg-[#E6A817]/15 border border-[#E6A817]/40 p-4 flex items-center gap-3"
+          role="status"
+          data-testid="recovery-banner"
+        >
+          <Star className="w-8 h-8 text-[#9A6B16] shrink-0" aria-hidden="true" />
+          <div className="font-extrabold text-[#1F242B] leading-relaxed">
+            عندك {data.recovery!.pendingPoints} نقطة تقدر ترجعها ⭐
+            <span className="block text-sm font-bold text-[#5C6370]">
+              كل سؤال تصلحه في اختبار الاسترجاع يرجعلك {data.recovery!.pointsPerMistake} نقط، ولو غلطت ما بتخسرش حاجة زيادة.
+            </span>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <div className="tactile-card rounded-3xl p-4 text-center">
@@ -189,6 +223,7 @@ function MistakesInner() {
       {doneCount > 0 && (
         <div className="rounded-3xl bg-[#146B5E]/10 border border-[#146B5E]/30 p-4 font-extrabold text-[#146B5E]" role="status">
           خلصت مراجعة {doneCount} سؤال — برافو عليك 💪
+          {recoveredTotal > 0 && <> ورجعت {recoveredTotal} نقطة ⭐</>}
         </div>
       )}
 
@@ -243,7 +278,7 @@ function MistakesInner() {
             className="tactile-btn tactile-btn-primary w-full rounded-3xl py-4 px-6 text-lg font-extrabold inline-flex items-center justify-center gap-2.5 cursor-pointer"
           >
             <RotateCcw className="w-6 h-6" />
-            ابدأ مراجعة مركزة ({visibleOpen.length} سؤال)
+            ابدأ اختبار الاسترجاع ({visibleOpen.length} سؤال)
           </button>
 
           <div className="space-y-3">
@@ -253,6 +288,11 @@ function MistakesInner() {
                   <span className="px-2 py-0.5 rounded-full bg-[#C93B3B]/10 text-[#C93B3B]">{i.subject_name}</span>
                   <span className="px-2 py-0.5 rounded-full bg-[#F2EADB] text-[#5C6370]">{i.lesson_name}</span>
                   <span className="text-[#5C6370]">غلطت فيه {i.wrong_count} مرة</span>
+                  {(i.pending_points || 0) > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-[#E6A817]/20 text-[#9A6B16]">
+                      ⭐ {i.pending_points} نقط لو صلحته
+                    </span>
+                  )}
                   {i.correct_streak === 1 && <span className="text-[#146B5E]">صح مرة — فاضل مرة ويخرج</span>}
                 </div>
                 <p className="font-extrabold text-[#1F242B] leading-relaxed">{i.question.prompt}</p>

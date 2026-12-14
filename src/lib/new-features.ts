@@ -63,6 +63,7 @@ export const NEW_FEATURES: Record<string, string> = {
   "parent-summary": "2026-12-10", // ملخص اليوم أول شاشة في لوحة ولي الأمر
   "guided-tour": "2026-12-10", // جولة تعريفية قصيرة قابلة للتخطي
   "simple-mode": "2026-12-10", // وضع بسيط للصغيرين وكامل للكبار
+  "points-recovery": "2026-12-14", // استرجاع النقط من دفتر الأخطاء
 };
 
 export type NewFeatureId = keyof typeof NEW_FEATURES;

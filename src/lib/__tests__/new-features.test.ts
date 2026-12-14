@@ -77,6 +77,7 @@ describe("isFeatureNew «جديد» badge window", () => {
         "challenge-plus",
         "month-compare",
         "perf-monitor",
+        "points-recovery",
         "auto-backup",
         "feature-search",
         "parent-summary",
@@ -85,7 +86,12 @@ describe("isFeatureNew «جديد» badge window", () => {
       ].sort(),
     );
     const dec10 = new Set(["cat-mouse-chase", "feature-search", "parent-summary", "guided-tour", "simple-mode"]);
-    expect(Object.entries(NEW_FEATURES).every(([id, d]) => d === (dec10.has(id) ? "2026-12-10" : "2026-12-09"))).toBe(true);
+    const dec14 = new Set(["points-recovery"]);
+    expect(
+      Object.entries(NEW_FEATURES).every(
+        ([id, d]) => d === (dec14.has(id) ? "2026-12-14" : dec10.has(id) ? "2026-12-10" : "2026-12-09")
+      )
+    ).toBe(true);
   });
 });
 
