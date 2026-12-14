@@ -95,7 +95,7 @@ export function ConceptCardsGame({
   if (!current) return null;
 
   return (
-    <div className="max-w-2xl mx-auto space-y-4">
+    <div className="rafiq-qfit max-w-2xl mx-auto w-full">
       <div className="flex items-center justify-between text-xs font-bold text-[#5C6370]">
         <span>البطاقة {index + 1} من {deck.length}</span>
         <span className="inline-flex items-center gap-2"><span>فهمتها: {knownCount}</span><ReportButton itemType="card" itemId={current.id} /></span>
@@ -137,7 +137,7 @@ export function ConceptCardsGame({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3.5">
+      <div className="rafiq-next-bar grid grid-cols-2 gap-3.5">
         <button
           type="button"
           onClick={() => handleGrade(false)}

@@ -447,8 +447,9 @@ export function KgHandwritingStudio() {
         const w = Math.min(Math.floor(window.innerWidth * 0.94), 520);
         setBoardSize({ w: Math.max(280, w), h: 260 });
       } else {
-        const s = Math.min(Math.floor(window.innerWidth * 0.9), 400);
-        setBoardSize({ w: Math.max(240, s), h: Math.max(240, s) });
+        const byHeight = window.innerWidth < 1024 ? Math.floor(window.innerHeight * 0.44) : 400;
+        const s = Math.min(Math.floor(window.innerWidth * 0.9), 400, byHeight);
+        setBoardSize({ w: Math.max(220, s), h: Math.max(220, s) });
       }
     };
     update();

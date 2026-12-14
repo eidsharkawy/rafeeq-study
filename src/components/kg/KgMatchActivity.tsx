@@ -221,7 +221,7 @@ export function KgMatchActivity({
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
-        <RafiqFace mood={shakingKey ? "sad" : feedback === "توصيل صحيح! ✨" ? "happy" : "thinking"} className="w-14 shrink-0 sm:w-16" />
+        <RafiqFace mood={shakingKey ? "sad" : feedback === "توصيل صحيح! ✨" ? "happy" : "thinking"} className="rafiq-kg-face w-14 shrink-0 sm:w-16" />
         <p className="flex-1 text-base sm:text-lg font-extrabold text-[#1F242B]">{current.prompt}</p>
         <span className="px-3 py-1 rounded-full bg-[#F2EADB] text-xs font-extrabold text-[#5C6370]">
           {matchedIds.length} / {current.pairs.length}

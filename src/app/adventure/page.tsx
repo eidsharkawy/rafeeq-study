@@ -73,7 +73,7 @@ function Inner() {
       )}
 
       {state && !state.done && chapter && (
-        <section className="tactile-card rounded-3xl p-4 sm:p-5 space-y-3" data-testid="adventure-chapter">
+        <section className="rafiq-wowfit tactile-card rounded-3xl p-4 sm:p-5 space-y-3" data-testid="adventure-chapter">
           <BattleProvider total={Math.max(2, state.total)} setKey={`adventure:${state.sessionId}`} lastResult={lastBattle} />
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-extrabold text-[#5C6370]">الفصل {state.idx + 1} من {state.total} • أبواب اتفتحت: {state.doors}</span>

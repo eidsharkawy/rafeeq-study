@@ -95,7 +95,7 @@ export function WowHeader({ Icon, cls, title, sub, featureId, mood = "happy" }: 
   mood?: "happy" | "thinking" | "sad";
 }) {
   return (
-    <section className="tactile-card rounded-3xl p-4 sm:p-5">
+    <section className="rafiq-wow-head tactile-card rounded-3xl p-4 sm:p-5">
       <div className="flex items-center gap-3">
         {/* Rafiq + accessories animate as one container (RafiqAvatar inside RafiqFace) */}
         <span className="shrink-0 rafiq-bob">

@@ -131,7 +131,7 @@ function Inner() {
         </section>
       )}
       {room && playing && (
-        <section className="tactile-card rounded-3xl p-6 space-y-3" data-testid="duel-play">
+        <section className="rafiq-wowfit tactile-card rounded-3xl p-6 space-y-3" data-testid="duel-play">
           <BattleProvider total={room.questions.length} setKey={`duel:${room.code}`} lastResult={lastBattle} />
           <div className="text-xs font-extrabold text-[#5C6370]">سؤال {qIdx + 1} من {room.questions.length}</div>
           <div className="font-extrabold text-xl">{room.questions[qIdx].prompt}</div>

@@ -99,7 +99,7 @@ export function KgPictureQuizActivity({
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-3">
-        <RafiqFace mood={solved ? "happy" : shakingId ? "sad" : "thinking"} className="w-14 shrink-0 sm:w-16" />
+        <RafiqFace mood={solved ? "happy" : shakingId ? "sad" : "thinking"} className="rafiq-kg-face w-14 shrink-0 sm:w-16" />
         <p className="flex-1 text-base sm:text-lg font-extrabold text-[#1F242B]">{current.prompt}</p>
         <span className="px-3 py-1 rounded-full bg-[#F2EADB] text-xs font-extrabold text-[#5C6370] shrink-0">
           {index + 1} / {rounds.length}
@@ -107,7 +107,7 @@ export function KgPictureQuizActivity({
       </div>
 
       {/* Main Prompt Card */}
-      <div className="tactile-card rounded-3xl p-5 bg-[#FFFDF9] flex flex-col sm:flex-row items-center justify-center gap-4">
+      <div className="tactile-card rounded-3xl p-5 bg-[#FFFDF9] flex flex-row items-center justify-center gap-3 sm:gap-4">
         {current.subkind === "letter_form" && current.shownWord ? (
           <div
             className="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl bg-[#FAF6EE] border-2 border-[#E4D9C8] flex items-center justify-center text-6xl font-extrabold text-[#146B5E] shrink-0"
@@ -207,7 +207,7 @@ export function KgPictureQuizActivity({
           current.options.length === 2
             ? "grid-cols-2"
             : current.options.length === 3
-              ? "grid-cols-1 sm:grid-cols-3"
+              ? "grid-cols-3"
               : "grid-cols-2"
         }`}
       >

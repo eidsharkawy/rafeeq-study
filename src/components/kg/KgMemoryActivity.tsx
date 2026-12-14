@@ -103,7 +103,7 @@ export function KgMemoryActivity({
         <div className="flex items-center gap-2 min-w-0">
           <RafiqFace
             mood={lastMatch === null ? "thinking" : lastMatch ? "happy" : "sad"}
-            className="w-14 shrink-0 sm:w-16"
+            className="rafiq-kg-face w-14 shrink-0 sm:w-16"
           />
           <p className="text-base sm:text-lg font-extrabold text-[#1F242B]">{round.prompt}</p>
         </div>
@@ -113,7 +113,7 @@ export function KgMemoryActivity({
       </div>
 
       {previewing && (
-        <div className="flex flex-wrap items-center justify-center gap-2 text-center rounded-2xl bg-[#2457A7]/10 border border-[#2457A7]/25 px-4 py-3">
+        <div className="rafiq-kg-banner flex flex-nowrap items-center justify-center gap-2 text-center rounded-2xl bg-[#2457A7]/10 border border-[#2457A7]/25 px-4 py-3">
           <p className="text-base sm:text-lg font-extrabold text-[#1F242B]" role="status">
             👀 بص على الكروت واحفظ أماكنها… هتتقلب بعد {secondsLeft} ثواني
           </p>
@@ -126,7 +126,7 @@ export function KgMemoryActivity({
       <div
         className={`grid gap-3 ${
           round.cards.length <= 6
-            ? "grid-cols-2 sm:grid-cols-3"
+            ? "grid-cols-3"
             : "grid-cols-3 sm:grid-cols-4"
         }`}
       >

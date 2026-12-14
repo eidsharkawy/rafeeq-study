@@ -115,7 +115,7 @@ export function FlashcardsGame({
   const progress = Math.round(((index + 1) / deck.length) * 100);
 
   return (
-    <div className="max-w-2xl mx-auto space-y-4">
+    <div className="rafiq-qfit max-w-2xl mx-auto w-full">
       {/* Progress & Auto-speak toggle */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex-1 min-w-[150px] space-y-1.5">
@@ -242,7 +242,7 @@ export function FlashcardsGame({
       </div>
 
       {/* Grading Action Buttons */}
-      <div className="grid grid-cols-2 gap-3.5">
+      <div className="rafiq-next-bar grid grid-cols-2 gap-3.5">
         <button
           type="button"
           onClick={() => handleGrade(false)}

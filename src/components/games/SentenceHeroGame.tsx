@@ -175,7 +175,7 @@ export function SentenceHeroGame({
   const foePct = Math.min(92, Math.round((foeSteps / totalLen) * 90));
 
   return (
-    <div className="rafiq-qfit max-w-2xl mx-auto space-y-3">
+    <div className="rafiq-qfit max-w-2xl mx-auto w-full">
       <div className="flex items-center justify-between text-xs font-extrabold text-[#5C6370]">
         <span>محطة {index + 1} من {steps.length}</span>
         <span>تقدّم {theme.heroEmoji}: {score} خطوة</span>
@@ -217,7 +217,7 @@ export function SentenceHeroGame({
       </section>
 
       {/* بطاقة السؤال */}
-      <div className="tactile-card rounded-3xl p-4 sm:p-5 space-y-3">
+      <div className="rafiq-q-scroll tactile-card rounded-3xl p-4 sm:p-5 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B] leading-snug">{current.prompt}</h2>
           {current.speakText && (

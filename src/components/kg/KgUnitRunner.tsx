@@ -305,16 +305,16 @@ export function KgUnitRunner({ unitId }: { unitId: string }) {
   const backHref = payload.isPreview ? `/kg?library=${unit.library_id}` : "/kg";
 
   return (
-    <div className="max-w-3xl mx-auto space-y-5">
+    <div className={stage === "playing" ? "rafiq-qfit rafiq-kgfit max-w-3xl mx-auto w-full" : "max-w-3xl mx-auto space-y-5"}>
       {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="rafiq-kg-topbar flex flex-nowrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="text-3xl leading-none">{unit.icon}</span>
           <div className="min-w-0">
             <h1 className="text-lg sm:text-xl font-extrabold text-[#1F242B] truncate">
               {unit.title}
             </h1>
-            <p className="text-xs font-bold text-[#5C6370] truncate">{unit.subtitle}</p>
+            <p className="rafiq-kg-subtitle text-xs font-bold text-[#5C6370] truncate">{unit.subtitle}</p>
           </div>
         </div>
 
@@ -435,8 +435,8 @@ export function KgUnitRunner({ unitId }: { unitId: string }) {
 
       {/* Playing stage */}
       {stage === "playing" && (
-        <div className="tactile-card rounded-3xl p-4 sm:p-6 bg-[#FFFDF9]">
-          <div className="flex flex-wrap items-center gap-2 pb-4 mb-4 border-b border-[#E4D9C8]/70">
+        <div className="rafiq-kg-card rafiq-kg-playcard tactile-card rounded-3xl p-4 sm:p-6 bg-[#FFFDF9]">
+          <div className="rafiq-kg-chips items-center gap-2 pb-2 border-b border-[#E4D9C8]/70">
             {unit.activities.map((act) => {
               const meta = ACTIVITY_LABELS[act];
               const active = act === activeActivity;
@@ -468,6 +468,7 @@ export function KgUnitRunner({ unitId }: { unitId: string }) {
             lastResult={lastBattle}
           />
 
+          <div className="rafiq-q-scroll">
           {arcade ? (
             <KgArcadeGames
               key={`${seed}-arcade-${arcade}`}
@@ -584,6 +585,7 @@ export function KgUnitRunner({ unitId }: { unitId: string }) {
             />
           )}
           </>)}
+          </div>
         </div>
       )}
 

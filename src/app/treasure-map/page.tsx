@@ -111,7 +111,7 @@ function Inner() {
       )}
 
       {playing && state?.question && (
-        <section className="tactile-card rounded-3xl p-4 sm:p-5 space-y-3" data-testid="treasure-question">
+        <section className="rafiq-wowfit tactile-card rounded-3xl p-4 sm:p-5 space-y-3" data-testid="treasure-question">
           <BattleProvider total={Math.max(2, state.progress.total)} setKey={`treasure:${state.sessionId}`} lastResult={lastBattle} />
           {feedback && <Feedback correct={feedback.correct} correctAnswer={feedback.correct_answer} explanation={feedback.explanation_ar} />}
           <ChoiceQuestion

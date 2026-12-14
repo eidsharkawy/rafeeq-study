@@ -138,7 +138,7 @@ export function KgArcadeGames({
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
-        <RafiqFace mood={solved ? "happy" : shakingId ? "sad" : "thinking"} className="w-14 shrink-0 sm:w-16" />
+        <RafiqFace mood={solved ? "happy" : shakingId ? "sad" : "thinking"} className="rafiq-kg-face w-14 shrink-0 sm:w-16" />
         <p className="flex-1 text-base sm:text-lg font-extrabold text-[#1F242B]">
           {kind === "balloon" ? "🎈 اسمع الكلمة وفرقع البالونة الصح!" : "🏁 جاوب صح عشان رفيق يسبق ويوصل لخط النهاية!"}
         </p>

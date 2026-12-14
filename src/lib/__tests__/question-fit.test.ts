@@ -14,7 +14,7 @@ describe("question screens fit the device height", () => {
   it("globals.css: qfit column on dvh, internal scroll only, next pinned", () => {
     const css = read("src/app/globals.css");
     expect(css).toContain(".rafiq-qfit");
-    expect(css).toContain("height: calc(100dvh - 184px)");
+    expect(css).toContain("height: calc(100dvh - 176px)");
     // Next button sticks above the bottom nav after feedback appears.
     expect(css).toContain("bottom: calc(92px + env(safe-area-inset-bottom, 0px))");
     expect(css).toContain(".rafiq-q-scroll");
@@ -69,5 +69,55 @@ describe("question screens fit the device height", () => {
       expect(src, rel).toContain("rafiq-qfit");
       expect(src, rel).toContain("rafiq-next-bar");
     }
+  });
+});
+
+describe("KG and card games fit one screen (scroll fix 2026-12-13)", () => {
+  it("KG playing stage is a qfit column: one-row chips, internal scroll only", () => {
+    const runner = read("src/components/kg/KgUnitRunner.tsx");
+    expect(runner).toContain("rafiq-qfit rafiq-kgfit");
+    expect(runner).toContain("rafiq-kg-chips");
+    expect(runner).toContain("rafiq-kg-playcard");
+    expect(runner).toContain("rafiq-q-scroll");
+    const css = read("src/app/globals.css");
+    expect(css).toContain(".rafiq-kg-chips");
+    expect(css).toContain("flex-wrap: nowrap");
+    expect(css).toContain("overflow-x: auto");
+    // KG pictures/tiles scale with viewport height, not fixed huge px
+    expect(css).toContain('[data-kg-illus="xl"]');
+    expect(css).toContain("clamp(64px, 14dvh, 104px)");
+    expect(read("src/components/kg/KgIllustration.tsx")).toContain("data-kg-illus={size}");
+  });
+
+  it("battle strip compacts on phone/tablet and shell compacts with it", () => {
+    const css = read("src/app/globals.css");
+    expect(css).toContain("body:has(.rafiq-battle-strip) header > div { height: 52px; }");
+    expect(css).toContain(".rafiq-battle-hero, .rafiq-battle-foe { width: clamp(36px, 8dvh, 56px); }");
+    expect(css).toContain(".rafiq-battle-picker { display: none; }");
+    const arena = read("src/components/learn/BattleArena.tsx");
+    expect(arena).toContain("rafiq-battle-hero");
+    expect(arena).toContain("rafiq-battle-foe");
+    expect(arena).toContain("rafiq-battle-picker");
+  });
+
+  it("card/match/memory/times games use qfit with pinned or internal-scroll areas", () => {
+    for (const rel of [
+      "src/components/games/ConceptCardsGame.tsx",
+      "src/components/games/FlashcardsGame.tsx",
+      "src/components/games/MatchPairsGame.tsx",
+      "src/components/games/MemoryFlipGame.tsx",
+      "src/components/times/QuizRunner.tsx",
+    ]) {
+      expect(read(rel), rel).toContain("rafiq-qfit");
+    }
+    expect(read("src/components/games/ConceptCardsGame.tsx")).toContain("rafiq-next-bar");
+    expect(read("src/components/games/FlashcardsGame.tsx")).toContain("rafiq-next-bar");
+    expect(read("src/components/games/MatchPairsGame.tsx")).toContain("rafiq-q-scroll");
+    expect(read("src/components/games/MemoryFlipGame.tsx")).toContain("rafiq-q-scroll");
+  });
+
+  it("trace/handwriting canvases are capped by viewport height on phone/tablet", () => {
+    expect(read("src/components/kg/KgTraceActivity.tsx")).toContain("window.innerHeight * 0.42");
+    expect(read("src/components/kg/KgHandwritingStudio.tsx")).toContain("window.innerHeight * 0.44");
   });
 });
