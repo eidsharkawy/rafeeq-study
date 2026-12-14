@@ -166,7 +166,7 @@ export function MatchPairsGame({
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-4">
+    <div className="rafiq-qfit max-w-3xl mx-auto w-full">
       <div className="flex items-center justify-between text-xs sm:text-sm font-bold text-[#5C6370]">
         <span>المجموعة {roundIdx + 1} من {rounds.length}</span>
         <span>تم التوصيل: {matchedIds.size} / {currentGroup.length}</span>
@@ -184,7 +184,7 @@ export function MatchPairsGame({
         <span>اضغط على الكلمة الإنجليزية ثم اضغط على معناها العربي المقابل</span>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-5">
+      <div className="rafiq-q-scroll grid grid-cols-2 gap-3 sm:gap-5">
         {/* English Column */}
         <div className="space-y-2.5" dir="ltr">
           {leftTiles.map((item) => {

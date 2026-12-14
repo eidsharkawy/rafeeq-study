@@ -85,7 +85,7 @@ function DayRunner({ planId, onDone }: { planId: string; onDone: () => void }) {
   };
 
   return (
-    <div className="space-y-3" data-testid="exam-plan-runner">
+    <div className="rafiq-wowfit space-y-3" data-testid="exam-plan-runner">
       <p className="text-sm font-bold text-[#5C6370]">
         {set.kind === "final" ? "مراجعة أخيرة شاملة" : `تركيز النهارده: ${set.focusLabel}`} • سؤال {index + 1} من {set.items.length}
         {item.unit ? ` • ${item.unit}` : ""} • {set.countdownLabel}

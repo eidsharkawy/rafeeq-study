@@ -1448,6 +1448,7 @@ export function KgIllustration({
     return (
       <svg
         viewBox="0 0 120 120"
+        data-kg-illus={size}
         className={`${cls} shrink-0 drop-shadow-sm select-none`}
         aria-hidden="true"
       >
@@ -1462,6 +1463,7 @@ export function KgIllustration({
 
   return (
     <span
+      data-kg-illus={size}
       className={`${cls} rounded-full bg-[#FAF6EE] border-2 border-[#E4D9C8] inline-flex items-center justify-center leading-none shrink-0 select-none ${fontSize}`}
       aria-hidden="true"
     >

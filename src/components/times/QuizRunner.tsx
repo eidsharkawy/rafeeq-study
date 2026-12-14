@@ -117,7 +117,7 @@ export function QuizRunner({ facts, timeLimitSec, showCorrection = true, onFinis
   const progress = timeLimitSec ? (secondsLeft / timeLimitSec) * 100 : (index / facts.length) * 100;
 
   return (
-    <div className="max-w-md mx-auto space-y-4" data-testid="times-quiz">
+    <div className="rafiq-qfit max-w-md mx-auto w-full" data-testid="times-quiz">
       <BattleProvider
         total={facts.length}
         setKey={`times:${timeLimitSec || "p"}:${facts.map((f) => `${f.a}x${f.b}`).join(",")}`}
@@ -140,11 +140,11 @@ export function QuizRunner({ facts, timeLimitSec, showCorrection = true, onFinis
       </div>
 
       <div
-        className={`tactile-card rounded-3xl p-6 text-center transition-colors ${
+        className={`rafiq-times-card tactile-card rounded-3xl p-6 text-center transition-colors ${
           flash === "ok" ? "bg-[#146B5E]/15" : flash === "bad" ? "bg-[#C93B3B]/10" : ""
         }`}
       >
-        <RafiqFace mood={flash === "ok" ? "happy" : flash === "bad" ? "sad" : "thinking"} className="mx-auto block w-16 sm:w-20" />
+        <RafiqFace mood={flash === "ok" ? "happy" : flash === "bad" ? "sad" : "thinking"} className="rafiq-times-face mx-auto block w-16 sm:w-20" />
         <div dir="ltr" className="text-5xl sm:text-6xl font-extrabold text-[#1F242B] tabular-nums" data-testid="times-question">
           {current.a} × {current.b} = {flash === "bad" && showCorrection ? (
             <span className="text-[#146B5E]">{factAnswer(current)}</span>

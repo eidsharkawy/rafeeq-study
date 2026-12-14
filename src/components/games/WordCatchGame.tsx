@@ -197,7 +197,7 @@ export function WordCatchGame({
   }
 
   return (
-    <div className="rafiq-qfit max-w-2xl mx-auto space-y-3">
+    <div className="rafiq-qfit max-w-2xl mx-auto w-full">
       <div className="flex items-center justify-between text-xs font-extrabold text-[#5C6370]">
         <span>بالون {index + 1} من {rounds.length} • شخصية {theme.heroEmoji}</span>
         <div className="flex items-center gap-2">
@@ -224,7 +224,7 @@ export function WordCatchGame({
       />
 
       <div
-        className="rounded-3xl border-2 border-[#E4D9C8] p-4 sm:p-6 space-y-4 shadow-sm"
+        className="rafiq-q-scroll rounded-3xl border-2 border-[#E4D9C8] p-4 sm:p-6 space-y-4 shadow-sm"
         style={{ background: `linear-gradient(180deg, ${theme.skyFrom} 0%, ${theme.skyTo} 100%)` }}
       >
         {/* الهدف */}

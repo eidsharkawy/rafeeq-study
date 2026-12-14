@@ -199,8 +199,11 @@ export function KgTraceActivity({
 
   useEffect(() => {
     const updateSize = () => {
-      const s = Math.min(Math.floor(window.innerWidth * 0.92), 420);
-      setCanvasSize(Math.max(240, s));
+      // على الجوال والتابلت الكانفس على قد ارتفاع الشاشة كمان،
+      // عشان أزرار التتبع تفضل باينة من غير سكرول صفحة.
+      const byHeight = window.innerWidth < 1024 ? Math.floor(window.innerHeight * 0.42) : 420;
+      const s = Math.min(Math.floor(window.innerWidth * 0.92), 420, byHeight);
+      setCanvasSize(Math.max(220, s));
     };
     updateSize();
     window.addEventListener("resize", updateSize);
@@ -578,7 +581,7 @@ export function KgTraceActivity({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <RafiqFace mood="thinking" feedback={false} className="w-14 shrink-0 sm:w-16" />
+          <RafiqFace mood="thinking" feedback={false} className="rafiq-kg-face w-14 shrink-0 sm:w-16" />
           {current.hintEmoji && <span className="text-3xl leading-none">{current.hintEmoji}</span>}
           <div>
             <div className="text-base sm:text-lg font-extrabold text-[#1F242B]">

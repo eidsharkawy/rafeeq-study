@@ -170,7 +170,7 @@ export function MemoryFlipGame({
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-4">
+    <div className="rafiq-qfit max-w-3xl mx-auto w-full">
       <div className="flex items-center justify-between text-xs sm:text-sm font-extrabold text-[#5C6370]">
         <span>المجموعة {roundIdx + 1} من {rounds.length} • {theme.heroEmoji}</span>
         <span>المتطابق: {matchedIds.size} / {currentWords.length}</span>
@@ -202,7 +202,7 @@ export function MemoryFlipGame({
           </p>
         )}
 
-        <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 sm:gap-3">
+        <div className="rafiq-q-scroll grid grid-cols-3 sm:grid-cols-4 gap-2.5 sm:gap-3 content-start">
           {tiles.map((tile) => {
             const matched = matchedIds.has(tile.wordId);
             const open = previewing || matched || flipped.some((f) => f.uid === tile.uid);

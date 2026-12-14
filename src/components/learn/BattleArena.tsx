@@ -822,7 +822,7 @@ export function BattleProvider({
         <div className="relative flex items-center gap-2 sm:gap-3">
           <div
             ref={heroRef}
-            className={`relative z-30 w-12 shrink-0 sm:w-20 lg:w-24 ${state.won && fallen ? "chase-victory" : ""}`}
+            className={`rafiq-battle-hero relative z-30 w-12 shrink-0 sm:w-20 lg:w-24 ${state.won && fallen ? "chase-victory" : ""}`}
             aria-hidden="true"
           >
             {mouseDizzy && <DizzyStars />}
@@ -860,7 +860,7 @@ export function BattleProvider({
                 </span>
                 <NewBadge featureId="cat-mouse-chase" />
               </div>
-              <div className="flex items-center gap-1" role="group" aria-label="اختر شخصيات المعركة">
+              <div className="rafiq-battle-picker flex items-center gap-1" role="group" aria-label="اختر شخصيات المعركة">
                 {BATTLE_THEMES.map((t) => {
                   const active = t.id === themeId;
                   return (
@@ -892,7 +892,7 @@ export function BattleProvider({
           <div
             ref={foeRef}
             aria-hidden="true"
-            className={`relative z-20 shrink-0 ${villain.tier >= 3 ? "w-14 sm:w-24 lg:w-28" : "w-12 sm:w-20 lg:w-24"}`}
+            className={`rafiq-battle-foe relative z-20 shrink-0 ${villain.tier >= 3 ? "w-14 sm:w-24 lg:w-28" : "w-12 sm:w-20 lg:w-24"}`}
             style={{
               transform: fallen ? "rotate(-72deg) translateY(8px)" : undefined,
               transformOrigin: "50% 92%",

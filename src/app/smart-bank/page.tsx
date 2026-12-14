@@ -66,7 +66,7 @@ function Inner() {
       )}
 
       {state && item && (
-        <section className="tactile-card rounded-3xl p-4 sm:p-5 space-y-3" data-testid="smart-bank-item">
+        <section className="rafiq-wowfit tactile-card rounded-3xl p-4 sm:p-5 space-y-3" data-testid="smart-bank-item">
           <BattleProvider
             total={Math.max(3, state.items.length * 3)}
             setKey={`smart-bank:${state.items.map((i) => i.source_question_id).join(",")}`}
