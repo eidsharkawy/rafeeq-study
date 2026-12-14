@@ -12,6 +12,7 @@ import {
   competitionDays,
   competitionWeekKey,
   dailyTargetForGrade,
+  elapsedCompetitionDays,
   isWeekFinished,
   pickPair,
   scoreChildWeek,
@@ -147,6 +148,56 @@ describe("level-normalized fair scoring", () => {
   });
 });
 
+describe("elapsed-days weekly average (future days never count as zero)", () => {
+  it("counts elapsed scoring days Sat=1 … Mon=3 … Thu/Fri=6, Friday adds nothing", () => {
+    expect(elapsedCompetitionDays("2026-12-12", at("2026-12-12"))).toBe(1); // Sat
+    expect(elapsedCompetitionDays("2026-12-12", at("2026-12-13"))).toBe(2); // Sun
+    expect(elapsedCompetitionDays("2026-12-12", at("2026-12-14"))).toBe(3); // Mon
+    expect(elapsedCompetitionDays("2026-12-12", at("2026-12-17"))).toBe(6); // Thu
+    expect(elapsedCompetitionDays("2026-12-12", at("2026-12-18"))).toBe(6); // Fri excluded
+    expect(elapsedCompetitionDays("2026-12-12", at("2026-12-25"))).toBe(6); // past week
+    expect(elapsedCompetitionDays("2026-12-19", at("2026-12-14"))).toBe(0); // future week
+  });
+
+  it("averages only elapsed days at week start, middle and end, same for both siblings", () => {
+    const days = competitionDays("2026-12-12");
+    // Hazem (prep, target 40): Sat missed, then perfect Sun+Mon.
+    const hazemActs = [act(days[1], 40, 40), act(days[2], 40, 40)];
+    // Saturday: only Saturday counts (0), Sunday's future work is not in yet.
+    expect(scoreChildWeek("ch-4b858222", PREP, "2026-12-12", hazemActs, 1).score).toBe(0);
+    // Monday: (0 + 100 + 100) / 3, not / 6.
+    const mon = scoreChildWeek("ch-4b858222", PREP, "2026-12-12", hazemActs, 3);
+    expect(mon.score).toBeCloseTo(66.7, 1);
+    expect(mon.elapsed_days).toBe(3);
+    // Hudhaifa (primary, target 25) perfect Sat+Sun, missed Mon: same /3 rule.
+    const hudhaifa = scoreChildWeek(
+      "child-default",
+      PRIMARY,
+      "2026-12-12",
+      [act(days[0], 25, 25), act(days[1], 25, 25)],
+      3
+    );
+    expect(hudhaifa.score).toBeCloseTo(66.7, 1);
+    // Thursday/Friday final: all six days, (0+100+100+0+0+0)/6.
+    expect(scoreChildWeek("ch-4b858222", PREP, "2026-12-12", hazemActs, 6).score).toBeCloseTo(33.3, 1);
+    // Default (finished week) stays the full six-day average.
+    expect(scoreChildWeek("ch-4b858222", PREP, "2026-12-12", hazemActs).score).toBeCloseTo(33.3, 1);
+    // Friday activity still never counts, even in the final average.
+    const fri = scoreChildWeek("ch-4b858222", PREP, "2026-12-12", [...hazemActs, act("2026-12-18", 100, 100)], 6);
+    expect(fri.score).toBeCloseTo(33.3, 1);
+  });
+
+  it("exposes today_points next to the weekly score in the card", () => {
+    const card = fs.readFileSync(
+      path.join(process.cwd(), "src/components/SiblingCompetitionCard.tsx"),
+      "utf8"
+    );
+    expect(card).toContain("نقاط اليوم {p.today_points}");
+    expect(card).toContain("sibling-today-points-");
+    expect(card).toContain("نتيجة الأسبوع من ١٠٠");
+  });
+});
+
 describe("pair selection and ownership", () => {
   it("picks Hazem vs Hudhaifa when both are in the family", () => {
     const kids = [{ id: "kid-x" }, { id: "child-default" }, { id: "ch-4b858222" }];
@@ -209,6 +260,19 @@ describe("server computation from real activity (temp DB)", () => {
     const view = getSiblingCompetitionForChild("child-default");
     expect(view).not.toBeNull();
     expect(view!.current.players.map((p) => p.id)).toEqual(["ch-4b858222", "child-default"]);
+    // Live week: elapsed-days average + today's points beside the weekly score
+    // (Friday is rest day: today_points is null there, elapsed stays 6).
+    for (const p of view!.current.players) {
+      expect(p.elapsed_days).toBe(elapsedCompetitionDays(view!.current.week_key));
+      if (view!.is_friday) {
+        expect(p.today_points).toBeNull();
+        expect(p.elapsed_days).toBe(6);
+      } else {
+        expect(p.today_points).toBe(p.days.find((d) => d.day === view!.today)?.points);
+      }
+      const elapsedPts = p.days.slice(0, p.elapsed_days).map((d) => d.points);
+      expect(p.score).toBeCloseTo(elapsedPts.reduce((s, x) => s + x, 0) / p.elapsed_days, 1);
+    }
     const past = view!.history[0];
     expect(past.finished).toBe(true);
     const [hazem, hudhaifa] = past.players;

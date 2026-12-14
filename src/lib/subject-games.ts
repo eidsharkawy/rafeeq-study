@@ -66,6 +66,19 @@ export function subjectGamePairs(
   return out;
 }
 
+/**
+ * Faces for the pronunciation/flash card: the question always comes first and
+ * tapping flips to the answer. Real vocab shows the word first and its meaning
+ * on the back; subject pairs store the answer in `word` and the question in
+ * `meaning_ar` (so tile games can use the short answer), so their faces swap.
+ */
+export function flashcardFaces(word: VocabWord): { subject: boolean; front: string; back: string } {
+  const subject = /^(card|q):/.test(word.id);
+  return subject
+    ? { subject, front: word.meaning_ar, back: word.word }
+    : { subject, front: word.word, back: word.meaning_ar };
+}
+
 /** Words for the interactive games: real vocab when present, subject pairs otherwise. */
 export function gameWordsFor(
   folderId: string,
