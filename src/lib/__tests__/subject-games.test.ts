@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gameWordsFor, subjectGamePairs } from "../subject-games";
+import { flashcardFaces, gameWordsFor, subjectGamePairs } from "../subject-games";
 import { MEMORY_PREVIEW_SECONDS } from "../memory-preview";
 import type { QuizQuestion, StudyCard } from "../types";
 
@@ -33,6 +33,16 @@ describe("subject games for every material", () => {
     const words = subjectGamePairs("f1", [card("c1", "معنى", "كلمة"), card("c2", "معنى٢", "كلمة٢")], []);
     expect(gameWordsFor("f1", words, [], [])).toBe(words);
     expect(gameWordsFor("f1", [], [card("c1", "أ", "ب"), card("c2", "ج", "د")], [])).toHaveLength(2);
+  });
+
+  it("flash card shows the question first and the answer on flip, for every subject", () => {
+    const [fromCard, fromQuestion] = subjectGamePairs("f1",
+      [card("c1", "ما المقصود بالمخطط؟", "رسم مصغر من الأعلى")],
+      [question("q1", "كم عدد الاتجاهات الأصلية؟", "أربعة")]);
+    expect(flashcardFaces(fromCard)).toEqual({ subject: true, front: "ما المقصود بالمخطط؟", back: "رسم مصغر من الأعلى" });
+    expect(flashcardFaces(fromQuestion)).toEqual({ subject: true, front: "كم عدد الاتجاهات الأصلية؟", back: "أربعة" });
+    const vocab = { ...fromCard, id: "w1", word: "apple", meaning_ar: "تفاحة" };
+    expect(flashcardFaces(vocab)).toEqual({ subject: false, front: "apple", back: "تفاحة" });
   });
 
   it("memory preview lasts 10 seconds", () => {
