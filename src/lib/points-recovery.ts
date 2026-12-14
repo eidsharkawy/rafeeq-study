@@ -96,6 +96,51 @@ function seedExistingMistakes(childId: string) {
   );
 }
 
+/**
+ * Legacy settlement: pending points sitting on an already-mastered
+ * question (correct_streak >= 2) were earned by documented correct
+ * answers but blocked by the daily cap before this fix. Pay them in
+ * full once and clear the pending row, so the counter never promises
+ * points no queue can reach. Idempotent: settled rows have pending 0.
+ * Returns total points settled.
+ */
+export function settleMasteredPendingPoints(childId: string): number {
+  try {
+    const d = db();
+    const rows = d
+      .prepare(
+        `SELECT p.question_id, p.pending FROM mistake_points p
+         JOIN mistake_notebook m ON m.child_id = p.child_id AND m.question_id = p.question_id
+         JOIN questions q ON q.id = p.question_id
+         WHERE p.child_id = ? AND p.pending > 0 AND m.status = 'mastered' AND m.correct_streak >= 2`
+      )
+      .all(childId) as Array<{ question_id: string; pending: number }>;
+    let settled = 0;
+    for (const r of rows) {
+      const pending = Number(r.pending || 0);
+      if (pending <= 0) continue;
+      const granted = awardActivityXp(
+        childId,
+        "recovery-settlement",
+        pending,
+        r.question_id,
+        Number.MAX_SAFE_INTEGER
+      );
+      if (granted <= 0) continue;
+      const prev = readState(childId, r.question_id);
+      writeState(childId, r.question_id, {
+        pending: pending - granted,
+        recoveredTotal: (prev?.recoveredTotal ?? 0) + granted,
+        lastRecoveredDay: dayKey(),
+      });
+      settled += granted;
+    }
+    return settled;
+  } catch {
+    return 0;
+  }
+}
+
 export interface RecoveryAnswerResult {
   /** XP actually returned by this answer (0 unless it fixed a mistake). */
   recoveredPoints: number;
@@ -111,7 +156,8 @@ export function recordRecoveryAnswer(
   childId: string,
   questionId: string,
   correct: boolean,
-  source: string
+  source: string,
+  opts?: { mastered?: boolean }
 ): RecoveryAnswerResult {
   try {
     seedExistingMistakes(childId);
@@ -124,7 +170,13 @@ export function recordRecoveryAnswer(
     }
     const pending = prev?.pending ?? 0;
     if (pending <= 0) return { recoveredPoints: 0, pendingPoints: 0 };
-    const granted = awardActivityXp(childId, "recovery", pending, questionId, RECOVERY_DAILY_CAP);
+    // Mastered (two correct in a row, any path): pay the full remainder
+    // even if today's cap is spent — the question leaves the open
+    // notebook, so capped points would be stranded forever (the
+    // 2026-12-14 bug: 201 points pending on 67 mastered questions).
+    const granted = opts?.mastered
+      ? awardActivityXp(childId, "recovery-mastery", pending, questionId, Number.MAX_SAFE_INTEGER)
+      : awardActivityXp(childId, "recovery", pending, questionId, RECOVERY_DAILY_CAP);
     const next = nextRecoveryState(prev, { type: "correct", granted, today });
     writeState(childId, questionId, next);
     return { recoveredPoints: granted, pendingPoints: next.pending };
@@ -140,16 +192,32 @@ export interface RecoverySummary {
   pointsPerMistake: number;
   dailyCap: number;
   recoveredToday: number;
+  /** Pre-mastery recovery points still grantable today under the cap. */
+  capRemainingToday: number;
   /** Per-question pending points, for chips in the notebook list. */
   byQuestion: Record<string, number>;
 }
 
 export function getRecoverySummary(childId: string): RecoverySummary {
   seedExistingMistakes(childId);
+  settleMasteredPendingPoints(childId);
   const d = db();
-  const rows = d
-    .prepare("SELECT question_id, pending FROM mistake_points WHERE child_id = ? AND pending > 0")
-    .all(childId) as Array<{ question_id: string; pending: number }>;
+  // Only points a real notebook question can still win back count:
+  // pending rows without a notebook entry or a live question are not
+  // promised to the child.
+  let rows: Array<{ question_id: string; pending: number }> = [];
+  try {
+    rows = d
+      .prepare(
+        `SELECT p.question_id, p.pending FROM mistake_points p
+         JOIN mistake_notebook m ON m.child_id = p.child_id AND m.question_id = p.question_id
+         JOIN questions q ON q.id = p.question_id
+         WHERE p.child_id = ? AND p.pending > 0`
+      )
+      .all(childId) as Array<{ question_id: string; pending: number }>;
+  } catch {
+    rows = [];
+  }
   const byQuestion: Record<string, number> = {};
   let pendingPoints = 0;
   for (const r of rows) {
@@ -157,15 +225,21 @@ export function getRecoverySummary(childId: string): RecoverySummary {
     pendingPoints += Number(r.pending || 0);
   }
   let recoveredToday = 0;
+  let capUsedToday = 0;
   try {
     const row = d
       .prepare(
-        "SELECT COALESCE(SUM(xp), 0) AS n FROM xp_events WHERE child_id = ? AND kind = 'recovery' AND day = ?"
+        `SELECT COALESCE(SUM(xp), 0) AS n,
+                COALESCE(SUM(CASE WHEN kind = 'recovery' THEN xp ELSE 0 END), 0) AS capped
+         FROM xp_events
+         WHERE child_id = ? AND kind IN ('recovery', 'recovery-mastery', 'recovery-settlement') AND day = ?`
       )
-      .get(childId, dayKey()) as { n: number };
+      .get(childId, dayKey()) as { n: number; capped: number };
     recoveredToday = Number(row.n || 0);
+    capUsedToday = Number(row.capped || 0);
   } catch {
     recoveredToday = 0;
+    capUsedToday = 0;
   }
   return {
     pendingPoints,
@@ -173,6 +247,7 @@ export function getRecoverySummary(childId: string): RecoverySummary {
     pointsPerMistake: POINTS_PER_MISTAKE,
     dailyCap: RECOVERY_DAILY_CAP,
     recoveredToday,
+    capRemainingToday: Math.max(0, RECOVERY_DAILY_CAP - capUsedToday),
     byQuestion,
   };
 }

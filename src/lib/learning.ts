@@ -261,8 +261,8 @@ export function recordItemReview(
        due_at = excluded.due_at, last_result = excluded.last_result, last_source = excluded.last_source, updated_at = excluded.updated_at`
   ).run(childId, type, itemId, ease, interval, reps, lapses, new Date(due).toISOString(), correct ? 1 : 0, source.slice(0, 20), new Date(now).toISOString());
   if (type === "question") {
-    recordMistakeNotebook(childId, itemId, correct);
-    return recordRecoveryAnswer(childId, itemId, correct, source);
+    const mastered = recordMistakeNotebook(childId, itemId, correct);
+    return recordRecoveryAnswer(childId, itemId, correct, source, { mastered });
   }
   return { recoveredPoints: 0, pendingPoints: 0 };
 }
@@ -272,7 +272,8 @@ export function recordItemReview(
  * Wrong opens/reopens the entry; two correct answers in a row mark it
  * mastered. See nextMistakeState in eight-ideas-core.ts.
  */
-function recordMistakeNotebook(childId: string, questionId: string, correct: boolean) {
+/** Returns true when the entry is mastered after this answer. */
+function recordMistakeNotebook(childId: string, questionId: string, correct: boolean): boolean {
   try {
     const d = getDb();
     d.exec(MISTAKE_NOTEBOOK_DDL);
@@ -289,7 +290,7 @@ function recordMistakeNotebook(childId: string, questionId: string, correct: boo
         }
       : null;
     const next = nextMistakeState(prev, correct);
-    if (!next || next === prev) return;
+    if (!next || next === prev) return prev?.status === "mastered";
     const folderRow = d.prepare("SELECT folder_id FROM questions WHERE id = ?").get(questionId) as
       | { folder_id: string }
       | undefined;
@@ -315,8 +316,10 @@ function recordMistakeNotebook(childId: string, questionId: string, correct: boo
       next.status === "mastered" ? now : null,
       now
     );
+    return next.status === "mastered";
   } catch {
     // The notebook must never break answering a question.
+    return false;
   }
 }
 
