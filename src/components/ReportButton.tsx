@@ -9,6 +9,7 @@ import {
   REPORT_MAX_NOTE_CHARS,
   REPORT_REASONS,
   REPORT_REASON_LABELS,
+  resolveReportTarget,
   type ReportItemType,
   type ReportReason,
 } from "@/lib/content-reports-core";
@@ -312,6 +313,7 @@ export function ReportButton({
   itemId: string;
   className?: string;
 }) {
+  const target = resolveReportTarget(itemType, itemId);
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -325,14 +327,14 @@ export function ReportButton({
           setOpen(true);
         }}
         title="بلّغ عن خطأ"
-        aria-label={`بلّغ عن خطأ في ${REPORT_ITEM_LABELS[itemType]}`}
+        aria-label={`بلّغ عن خطأ في ${REPORT_ITEM_LABELS[target.itemType]}`}
         data-testid="report-button"
         className={`inline-flex items-center gap-1 px-2.5 min-h-[36px] rounded-xl text-xs font-bold text-[#5C6370] bg-[#F2EADB]/70 hover:bg-[#F2EADB] hover:text-[#C44A20] transition-colors cursor-pointer ${className}`}
       >
         <Flag className="w-3.5 h-3.5" />
         <span>بلّغ</span>
       </button>
-      {open && mounted && createPortal(<ReportSheet itemType={itemType} itemId={itemId} onClose={() => setOpen(false)} />, document.body)}
+      {open && mounted && createPortal(<ReportSheet itemType={target.itemType} itemId={target.itemId} onClose={() => setOpen(false)} />, document.body)}
     </>
   );
 }

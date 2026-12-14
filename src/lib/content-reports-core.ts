@@ -34,6 +34,28 @@ export const REPORT_STATUS_LABELS: Record<ReportStatus, string> = {
   dismissed: "مرفوض / مغلق",
 };
 
+/**
+ * Games for non-English subjects reuse the word-game shape with synthetic ids
+ * (`card:<cardId>`, `q:<questionId>` from subject-games, and
+ * `synth-w-…-<wordId>-<n>` / `synth-c-…-<cardId>-<n>` from quiz-builder).
+ * A report must point at the real row, so resolve those back to the
+ * underlying item type + id before labelling, sending, or looking it up.
+ */
+export function resolveReportTarget(
+  itemType: ReportItemType,
+  itemId: string
+): { itemType: ReportItemType; itemId: string } {
+  const id = (itemId || "").trim();
+  if (id.startsWith("card:") && id.length > 5) return { itemType: "card", itemId: id.slice(5) };
+  if (id.startsWith("q:") && id.length > 2) return { itemType: "question", itemId: id.slice(2) };
+  if (id.startsWith("w:") && id.length > 2) return { itemType: "word", itemId: id.slice(2) };
+  const synthWord = /^synth-w-(?:ena|aen|tf|fb)-(.+)-\d+$/.exec(id);
+  if (synthWord) return { itemType: "word", itemId: synthWord[1] };
+  const synthCard = /^synth-c-(?:tf|mcq)-(.+)-\d+$/.exec(id);
+  if (synthCard) return { itemType: "card", itemId: synthCard[1] };
+  return { itemType, itemId: id };
+}
+
 export const REPORT_MAX_NOTE_CHARS = 600;
 export const REPORT_MAX_AUDIO_BYTES = 4 * 1024 * 1024;
 export const REPORT_MAX_AUDIO_SECONDS = 60;

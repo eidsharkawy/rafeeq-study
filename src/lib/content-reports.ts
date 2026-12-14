@@ -7,6 +7,7 @@ import {
   REPORT_HOURLY_LIMIT,
   REPORT_ITEM_LABELS,
   REPORT_REASON_LABELS,
+  resolveReportTarget,
   type ContentReport,
   type ReportItemType,
   type ReportReason,
@@ -87,6 +88,9 @@ function toReport(row: ReportRow): ContentReport {
 // ---------------------------------------------------------------- item lookup
 
 export interface ReportedItem {
+  /** Effective type/id after resolving synthetic game ids to the real row. */
+  type: ReportItemType;
+  id: string;
   folderId: string;
   ownerId: string;
   /** Plain text of the item as the student saw it (question + options + answer, card front/back, ...). */
@@ -95,7 +99,7 @@ export interface ReportedItem {
 
 const SUMMARY_MAX_CHARS = 3500;
 
-export function lookupReportedItem(type: ReportItemType, id: string): ReportedItem | null {
+function lookupByType(type: ReportItemType, id: string): Omit<ReportedItem, "type" | "id"> | null {
   const db = getDb();
   if (type === "question") {
     const q = db
@@ -176,6 +180,24 @@ export function lookupReportedItem(type: ReportItemType, id: string): ReportedIt
   let body = s ? JSON.stringify(s.content, null, 1) : "(لا يوجد ملخص محفوظ)";
   if (body.length > SUMMARY_MAX_CHARS) body = `${body.slice(0, SUMMARY_MAX_CHARS)}\n... (مقطوع، المحتوى الكامل في قاعدة البيانات: lesson_summaries.folder_id = ${id})`;
   return { folderId: f.id, ownerId: f.child_id, text: body };
+}
+
+/**
+ * Resolve a reported item, tolerating synthetic game ids (`card:…`, `q:…`,
+ * `synth-w-…`, `synth-c-…`) and a mislabelled type: if the declared type
+ * misses, the same id is tried against the other item tables before 404.
+ */
+export function lookupReportedItem(type: ReportItemType, id: string): ReportedItem | null {
+  const target = resolveReportTarget(type, id);
+  const order: ReportItemType[] = [
+    target.itemType,
+    ...(["question", "card", "word", "summary"] as ReportItemType[]).filter((t) => t !== target.itemType),
+  ];
+  for (const t of order) {
+    const found = lookupByType(t, target.itemId);
+    if (found) return { type: t, id: target.itemId, ...found };
+  }
+  return null;
 }
 
 interface FolderPath {

@@ -72,13 +72,13 @@ export async function POST(request: Request) {
     audio = { buffer: Buffer.from(await file.arrayBuffer()), ext };
   }
 
-  const dup = findOpenDuplicate(childId, type, itemId);
+  const dup = findOpenDuplicate(childId, item.type, item.id);
   if (dup && !audio && !text) {
     return NextResponse.json({ ok: true, id: dup.id, duplicate: true });
   }
 
   try {
-    const report = createReport({ type, itemId, item, childId, reason, text, audio });
+    const report = createReport({ type: item.type, itemId: item.id, item, childId, reason, text, audio });
     // Fire and forget: the report is already saved, the issue is created in the background.
     if (getGithubConfig()) void pushReportToGithub(report.id, getAppBaseUrl(request));
     return NextResponse.json({ ok: true, id: report.id });
