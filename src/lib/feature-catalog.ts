@@ -37,7 +37,7 @@ export const FEATURE_CATALOG: FeatureEntry[] = [
   { id: "daily-review", title: "مراجعة اليوم", desc: "أسئلة قصيرة على اللي ذاكرته قبل ما تنساه", href: "/daily-review", group: "today", audience: "kid", keywords: "مراجعة يومية تكرار أسئلة اليوم", core: true },
   { id: "homework", title: "حل الواجب", desc: "صوّر الواجب ورفيق يساعدك تحله خطوة خطوة", href: "/homework", group: "today", audience: "kid", keywords: "واجب homework صورة حل", core: true },
   { id: "quizzes", title: "اختبارات من ولي الأمر", desc: "اختبارات بابا وماما عملوها ليك", href: "/quizzes", group: "today", audience: "kid", keywords: "اختبار امتحان ولي الأمر", core: true },
-  { id: "mistakes", title: "دفتر الأخطاء", desc: "أخطاءك متجمعة عشان تصلحها ومتتكررش", href: "/mistakes", group: "today", audience: "kid", keywords: "أخطاء غلطات دفتر تصحيح", core: true },
+  { id: "mistakes", title: "دفتر الأخطاء", desc: "أخطاءك متجمعة، صلحها وارجع النقط اللي خسرتها", href: "/mistakes", group: "today", audience: "kid", keywords: "أخطاء غلطات دفتر تصحيح استرجاع نقط", core: true },
   { id: "saturday-test", title: "اختبار السبت", desc: "اختبار أسبوعي من دفتر أخطاءك", href: "/saturday-test", group: "today", audience: "kid", keywords: "سبت أسبوعي أخطاء", newId: "saturday-test" },
   { id: "focus-review", title: "مراجعة مركزة على نقاط ضعفي", desc: "جلسة واحدة على أضعف حاجات عندك بس", href: "/focus-review", group: "today", audience: "kid", keywords: "ضعف نقاط تركيز مراجعة" },
   { id: "exam-tomorrow", title: "وضع امتحان الغد", desc: "ليلة الامتحان؟ خطة مركزة من أضعف نقاطك", href: "/exam-tomorrow", group: "today", audience: "kid", keywords: "امتحان بكرة غد ليلة مراجعة سريعة", newId: "exam-tomorrow" },

@@ -20,6 +20,7 @@ import { nextIntervalDays } from "./spaced-repetition";
 import { ensureTimesSchema, getTimesFocus, gradeAnswers, recordAnswers } from "./times-tables";
 import { CHOICE_ONLY_SQL, ensureChoiceQuestion, isChoiceQuestionRow, isCorruptChoiceQuestion } from "./quiz-choice-helper";
 import { MISTAKE_NOTEBOOK_DDL, nextMistakeState, type MistakeState } from "./eight-ideas-core";
+import { recordRecoveryAnswer, type RecoveryAnswerResult } from "./points-recovery";
 
 export { normalizeAnswer };
 
@@ -220,7 +221,15 @@ export type ReviewItemType = "card" | "question";
  * is still maintained for compatibility but no longer drives the interval.
  * Stored due dates of existing rows are untouched until answered again.
  */
-export function recordItemReview(childId: string, type: ReviewItemType, itemId: string, correct: boolean, source: string) {
+export function recordItemReview(
+  childId: string,
+  type: ReviewItemType,
+  itemId: string,
+  correct: boolean,
+  source: string
+): RecoveryAnswerResult {
+  // استرجاع النقط: a wrong question carries pending points; answering it
+  // correctly later returns exactly those points (see points-recovery.ts).
   const d = db();
   const row = d
     .prepare("SELECT ease, interval_days, reps, lapses FROM item_reviews WHERE child_id = ? AND item_type = ? AND item_id = ?")
@@ -251,7 +260,11 @@ export function recordItemReview(childId: string, type: ReviewItemType, itemId: 
        ease = excluded.ease, interval_days = excluded.interval_days, reps = excluded.reps, lapses = excluded.lapses,
        due_at = excluded.due_at, last_result = excluded.last_result, last_source = excluded.last_source, updated_at = excluded.updated_at`
   ).run(childId, type, itemId, ease, interval, reps, lapses, new Date(due).toISOString(), correct ? 1 : 0, source.slice(0, 20), new Date(now).toISOString());
-  if (type === "question") recordMistakeNotebook(childId, itemId, correct);
+  if (type === "question") {
+    recordMistakeNotebook(childId, itemId, correct);
+    return recordRecoveryAnswer(childId, itemId, correct, source);
+  }
+  return { recoveredPoints: 0, pendingPoints: 0 };
 }
 
 /**

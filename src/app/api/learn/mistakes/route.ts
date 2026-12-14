@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     | undefined;
   if (!row) return NextResponse.json({ error: "السؤال مش موجود" }, { status: 404 });
   const correct = isRightAnswer(String(body.answer || ""), row.correct_answer);
-  recordItemReview(childId, "question", questionId, correct, "mistakes");
+  const recovery = recordItemReview(childId, "question", questionId, correct, "mistakes");
   const notebook = getMistakeNotebook(childId);
   const entry = [...notebook.open, ...notebook.mastered].find((i) => i.question_id === questionId);
   return NextResponse.json({
@@ -37,6 +37,9 @@ export async function POST(request: Request) {
     correctAnswer: row.correct_answer,
     status: entry?.status || "mastered",
     correctStreak: entry?.correct_streak ?? 2,
+    recoveredPoints: recovery.recoveredPoints,
+    pendingPoints: recovery.pendingPoints,
+    recovery: notebook.recovery,
     openCount: notebook.openCount,
     masteredCount: notebook.masteredCount,
   });

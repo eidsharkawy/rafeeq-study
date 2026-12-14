@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { getAllChildren, getChildById, getDb, getLessonSummary } from "./db";
 import { dayKey } from "./dates";
 import { awardActivityXp } from "./gamification";
+import { getRecoverySummary } from "./points-recovery";
 import { parseOptions, visibleFolders, type FolderRow } from "./learning";
 import { parseCompanionMode, parseRafiqCharacter, type CompanionMode, type RafiqCharacter } from "./rafiq-companion-core";
 import {
@@ -203,6 +204,8 @@ export function getMistakeNotebook(childId: string) {
         explanation_ar: r.explanation_ar || "",
       };
     });
+  const recovery = getRecoverySummary(childId);
+  for (const i of items) (i as { pending_points?: number }).pending_points = recovery.byQuestion[i.question_id] || 0;
   const open = items.filter((i) => i.status === "open");
   const mastered = items.filter((i) => i.status === "mastered");
   const subjects = new Map<string, { subject_id: string; subject_name: string; open: number; mastered: number }>();
@@ -214,6 +217,13 @@ export function getMistakeNotebook(childId: string) {
     subjects.set(key, s);
   }
   return {
+    recovery: {
+      pendingPoints: recovery.pendingPoints,
+      pendingQuestions: recovery.pendingQuestions,
+      pointsPerMistake: recovery.pointsPerMistake,
+      dailyCap: recovery.dailyCap,
+      recoveredToday: recovery.recoveredToday,
+    },
     openCount: open.length,
     masteredCount: mastered.length,
     subjects: [...subjects.values()].sort((a, b) => b.open - a.open),
