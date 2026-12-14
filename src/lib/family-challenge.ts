@@ -6,6 +6,7 @@ import { ensureTimesSchema } from "./times-tables";
 import {
   addDays,
   competitionDays,
+  elapsedCompetitionDays,
   isWeekFinished,
   scoreChildWeek,
   weekStatus,
@@ -172,7 +173,7 @@ function standingsWeek(parentId: string, kids: Kid[], weekKey: string, ms: numbe
   const ranked = rankFamily(
     kids.map((kid) => ({
       child: kid,
-      score: scoreChildWeek(kid.id, kid.grade_level, weekKey, activityFor(kid.id, days[0], days[5])),
+      score: scoreChildWeek(kid.id, kid.grade_level, weekKey, activityFor(kid.id, days[0], days[5]), elapsedCompetitionDays(weekKey, ms)),
     }))
   );
   const winners = winnerIds(ranked, weekKey, ms);
@@ -193,6 +194,8 @@ function standingsWeek(parentId: string, kids: Kid[], weekKey: string, ms: numbe
       grade_level: r.child.grade_level,
       target: r.score.target,
       score: r.score.score,
+      elapsed_days: r.score.elapsed_days,
+      today_points: r.score.days.find((d) => d.day === dayKey(ms))?.points ?? null,
       answered: r.score.answered,
       correct: r.score.correct,
       active_days: r.score.active_days,
@@ -232,7 +235,7 @@ function buildFamilyChallenge(parentId: string, meId: string | null, ms = Date.n
     days_left: status.days_left,
     next_week_key: status.next_week_key,
     formula_text:
-      "كل واحد بيتنافس مع هدفه هو حسب سنه وصفه، مش بعدد الأسئلة الخام: نقاط اليوم = ١٠٠ × (الأسئلة ÷ الهدف اليومي، بحد أقصى الهدف) × (٠٫٦ + ٠٫٤ × الدقة)، ونتيجة الأسبوع متوسط السبت للخميس. الجمعة إجازة. بطل الأسبوع يختار مكافأة صغيرة من اختيارات ولي الأمر، ولو تعادل كل واحد فيهم يختار مكافأته.",
+      "كل واحد بيتنافس مع هدفه هو حسب سنه وصفه، مش بعدد الأسئلة الخام: نقاط اليوم = ١٠٠ × (الأسئلة ÷ الهدف اليومي، بحد أقصى الهدف) × (٠٫٦ + ٠٫٤ × الدقة)، ونتيجة الأسبوع متوسط نقاط الأيام اللي عدت من السبت لحد النهارده (وفي آخر الأسبوع متوسط السبت للخميس كله). الجمعة إجازة. بطل الأسبوع يختار مكافأة صغيرة من اختيارات ولي الأمر، ولو تعادل كل واحد فيهم يختار مكافأته.",
     current: standingsWeek(parentId, kids, status.week_key, ms),
     // Last finished week is where the prize choice happens (also on Friday,
     // when it IS the current week — then previous is the week before it).

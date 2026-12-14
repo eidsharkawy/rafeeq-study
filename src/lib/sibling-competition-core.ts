@@ -12,7 +12,10 @@ import { parseGrade } from "./grades";
  *                                  secondary/university 50 · unknown 30
  *   daily points (0..100) = 100 × min(1, answered / target)
  *                               × (0.6 + 0.4 × accuracy)
- *   weekly score (0..100) = sum of the 6 daily points / 6
+ *   weekly score (0..100) = mean of the elapsed scoring days so far
+ *                           (Saturday..today; all 6 once Thursday ends,
+ *                           so future days never drag the live score down
+ *                           and the final Friday result is still / 6)
  *
  * The daily cap is the target itself: answering beyond it adds nothing
  * (only better accuracy still helps), so grinding cannot buy the week.
@@ -104,6 +107,16 @@ export function weekStatus(ms = Date.now()): WeekStatus {
   };
 }
 
+/**
+ * Scoring days already elapsed in a week at `ms` (Riyadh): Saturday = 1,
+ * Monday = 3, Thursday..Friday and any past week = 6, a future week = 0.
+ * Friday adds nothing — it is not a scoring day.
+ */
+export function elapsedCompetitionDays(weekKey: string, ms = Date.now()): number {
+  const today = dayKey(ms);
+  return competitionDays(weekKey).filter((d) => d <= today).length;
+}
+
 /** A past week is finished once its Thursday has fully passed (Riyadh). */
 export function isWeekFinished(weekKey: string, ms = Date.now()): boolean {
   return dayKey(ms) > addDays(weekKey, COMPETITION_DAYS - 1);
@@ -135,8 +148,10 @@ export interface ChildWeekScore {
   child_id: string;
   target: number;
   days: DayScore[];
-  /** 0..100, mean of the six daily points. */
+  /** 0..100, mean of the elapsed daily points (Saturday..today). */
   score: number;
+  /** Scoring days counted in `score` (1 on Saturday … 6 from Thursday). */
+  elapsed_days: number;
   answered: number;
   correct: number;
   sets: number;
@@ -151,7 +166,8 @@ export function scoreChildWeek(
   childId: string,
   gradeLevel: string | null | undefined,
   weekKey: string,
-  activity: DayActivity[]
+  activity: DayActivity[],
+  elapsedDays: number = COMPETITION_DAYS
 ): ChildWeekScore {
   const target = dailyTargetForGrade(gradeLevel);
   const byDay = new Map<string, DayActivity>();
@@ -165,12 +181,17 @@ export function scoreChildWeek(
   const days = competitionDays(weekKey).map((day) =>
     scoreDay(byDay.get(day) || { day, answered: 0, correct: 0, sets: 0 }, target)
   );
-  const score = Math.round((days.reduce((s, d) => s + d.points, 0) / COMPETITION_DAYS) * 10) / 10;
+  const elapsed = Math.min(COMPETITION_DAYS, Math.max(0, Math.trunc(elapsedDays)));
+  const score =
+    elapsed > 0
+      ? Math.round((days.slice(0, elapsed).reduce((s, d) => s + d.points, 0) / elapsed) * 10) / 10
+      : 0;
   return {
     child_id: childId,
     target,
     days,
     score,
+    elapsed_days: elapsed,
     answered: days.reduce((s, d) => s + d.answered, 0),
     correct: days.reduce((s, d) => s + d.correct, 0),
     sets: days.reduce((s, d) => s + d.sets, 0),

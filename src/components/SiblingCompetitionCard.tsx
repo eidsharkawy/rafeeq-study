@@ -13,6 +13,8 @@ interface Player {
   grade_level: string;
   target: number;
   score: number;
+  elapsed_days?: number;
+  today_points?: number | null;
   answered: number;
   correct: number;
   sets: number;
@@ -66,9 +68,14 @@ function PlayerBar({ p, me, crown }: { p: Player; me: string | null; crown: bool
             {p.grade_level} • هدفه {p.target} سؤال في اليوم • جاوب {p.answered} سؤال الأسبوع ده
           </div>
         </div>
-        <div className="text-left shrink-0">
+        <div className="text-left shrink-0" data-testid={`sibling-score-${p.id}`}>
           <div className="text-xl font-extrabold text-[#1F242B]">{p.score}</div>
-          <div className="text-[10px] font-bold text-[#5C6370]">من ١٠٠</div>
+          <div className="text-[10px] font-bold text-[#5C6370]">نتيجة الأسبوع من ١٠٠</div>
+          {p.today_points != null && (
+            <div className="mt-1 inline-block rounded-lg bg-[#146B5E]/10 px-2 py-0.5 text-[11px] font-extrabold text-[#146B5E]" data-testid={`sibling-today-points-${p.id}`}>
+              نقاط اليوم {p.today_points}
+            </div>
+          )}
         </div>
       </div>
       <div className="mt-2.5 h-3 rounded-full bg-[#EDE3D2] overflow-hidden" role="progressbar" aria-valuenow={p.score} aria-valuemin={0} aria-valuemax={100}>
