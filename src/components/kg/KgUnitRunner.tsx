@@ -9,6 +9,7 @@ import { useApp } from "../AppProvider";
 import { stopKgAudio } from "@/lib/kg-audio";
 import {
   computeStars,
+  makeKgArithmeticRounds,
   makeRounds,
   type KgActivityKind,
   type KgBuildWordRound,
@@ -106,6 +107,7 @@ export function KgUnitRunner({ unitId }: { unitId: string }) {
   const [noVoiceDismissed, setNoVoiceDismissed] = useState(false);
   const [showNoVoiceBanner, setShowNoVoiceBanner] = useState(false);
   const [arcade, setArcade] = useState<KgArcadeKind | null>(null);
+  const [arithmeticPractice, setArithmeticPractice] = useState(false);
   const [battleSeq, setBattleSeq] = useState(0);
   const [lastBattle, setLastBattle] = useState<{ key: string; correct: boolean } | null>(null);
   const handleKgAnswer = useCallback((correct: boolean) => {
@@ -170,8 +172,9 @@ export function KgUnitRunner({ unitId }: { unitId: string }) {
 
   const rounds = useMemo(() => {
     if (!unit) return [];
+    if (arithmeticPractice) return makeKgArithmeticRounds(unit.library_id, seed);
     return makeRounds(unit, activeActivity, { seed, neighbors: payload?.neighbors });
-  }, [unit, activeActivity, seed, payload?.neighbors]);
+  }, [unit, activeActivity, seed, payload?.neighbors, arithmeticPractice]);
 
   const arcadeListenRounds = useMemo(() => {
     if (!unit || !arcade) return [];
@@ -185,6 +188,7 @@ export function KgUnitRunner({ unitId }: { unitId: string }) {
   const startActivity = (act: KgActivityKind) => {
     stopKgAudio();
     setArcade(null);
+    setArithmeticPractice(false);
     setLastBattle(null);
     setActiveActivity(act);
     setPlayNonce((n) => n + 1);
@@ -431,6 +435,14 @@ export function KgUnitRunner({ unitId }: { unitId: string }) {
             <span className="text-xs font-bold text-[#5C6370]">جاوب صح واسبق لخط النهاية</span>
           </button>
         </div>
+      )}
+
+      {stage === "intro" && unit.track === "math_book" && (
+        <button type="button" onClick={() => { stopKgAudio(); setArcade(null); setArithmeticPractice(true); setActiveActivity("math_quiz"); setLastBattle(null); setPlayNonce((n) => n + 1); setStage("playing"); }} className="tactile-card tactile-card-interactive w-full min-h-[88px] rounded-3xl p-4 flex flex-col items-center justify-center gap-1.5 cursor-pointer bg-[#2457A7]/8">
+          <span className="text-3xl leading-none">➕➖</span>
+          <span className="text-sm sm:text-base font-extrabold text-[#1F242B]">تدريب الجمع والطرح بالصور</span>
+          <span className="text-xs font-bold text-[#5C6370]">مسائل كثيرة متدرجة: عدّ الصور واختر الإجابة</span>
+        </button>
       )}
 
       {/* Playing stage */}

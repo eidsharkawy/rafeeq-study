@@ -125,6 +125,7 @@ export type KgMathMode =
   | "compare_nums"
   | "number_bond"
   | "pic_add"
+  | "pic_sub"
   | "ordinal"
   | "tall_short"
   | "heavy_light"
@@ -1796,11 +1797,110 @@ function makePictureQuizRounds(
   });
 }
 
+
+const KG_ARITHMETIC_EMOJIS = ["🍎", "🍌", "🍓", "⚽", "🎈", "⭐", "🐥", "🚗", "🍊", "🍇"] as const;
+const KG_NUMBER_WORDS_AR = [
+  "صفر", "واحد", "اثنان", "ثلاثة", "أربعة", "خمسة", "ستة", "سبعة", "ثمانية", "تسعة", "عشرة",
+  "أحد عشر", "اثنا عشر", "ثلاثة عشر", "أربعة عشر", "خمسة عشر", "ستة عشر", "سبعة عشر",
+  "ثمانية عشر", "تسعة عشر", "عشرون",
+] as const;
+
+function kgArithmeticChoices(answer: number, count: number, rand: () => number): string[] {
+  const values = new Set<number>([answer]);
+  const offsets = shuffle([1, -1, 2, -2, 3, -3, 10, -10], rand);
+  for (const off of offsets) {
+    if (values.size >= count) break;
+    const v = answer + off;
+    if (v >= 0 && v <= 20) values.add(v);
+  }
+  let v = 0;
+  while (values.size < count) values.add(v++);
+  return shuffle([...values], rand).map((n) => toArabicIndic(n));
+}
+
+/**
+ * Generated picture addition/subtraction practice for KG.
+ * KG1 stays within 10 (starting within 5); KG2 progresses to 20.
+ * Deterministic for a given seed so a replay gets fresh, reproducible sets.
+ */
+export function makeKgArithmeticRounds(
+  libraryId: KgLibraryId,
+  seed: string,
+  count = libraryId === "lib:kg1" ? 10 : 12
+): KgMathQuizRound[] {
+  const rand = seededRandom(`${seed}:kg-arithmetic:${libraryId}`);
+  const kg1 = libraryId === "lib:kg1";
+  const rounds: KgMathQuizRound[] = [];
+  const seen = new Set<string>();
+
+  for (let i = 0; i < count; i++) {
+    const stage = i < Math.ceil(count / 3) ? 0 : i < Math.ceil((count * 2) / 3) ? 1 : 2;
+    const add = i % 2 === 0;
+    let left = 0;
+    let right = 0;
+    let answer = 0;
+    for (let attempt = 0; attempt < 40; attempt++) {
+      if (add) {
+        const maxSum = kg1 ? (stage === 0 ? 5 : 10) : stage === 0 ? 10 : stage === 1 ? 15 : 20;
+        answer = 2 + Math.floor(rand() * (maxSum - 1));
+        left = 1 + Math.floor(rand() * (answer - 1));
+        right = answer - left;
+      } else {
+        const maxLeft = kg1 ? (stage === 0 ? 5 : 10) : stage === 0 ? 10 : stage === 1 ? 15 : 20;
+        left = 2 + Math.floor(rand() * (maxLeft - 1));
+        right = 1 + Math.floor(rand() * left);
+        answer = left - right;
+      }
+      const key = `${add ? "+" : "-"}:${left}:${right}`;
+      if (!seen.has(key) || attempt === 39) {
+        seen.add(key);
+        break;
+      }
+    }
+    const emoji = KG_ARITHMETIC_EMOJIS[Math.floor(rand() * KG_ARITHMETIC_EMOJIS.length)];
+    const mode: KgMathMode = add ? "pic_add" : "pic_sub";
+    const prompt = add
+      ? `اجمع الصور: ${toArabicIndic(left)} + ${toArabicIndic(right)} = ؟`
+      : `اطرح الصور: ${toArabicIndic(left)} − ${toArabicIndic(right)} = ؟ كم يتبقى؟`;
+    const speakText = add
+      ? `كم يساوي ${KG_NUMBER_WORDS_AR[left]} زائد ${KG_NUMBER_WORDS_AR[right]}؟ عد الصور كلها ثم اختر الإجابة.`
+      : `كم يساوي ${KG_NUMBER_WORDS_AR[left]} ناقص ${KG_NUMBER_WORDS_AR[right]}؟ عد الصور المتبقية ثم اختر الإجابة.`;
+    const item: KgMathBookItem = {
+      id: `arith-${libraryId}-${i}-${add ? "add" : "sub"}-${left}-${right}`,
+      mode,
+      prompt,
+      speak_text: speakText,
+      emoji,
+      left_count: left,
+      right_count: right,
+      answer: toArabicIndic(answer),
+      choices: kgArithmeticChoices(answer, kg1 ? 3 : 4, rand),
+    };
+    const rawOpts: KgOption[] = item.choices.map((label, idx) => ({
+      id: `${item.id}-opt-${idx}`,
+      label,
+      lang: "ar",
+      dir: "rtl",
+    }));
+    rounds.push({
+      kind: "math_quiz",
+      id: `mq-${item.id}`,
+      mode,
+      prompt,
+      speakText,
+      item,
+      answerId: rawOpts.find((o) => o.label === item.answer)!.id,
+      options: rawOpts,
+    });
+  }
+  return rounds;
+}
+
 function makeMathQuizRounds(unit: KgUnit, rand: () => number): KgMathQuizRound[] {
   const limit = isKg1(unit.library_id) ? 6 : 8;
   const items = shuffle(unit.items as KgMathBookItem[], rand).slice(0, limit);
 
-  return items.map((item) => {
+  const bookRounds: KgMathQuizRound[] = items.map((item) => {
     const rawOpts: KgOption[] = item.choices.map((label, i) => ({
       id: `${item.id}-opt-${i}`,
       label,
@@ -1822,6 +1922,19 @@ function makeMathQuizRounds(unit: KgUnit, rand: () => number): KgMathQuizRound[]
       options,
     };
   });
+  // Every KG math test also drills generated picture addition/subtraction.
+  const arithmetic = makeKgArithmeticRounds(
+    unit.library_id,
+    `${unit.id}:${Math.floor(rand() * 1_000_000_000)}`,
+    4
+  );
+  const mixed: KgMathQuizRound[] = [];
+  const maxLen = Math.max(bookRounds.length, arithmetic.length);
+  for (let i = 0; i < maxLen; i++) {
+    if (bookRounds[i]) mixed.push(bookRounds[i]);
+    if (arithmetic[i]) mixed.push(arithmetic[i]);
+  }
+  return mixed;
 }
 
 export function makeRounds(
@@ -2286,6 +2399,7 @@ export function validateKgSeed(
           "compare_nums",
           "number_bond",
           "pic_add",
+          "pic_sub",
           "ordinal",
           "tall_short",
           "heavy_light",

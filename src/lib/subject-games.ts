@@ -90,3 +90,18 @@ export function gameWordsFor(
   const pairs = subjectGamePairs(folderId, cards, questions);
   return pairs.length >= 2 ? pairs : words;
 }
+
+/**
+ * Balloon word-catch and listen-and-pick only suit English vocabulary for
+ * older children. KG keeps its own listen/balloon activities untouched.
+ */
+export const ENGLISH_ONLY_GAME_MODES = ["word-catch", "listen-pick"] as const;
+
+export function gameModeAllowedForSubject(
+  mode: string,
+  subjectType: string | null | undefined,
+  isVirtualEnglishWords = false
+): boolean {
+  if (!(ENGLISH_ONLY_GAME_MODES as readonly string[]).includes(mode)) return true;
+  return isVirtualEnglishWords || subjectType === "english";
+}

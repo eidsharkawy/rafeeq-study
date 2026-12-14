@@ -47,7 +47,7 @@ import { SUBJECT_META } from "@/components/SubjectBadge";
 import { FolderCover } from "@/components/FolderCover";
 import { WordCard } from "@/components/WordCard";
 import { estimateSmartQuizCount } from "@/lib/quiz-builder";
-import { gameWordsFor } from "@/lib/subject-games";
+import { gameWordsFor, gameModeAllowedForSubject } from "@/lib/subject-games";
 import {
   computeAvailableFolderTabs,
   DEFAULT_CARDS_BATCH,
@@ -1139,7 +1139,7 @@ function FolderDetailInner() {
                     <span>إملاء وحروف</span>
                   </Link>
                 )}
-                {activeWords.length >= 2 && (
+                {isEnglishSubject && activeWords.length >= 2 && (
                   <Link
                     href={`/play/${folder.id}/listen-pick${pagesQuery}`}
                     className="tactile-btn tactile-btn-soft px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5"
@@ -1200,7 +1200,7 @@ function FolderDetailInner() {
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            {englishGames.map((g) => {
+            {englishGames.filter((g) => gameModeAllowedForSubject(g.mode, folder.subject_type)).map((g) => {
               const Icon = g.icon;
               if (!g.enabled) {
                 return (
