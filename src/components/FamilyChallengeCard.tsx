@@ -15,6 +15,8 @@ interface Standing {
   grade_level: string;
   target: number;
   score: number;
+  elapsed_days?: number;
+  today_points?: number | null;
   answered: number;
   active_days: number;
 }
@@ -137,7 +139,12 @@ export function FamilyChallengeCard({ variant = "child" }: { variant?: "child" |
             </div>
             <div className="text-left shrink-0">
               <div className="text-lg font-extrabold text-[#1F242B]">{s.score}</div>
-              <div className="text-[10px] font-bold text-[#5C6370]">من ١٠٠</div>
+              <div className="text-[10px] font-bold text-[#5C6370]">نتيجة الأسبوع من ١٠٠</div>
+              {s.today_points != null && (
+                <div className="mt-1 inline-block rounded-lg bg-[#146B5E]/10 px-2 py-0.5 text-[11px] font-extrabold text-[#146B5E]" data-testid={`family-today-points-${s.id}`}>
+                  نقاط اليوم {s.today_points}
+                </div>
+              )}
             </div>
           </li>
         ))}

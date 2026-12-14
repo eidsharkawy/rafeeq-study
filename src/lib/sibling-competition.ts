@@ -6,6 +6,7 @@ import {
   addDays,
   canChildView,
   competitionDays,
+  elapsedCompetitionDays,
   isWeekFinished,
   pickPair,
   scoreChildWeek,
@@ -111,7 +112,7 @@ function activityFor(childId: string, fromDay: string, toDay: string): DayActivi
   return [...buckets.values()];
 }
 
-function publicKid(k: Kid, s: ChildWeekScore) {
+function publicKid(k: Kid, s: ChildWeekScore, today: string) {
   return {
     id: k.id,
     name: k.name,
@@ -120,6 +121,10 @@ function publicKid(k: Kid, s: ChildWeekScore) {
     grade_level: k.grade_level,
     target: s.target,
     score: s.score,
+    elapsed_days: s.elapsed_days,
+    // Today's own points, shown next to the weekly score; null on Friday
+    // (rest day, not scored) and for past weeks.
+    today_points: s.days.find((d) => d.day === today)?.points ?? null,
     answered: s.answered,
     correct: s.correct,
     sets: s.sets,
@@ -140,15 +145,16 @@ function computeWeek(pair: [Kid, Kid], weekKey: string) {
   const from = days[0];
   const to = days[days.length - 1];
   const [a, b] = pair;
-  const sa = scoreChildWeek(a.id, a.grade_level, weekKey, activityFor(a.id, from, to));
-  const sb = scoreChildWeek(b.id, b.grade_level, weekKey, activityFor(b.id, from, to));
+  const elapsed = elapsedCompetitionDays(weekKey);
+  const sa = scoreChildWeek(a.id, a.grade_level, weekKey, activityFor(a.id, from, to), elapsed);
+  const sb = scoreChildWeek(b.id, b.grade_level, weekKey, activityFor(b.id, from, to), elapsed);
   const outcome = weekOutcome(sa, sb);
   const finished = isWeekFinished(weekKey);
   return {
     week_key: weekKey,
     days,
     finished,
-    players: [publicKid(a, sa), publicKid(b, sb)],
+    players: [publicKid(a, sa, dayKey()), publicKid(b, sb, dayKey())],
     leader_id: outcome.kind === "leader" ? outcome.child_id : null,
     tie: outcome.kind === "tie",
     winner_id: finished && outcome.kind === "leader" ? outcome.child_id : null,
@@ -211,7 +217,7 @@ function buildCompetition(parentId: string, meId: string | null) {
     days_left: status.days_left,
     next_week_key: status.next_week_key,
     formula: {
-      text: "كل واحد بيتنافس مع هدفه هو حسب سنه: نقاط اليوم = ١٠٠ × (الأسئلة اللي جاوبها ÷ هدفه اليومي، بحد أقصى الهدف) × (٠٫٦ + ٠٫٤ × الدقة). نتيجة الأسبوع = متوسط نقاط السبت للخميس. الجمعة إجازة ومش بتتحسب، واليوم اللي يفوتك مش بيخصم منك حاجة.",
+      text: "كل واحد بيتنافس مع هدفه هو حسب سنه: نقاط اليوم = ١٠٠ × (الأسئلة اللي جاوبها ÷ هدفه اليومي، بحد أقصى الهدف) × (٠٫٦ + ٠٫٤ × الدقة). نتيجة الأسبوع = متوسط نقاط الأيام اللي عدت من السبت لحد النهارده (وفي آخر الأسبوع متوسط السبت للخميس كله). الجمعة إجازة ومش بتتحسب، واليوم اللي يفوتك مش بيخصم منك حاجة.",
       targets: current.players.map((p) => ({ id: p.id, name: p.name, target: p.target })),
     },
     current: stripInternal(current),
