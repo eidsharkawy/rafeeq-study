@@ -405,6 +405,23 @@ function MathVisualStage({ item }: { item: KgMathBookItem }) {
         </div>
       );
 
+    case "pic_sub":
+      return (
+        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3" dir="ltr">
+          <div className="rounded-2xl bg-[#FAF6EE] border-2 border-[#E4D9C8] p-2 flex flex-col items-center">
+            <PictureGrid picture={item.left_picture || item.picture} emoji={item.emoji} count={item.left_count ?? 1} compact />
+            <span className="text-sm font-extrabold text-[#2457A7]">{toArabicIndic(item.left_count ?? 1)}</span>
+          </div>
+          <span className="w-10 h-10 rounded-full bg-[#C44A20] text-[#FFFDF9] flex items-center justify-center text-2xl font-extrabold">−</span>
+          <div className="relative rounded-2xl bg-[#C44A20]/5 border-2 border-dashed border-[#C44A20]/50 p-2 flex flex-col items-center opacity-70">
+            <PictureGrid picture={item.right_picture || item.picture} emoji={item.emoji} count={item.right_count ?? 1} compact />
+            <span className="text-sm font-extrabold text-[#C44A20]">{toArabicIndic(item.right_count ?? 1)}</span>
+            <span aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center text-5xl font-extrabold text-[#C44A20]/45">✕</span>
+          </div>
+          <span className="text-2xl font-extrabold text-[#1F242B]">= ؟</span>
+        </div>
+      );
+
     case "ordinal": {
       const total = Math.max(3, Math.min(9, item.ordinal_total ?? 5));
       const targetIdx = Math.max(1, Math.min(total, item.ordinal_index ?? 1));

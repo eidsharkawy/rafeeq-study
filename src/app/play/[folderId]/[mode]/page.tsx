@@ -17,7 +17,7 @@ import { SubjectQuizGame } from "@/components/games/SubjectQuizGame";
 import { VocabMcqGame } from "@/components/games/VocabMcqGame";
 import { WordCatchGame } from "@/components/games/WordCatchGame";
 import { buildSmartQuizQuestions } from "@/lib/quiz-builder";
-import { gameWordsFor } from "@/lib/subject-games";
+import { gameWordsFor, gameModeAllowedForSubject } from "@/lib/subject-games";
 import type { QuizQuestion, StudyCard, VocabWord } from "@/lib/types";
 import { foundationArtForFolder } from "@/lib/foundation";
 import { FoundationArt } from "@/components/FoundationArt";
@@ -64,6 +64,7 @@ function PlayPageInner() {
         : "";
 
   const [title, setTitle] = useState("");
+  const [subjectType, setSubjectType] = useState<string | null>(null);
   const [words, setWords] = useState<VocabWord[]>([]);
   const [cards, setCards] = useState<StudyCard[]>([]);
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
@@ -112,6 +113,7 @@ function PlayPageInner() {
         .then((data) => {
           if (!active) return;
           setTitle(data.folder?.name || "");
+          setSubjectType(data.folder?.subject_type || null);
           const rawWords = (data.words || []) as VocabWord[];
           const uniqueMap = new Map<string, VocabWord>();
           for (const w of rawWords) {
@@ -196,6 +198,11 @@ function PlayPageInner() {
           <Link href={backHref} className="tactile-btn tactile-btn-primary px-5 py-2.5 rounded-xl text-sm font-bold inline-block">
             العودة
           </Link>
+        </div>
+      ) : !gameModeAllowedForSubject(mode, subjectType, isVirtualFolder) ? (
+        <div className="max-w-xl mx-auto tactile-card rounded-3xl p-8 text-center space-y-4">
+          <div className="font-bold text-lg text-[#1F242B]">هذه اللعبة متاحة في اللغة الإنجليزية فقط</div>
+          <Link href={backHref} className="tactile-btn tactile-btn-primary px-5 py-2.5 rounded-xl text-sm font-bold inline-block">العودة للدرس</Link>
         </div>
       ) : mode === "flashcards" && gameWords.length > 0 ? (
         <FlashcardsGame words={gameWords} folderId={dbFolderId} backHref={backHref} />
