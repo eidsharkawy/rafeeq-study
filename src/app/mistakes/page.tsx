@@ -33,12 +33,14 @@ interface Notebook {
     pointsPerMistake: number;
     dailyCap: number;
     recoveredToday: number;
+    capRemainingToday?: number;
   };
   openCount: number;
   masteredCount: number;
   subjects: Array<{ subject_id: string; subject_name: string; open: number; mastered: number }>;
   open: MistakeItem[];
   mastered: MistakeItem[];
+  recoveryQueue?: MistakeItem[];
 }
 
 /**
@@ -75,8 +77,21 @@ function MistakesInner() {
     [data, subjectFilter]
   );
 
+  // Recovery test queue: open questions plus any question still
+  // carrying pending points (even if already mastered), so promised
+  // points are always reachable from the button below.
+  const reviewQueue = useMemo(() => {
+    const byId = new Map<string, MistakeItem>();
+    for (const i of visibleOpen) byId.set(i.question_id, i);
+    for (const i of data?.recoveryQueue || []) {
+      if (subjectFilter && i.subject_id !== subjectFilter && i.subject_name !== subjectFilter) continue;
+      if (!byId.has(i.question_id)) byId.set(i.question_id, i);
+    }
+    return [...byId.values()];
+  }, [data, visibleOpen, subjectFilter]);
+
   const startReview = () => {
-    setQueue(visibleOpen);
+    setQueue(reviewQueue);
     setIndex(0);
     setAnswer("");
     setReveal(undefined);
@@ -201,7 +216,7 @@ function MistakesInner() {
           <div className="font-extrabold text-[#1F242B] leading-relaxed">
             عندك {data.recovery!.pendingPoints} نقطة تقدر ترجعها ⭐
             <span className="block text-sm font-bold text-[#5C6370]">
-              كل سؤال تصلحه في اختبار الاسترجاع يرجعلك {data.recovery!.pointsPerMistake} نقط، ولو غلطت ما بتخسرش حاجة زيادة.
+              دوس «ابدأ اختبار الاسترجاع» وصلّح كل سؤال يرجعلك {data.recovery!.pointsPerMistake} نقط، ولو غلطت ما بتخسرش حاجة زيادة.
             </span>
           </div>
         </div>
@@ -227,7 +242,7 @@ function MistakesInner() {
         </div>
       )}
 
-      {data.openCount === 0 ? (
+      {data.openCount === 0 && reviewQueue.length === 0 ? (
         <div className="tactile-card rounded-3xl p-8 text-center space-y-3">
           <CheckCircle2 className="w-12 h-12 text-[#146B5E] mx-auto" />
           <div className="font-extrabold text-xl text-[#1F242B]">الدفتر فاضي 🎉</div>
@@ -238,7 +253,7 @@ function MistakesInner() {
         </div>
       ) : (
         <>
-          {data.subjects.length > 1 && (
+          {data.openCount > 0 && data.subjects.length > 1 && (
             <div className="flex flex-wrap gap-2" role="group" aria-label="تصفية بالمادة">
               <button
                 type="button"
@@ -278,11 +293,11 @@ function MistakesInner() {
             className="tactile-btn tactile-btn-primary w-full rounded-3xl py-4 px-6 text-lg font-extrabold inline-flex items-center justify-center gap-2.5 cursor-pointer"
           >
             <RotateCcw className="w-6 h-6" />
-            ابدأ اختبار الاسترجاع ({visibleOpen.length} سؤال)
+            ابدأ اختبار الاسترجاع ({reviewQueue.length} سؤال)
           </button>
 
           <div className="space-y-3">
-            {visibleOpen.map((i) => (
+            {reviewQueue.map((i) => (
               <div key={i.question_id} className="tactile-card rounded-3xl p-4 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2 text-[11px] font-extrabold">
                   <span className="px-2 py-0.5 rounded-full bg-[#C93B3B]/10 text-[#C93B3B]">{i.subject_name}</span>

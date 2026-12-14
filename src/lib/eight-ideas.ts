@@ -216,19 +216,31 @@ export function getMistakeNotebook(childId: string) {
     else s.mastered += 1;
     subjects.set(key, s);
   }
+  // Recovery queue: every visible question still carrying pending
+  // points, open or (legacy) mastered. The banner counter is derived
+  // from this exact queue so the promised points are always reachable
+  // from the recovery-test button — never stranded on questions the
+  // page cannot show (2026-12-14 bug).
+  const recoveryQueue = items.filter((i) => ((i as { pending_points?: number }).pending_points || 0) > 0);
+  const queuePendingPoints = recoveryQueue.reduce(
+    (sum, i) => sum + ((i as { pending_points?: number }).pending_points || 0),
+    0
+  );
   return {
     recovery: {
-      pendingPoints: recovery.pendingPoints,
-      pendingQuestions: recovery.pendingQuestions,
+      pendingPoints: queuePendingPoints,
+      pendingQuestions: recoveryQueue.length,
       pointsPerMistake: recovery.pointsPerMistake,
       dailyCap: recovery.dailyCap,
       recoveredToday: recovery.recoveredToday,
+      capRemainingToday: recovery.capRemainingToday,
     },
     openCount: open.length,
     masteredCount: mastered.length,
     subjects: [...subjects.values()].sort((a, b) => b.open - a.open),
     open,
     mastered: mastered.slice(0, 50),
+    recoveryQueue,
   };
 }
 
