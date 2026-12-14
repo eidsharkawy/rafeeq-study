@@ -353,6 +353,52 @@
   border: 2px solid var(--sum-accent, #2457a7);
   color: #1f242b;
 }
+/* Small visual summary-audio control with a comfortable 48px touch target.
+   It sits above the bottom nav and the sticky next bar, on the opposite
+   side from the floating companion. */
+.summary-audio-floating {
+  position: fixed;
+  inset-inline-start: 10px;
+  bottom: calc(152px + env(safe-area-inset-bottom, 0px));
+  z-index: 35;
+  width: 48px;
+  height: 48px;
+  padding: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.summary-audio-floating-face {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 999px;
+  border: 2px solid #fffdf9;
+  background: #2457a7;
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(31, 36, 43, 0.28);
+}
+.summary-audio-floating:focus-visible {
+  outline: 3px solid #f2b705;
+  outline-offset: 2px;
+}
+html[data-theme="dark"] .summary-audio-floating-face {
+  border-color: #f2ede3;
+  background: #3b82c4;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+}
+@media (min-width: 1280px) {
+  .summary-audio-floating {
+    inset-inline-start: 18px;
+    bottom: 76px;
+  }
+}
+@media print {
+  .summary-audio-floating { display: none; }
+}
 .sum-head-icon {
   width: 48px;
   height: 48px;

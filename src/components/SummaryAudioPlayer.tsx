@@ -1,8 +1,12 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Headphones, Loader2, Pause, Play, RefreshCw } from "lucide-react";
-import { shouldPollSummaryAudio } from "@/lib/summary-audio-core";
+import {
+  shouldPollSummaryAudio,
+  shouldShowFloatingSummaryAudio,
+} from "@/lib/summary-audio-core";
 
 export interface SummaryAudioPayload {
   state: "ready" | "pending" | "failed" | "none";
@@ -38,6 +42,8 @@ export function SummaryAudioPlayer({
 }) {
   const ref = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [started, setStarted] = useState(false);
+  const [ended, setEnded] = useState(false);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(audio?.durationSec || 0);
   const [speed, setSpeed] = useState(1);
@@ -60,7 +66,15 @@ export function SummaryAudioPlayer({
   }, [state, audio?.regenerating]);
 
   useEffect(() => {
+    if (state !== "ready") return;
+    const el = ref.current;
+    return () => el?.pause();
+  }, [state, folderId, audio?.updatedAt]);
+
+  useEffect(() => {
     setPlaying(false);
+    setStarted(false);
+    setEnded(false);
     setTime(0);
     setFailed(false);
     setDuration(audio?.durationSec || 0);
@@ -137,17 +151,27 @@ export function SummaryAudioPlayer({
         ref={ref}
         src={src}
         preload="none"
-        onPlay={() => setPlaying(true)}
+        onPlay={() => {
+          setPlaying(true);
+          setStarted(true);
+          setEnded(false);
+          setFailed(false);
+        }}
         onPause={() => setPlaying(false)}
         onEnded={() => {
           setPlaying(false);
+          setStarted(false);
+          setEnded(true);
           setTime(0);
         }}
         onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
         onLoadedMetadata={(e) => {
           if (Number.isFinite(e.currentTarget.duration)) setDuration(e.currentTarget.duration);
         }}
-        onError={() => setFailed(true)}
+        onError={() => {
+          setPlaying(false);
+          setFailed(true);
+        }}
       />
       <button
         type="button"
@@ -171,6 +195,7 @@ export function SummaryAudioPlayer({
             const v = Number(e.target.value);
             if (ref.current) ref.current.currentTime = v;
             setTime(v);
+            if (v > 0 && duration > 0 && v < duration) setEnded(false);
           }}
           aria-label="موضع التشغيل"
           className="flex-1 accent-[#2457A7] cursor-pointer"
@@ -215,6 +240,22 @@ export function SummaryAudioPlayer({
           الصوت مش شغال دلوقتي، جرّب تاني بعد شوية.
         </span>
       )}
+      {shouldShowFloatingSummaryAudio({ started, ended, failed }) &&
+        createPortal(
+          <button
+            type="button"
+            onClick={toggle}
+            data-testid="summary-audio-floating-toggle"
+            aria-label={playing ? "إيقاف مؤقت للملخص الصوتي" : "تشغيل الملخص الصوتي"}
+            title={playing ? "إيقاف مؤقت" : "تشغيل الملخص"}
+            className="summary-audio-floating no-print"
+          >
+            <span className="summary-audio-floating-face" aria-hidden="true">
+              {playing ? <Pause className="h-[18px] w-[18px]" /> : <Play className="h-[18px] w-[18px]" />}
+            </span>
+          </button>,
+          document.body
+        )}
     </div>
   );
 }

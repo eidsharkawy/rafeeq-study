@@ -3,6 +3,7 @@ import {
   normalizeEdgeRate,
   resolveSummaryAudioState,
   shouldPollSummaryAudio,
+  shouldShowFloatingSummaryAudio,
 } from "../summary-audio-core";
 
 describe("normalizeEdgeRate", () => {
@@ -98,5 +99,18 @@ describe("natural voice (ElevenLabs) fallback handling", () => {
     expect(shouldRetryNaturalVoice({ ...base, voice: "elevenlabs:eleven_v3:x", updatedAt: null })).toBe(false);
     expect(shouldRetryNaturalVoice({ ...base, hasNaturalVoiceKeys: false, updatedAt: null })).toBe(false);
     expect(shouldRetryNaturalVoice({ voice: "ar-EG-SalmaNeural", hasElevenLabsKeys: true, updatedAt: null })).toBe(true);
+  });
+});
+
+
+describe("shouldShowFloatingSummaryAudio", () => {
+  it("appears only after playback starts and remains while paused", () => {
+    expect(shouldShowFloatingSummaryAudio({ started: false, ended: false, failed: false })).toBe(false);
+    expect(shouldShowFloatingSummaryAudio({ started: true, ended: false, failed: false })).toBe(true);
+  });
+
+  it("disappears when playback ends or fails", () => {
+    expect(shouldShowFloatingSummaryAudio({ started: true, ended: true, failed: false })).toBe(false);
+    expect(shouldShowFloatingSummaryAudio({ started: true, ended: false, failed: true })).toBe(false);
   });
 });

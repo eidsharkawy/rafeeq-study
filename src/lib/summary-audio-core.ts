@@ -62,3 +62,12 @@ export function shouldRetryNaturalVoice(input: {
   if (!Number.isFinite(updated)) return true;
   return (input.nowMs ?? Date.now()) - updated >= FALLBACK_RETRY_AFTER_MS;
 }
+
+/** Floating summary controls stay available after playback starts, including while paused, and disappear at the end or on error. */
+export function shouldShowFloatingSummaryAudio(input: {
+  started: boolean;
+  ended: boolean;
+  failed: boolean;
+}): boolean {
+  return input.started && !input.ended && !input.failed;
+}
