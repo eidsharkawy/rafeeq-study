@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { getChildById, getDb, getSetting, libraryIdForChild, setSetting } from "./db";
 import { canonicalGradeValue, GRADE_OPTIONS } from "./grades";
+import { dayKey } from "./dates";
 import {
   createParentQuiz,
   ensureParentQuizzesSchema,
@@ -86,6 +87,55 @@ export const TEACHER_CLASSES_DDL = `
     created_at TEXT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS idx_class_events_class ON class_events(class_id, created_at);
+  CREATE TABLE IF NOT EXISTS class_quiz_schedules (
+    id TEXT PRIMARY KEY,
+    class_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    cadence TEXT NOT NULL CHECK(cadence IN ('weekly','monthly')),
+    weekday INTEGER,
+    month_day INTEGER,
+    subject_id TEXT NOT NULL DEFAULT '',
+    unit_ids_json TEXT NOT NULL DEFAULT '[]',
+    bank_count INTEGER NOT NULL DEFAULT 0,
+    custom_json TEXT NOT NULL DEFAULT '[]',
+    time_limit_min INTEGER,
+    due_days INTEGER NOT NULL DEFAULT 3,
+    active INTEGER NOT NULL DEFAULT 1,
+    active_from_day TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_class_schedules_class ON class_quiz_schedules(class_id, active);
+  CREATE TABLE IF NOT EXISTS class_schedule_runs (
+    id TEXT PRIMARY KEY,
+    schedule_id TEXT NOT NULL,
+    class_id TEXT NOT NULL,
+    period_key TEXT NOT NULL,
+    occurrence_day TEXT NOT NULL,
+    status TEXT NOT NULL CHECK(status IN ('created','skipped_empty')),
+    quiz_id TEXT,
+    created_at TEXT NOT NULL,
+    UNIQUE(schedule_id, period_key)
+  );
+  CREATE TABLE IF NOT EXISTS class_competitions (
+    id TEXT PRIMARY KEY,
+    class_id TEXT NOT NULL,
+    quiz_id TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    starts_at TEXT NOT NULL,
+    ends_at TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_class_competitions_class ON class_competitions(class_id, starts_at);
+  CREATE TABLE IF NOT EXISTS class_certificates (
+    id TEXT PRIMARY KEY,
+    class_id TEXT NOT NULL,
+    child_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_class_certificates_class ON class_certificates(class_id, created_at);
+  CREATE INDEX IF NOT EXISTS idx_class_certificates_child ON class_certificates(child_id, created_at);
 `;
 
 let schemaReady = false;
@@ -509,7 +559,15 @@ function honorBoard(classId: string): Array<HonorEntry & { child_id: string }> {
 
 export function getTeacherDashboard(teacherId: string) {
   const cls = classByTeacher(teacherId);
-  if (!cls) return { class: null, pending: [], students: [], honor: [], quizzes: [] };
+  if (!cls)
+    return {
+      class: null, pending: [], students: [], honor: [], quizzes: [],
+      schedules: [], competitions: [], certificates: [],
+      weekly_report: getTeacherWeeklyReport(teacherId),
+    };
+  // Lazy materialization of due scheduled quizzes (no cron).
+  materializeClassSchedules(cls.id);
+  ensureCompetitionAssignments(cls.id);
   const stats = classStatsByChild(cls.id);
   const pending = (
     db()
@@ -545,6 +603,10 @@ export function getTeacherDashboard(teacherId: string) {
     students,
     honor: honorBoard(cls.id).map(({ child_id: _childId, ...rest }) => rest),
     quizzes: listTeacherClassQuizzes(teacherId),
+    schedules: listQuizSchedules(teacherId),
+    competitions: listTeacherCompetitions(teacherId),
+    certificates: listTeacherCertificates(teacherId),
+    weekly_report: getTeacherWeeklyReport(teacherId),
   };
 }
 
@@ -676,6 +738,8 @@ export function getStudentClassState(childId: string) {
     .all(childId) as unknown as Array<
     MemberRow & { class_name: string; class_subject: string; class_grade: string; teacher_id: string }
   >;
+  // Lazy materialization: opening «فصلي» also releases due scheduled quizzes.
+  for (const m of rows) if (m.status === "approved") { materializeClassSchedules(m.class_id); ensureCompetitionAssignments(m.class_id); }
   return {
     memberships: rows.map((m) => {
       let honor: { top: HonorEntry[]; my_rank: number | null; my_points: number } | null = null;
@@ -697,6 +761,8 @@ export function getStudentClassState(childId: string) {
         status: m.status,
         requested_at: m.requested_at,
         honor,
+        competitions: m.status === "approved" ? studentCompetitions(m.class_id, childId) : [],
+        certificates: m.status === "approved" ? certificatesForChildInClass(m.class_id, childId) : [],
       };
     }),
   };
@@ -736,6 +802,661 @@ export function getParentClassOverview(parentId: string) {
       is_new_alert: m.status === "approved" && !m.parent_seen_at,
       requested_at: m.requested_at,
       decided_at: m.decided_at,
+      certificates: certificatesForChildInClass(m.class_id, m.child_id),
     })),
   };
+}
+
+// ============================================================================ phase 2: schedules, competitions, certificates, reports
+//
+// Same privacy rules as phase 1: the teacher only ever sees first name +
+// avatar + grade + class data. Everything here is behind the same feature
+// flag (still OFF by default); scheduled quizzes materialize lazily when the
+// teacher dashboard or a student's class page is opened — no cron.
+
+export interface QuizTemplateInput {
+  subjectId: string;
+  unitIds: string[];
+  bankCount: number;
+  custom: CustomQuestionInput[];
+  timeLimitMin?: number | null;
+}
+
+function validateTemplate(t: QuizTemplateInput): string | null {
+  const bank = Math.max(0, Math.round(Number(t.bankCount) || 0));
+  const custom = Array.isArray(t.custom) ? t.custom : [];
+  if (bank > 50) return "الحد الأقصى 50 سؤال من البنك";
+  if (bank > 0 && !cleanText(t.subjectId, 120)) return "اختر مادة بنك الأسئلة";
+  if (bank + custom.length < 1) return "ضيف أسئلة من البنك أو اكتب سؤال بإيدك";
+  if (bank + custom.length > 60) return "الحد الأقصى 60 سؤال";
+  for (const c of custom.slice(0, 30)) {
+    const options = (Array.isArray(c.options) ? c.options : []).map((o) => cleanText(o, 160)).filter(Boolean);
+    if (cleanText(c.prompt, 300).length < 3) return "نص سؤال مكتوب ناقص";
+    if (options.length < 2 || options.length > 6) return "كل سؤال محتاج من 2 إلى 6 اختيارات";
+    const correct = Math.round(Number(c.correct));
+    if (!Number.isInteger(correct) || correct < 0 || correct >= (Array.isArray(c.options) ? c.options.length : 0)) {
+      return "حدد الإجابة الصحيحة لكل سؤال";
+    }
+    if (!cleanText(c.options[correct], 160)) return "الإجابة الصحيحة فاضية";
+  }
+  if (t.timeLimitMin !== null && t.timeLimitMin !== undefined && Number(t.timeLimitMin) > 0) {
+    const m = Math.round(Number(t.timeLimitMin));
+    if (m < 1 || m > 180) return "الوقت لازم يكون من 1 إلى 180 دقيقة";
+  }
+  return null;
+}
+
+function templateFields(t: QuizTemplateInput) {
+  return {
+    subject_id: cleanText(t.subjectId, 120),
+    unit_ids_json: JSON.stringify([...new Set((t.unitIds || []).map(String))].slice(0, 80)),
+    bank_count: Math.max(0, Math.round(Number(t.bankCount) || 0)),
+    custom_json: JSON.stringify(
+      (t.custom || []).slice(0, 30).map((c) => ({
+        prompt: cleanText(c.prompt, 300),
+        options: (Array.isArray(c.options) ? c.options : []).slice(0, 8).map((o) => cleanText(o, 160)),
+        correct: Math.round(Number(c.correct)),
+        explanation: cleanText(c.explanation, 400),
+      }))
+    ),
+    time_limit_min:
+      t.timeLimitMin === null || t.timeLimitMin === undefined || Number(t.timeLimitMin) <= 0
+        ? null
+        : Math.round(Number(t.timeLimitMin)),
+  };
+}
+
+// ---------------------------------------------------------------- schedules
+
+interface ScheduleRow {
+  id: string;
+  class_id: string;
+  title: string;
+  cadence: string;
+  weekday: number | null;
+  month_day: number | null;
+  subject_id: string;
+  unit_ids_json: string;
+  bank_count: number;
+  custom_json: string;
+  time_limit_min: number | null;
+  due_days: number;
+  active: number;
+  active_from_day: string;
+  created_at: string;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+function addDays(day: string, n: number): string {
+  return new Date(Date.parse(`${day}T12:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
+}
+function lastDayOfMonth(year: number, month1: number): number {
+  return new Date(Date.UTC(year, month1, 0)).getUTCDate();
+}
+
+/**
+ * The most recent occurrence of a schedule on or before `now` (Riyadh day),
+ * with its period key. Weekly periods key on the occurrence date, monthly
+ * periods on the month — one run per period, however often pages open.
+ */
+export function scheduleOccurrence(
+  cadence: string,
+  weekday: number | null,
+  monthDay: number | null,
+  now: Date = new Date()
+): { occurrence_day: string; period_key: string } {
+  const today = dayKey(now);
+  if (cadence === "weekly") {
+    const dow = new Date(`${today}T12:00:00Z`).getUTCDay();
+    const diff = (dow - (weekday ?? 0) + 7) % 7;
+    const occ = addDays(today, -diff);
+    return { occurrence_day: occ, period_key: `W:${occ}` };
+  }
+  const [y, m, d] = today.split("-").map(Number);
+  const occThis = Math.min(monthDay ?? 1, lastDayOfMonth(y, m));
+  if (d >= occThis) {
+    const occ = `${today.slice(0, 8)}${String(occThis).padStart(2, "0")}`;
+    return { occurrence_day: occ, period_key: `M:${today.slice(0, 7)}` };
+  }
+  const prev = new Date(Date.UTC(y, m - 2, 1));
+  const py = prev.getUTCFullYear();
+  const pm = prev.getUTCMonth() + 1;
+  const occDay = Math.min(monthDay ?? 1, lastDayOfMonth(py, pm));
+  const occ = `${py}-${String(pm).padStart(2, "0")}-${String(occDay).padStart(2, "0")}`;
+  return { occurrence_day: occ, period_key: `M:${occ.slice(0, 7)}` };
+}
+
+function nextOccurrenceDay(row: ScheduleRow, now: Date): string {
+  const { occurrence_day } = scheduleOccurrence(row.cadence, row.weekday, row.month_day, now);
+  const today = dayKey(now);
+  if (occurrence_day >= today && occurrence_day >= row.active_from_day) return occurrence_day;
+  if (row.cadence === "weekly") return addDays(occurrence_day, 7);
+  const [y, m] = occurrence_day.split("-").map(Number);
+  const next = new Date(Date.UTC(y, m, 1));
+  const ny = next.getUTCFullYear();
+  const nm = next.getUTCMonth() + 1;
+  const day = Math.min(row.month_day ?? 1, lastDayOfMonth(ny, nm));
+  return `${ny}-${String(nm).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+export interface CreateScheduleInput extends QuizTemplateInput {
+  title: string;
+  cadence: "weekly" | "monthly";
+  weekday?: number | null;
+  monthDay?: number | null;
+  dueDays?: number;
+}
+
+export function createQuizSchedule(
+  teacherId: string,
+  input: CreateScheduleInput
+): { id: string } | { error: string } {
+  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة" };
+  const cls = classByTeacher(teacherId);
+  if (!cls) return { error: "اعمل فصلك الأول" };
+  const title = cleanText(input.title, 120);
+  if (!title) return { error: "اكتب عنوان الاختبار المجدول" };
+  if (input.cadence !== "weekly" && input.cadence !== "monthly") return { error: "اختر التكرار: أسبوعي أو شهري" };
+  const weekday = input.cadence === "weekly" ? Math.round(Number(input.weekday)) : null;
+  const monthDay = input.cadence === "monthly" ? Math.round(Number(input.monthDay)) : null;
+  if (weekday !== null && (!Number.isInteger(weekday) || weekday < 0 || weekday > 6)) return { error: "اختر يوم الأسبوع" };
+  if (monthDay !== null && (!Number.isInteger(monthDay) || monthDay < 1 || monthDay > 31)) return { error: "اختر يوم من الشهر (1 إلى 31)" };
+  const dueDays = Math.round(Number(input.dueDays ?? 3));
+  if (!Number.isInteger(dueDays) || dueDays < 0 || dueDays > 30) return { error: "مهلة التسليم لازم تكون من 0 إلى 30 يوم" };
+  const tplError = validateTemplate(input);
+  if (tplError) return { error: tplError };
+  const f = templateFields(input);
+  const id = `sch-${crypto.randomUUID().slice(0, 12)}`;
+  db()
+    .prepare(
+      `INSERT INTO class_quiz_schedules
+       (id, class_id, title, cadence, weekday, month_day, subject_id, unit_ids_json, bank_count, custom_json, time_limit_min, due_days, active, active_from_day, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`
+    )
+    .run(id, cls.id, title, input.cadence, weekday, monthDay, f.subject_id, f.unit_ids_json, f.bank_count, f.custom_json, f.time_limit_min, dueDays, dayKey(), nowIso());
+  logEvent("teacher", teacherId, "schedule_created", cls.id, null);
+  // If today is already an occurrence day, the first quiz goes out now.
+  materializeClassSchedules(cls.id);
+  return { id };
+}
+
+export function listQuizSchedules(teacherId: string, now: Date = new Date()) {
+  const cls = classByTeacher(teacherId);
+  if (!cls) return [];
+  const rows = db()
+    .prepare("SELECT * FROM class_quiz_schedules WHERE class_id = ? ORDER BY created_at DESC")
+    .all(cls.id) as unknown as ScheduleRow[];
+  return rows.map((r) => {
+    const lastRun = db()
+      .prepare("SELECT period_key, occurrence_day, status, quiz_id, created_at FROM class_schedule_runs WHERE schedule_id = ? ORDER BY created_at DESC LIMIT 1")
+      .get(r.id) as { period_key: string; occurrence_day: string; status: string; quiz_id: string | null; created_at: string } | undefined;
+    const runs = db()
+      .prepare("SELECT COUNT(*) AS n FROM class_schedule_runs WHERE schedule_id = ? AND status = 'created'")
+      .get(r.id) as { n: number };
+    return {
+      id: r.id,
+      title: r.title,
+      cadence: r.cadence,
+      weekday: r.weekday,
+      month_day: r.month_day,
+      bank_count: r.bank_count,
+      custom_count: (JSON.parse(r.custom_json || "[]") as unknown[]).length,
+      time_limit_min: r.time_limit_min,
+      due_days: r.due_days,
+      active: r.active === 1,
+      next_occurrence_day: r.active === 1 ? nextOccurrenceDay(r, now) : null,
+      quizzes_created: runs.n,
+      last_run: lastRun
+        ? { occurrence_day: lastRun.occurrence_day, status: lastRun.status, quiz_id: lastRun.quiz_id }
+        : null,
+      created_at: r.created_at,
+    };
+  });
+}
+
+/** action: "pause" | "resume" | "delete" — own class's schedules only. */
+export function updateQuizSchedule(
+  teacherId: string,
+  scheduleId: string,
+  action: "pause" | "resume" | "delete"
+): { ok: true } | { error: string } {
+  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة" };
+  const cls = classByTeacher(teacherId);
+  if (!cls) return { error: "معندكش فصل لسه" };
+  const row = db()
+    .prepare("SELECT * FROM class_quiz_schedules WHERE id = ? AND class_id = ?")
+    .get(scheduleId, cls.id) as unknown as ScheduleRow | undefined;
+  if (!row) return { error: "الجدول ده مش موجود في فصلك" };
+  if (action === "delete") {
+    db().prepare("DELETE FROM class_schedule_runs WHERE schedule_id = ?").run(row.id);
+    db().prepare("DELETE FROM class_quiz_schedules WHERE id = ?").run(row.id);
+    logEvent("teacher", teacherId, "schedule_deleted", cls.id, null);
+  } else if (action === "pause") {
+    db().prepare("UPDATE class_quiz_schedules SET active = 0 WHERE id = ?").run(row.id);
+    logEvent("teacher", teacherId, "schedule_paused", cls.id, null);
+  } else {
+    // Resume from today: periods that passed while paused are not backfilled.
+    db().prepare("UPDATE class_quiz_schedules SET active = 1, active_from_day = ? WHERE id = ?").run(dayKey(), row.id);
+    logEvent("teacher", teacherId, "schedule_resumed", cls.id, null);
+    materializeClassSchedules(cls.id);
+  }
+  return { ok: true };
+}
+
+/**
+ * Lazy materialization: for every active schedule whose current period is
+ * due and has no run yet, create the quiz for the students approved right
+ * now. An empty class skips the period (recorded, never retried); a template
+ * failure (e.g. mixed grades with a bank) records nothing, so fixing the
+ * class and reopening the page retries the same period. Idempotent: the
+ * UNIQUE(schedule_id, period_key) run row is the guard.
+ */
+export function materializeClassSchedules(
+  classId: string,
+  now: Date = new Date()
+): Array<{ schedule_id: string; period_key: string; status: "created" | "skipped_empty" | "failed"; quiz_id?: string; error?: string }> {
+  const out: Array<{ schedule_id: string; period_key: string; status: "created" | "skipped_empty" | "failed"; quiz_id?: string; error?: string }> = [];
+  if (!teacherClassesEnabled()) return out;
+  const cls = classById(classId);
+  if (!cls) return out;
+  const rows = db()
+    .prepare("SELECT * FROM class_quiz_schedules WHERE class_id = ? AND active = 1")
+    .all(classId) as unknown as ScheduleRow[];
+  for (const r of rows) {
+    const { occurrence_day, period_key } = scheduleOccurrence(r.cadence, r.weekday, r.month_day, now);
+    if (occurrence_day < r.active_from_day) continue;
+    const existing = db()
+      .prepare("SELECT 1 AS x FROM class_schedule_runs WHERE schedule_id = ? AND period_key = ?")
+      .get(r.id, period_key);
+    if (existing) continue;
+    const insertRun = (status: string, quizId: string | null) =>
+      db()
+        .prepare(
+          "INSERT INTO class_schedule_runs (id, schedule_id, class_id, period_key, occurrence_day, status, quiz_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+        )
+        .run(`run-${crypto.randomUUID().slice(0, 12)}`, r.id, classId, period_key, occurrence_day, status, quizId, nowIso());
+    if (!approvedMembers(classId).length) {
+      insertRun("skipped_empty", null);
+      logEvent("system", "", "schedule_skipped_empty", classId, null);
+      out.push({ schedule_id: r.id, period_key, status: "skipped_empty" });
+      continue;
+    }
+    const today = dayKey(now);
+    const due = addDays(occurrence_day, r.due_days);
+    const result = createClassQuiz(
+      { id: cls.teacher_id },
+      {
+        title: `${r.title} — ${occurrence_day}`,
+        subjectId: r.subject_id,
+        unitIds: JSON.parse(r.unit_ids_json || "[]") as string[],
+        bankCount: r.bank_count,
+        custom: JSON.parse(r.custom_json || "[]") as CustomQuestionInput[],
+        dueDate: due < today ? today : due,
+        timeLimitMin: r.time_limit_min,
+      }
+    );
+    if ("error" in result) {
+      out.push({ schedule_id: r.id, period_key, status: "failed", error: result.error });
+      continue;
+    }
+    insertRun("created", result.id);
+    logEvent("system", "", "schedule_quiz_created", classId, null);
+    out.push({ schedule_id: r.id, period_key, status: "created", quiz_id: result.id });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- competitions
+
+interface CompetitionRow {
+  id: string;
+  class_id: string;
+  quiz_id: string;
+  title: string;
+  starts_at: string;
+  ends_at: string;
+  created_at: string;
+}
+
+export type CompetitionStatus = "upcoming" | "running" | "ended";
+export function competitionStatus(c: { starts_at: string; ends_at: string }, now: Date = new Date()): CompetitionStatus {
+  const t = now.getTime();
+  if (t < Date.parse(c.starts_at)) return "upcoming";
+  if (t > Date.parse(c.ends_at)) return "ended";
+  return "running";
+}
+
+interface CompetitionEntry {
+  child_id: string;
+  first_name: string;
+  avatar: string;
+  grade_level: string;
+  done: boolean;
+  best_score: number | null;
+  total: number | null;
+  best_pct: number | null;
+  finished_at: string | null;
+}
+
+/** Best score per approved student on the competition quiz, ranked. */
+function competitionLeaderboard(comp: CompetitionRow): Array<CompetitionEntry & { rank: number | null }> {
+  const rows = db()
+    .prepare(
+      `SELECT a.child_id AS child_id, a.status AS status, a.score AS score, a.total AS total, a.finished_at AS finished_at,
+              (SELECT MAX(att.score) FROM parent_quiz_attempts att WHERE att.assignment_id = a.id) AS best
+       FROM parent_quiz_assignments a WHERE a.quiz_id = ?`
+    )
+    .all(comp.quiz_id) as unknown as Array<{
+    child_id: string; status: string; score: number; total: number; finished_at: string | null; best: number | null;
+  }>;
+  const byChild = new Map(rows.map((r) => [r.child_id, r]));
+  const entries: CompetitionEntry[] = approvedMembers(comp.class_id).map((m) => {
+    const child = getChildById(m.child_id);
+    const a = byChild.get(m.child_id);
+    const done = a?.status === "done";
+    const best = done ? Math.max(Number(a.score || 0), Number(a.best || 0)) : null;
+    const total = a ? Number(a.total) : null;
+    return {
+      child_id: m.child_id,
+      first_name: firstNameOf(child?.name || ""),
+      avatar: child?.avatar || "🙂",
+      grade_level: child?.grade_level || "",
+      done,
+      best_score: best,
+      total,
+      best_pct: done && total ? Math.round(((best ?? 0) / total) * 100) : null,
+      finished_at: done ? a.finished_at : null,
+    };
+  });
+  entries.sort(
+    (a, b) =>
+      Number(b.done) - Number(a.done) ||
+      (b.best_pct ?? -1) - (a.best_pct ?? -1) ||
+      (b.best_score ?? -1) - (a.best_score ?? -1) ||
+      String(a.finished_at || "9999").localeCompare(String(b.finished_at || "9999")) ||
+      a.first_name.localeCompare(b.first_name, "ar")
+  );
+  let rank = 0;
+  return entries.map((e) => ({ ...e, rank: e.done ? ++rank : null }));
+}
+
+export interface CreateCompetitionInput extends QuizTemplateInput {
+  title: string;
+  startsAt: string;
+  endsAt: string;
+}
+
+export function createCompetition(
+  teacher: { id: string },
+  input: CreateCompetitionInput
+): { id: string; quiz_id: string } | { error: string } {
+  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة" };
+  const cls = classByTeacher(teacher.id);
+  if (!cls) return { error: "اعمل فصلك الأول" };
+  const title = cleanText(input.title, 120);
+  if (!title) return { error: "اكتب عنوان المسابقة" };
+  const starts = Date.parse(input.startsAt);
+  const ends = Date.parse(input.endsAt);
+  if (Number.isNaN(starts) || Number.isNaN(ends)) return { error: "مواعيد المسابقة غير صحيحة" };
+  if (ends <= starts) return { error: "نهاية المسابقة لازم تكون بعد بدايتها" };
+  if (ends <= Date.now()) return { error: "المسابقة دي انتهت قبل ما تبدأ. اختر نهاية في المستقبل" };
+  const tplError = validateTemplate(input);
+  if (tplError) return { error: tplError };
+  // The quiz itself is a normal class quiz (auto-graded); parent-quizzes
+  // hides it from students outside the competition window.
+  const quiz = createClassQuiz(teacher, {
+    title,
+    subjectId: input.subjectId,
+    unitIds: input.unitIds,
+    bankCount: input.bankCount,
+    custom: input.custom,
+    dueDate: dayKey(new Date(ends)),
+    timeLimitMin: input.timeLimitMin,
+  });
+  if ("error" in quiz) return quiz;
+  const id = `comp-${crypto.randomUUID().slice(0, 12)}`;
+  db()
+    .prepare("INSERT INTO class_competitions (id, class_id, quiz_id, title, starts_at, ends_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+    .run(id, cls.id, quiz.id, title, new Date(starts).toISOString(), new Date(ends).toISOString(), nowIso());
+  logEvent("teacher", teacher.id, "competition_created", cls.id, null);
+  return { id, quiz_id: quiz.id };
+}
+
+function competitionsOfClass(classId: string): CompetitionRow[] {
+  return db()
+    .prepare("SELECT * FROM class_competitions WHERE class_id = ? ORDER BY starts_at DESC")
+    .all(classId) as unknown as CompetitionRow[];
+}
+
+/**
+ * Students approved after a competition was created still get its quiz while
+ * the competition is upcoming/running (lazy, on dashboard/student page open).
+ * Ended competitions never gain new assignments.
+ */
+export function ensureCompetitionAssignments(classId: string, now: Date = new Date()) {
+  if (!teacherClassesEnabled()) return;
+  const approved = approvedMembers(classId);
+  if (!approved.length) return;
+  for (const comp of competitionsOfClass(classId)) {
+    if (competitionStatus(comp, now) === "ended") continue;
+    const totalRow = db()
+      .prepare("SELECT total FROM parent_quiz_assignments WHERE quiz_id = ? LIMIT 1")
+      .get(comp.quiz_id) as { total: number } | undefined;
+    const total =
+      totalRow?.total ??
+      (db().prepare("SELECT COUNT(*) AS n FROM parent_quiz_questions WHERE quiz_id = ?").get(comp.quiz_id) as { n: number }).n;
+    const existing = new Set(
+      (db().prepare("SELECT child_id FROM parent_quiz_assignments WHERE quiz_id = ?").all(comp.quiz_id) as Array<{ child_id: string }>).map(
+        (r) => r.child_id
+      )
+    );
+    for (const m of approved) {
+      if (existing.has(m.child_id)) continue;
+      db()
+        .prepare("INSERT INTO parent_quiz_assignments (id, quiz_id, child_id, status, assigned_at, total) VALUES (?, ?, ?, 'pending', ?, ?)")
+        .run(`pqa-${crypto.randomUUID().slice(0, 12)}`, comp.quiz_id, m.child_id, nowIso(), total);
+    }
+  }
+}
+
+/** Teacher view: full leaderboard, first names only. Other teachers see none. */
+export function listTeacherCompetitions(teacherId: string, now: Date = new Date()) {
+  const cls = classByTeacher(teacherId);
+  if (!cls) return [];
+  return competitionsOfClass(cls.id).map((c) => ({
+    id: c.id,
+    quiz_id: c.quiz_id,
+    title: c.title,
+    starts_at: c.starts_at,
+    ends_at: c.ends_at,
+    status: competitionStatus(c, now),
+    leaderboard: competitionLeaderboard(c).map(({ child_id: _c, ...rest }) => rest),
+  }));
+}
+
+/** Student view: top 3 + own rank/best + status. */
+function studentCompetitions(classId: string, childId: string, now: Date = new Date()) {
+  return competitionsOfClass(classId).map((c) => {
+    const board = competitionLeaderboard(c);
+    const mine = board.find((e) => e.child_id === childId);
+    return {
+      id: c.id,
+      title: c.title,
+      starts_at: c.starts_at,
+      ends_at: c.ends_at,
+      status: competitionStatus(c, now),
+      top: board
+        .filter((e) => e.done)
+        .slice(0, 3)
+        .map((e) => ({
+          rank: e.rank,
+          first_name: e.first_name,
+          avatar: e.avatar,
+          best_score: e.best_score,
+          total: e.total,
+          best_pct: e.best_pct,
+        })),
+      my_rank: mine?.rank ?? null,
+      my_best_pct: mine?.best_pct ?? null,
+      my_done: mine?.done ?? false,
+    };
+  });
+}
+
+// ---------------------------------------------------------------- certificates
+
+interface CertificateRow {
+  id: string;
+  class_id: string;
+  child_id: string;
+  title: string;
+  reason: string;
+  created_at: string;
+}
+
+export function issueCertificate(
+  teacherId: string,
+  input: { memberId: string; title: string; reason: string }
+): { id: string } | { error: string } {
+  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة" };
+  const cls = classByTeacher(teacherId);
+  if (!cls) return { error: "معندكش فصل لسه" };
+  const title = cleanText(input.title, 120);
+  const reason = cleanText(input.reason, 300);
+  if (!title) return { error: "اكتب عنوان الشهادة" };
+  if (!reason) return { error: "اكتب سبب الشهادة" };
+  const member = db()
+    .prepare("SELECT * FROM class_members WHERE id = ? AND class_id = ?")
+    .get(String(input.memberId || ""), cls.id) as unknown as MemberRow | undefined;
+  if (!member) return { error: "الطالب ده مش موجود في فصلك" };
+  if (member.status !== "approved") return { error: "الشهادة بتطلع لطالب معتمد في الفصل بس" };
+  const id = `cert-${crypto.randomUUID().slice(0, 12)}`;
+  db()
+    .prepare("INSERT INTO class_certificates (id, class_id, child_id, title, reason, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+    .run(id, cls.id, member.child_id, title, reason, nowIso());
+  logEvent("teacher", teacherId, "certificate_issued", cls.id, member.child_id);
+  return { id };
+}
+
+export function listTeacherCertificates(teacherId: string) {
+  const cls = classByTeacher(teacherId);
+  if (!cls) return [];
+  const rows = db()
+    .prepare("SELECT * FROM class_certificates WHERE class_id = ? ORDER BY created_at DESC")
+    .all(cls.id) as unknown as CertificateRow[];
+  return rows.map((r) => {
+    const child = getChildById(r.child_id);
+    return {
+      id: r.id,
+      first_name: firstNameOf(child?.name || ""),
+      avatar: child?.avatar || "🙂",
+      title: r.title,
+      reason: r.reason,
+      issued_at: r.created_at,
+    };
+  });
+}
+
+function certificatesForChildInClass(classId: string, childId: string) {
+  const cls = classById(classId);
+  const rows = db()
+    .prepare("SELECT * FROM class_certificates WHERE class_id = ? AND child_id = ? ORDER BY created_at DESC")
+    .all(classId, childId) as unknown as CertificateRow[];
+  return rows.map((r) => ({
+    id: r.id,
+    title: r.title,
+    reason: r.reason,
+    class_name: cls?.name || "",
+    subject: cls?.subject || "",
+    teacher_name: cls ? teacherName(cls.teacher_id) : "",
+    issued_at: r.created_at,
+  }));
+}
+
+// ---------------------------------------------------------------- reports + CSV
+
+/** Last-7-days class summary for the teacher dashboard. Class data only. */
+export function getTeacherWeeklyReport(teacherId: string, now: Date = new Date()) {
+  const cls = classByTeacher(teacherId);
+  const empty = {
+    week_quizzes: 0,
+    submissions: 0,
+    average_pct: null as number | null,
+    most_active_first_name: null as string | null,
+    most_active_submissions: 0,
+  };
+  if (!cls) return empty;
+  const from = new Date(now.getTime() - 7 * DAY_MS).toISOString();
+  const to = now.toISOString();
+  const quizCount = db()
+    .prepare(
+      `SELECT COUNT(*) AS n FROM class_quizzes cq JOIN parent_quizzes q ON q.id = cq.quiz_id
+       WHERE cq.class_id = ? AND q.created_at >= ? AND q.created_at <= ?`
+    )
+    .get(cls.id, from, to) as { n: number };
+  const rows = db()
+    .prepare(
+      `SELECT a.child_id AS child_id, a.score AS score, a.total AS total,
+              (SELECT MAX(att.score) FROM parent_quiz_attempts att WHERE att.assignment_id = a.id) AS best
+       FROM parent_quiz_assignments a JOIN class_quizzes cq ON cq.quiz_id = a.quiz_id
+       WHERE cq.class_id = ? AND a.status = 'done' AND a.finished_at >= ? AND a.finished_at <= ?`
+    )
+    .all(cls.id, from, to) as unknown as Array<{ child_id: string; score: number; total: number; best: number | null }>;
+  const approvedIds = new Set(approvedMembers(cls.id).map((m) => m.child_id));
+  const mine = rows.filter((r) => approvedIds.has(r.child_id));
+  const pctSum = mine.reduce((s, r) => {
+    const best = Math.max(Number(r.score || 0), Number(r.best || 0));
+    return s + (Number(r.total) > 0 ? (best / Number(r.total)) * 100 : 0);
+  }, 0);
+  const perChild = new Map<string, number>();
+  for (const r of mine) perChild.set(r.child_id, (perChild.get(r.child_id) || 0) + 1);
+  let mostActive: string | null = null;
+  let mostCount = 0;
+  for (const [childId, n] of perChild) {
+    if (n > mostCount) {
+      mostCount = n;
+      mostActive = firstNameOf(getChildById(childId)?.name || "");
+    }
+  }
+  return {
+    week_quizzes: quizCount.n,
+    submissions: mine.length,
+    average_pct: mine.length ? Math.round(pctSum / mine.length) : null,
+    most_active_first_name: mostActive,
+    most_active_submissions: mostCount,
+  };
+}
+
+function csvCell(v: string | number | null): string {
+  let s = v === null ? "" : String(v);
+  // Neutralize spreadsheet formula injection from names/titles.
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/**
+ * Class results CSV (UTF-8 BOM + CRLF so Arabic opens correctly in Excel).
+ * First names only — same privacy rule as every teacher view.
+ */
+export function buildClassResultsCsv(teacherId: string): string | null {
+  const cls = classByTeacher(teacherId);
+  if (!cls) return null;
+  const stats = classStatsByChild(cls.id);
+  const header = ["الاسم الأول", "الصف", "كويزات منجزة", "متوسط الدرجات %", "نقاط الفصل", "آخر نشاط في الفصل"];
+  const lines = [header.map(csvCell).join(",")];
+  for (const m of approvedMembers(cls.id)) {
+    const child = getChildById(m.child_id);
+    const s = stats.get(m.child_id);
+    lines.push(
+      [
+        csvCell(firstNameOf(child?.name || "")),
+        csvCell(child?.grade_level || ""),
+        csvCell(s?.done || 0),
+        csvCell(s?.average_pct ?? ""),
+        csvCell(s?.points || 0),
+        csvCell(s?.last_activity_at ? s.last_activity_at.slice(0, 10) : ""),
+      ].join(",")
+    );
+  }
+  return `\uFEFF${lines.join("\r\n")}\r\n`;
 }

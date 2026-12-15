@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Award, ChevronLeft, ClipboardList, Hourglass, LogOut, School } from "lucide-react";
+import { Award, ChevronLeft, ClipboardList, Hourglass, LogOut, Printer, School, Trophy } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { NewBadge } from "@/components/NewBadge";
 
@@ -25,7 +25,31 @@ interface Membership {
     my_rank: number | null;
     my_points: number;
   } | null;
+  competitions: Array<{
+    id: string;
+    title: string;
+    starts_at: string;
+    ends_at: string;
+    status: "upcoming" | "running" | "ended";
+    top: Array<{ rank: number | null; first_name: string; avatar: string; best_score: number | null; total: number | null; best_pct: number | null }>;
+    my_rank: number | null;
+    my_best_pct: number | null;
+    my_done: boolean;
+  }>;
+  certificates: Array<{
+    id: string;
+    title: string;
+    reason: string;
+    class_name: string;
+    subject: string;
+    teacher_name: string;
+    issued_at: string;
+  }>;
 }
+
+const COMP_LABEL = { upcoming: "قادمة 🗓️", running: "شغالة دلوقتي 🔥", ended: "انتهت 🏁" } as const;
+const fmtDT = (iso: string) =>
+  new Date(iso).toLocaleString("ar-EG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 function MyClassContent() {
   const [memberships, setMemberships] = useState<Membership[] | null>(null);
@@ -34,6 +58,7 @@ function MyClassContent() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [printingCert, setPrintingCert] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -164,6 +189,83 @@ function MyClassContent() {
                       </span>
                       <ChevronLeft className="w-5 h-5 text-[#7A4FB5]" aria-hidden="true" />
                     </Link>
+
+                    {(m.competitions || []).length > 0 && (
+                      <div className="space-y-2.5">
+                        <h3 className="font-extrabold text-[#1F242B] flex items-center gap-2">
+                          <Trophy className="w-5 h-5 text-[#E6A817]" /> مسابقات الفصل 🏆
+                        </h3>
+                        {m.competitions.map((c) => (
+                          <div key={c.id} className="rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] p-4 space-y-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="min-w-0">
+                                <div className="font-extrabold text-[#1F242B] break-words">{c.title}</div>
+                                <div className="text-xs font-bold text-[#5C6370]">{fmtDT(c.starts_at)} ← {fmtDT(c.ends_at)}</div>
+                              </div>
+                              <span className={`px-2.5 py-1 rounded-full text-xs font-extrabold shrink-0 ${c.status === "running" ? "bg-[#146B5E]/12 text-[#146B5E]" : c.status === "upcoming" ? "bg-[#2457A7]/12 text-[#2457A7]" : "bg-[#5C6370]/15 text-[#5C6370]"}`}>
+                                {COMP_LABEL[c.status]}
+                              </span>
+                            </div>
+                            {c.top.length > 0 ? (
+                              <ol className="space-y-1.5">
+                                {c.top.map((e) => (
+                                  <li key={e.rank} className="flex items-center gap-3 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] px-3.5 py-2">
+                                    <span className="font-extrabold w-8 text-center shrink-0">{e.rank === 1 ? "🥇" : e.rank === 2 ? "🥈" : "🥉"}</span>
+                                    <span className="text-xl shrink-0" aria-hidden="true">{e.avatar}</span>
+                                    <span className="font-extrabold text-[#1F242B] truncate">{e.first_name}</span>
+                                    <span className="ms-auto text-xs font-extrabold text-[#146B5E] shrink-0">{e.best_score}/{e.total} ({e.best_pct}%)</span>
+                                  </li>
+                                ))}
+                              </ol>
+                            ) : (
+                              <p className="text-xs font-bold text-[#5C6370]">
+                                {c.status === "upcoming" ? "استعد! المسابقة هتفتح في معادها في صفحة الاختبارات." : "لسه محدش سلّم. كن أول واحد!"}
+                              </p>
+                            )}
+                            <p className="text-sm font-extrabold text-[#2457A7]">
+                              {c.my_done
+                                ? `ترتيبك: ${c.my_rank ?? "—"} • أفضل درجة ليك: ${c.my_best_pct}%`
+                                : c.status === "running"
+                                  ? "لسه ما دخلتش المسابقة — حلّها من صفحة الاختبارات 💪"
+                                  : "ما شاركتش في المسابقة دي"}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {(m.certificates || []).length > 0 && (
+                      <div className="space-y-2.5">
+                        <h3 className="font-extrabold text-[#1F242B] flex items-center gap-2">
+                          <Award className="w-5 h-5 text-[#7A4FB5]" /> شهاداتي 🎓
+                        </h3>
+                        <style>{`@media print { body * { visibility: hidden !important; } .cert-print-area, .cert-print-area * { visibility: visible !important; } .cert-print-area { position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; } }`}</style>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          {m.certificates.map((cert) => (
+                            <div key={cert.id} className="space-y-2 min-w-0">
+                              <div className={`rounded-3xl bg-[#FFFDF9] border-2 border-[#E6A817]/70 p-5 text-center space-y-2 shadow-sm ${printingCert === cert.id ? "cert-print-area" : ""}`}>
+                                <div className="text-4xl" aria-hidden="true">🎓</div>
+                                <div className="text-[11px] font-extrabold tracking-wide text-[#9A6B16]">شهادة تقدير</div>
+                                <div className="text-lg font-extrabold text-[#1F242B] break-words">{cert.title}</div>
+                                <p className="text-sm font-bold text-[#5C6370] break-words">{cert.reason}</p>
+                                <div className="border-t border-dashed border-[#E4D9C8] pt-2 text-xs font-bold text-[#5C6370] break-words">
+                                  فصل «{cert.class_name}» • {cert.subject} • مع {cert.teacher_name}
+                                  <br />
+                                  {new Date(cert.issued_at).toLocaleDateString("ar-EG", { day: "numeric", month: "long", year: "numeric" })}
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => { setPrintingCert(cert.id); setTimeout(() => window.print(), 50); }}
+                                className="tactile-btn tactile-btn-soft px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer min-h-[44px]"
+                              >
+                                <Printer className="w-3.5 h-3.5" /> طباعة الشهادة
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
 
                     {m.honor && (
                       <div className="space-y-2">

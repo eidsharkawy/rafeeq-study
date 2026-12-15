@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { BellRing, School } from "lucide-react";
+import { Award, BellRing, School } from "lucide-react";
 
 /**
  * «فصول الأولاد» in the parent dashboard: a new-join alert («ابنك انضم لفصل
@@ -21,6 +21,7 @@ interface Membership {
   status: "pending" | "approved" | "rejected" | "removed";
   parent_blocked: boolean;
   is_new_alert: boolean;
+  certificates?: Array<{ id: string; title: string; reason: string; teacher_name: string; issued_at: string }>;
 }
 
 const STATUS_LABEL: Record<Membership["status"], string> = {
@@ -120,8 +121,9 @@ export function ParentClassesCard() {
           {memberships.map((m) => (
             <div
               key={`${m.class_id}-${m.child_id}`}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] p-3.5"
+              className="rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] p-3.5 space-y-2.5"
             >
+              <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 <span className="text-3xl" aria-hidden="true">{m.child_avatar}</span>
                 <div className="min-w-0">
@@ -156,6 +158,21 @@ export function ParentClassesCard() {
                   </button>
                 )}
               </div>
+              </div>
+              {(m.certificates || []).length > 0 && (
+                <div className="space-y-1.5">
+                  {m.certificates!.map((cert) => (
+                    <div key={cert.id} className="flex items-start gap-2 rounded-xl bg-[#FFFDF9] border border-[#E6A817]/50 px-3 py-2 min-w-0">
+                      <Award className="w-4 h-4 text-[#E6A817] shrink-0 mt-0.5" aria-hidden="true" />
+                      <div className="text-xs font-bold text-[#5C6370] break-words">
+                        <span className="font-extrabold text-[#1F242B]">🎓 {cert.title}</span> — {cert.reason}
+                        {" • مع "}{cert.teacher_name}
+                        {" • "}{new Date(cert.issued_at).toLocaleDateString("ar-EG", { day: "numeric", month: "short", year: "numeric" })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           ))}
         </div>
