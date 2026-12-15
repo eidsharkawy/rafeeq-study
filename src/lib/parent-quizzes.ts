@@ -151,14 +151,30 @@ function visibilityClause(alias: string, childId?: string): { sql: string; param
       const env = (process.env.TEACHER_CLASSES || "").trim().toLowerCase();
       const teacherFlag = env === "1" || env === "true" || getSetting("teacher_classes_enabled") === "1" ? 1 : 0;
       params.push(teacherFlag, childId);
-      return {
-        sql: `${base} OR (? = 1 AND EXISTS (
+      let sql = `${base} OR (? = 1 AND EXISTS (
           SELECT 1 FROM class_quizzes cq
           JOIN class_members cm ON cm.class_id = cq.class_id
           WHERE cq.quiz_id = ${alias}.id AND cm.child_id = ? AND cm.status = 'approved'
-        )))`,
-        params,
-      };
+        )))`;
+      // Competition quizzes (teacher-classes phase 2) stay hidden until the
+      // competition starts, and after it ends only a finished assignment
+      // remains visible (for review) — no late starts.
+      const hasCompetitions = getDb()
+        .prepare("SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'class_competitions'")
+        .get();
+      if (hasCompetitions) {
+        const now = nowIso();
+        params.push(now, now, childId);
+        sql += ` AND NOT EXISTS (
+          SELECT 1 FROM class_competitions cc
+          WHERE cc.quiz_id = ${alias}.id
+            AND (? < cc.starts_at OR (? > cc.ends_at AND NOT EXISTS (
+              SELECT 1 FROM parent_quiz_assignments pa
+              WHERE pa.quiz_id = ${alias}.id AND pa.child_id = ? AND pa.status = 'done'
+            )))
+        )`;
+      }
+      return { sql, params };
     }
   }
   return { sql: `${base})`, params };
@@ -940,9 +956,34 @@ export function getChildAssignment(childId: string, aid: string) {
   };
 }
 
+/** Competition window for a class-competition quiz, if it is one. */
+function competitionWindow(quizId: string): { starts_at: string; ends_at: string } | null {
+  const has = getDb()
+    .prepare("SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'class_competitions'")
+    .get();
+  if (!has) return null;
+  return (
+    (getDb()
+      .prepare("SELECT starts_at, ends_at FROM class_competitions WHERE quiz_id = ?")
+      .get(quizId) as { starts_at: string; ends_at: string } | undefined) || null
+  );
+}
+function competitionClosedError(quizId: string): string | null {
+  const w = competitionWindow(quizId);
+  if (!w) return null;
+  const now = nowIso();
+  if (now < w.starts_at) return "المسابقة لسه ما بدأتش";
+  if (now > w.ends_at) return "المسابقة انتهت";
+  return null;
+}
+
 export function startChildAssignment(childId: string, aid: string) {
   const loaded = loadAssignment(childId, aid);
   if (!loaded) return { error: "الاختبار مش موجود" as const };
+  if (loaded.a.status !== "done") {
+    const closed = competitionClosedError(loaded.quiz.id);
+    if (closed) return { error: closed as "المسابقة انتهت" };
+  }
   if (loaded.a.status === "pending") {
     db().prepare("UPDATE parent_quiz_assignments SET status = 'started', started_at = ? WHERE id = ? AND status = 'pending'").run(nowIso(), aid);
   }
@@ -953,6 +994,8 @@ export function startChildAssignment(childId: string, aid: string) {
 export function retakeChildAssignment(childId: string, aid: string) {
   const loaded = loadAssignment(childId, aid);
   if (!loaded) return { error: "الاختبار مش موجود" as const };
+  const closed = competitionClosedError(loaded.quiz.id);
+  if (closed) return { error: closed as "المسابقة انتهت" };
   const { a } = loaded;
   if (a.status === "pending") return startChildAssignment(childId, aid);
   if (a.status === "started") return { assignment: getChildAssignment(childId, aid) };
@@ -1044,6 +1087,8 @@ export function submitChildAssignment(childId: string, aid: string, answersRaw: 
   const { a, quiz, questions } = loaded;
   if (a.status === "done") return { assignment: getChildAssignment(childId, aid) };
   if (a.status === "pending") return { error: "ابدأ الاختبار الأول" as const };
+  const closed = competitionClosedError(quiz.id);
+  if (closed) return { error: closed as "المسابقة انتهت" };
 
   const answers = mergeSavedAnswers(a.answers_json, answersRaw, new Set(questions.map((q) => q.id)));
   // Corrupt stored questions (correct answer missing from the options) are

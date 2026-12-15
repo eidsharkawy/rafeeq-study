@@ -19,6 +19,13 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { GRADE_OPTIONS } from "@/lib/grades";
+import {
+  Phase2Sections,
+  type CertificateRow,
+  type CompetitionRow,
+  type ScheduleRow,
+  type WeeklyReport,
+} from "@/components/teacher/Phase2Sections";
 
 /**
  * «للمدرسين»: the teacher's class — join code, join requests, class-only
@@ -85,6 +92,10 @@ interface Dashboard {
   students: StudentRow[];
   honor: HonorRow[];
   quizzes: QuizRow[];
+  schedules: ScheduleRow[];
+  competitions: CompetitionRow[];
+  certificates: CertificateRow[];
+  weekly_report: WeeklyReport;
 }
 interface SubjectOption {
   id: string;
@@ -796,6 +807,18 @@ function TeacherContent() {
               })
             )}
           </section>
+
+          <Phase2Sections
+            schedules={data.schedules || []}
+            competitions={data.competitions || []}
+            certificates={data.certificates || []}
+            weeklyReport={data.weekly_report}
+            students={data.students}
+            subjects={subjects}
+            bankAvailable={bankAvailable}
+            busy={busy}
+            act={act}
+          />
         </>
       )}
     </div>
