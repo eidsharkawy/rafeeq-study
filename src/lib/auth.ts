@@ -19,6 +19,7 @@ import {
   resolveChildId,
   setSetting,
 } from "./db";
+import { teacherClassesEnabled } from "./teacher-classes";
 import type { ParentAccount } from "./types";
 
 export const PARENT_COOKIE_NAME = "rafeeq_parent_session";
@@ -34,6 +35,7 @@ export interface ChildAccessContext {
   parentId: string | null;
   isParent: boolean;
   isOwner: boolean;
+  isTeacher: boolean;
   isStudent: boolean;
   loginRequired: boolean;
   hasConfiguredStudents: boolean;
@@ -149,7 +151,47 @@ export async function requireParentSession(): Promise<{
       ),
     };
   }
+  // A teacher is not a parent: every parent API stays closed to them.
+  if (parent.role === "teacher") {
+    return {
+      parent: null,
+      error: NextResponse.json(
+        { error: "حساب المدرس مالوش صلاحية ولي أمر", code: "teacher" },
+        { status: 403 }
+      ),
+    };
+  }
   return { parent, error: null };
+}
+
+/** An active teacher account, with the teacher-classes feature switched on. */
+export async function requireTeacherSession(): Promise<{
+  teacher: ParentAccount | null;
+  error: NextResponse | null;
+}> {
+  const parent = await getAuthenticatedParent();
+  if (!parent) {
+    return {
+      teacher: null,
+      error: NextResponse.json({ error: "سجّل دخولك بحساب جوجل الأول", code: "login" }, { status: 401 }),
+    };
+  }
+  if (parent.role !== "teacher") {
+    return {
+      teacher: null,
+      error: NextResponse.json(
+        { error: "حسابك مش معتمد كمدرس. كلّم إدارة رفيق عشان تعتمدك", code: "not_teacher" },
+        { status: 403 }
+      ),
+    };
+  }
+  if (!teacherClassesEnabled()) {
+    return {
+      teacher: null,
+      error: NextResponse.json({ error: "ميزة الفصول مش مفعّلة حالياً", code: "flag_off" }, { status: 403 }),
+    };
+  }
+  return { teacher: parent, error: null };
 }
 
 export async function requireOwnerSession(): Promise<{
@@ -403,6 +445,20 @@ export async function resolveChildAccess(request?: Request): Promise<ChildAccess
   const hasConfiguredStudents = hasAnyStudentCredentials();
 
   if (parent) {
+    // A teacher never resolves to a child — not even a leftover starter
+    // child from before their account was converted.
+    if (parent.role === "teacher") {
+      return {
+        childId: null,
+        parentId: null,
+        isParent: false,
+        isOwner: false,
+        isTeacher: true,
+        isStudent: false,
+        loginRequired: true,
+        hasConfiguredStudents,
+      };
+    }
     const requested = await readRequestedChildId(request);
     const scopedChildId = resolveChildId(requested, parent.id);
     return {
@@ -410,6 +466,7 @@ export async function resolveChildAccess(request?: Request): Promise<ChildAccess
       parentId: parent.id,
       isParent: true,
       isOwner: parent.role === "owner",
+      isTeacher: false,
       isStudent: false,
       loginRequired: true,
       hasConfiguredStudents,
@@ -423,6 +480,7 @@ export async function resolveChildAccess(request?: Request): Promise<ChildAccess
       parentId: null,
       isParent: false,
       isOwner: false,
+      isTeacher: false,
       isStudent: true,
       loginRequired: true,
       hasConfiguredStudents,
@@ -434,6 +492,7 @@ export async function resolveChildAccess(request?: Request): Promise<ChildAccess
     parentId: null,
     isParent: false,
     isOwner: false,
+    isTeacher: false,
     isStudent: false,
     loginRequired: true,
     hasConfiguredStudents,
@@ -538,7 +597,10 @@ export function requireParentOwnsMedia(mediaId: string) {
 
 export async function getActiveChildId(request?: Request): Promise<string> {
   const access = await resolveChildAccess(request);
-  return access.childId || resolveChildId(null, access.parentId || undefined);
+  if (access.childId) return access.childId;
+  // Only a parent falls back to their first child. A teacher (or nobody)
+  // must never fall back to some other family's child.
+  return access.isParent && access.parentId ? resolveChildId(null, access.parentId) : "";
 }
 
 export function attachActiveChildCookie(res: NextResponse, childId: string) {

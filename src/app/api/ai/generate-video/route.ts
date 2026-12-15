@@ -104,7 +104,7 @@ function mockScript(folderName: string, words: VocabWord[]): VideoScriptDraft {
 
 export async function GET(request: Request) {
   const parent = await getAuthenticatedParent();
-  if (!parent) {
+  if (!parent || parent.role === "teacher") {
     return NextResponse.json({ error: "يجب تسجيل دخول ولي الأمر أولاً" }, { status: 401 });
   }
   const jobId = (new URL(request.url).searchParams.get("jobId") || "").trim();

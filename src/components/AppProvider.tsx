@@ -39,6 +39,9 @@ interface AppContextValue {
   isOwner: boolean;
   /** Parent quizzes feature (flag): owner only until switched on for everyone. */
   parentQuizzesEnabled: boolean;
+  /** Teacher classes feature flag (off by default). */
+  teacherClassesEnabled: boolean;
+  isTeacher: boolean;
   studyPlanEnabled: boolean;
   scienceLabEnabled: boolean;
   studentAuthenticated: boolean;
@@ -104,6 +107,8 @@ const AppContext = createContext<AppContextValue>({
   parentAccount: null,
   isOwner: false,
   parentQuizzesEnabled: false,
+  teacherClassesEnabled: false,
+  isTeacher: false,
   studyPlanEnabled: false,
   scienceLabEnabled: false,
   studentAuthenticated: false,
@@ -140,6 +145,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [parentAccount, setParentAccount] = useState<ParentAccount | null>(null);
   const [isOwner, setIsOwner] = useState(false);
   const [parentQuizzesEnabled, setParentQuizzesEnabled] = useState(false);
+  const [teacherClassesEnabled, setTeacherClassesEnabled] = useState(false);
+  const [isTeacher, setIsTeacher] = useState(false);
   const [studyPlanEnabled, setStudyPlanEnabled] = useState(false);
   const [scienceLabEnabled, setScienceLabEnabled] = useState(false);
   const [studentAuthenticated, setStudentAuthenticated] = useState(false);
@@ -182,6 +189,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setParentAccount(data.parent || null);
         setIsOwner(Boolean(data.isOwner));
         setParentQuizzesEnabled(Boolean(data.parentQuizzesEnabled));
+        setTeacherClassesEnabled(Boolean(data.teacherClassesEnabled));
+        setIsTeacher(Boolean(data.isTeacher));
         setStudyPlanEnabled(Boolean(data.studyPlanEnabled));
         setScienceLabEnabled(Boolean(data.scienceLabEnabled));
         setSettings({
@@ -284,6 +293,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setAuthenticated(false);
       setParentAccount(null);
       setIsOwner(false);
+      setIsTeacher(false);
       setStudentAuthenticated(false);
       setChildrenList([]);
       setActiveChildId("");
@@ -423,6 +433,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         parentAccount,
         isOwner,
         parentQuizzesEnabled,
+        teacherClassesEnabled,
+        isTeacher,
         studyPlanEnabled,
         scienceLabEnabled,
         studentAuthenticated,

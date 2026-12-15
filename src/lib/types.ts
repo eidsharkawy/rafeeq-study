@@ -4,7 +4,7 @@ export type QuestionType = "mcq" | "true_false" | "fill_blank";
 export type SourceType = "pdf" | "image" | "text";
 export type MediaType = "audio" | "video";
 export type MediaSourceOrigin = "upload" | "notebooklm" | "ai_podcast" | "ai_video" | "link" | "lecture";
-export type ParentRole = "owner" | "parent";
+export type ParentRole = "owner" | "parent" | "teacher";
 export type ParentStatus = "active" | "disabled" | "pending";
 
 export interface ParentAccount {

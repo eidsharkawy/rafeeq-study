@@ -138,7 +138,7 @@ function createSchema(db: DatabaseSync) {
       email TEXT NOT NULL UNIQUE,
       name TEXT NOT NULL DEFAULT '',
       avatar_url TEXT NOT NULL DEFAULT '',
-      role TEXT NOT NULL DEFAULT 'parent' CHECK(role IN ('owner','parent')),
+      role TEXT NOT NULL DEFAULT 'parent' CHECK(role IN ('owner','parent','teacher')),
       status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','disabled','pending')),
       created_at TEXT NOT NULL,
       last_login_at TEXT NOT NULL,
@@ -429,11 +429,15 @@ function createSchema(db: DatabaseSync) {
     }
   }
 
-  // Safe migration: allow 'pending' parent status (approval flow) + session_version column
+  // Safe migration: allow 'pending' parent status (approval flow), 'teacher'
+  // role (teacher classes), + session_version column
   const parentsSchemaRow = db
     .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'parents'")
     .get() as { sql?: string } | undefined;
-  if (parentsSchemaRow?.sql && !parentsSchemaRow.sql.includes("'pending'")) {
+  if (
+    parentsSchemaRow?.sql &&
+    (!parentsSchemaRow.sql.includes("'pending'") || !parentsSchemaRow.sql.includes("'teacher'"))
+  ) {
     const parentCols = db.prepare("PRAGMA table_info(parents)").all() as Array<{ name: string }>;
     const hasSv = parentCols.some((c) => c.name === "session_version");
     db.exec("PRAGMA foreign_keys = OFF");
@@ -446,7 +450,7 @@ function createSchema(db: DatabaseSync) {
           email TEXT NOT NULL UNIQUE,
           name TEXT NOT NULL DEFAULT '',
           avatar_url TEXT NOT NULL DEFAULT '',
-          role TEXT NOT NULL DEFAULT 'parent' CHECK(role IN ('owner','parent')),
+          role TEXT NOT NULL DEFAULT 'parent' CHECK(role IN ('owner','parent','teacher')),
           status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','disabled','pending')),
           created_at TEXT NOT NULL,
           last_login_at TEXT NOT NULL,
@@ -982,7 +986,7 @@ function toPublicParentAccount(row: Record<string, unknown>): ParentAccount {
     email: String(row.email || ""),
     name: String(row.name || ""),
     avatar_url: String(row.avatar_url || ""),
-    role: row.role === "owner" ? "owner" : "parent",
+    role: row.role === "owner" ? "owner" : row.role === "teacher" ? "teacher" : "parent",
     status: row.status === "disabled" ? "disabled" : row.status === "pending" ? "pending" : "active",
     created_at: String(row.created_at || ""),
     last_login_at: String(row.last_login_at || ""),
@@ -1078,6 +1082,48 @@ export function updateParentStatus(
   return { ok: true, parent: getParentById(parentId) || undefined };
 }
 
+/** Starter student profile + subject folders for a newly approved parent. */
+function seedStarterChild(parentId: string, parentName: string) {
+  const firstWord = (parentName || "").split(/\s+/)[0] || "";
+  createChild({
+    parent_id: parentId,
+    name: firstWord ? `طالب ${firstWord}` : "بطل المذاكرة",
+    grade_level: "الصف الرابع الابتدائي",
+    avatar: "🦁",
+    color: "#C44A20",
+    createStarterFolders: true,
+  });
+}
+
+/**
+ * Owner-only account management: change role (parent <-> teacher) and/or
+ * status. A role change or a non-active status bumps the session version so
+ * existing sessions die immediately (a demoted/promoted account must sign in
+ * again and land in the right place). Approving an account as an active
+ * parent seeds the starter child if it has none yet — teachers never get one.
+ */
+export function updateParentRoleStatus(
+  parentId: string,
+  patch: { role?: "parent" | "teacher"; status?: ParentStatus }
+): { ok: boolean; parent?: ParentAccount; error?: string } {
+  const db = getDb();
+  const existing = getParentById(parentId);
+  if (!existing) return { ok: false, error: "الحساب غير موجود" };
+  if (existing.role === "owner") return { ok: false, error: "لا يمكن تعديل حساب المالك" };
+  const nextRole = patch.role ?? (existing.role === "teacher" ? "teacher" : "parent");
+  const nextStatus = patch.status ?? existing.status;
+  const roleChanged = nextRole !== existing.role;
+  const revoke = roleChanged || nextStatus !== "active";
+  db.prepare(
+    `UPDATE parents SET role = ?, status = ?${revoke ? ", session_version = session_version + 1" : ""} WHERE id = ?`
+  ).run(nextRole, nextStatus, parentId);
+  if (nextRole === "parent" && nextStatus === "active") {
+    const kids = db.prepare("SELECT COUNT(*) AS n FROM children WHERE parent_id = ?").get(parentId) as { n: number };
+    if (Number(kids.n) === 0) seedStarterChild(parentId, existing.name);
+  }
+  return { ok: true, parent: getParentById(parentId) || undefined };
+}
+
 export function upsertGoogleParent(input: {
   googleSub: string;
   email: string;
@@ -1104,7 +1150,9 @@ export function upsertGoogleParent(input: {
     const nextRole: ParentRole =
       existing.role === "owner" || (configuredOwnerEmail && configuredOwnerEmail === email)
         ? "owner"
-        : "parent";
+        : existing.role === "teacher"
+          ? "teacher" // a teacher signing in again is never demoted to parent
+          : "parent";
     db.prepare(
       `UPDATE parents
        SET google_sub = COALESCE(google_sub, ?),
@@ -1156,16 +1204,10 @@ export function upsertGoogleParent(input: {
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(id, sub, email, name, avatarUrl, role, initialStatus, now, now);
 
-  // Auto-seed starter student profile + subject folders for the new parent
-  const firstWord = name.split(/\s+/)[0] || "";
-  createChild({
-    parent_id: id,
-    name: firstWord ? `طالب ${firstWord}` : "بطل المذاكرة",
-    grade_level: "الصف الرابع الابتدائي",
-    avatar: "🦁",
-    color: "#C44A20",
-    createStarterFolders: true,
-  });
+  if (role === "owner") seedStarterChild(id, name);
+  // A pending account gets NO starter child yet: the owner may approve it as
+  // a teacher (teachers never get an auto child), and a parent approved later
+  // gets the starter child at approval time (updateParentRoleStatus).
 
   const created = getParentById(id)!;
   return { ok: true, parent: created, isNew: true };

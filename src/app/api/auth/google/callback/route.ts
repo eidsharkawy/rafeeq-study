@@ -97,19 +97,24 @@ export async function GET(request: Request) {
     }
 
     if (result.parent.status === "pending") {
-      const pendingRes = redirectWithCleanup(`${baseUrl}/parent?authError=pending_approval`);
+      const pendingPath =
+        result.parent.role === "teacher" ? "/teacher?authError=pending_approval" : "/parent?authError=pending_approval";
+      const pendingRes = redirectWithCleanup(`${baseUrl}${pendingPath}`);
       clearStudentSessionCookie(pendingRes);
       return pendingRes;
     }
 
-    const res = NextResponse.redirect(`${baseUrl}/parent`, 302);
+    const isTeacher = result.parent.role === "teacher";
+    const res = NextResponse.redirect(`${baseUrl}${isTeacher ? "/teacher" : "/parent"}`, 302);
     clearOAuthStateCookie(res);
     clearStudentSessionCookie(res);
     attachParentSessionCookie(res, result.parent.id);
 
-    const firstChildId = resolveChildId(null, result.parent.id);
-    if (firstChildId) {
-      attachActiveChildCookie(res, firstChildId);
+    if (!isTeacher) {
+      const firstChildId = resolveChildId(null, result.parent.id);
+      if (firstChildId) {
+        attachActiveChildCookie(res, firstChildId);
+      }
     }
 
     return res;

@@ -131,9 +131,37 @@ export function parentQuizzesEnabledFor(parent: { role: string } | null | undefi
   return parent.role === "owner" || parentQuizzesForEveryone();
 }
 
-/** SQL fragment + params: only quizzes made by an owner account count while the feature is not on for everyone. */
-function visibilityClause(alias: string): { sql: string; params: number[] } {
-  return { sql: `(? = 1 OR ${alias}.parent_id IN (SELECT id FROM parents WHERE role = 'owner'))`, params: [parentQuizzesForEveryone() ? 1 : 0] };
+/**
+ * SQL fragment + params: only quizzes made by an owner account count while
+ * the feature is not on for everyone — plus class quizzes (teacher-classes)
+ * for a student whose membership is still approved, while the teacher flag
+ * is on, even if the parent-quizzes flag is off. A withdrawn/rejected
+ * student therefore cannot see or solve class quizzes anymore. The class
+ * tables are created lazily by teacher-classes.ts, so their existence is
+ * checked first (no circular import).
+ */
+function visibilityClause(alias: string, childId?: string): { sql: string; params: Array<number | string> } {
+  const base = `(? = 1 OR ${alias}.parent_id IN (SELECT id FROM parents WHERE role = 'owner')`;
+  const params: Array<number | string> = [parentQuizzesForEveryone() ? 1 : 0];
+  if (childId) {
+    const hasClassTables = getDb()
+      .prepare("SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'class_quizzes'")
+      .get();
+    if (hasClassTables) {
+      const env = (process.env.TEACHER_CLASSES || "").trim().toLowerCase();
+      const teacherFlag = env === "1" || env === "true" || getSetting("teacher_classes_enabled") === "1" ? 1 : 0;
+      params.push(teacherFlag, childId);
+      return {
+        sql: `${base} OR (? = 1 AND EXISTS (
+          SELECT 1 FROM class_quizzes cq
+          JOIN class_members cm ON cm.class_id = cq.class_id
+          WHERE cq.quiz_id = ${alias}.id AND cm.child_id = ? AND cm.status = 'approved'
+        )))`,
+        params,
+      };
+    }
+  }
+  return { sql: `${base})`, params };
 }
 
 // ============================================================================ types
@@ -283,25 +311,54 @@ function cleanText(v: unknown, max: number): string {
   return String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 }
 
+export interface CreateQuizOptions {
+  /** Teacher class quiz: assign only these approved class members (max 60),
+   *  link the quiz in class_quizzes, and skip the parent-quizzes flag (the
+   *  teacher-classes flag is checked by the caller). Bank questions still
+   *  need one unified grade; hand-written questions work with mixed grades
+   *  and without a library subject. */
+  classId?: string;
+  allowedChildIds?: string[];
+  subjectName?: string;
+}
+
 export function createParentQuiz(
   parent: { id: string; role: string },
-  input: CreateQuizInput
+  input: CreateQuizInput,
+  opts: CreateQuizOptions = {}
 ): { id: string; bankShort: number; assigned: number } | { error: string } {
-  if (!parentQuizzesEnabledFor(parent)) return { error: "الميزة دي مش متاحة لحسابك" };
+  const classMode = Boolean(opts.classId);
+  if (!classMode && !parentQuizzesEnabledFor(parent)) return { error: "الميزة دي مش متاحة لحسابك" };
   const d = db();
 
   const title = cleanText(input.title, 120);
   if (!title) return { error: "اكتب عنوان للاختبار" };
 
-  const childIds = [...new Set((input.childIds || []).map(String))].slice(0, 20);
+  const childIds = [...new Set((input.childIds || []).map(String))].slice(0, classMode ? 60 : 20);
   if (!childIds.length) return { error: "اختر طفل واحد على الأقل" };
   const children = childIds.map((id) => getChildById(id));
-  if (children.some((c) => !c || c.parent_id !== parent.id)) return { error: "اختيار الأطفال غير صحيح" };
+  if (classMode) {
+    const allowed = new Set(opts.allowedChildIds || []);
+    if (children.some((c) => !c) || childIds.some((id) => !allowed.has(id))) {
+      return { error: "اختيار الطلاب غير صحيح" };
+    }
+  } else if (children.some((c) => !c || c.parent_id !== parent.id)) {
+    return { error: "اختيار الأطفال غير صحيح" };
+  }
+  const bankWantEarly = Math.max(0, Math.min(50, Math.round(Number(input.bankCount) || 0)));
   const libs = new Set(childIds.map((id) => libraryIdForChild(id) || id));
-  if (libs.size > 1) return { error: "الأطفال دول في صفوف مختلفة. اعمل اختبار منفصل لكل صف" };
+  if (libs.size > 1 && (!classMode || bankWantEarly > 0)) {
+    return { error: "الأطفال دول في صفوف مختلفة. اعمل اختبار منفصل لكل صف" };
+  }
 
   const folders = visibleFolders(childIds[0]);
-  const subject = folders.find((f) => f.id === input.subjectId && f.kind === "subject");
+  const foundSubject = folders.find((f) => f.id === input.subjectId && f.kind === "subject");
+  // Hand-written class quiz: no library subject needed (mixed grades / empty bank).
+  const subject =
+    foundSubject ||
+    (classMode && bankWantEarly === 0
+      ? { id: "", name: cleanText(opts.subjectName, 60) || "فصل", subject_type: "other" as const }
+      : null);
   if (!subject) return { error: "المادة غير موجودة" };
   const allUnits = folders.filter((f) => f.parent_id === subject.id && f.kind === "unit");
   const wantedUnits = (input.unitIds || []).map(String);
@@ -403,7 +460,7 @@ export function createParentQuiz(
       options_json: JSON.stringify(c.options),
       correct_answer: c.options[c.correct],
       explanation_ar: c.explanation || "",
-      unit_name: "سؤال من ولي الأمر",
+      unit_name: classMode ? "سؤال من المدرس" : "سؤال من ولي الأمر",
     })),
   ];
   const order = shuffle(items);
@@ -425,6 +482,12 @@ export function createParentQuiz(
       `INSERT INTO parent_quiz_assignments (id, quiz_id, child_id, status, assigned_at, total) VALUES (?, ?, ?, 'pending', ?, ?)`
     );
     for (const cid of childIds) insA.run(`pqa-${crypto.randomUUID().slice(0, 12)}`, id, cid, created, order.filter(isShownQuestion).length);
+    if (classMode) {
+      d.exec(
+        "CREATE TABLE IF NOT EXISTS class_quizzes (quiz_id TEXT PRIMARY KEY, class_id TEXT NOT NULL, created_at TEXT NOT NULL)"
+      );
+      d.prepare("INSERT INTO class_quizzes (quiz_id, class_id, created_at) VALUES (?, ?, ?)").run(id, opts.classId!, created);
+    }
     d.exec("COMMIT");
   } catch (err) {
     d.exec("ROLLBACK");
@@ -665,7 +728,7 @@ function isRight(given: string, correct: string): boolean {
 }
 
 export function listChildQuizzes(childId: string) {
-  const vis = visibilityClause("q");
+  const vis = visibilityClause("q", childId);
   const d = db();
   const rows = d
     .prepare(
@@ -725,7 +788,7 @@ function loadDistractorPoolForQuiz(quiz: QuizRow, questions: QuestionRow[]): str
 }
 
 function loadAssignment(childId: string, aid: string) {
-  const vis = visibilityClause("q");
+  const vis = visibilityClause("q", childId);
   const a = db()
     .prepare(
       `SELECT a.* FROM parent_quiz_assignments a JOIN parent_quizzes q ON q.id = a.quiz_id

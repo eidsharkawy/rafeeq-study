@@ -91,6 +91,7 @@ export function AppShell({
     childrenList,
     activeChild,
     selectChild,
+    isTeacher,
   } = useApp();
   const [switcherOpen, setSwitcherOpen] = useState(false);
   // Quizzes from a parent: a nav item (with a badge) shows up only for a signed-in child who has some.
@@ -215,10 +216,10 @@ export function AppShell({
             </div>
             <div className="leading-tight hidden sm:block">
               <div className={`font-bold text-[18px] leading-[22px] tracking-tight whitespace-nowrap ${isParentShell ? "text-[#FFFDF9]" : "text-[#1F242B]"}`}>
-                {isParentShell ? "رفيق | ولي الأمر" : "رفيق"}
+                {isParentShell ? (isTeacher ? "رفيق | المدرس" : "رفيق | ولي الأمر") : "رفيق"}
               </div>
               <div className={`text-[11px] leading-[14px] whitespace-nowrap ${isParentShell ? "text-[#E4D9C8]" : "text-[#5C6370] hidden 2xl:block"}`}>
-                {isParentShell ? "منطقة الأهل للإدارة والمتابعة" : "رفيقك في المذاكرة"}
+                {isParentShell ? (isTeacher ? "فصلك وطلابك وكويزات الفصل" : "منطقة الأهل للإدارة والمتابعة") : "رفيقك في المذاكرة"}
               </div>
             </div>
           </Link>
@@ -332,8 +333,8 @@ export function AppShell({
                 <button
                   type="button"
                   onClick={parentLogout}
-                  title="خروج ولي الأمر للتحويل لشاشة دخول الطالب"
-                  aria-label="خروج ولي الأمر"
+                  title={isTeacher ? "تسجيل الخروج" : "خروج ولي الأمر للتحويل لشاشة دخول الطالب"}
+                  aria-label={isTeacher ? "تسجيل الخروج" : "خروج ولي الأمر"}
                   className={
                     isParentShell
                       ? "flex items-center justify-center gap-[6px] px-[12px] min-h-[42px] shrink-0 rounded-[12px] bg-[#FFFDF9] border border-[#E4D9C8] hover:border-[#C93B3B] text-[13px] font-bold text-[#C93B3B] transition-colors cursor-pointer"
@@ -341,7 +342,7 @@ export function AppShell({
                   }
                 >
                   <LogOut className="w-[16px] h-[16px]" />
-                  {isParentShell && <span className="hidden sm:inline whitespace-nowrap">خروج ولي الأمر</span>}
+                  {isParentShell && <span className="hidden sm:inline whitespace-nowrap">{isTeacher ? "خروج" : "خروج ولي الأمر"}</span>}
                 </button>
               </div>
             )}

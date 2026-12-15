@@ -17,14 +17,17 @@ import { markFeatureSeen } from "@/lib/new-features";
  * everything, so nothing is ever hidden from a child who knows its name.
  */
 export default function DiscoverPage() {
-  const { activeChild, density, authenticated } = useApp();
+  const { activeChild, density, authenticated, teacherClassesEnabled } = useApp();
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
   const simple = density === "simple" && !showAll;
 
   const results = useMemo(
-    () => searchFeatures(query, { audience: authenticated ? "all" : "kid", simple }),
-    [query, authenticated, simple]
+    () =>
+      searchFeatures(query, { audience: authenticated ? "all" : "kid", simple }).filter(
+        (f) => f.flag !== "teacherClasses" || teacherClassesEnabled
+      ),
+    [query, authenticated, simple, teacherClassesEnabled]
   );
   const searching = query.trim().length > 0;
 

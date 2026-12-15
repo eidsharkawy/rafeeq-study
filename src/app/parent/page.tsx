@@ -35,6 +35,7 @@ const TenMoreParentCard = dynamic(() => import("@/components/parent/TenMoreParen
 const WowParentCard = dynamic(() => import("@/components/parent/WowParentCard").then((m) => m.WowParentCard), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
 const PerfInsightsCard = dynamic(() => import("@/components/parent/PerfInsightsCard").then((m) => m.PerfInsightsCard), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
 import { InactivityBanner } from "@/components/parent/ParentInsightsCards";
+import { ParentClassesCard } from "@/components/parent/ParentClassesCard";
 const ParentInsightsCards = dynamic(() => import("@/components/parent/ParentInsightsCards").then((m) => m.ParentInsightsCards), { loading: () => <div className="h-40 rounded-3xl bg-[#F2EADB]/70 animate-pulse" /> });
 import type { FolderWithStats } from "@/lib/types";
 import { postToServiceWorker } from "@/lib/pwa-client";
@@ -127,6 +128,20 @@ function ParentContent() {
 
   if (!unlocked && !authenticated) {
     return <PinGate onUnlocked={() => setUnlocked(true)} />;
+  }
+
+  if (parentAccount?.role === "teacher") {
+    return (
+      <div className="max-w-md mx-auto my-4 px-4">
+        <div className="tactile-card rounded-3xl p-8 text-center space-y-4">
+          <p className="text-base font-extrabold text-[#1F242B]">حسابك معتمد كمدرس 🏫</p>
+          <p className="text-sm font-bold text-[#5C6370]">لوحة ولي الأمر مش متاحة لحساب المدرس. فصلك وطلابك في صفحة المدرسين.</p>
+          <a href="/teacher" className="tactile-btn tactile-btn-primary px-5 py-3 rounded-2xl text-sm font-extrabold inline-flex min-h-[48px] items-center">
+            روح لصفحة فصلك
+          </a>
+        </div>
+      </div>
+    );
   }
 
   const navGroups = parentNavGroups({ studyPlanEnabled, parentQuizzesEnabled, isOwner });
@@ -240,7 +255,12 @@ function ParentContent() {
         </div>
       )}
 
-      {tab === "summary" && <ParentSummaryTab onOpenTab={setTab} />}
+      {tab === "summary" && (
+        <>
+          <ParentClassesCard />
+          <ParentSummaryTab onOpenTab={setTab} />
+        </>
+      )}
 
       {tab === "folders" && (
         <FoldersManagerTab

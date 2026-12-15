@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Ban, BookOpen, CheckCircle2, HardDrive, Hourglass, RefreshCw, ShieldCheck, Users } from "lucide-react";
+import { Ban, BookOpen, CheckCircle2, GraduationCap, HardDrive, Hourglass, RefreshCw, School, ShieldCheck, Users } from "lucide-react";
 import type { ParentAccount } from "@/lib/types";
 
 export function AdminParentsTab() {
@@ -9,6 +9,8 @@ export function AdminParentsTab() {
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [classesFlag, setClassesFlag] = useState<"env" | "setting" | "off" | null>(null);
+  const [flagBusy, setFlagBusy] = useState(false);
 
   const loadParents = useCallback(async () => {
     setLoading(true);
@@ -27,21 +29,51 @@ export function AdminParentsTab() {
 
   useEffect(() => {
     loadParents();
+    fetch("/api/admin/teacher-classes", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => setClassesFlag(j?.flag ?? null))
+      .catch(() => setClassesFlag(null));
   }, [loadParents]);
+
+  const toggleClassesFlag = async () => {
+    if (classesFlag === null || classesFlag === "env") return;
+    setFlagBusy(true);
+    setError("");
+    try {
+      const res = await fetch("/api/admin/teacher-classes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled: classesFlag === "off" }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "تعذر تغيير حالة ميزة الفصول");
+      setClassesFlag(data.flag);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "خطأ");
+    } finally {
+      setFlagBusy(false);
+    }
+  };
 
   const handleToggleStatus = async (p: ParentAccount) => {
     const nextStatus = p.status === "active" ? "disabled" : "active";
     await updateStatus(p, nextStatus);
   };
 
-  const updateStatus = async (p: ParentAccount, nextStatus: "active" | "disabled") => {
+  const updateStatus = (p: ParentAccount, nextStatus: "active" | "disabled") =>
+    patchAccount(p, { status: nextStatus });
+
+  const patchAccount = async (
+    p: ParentAccount,
+    patch: { status?: "active" | "disabled"; role?: "parent" | "teacher" }
+  ) => {
     setUpdatingId(p.id);
     setError("");
     try {
       const res = await fetch(`/api/admin/parents/${p.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: nextStatus }),
+        body: JSON.stringify(patch),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "تعذر تحديث حالة الحساب");
@@ -79,6 +111,34 @@ export function AdminParentsTab() {
           <div className="text-xs font-bold text-[#C44A20]">إجمالي الكلمات</div>
           <div className="text-2xl font-extrabold text-[#C44A20]">{totalWords}</div>
         </div>
+      </div>
+
+      {/* Teacher classes feature flag (owner only) */}
+      <div className="tactile-card rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="text-base font-extrabold text-[#1F242B] flex items-center gap-2">
+            <School className="w-5 h-5 text-[#146B5E]" aria-hidden="true" />
+            ميزة المدرسين والفصول 🏫
+          </h3>
+          <p className="text-xs font-bold text-[#5C6370] mt-0.5">
+            {classesFlag === "env"
+              ? "مفعّلة من إعدادات السيرفر (TEACHER_CLASSES=1) ومش هتتقفل من هنا."
+              : classesFlag === "setting"
+                ? "مفعّلة: المدرسين المعتمدين يقدروا يعملوا فصولهم والطلاب ينضموا بالكود."
+                : "مقفولة: شاشات وAPIs الفصول مش شغالة لحد ما تفعّلها."}
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={flagBusy || classesFlag === null || classesFlag === "env"}
+          onClick={toggleClassesFlag}
+          aria-pressed={classesFlag !== "off" && classesFlag !== null}
+          className={`px-4 py-2.5 rounded-xl text-xs font-extrabold cursor-pointer min-h-[44px] disabled:opacity-50 ${
+            classesFlag === "off" ? "bg-[#146B5E] text-[#FFFDF9]" : "bg-[#C93B3B]/10 text-[#C93B3B]"
+          }`}
+        >
+          {classesFlag === "off" ? "تفعيل الميزة" : "إيقاف الميزة"}
+        </button>
       </div>
 
       {pendingCount > 0 && (
@@ -152,6 +212,10 @@ export function AdminParentsTab() {
                           <span className="px-2 py-0.5 rounded-full bg-[#146B5E] text-[#FFFDF9] text-[10px] font-extrabold">
                             المالك (أنت)
                           </span>
+                        ) : p.role === "teacher" ? (
+                          <span className="px-2 py-0.5 rounded-full bg-[#7A4FB5]/12 text-[#7A4FB5] text-[10px] font-extrabold">
+                            مدرس 🏫
+                          </span>
                         ) : (
                           <span className="px-2 py-0.5 rounded-full bg-[#2457A7]/12 text-[#2457A7] text-[10px] font-bold">
                             ولي أمر
@@ -207,6 +271,15 @@ export function AdminParentsTab() {
                       <button
                         type="button"
                         disabled={updatingId === p.id}
+                        onClick={() => patchAccount(p, { role: "teacher", status: "active" })}
+                        className="px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 bg-[#7A4FB5] text-[#FFFDF9]"
+                      >
+                        <GraduationCap className="w-3.5 h-3.5" />
+                        <span>اعتماد كمدرس</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={updatingId === p.id}
                         onClick={() => updateStatus(p, "disabled")}
                         className="px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 bg-[#C93B3B]/10 text-[#C93B3B] hover:bg-[#C93B3B]/20"
                       >
@@ -216,6 +289,23 @@ export function AdminParentsTab() {
                     </div>
                   )}
                   {!isOwner && !isPending && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={updatingId === p.id}
+                        onClick={() =>
+                          patchAccount(
+                            p,
+                            p.role === "teacher"
+                              ? { role: "parent", status: "active" }
+                              : { role: "teacher", status: "active" }
+                          )
+                        }
+                        className="px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 bg-[#7A4FB5]/10 text-[#7A4FB5] hover:bg-[#7A4FB5]/20 min-h-[44px]"
+                      >
+                        <GraduationCap className="w-3.5 h-3.5" />
+                        <span>{p.role === "teacher" ? "إرجاع ولي أمر" : "اعتماد كمدرس"}</span>
+                      </button>
                     <button
                       type="button"
                       disabled={updatingId === p.id}
@@ -238,6 +328,7 @@ export function AdminParentsTab() {
                         </>
                       )}
                     </button>
+                    </div>
                   )}
                 </div>
               );
