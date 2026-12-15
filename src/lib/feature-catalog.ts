@@ -84,6 +84,7 @@ export const FEATURE_CATALOG: FeatureEntry[] = [
   { id: "store", title: "متجر رفيق", desc: "لبّس رفيق واشتري إكسسوارات بنجومك", href: "/store", group: "progress", audience: "kid", keywords: "متجر لبس إكسسوارات نجوم شراء", core: true, newId: "store" },
   { id: "honor", title: "لوحة شرف العيلة", desc: "أبطال العيلة في المذاكرة", href: "/honor", group: "progress", audience: "kid", keywords: "شرف لوحة أبطال عيلة", newId: "honor" },
   { id: "certificates", title: "شهاداتي", desc: "شهادات التفوق اللي كسبتها", href: "/certificates", group: "progress", audience: "kid", keywords: "شهادات تفوق جوائز", core: true },
+  { id: "student-history", title: "سجلي", desc: "كل امتحاناتي وتحدياتي وتدريباتي ودرجاتي ونقطي", href: "/my-history", group: "progress", audience: "kid", keywords: "سجل تاريخ نتائج درجات امتحانات تحديات تدريب نقاط history", core: true, newId: "student-history" },
   { id: "report", title: "تقريري", desc: "تقرير تقدمك ودرجاتك", href: "/report", group: "progress", audience: "kid", keywords: "تقرير تقدم درجات" },
   // ---- لولي الأمر
   { id: "parent-summary", title: "ملخص اليوم لولي الأمر", desc: "عمل إيه النهارده، ضعيف في إيه، ومحتاج منك إيه", href: "/parent", group: "parent", audience: "parent", keywords: "ملخص ولي الأمر اليوم متابعة", newId: "parent-summary" },
