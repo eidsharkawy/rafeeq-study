@@ -235,10 +235,19 @@ function sanitizeAnswers(raw: unknown, allowed: Set<string>): Record<string, str
   const out: Record<string, string> = {};
   if (raw && typeof raw === "object") {
     for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
-      if (allowed.has(k) && typeof v === "string") out[k] = v.slice(0, 300);
+      if (allowed.has(k) && typeof v === "string" && v !== "") out[k] = v.slice(0, 300);
     }
   }
   return out;
+}
+
+/**
+ * Merge a payload with answers already saved on the server. Answers lock
+ * on first selection, so saved wins and the payload only fills gaps — an
+ * empty save/submit payload can never erase saved work.
+ */
+function mergeSavedAnswers(savedJson: string, raw: unknown, allowed: Set<string>): Record<string, string> {
+  return { ...sanitizeAnswers(raw, allowed), ...sanitizeAnswers(parseAnswers(savedJson), allowed) };
 }
 
 // ============================================================================ parent: options + create
@@ -933,7 +942,7 @@ export function saveChildAnswers(childId: string, aid: string, answersRaw: unkno
   const loaded = loadAssignment(childId, aid);
   if (!loaded) return { error: "الاختبار مش موجود" as const };
   if (loaded.a.status !== "started") return { ok: true };
-  const answers = sanitizeAnswers(answersRaw, new Set(loaded.questions.map((q) => q.id)));
+  const answers = mergeSavedAnswers(loaded.a.answers_json, answersRaw, new Set(loaded.questions.map((q) => q.id)));
   db().prepare("UPDATE parent_quiz_assignments SET answers_json = ? WHERE id = ? AND status = 'started'").run(JSON.stringify(answers), aid);
   return { ok: true };
 }
@@ -951,7 +960,15 @@ export function checkChildQuizAnswer(
   }
   const q = loaded.questions.find((item) => item.id === questionId);
   if (!q) return { ok: false as const, error: "السؤال مش موجود" };
-  const given = String(answer || "").trim();
+  const given = String(answer || "").trim().slice(0, 300);
+  // Persist immediately (first answer locks), not only on the debounced save.
+  const saved = parseAnswers(loaded.a.answers_json);
+  const locked = saved[questionId];
+  if (given !== "" && !locked) {
+    saved[questionId] = given;
+    db().prepare("UPDATE parent_quiz_assignments SET answers_json = ? WHERE id = ? AND status = 'started'")
+      .run(JSON.stringify(sanitizeAnswers(saved, new Set(loaded.questions.map((x) => x.id)))), aid);
+  }
   return {
     ok: true as const,
     correct: given !== "" && isRight(given, q.correct_answer),
@@ -965,7 +982,7 @@ export function submitChildAssignment(childId: string, aid: string, answersRaw: 
   if (a.status === "done") return { assignment: getChildAssignment(childId, aid) };
   if (a.status === "pending") return { error: "ابدأ الاختبار الأول" as const };
 
-  const answers = sanitizeAnswers(answersRaw ?? parseAnswers(a.answers_json), new Set(questions.map((q) => q.id)));
+  const answers = mergeSavedAnswers(a.answers_json, answersRaw, new Set(questions.map((q) => q.id)));
   // Corrupt stored questions (correct answer missing from the options) are
   // never shown by getChildAssignment, so they must not count here either:
   // the score is over the questions the child actually saw.

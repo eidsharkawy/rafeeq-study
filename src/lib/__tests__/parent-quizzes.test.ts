@@ -15,6 +15,8 @@ import {
   getParentQuizDetail,
   listChildQuizzes,
   listParentQuizzes,
+  checkChildQuizAnswer,
+  saveChildAnswers,
   submitChildAssignment,
 } from "../parent-quizzes";
 
@@ -275,5 +277,25 @@ describe("quiz counters exclude corrupt questions", () => {
     const done5 = done.find((x) => x.assignment_id === "asg-5")!;
     expect(done5.total).toBe(2);
     expect(done5.pct).toBe(50);
+  });
+});
+
+describe("answer safety: saved answers survive empty save/submit", () => {
+  it("check+save persist, {} does not erase, submit {} grades saved", () => {
+    seedQuiz("quiz-safe", [
+      { id: "pq-safe-1", bankId: null, options: ["أ", "ب"], correct: "أ" },
+      { id: "pq-safe-2", bankId: null, options: ["أ", "ب"], correct: "ب" },
+    ]);
+    seedAssignment("asg-safe", "quiz-safe");
+    expect(checkChildQuizAnswer("child-1", "asg-safe", "pq-safe-1", "أ").ok).toBe(true);
+    saveChildAnswers("child-1", "asg-safe", { "pq-safe-2": "ب" });
+    saveChildAnswers("child-1", "asg-safe", {});
+    const open = getChildAssignment("child-1", "asg-safe") as unknown as { answers: Record<string, string> };
+    expect(open.answers).toEqual({ "pq-safe-1": "أ", "pq-safe-2": "ب" });
+    const res = submitChildAssignment("child-1", "asg-safe", {}) as { assignment: { score: number; total: number } };
+    expect(res.assignment.score).toBe(2);
+    expect(res.assignment.total).toBe(2);
+    const again = submitChildAssignment("child-1", "asg-safe", {}) as { assignment: { score: number } };
+    expect(again.assignment.score).toBe(2);
   });
 });

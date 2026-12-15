@@ -11,6 +11,7 @@ process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
 import { afterAll, describe, expect, it } from "vitest";
 import { getDb, closeDb } from "../db";
 import {
+  checkMockExamAnswer,
   createMockExam,
   ensureLearningSchema,
   getExamOptions,
@@ -18,6 +19,7 @@ import {
   listMockExams,
   listParentMockExams,
   mockExamDefaultsForChild,
+  saveMockExamAnswers,
   submitMockExam,
 } from "../learning";
 import {
@@ -283,5 +285,40 @@ describe("parent summary", () => {
     expect(summary.some((c) => c.child.id === OTHER)).toBe(false);
     expect(listParentMockExams("parent-other", 5).map((c) => c.child.id)).toEqual([OTHER]);
     expect(listMockExams(OTHER)).toEqual([]);
+  });
+});
+
+describe("answer safety: server save, restore, empty submit", () => {
+  it("check saves each answer; reopening restores; submit {} grades saved, XP once", () => {
+    const created = createMockExam(HAZEM, "m2-math", [], 5, 60) as { id: string };
+    const open = openExam(HAZEM, created.id) as unknown as OpenExam & { answers: Record<string, string> };
+    expect(open.answers).toEqual({});
+    // Answer 4 correctly via check (simulator/mock per-answer path), 1 wrong.
+    open.questions.forEach((q, i) => {
+      const given = i < 4 ? `صح${q.id.slice(-1)}` : "غلط١";
+      const r = checkMockExamAnswer(HAZEM, created.id, q.id, given);
+      expect(r.ok).toBe(true);
+    });
+    // A later different answer for a locked question does not overwrite.
+    const first = open.questions[0];
+    checkMockExamAnswer(HAZEM, created.id, first.id, "غلط١");
+    // Restore on reopen.
+    const reopened = openExam(HAZEM, created.id) as unknown as OpenExam & { answers: Record<string, string> };
+    expect(Object.keys(reopened.answers)).toHaveLength(5);
+    expect(reopened.answers[first.id]).toBe(`صح${first.id.slice(-1)}`);
+    // Empty save/submit payloads never erase saved answers.
+    saveMockExamAnswers(HAZEM, created.id, {});
+    const res = submitMockExam(HAZEM, created.id, {}) as { exam: { score: number; total: number; report: { xp: number } } };
+    expect(res.exam.score).toBe(4);
+    expect(res.exam.total).toBe(5);
+    const xpRows = db.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(xp),0) AS xp FROM xp_events WHERE child_id = ? AND kind = 'exam' AND ref = ?")
+      .get(HAZEM, created.id) as { n: number; xp: number };
+    expect(xpRows.n).toBe(1);
+    // Double submit: same score, no extra XP.
+    const again = submitMockExam(HAZEM, created.id, {}) as { exam: { score: number } };
+    expect(again.exam.score).toBe(4);
+    const xpAfter = db.prepare("SELECT COUNT(*) AS n FROM xp_events WHERE child_id = ? AND kind = 'exam' AND ref = ?")
+      .get(HAZEM, created.id) as { n: number };
+    expect(xpAfter.n).toBe(1);
   });
 });

@@ -15,8 +15,8 @@ import { formatClock, type PublicQuestion } from "@/lib/learn-shared";
 import type { Fact } from "@/lib/times-content";
 
 type Started =
-  | { id: string; kind: "grade"; title: string; questions: PublicQuestion[] }
-  | { id: string; kind: "times"; title: string; facts: Fact[]; seconds: number };
+  | { id: string; kind: "grade"; title: string; questions: PublicQuestion[]; saved_answers?: Record<string, string> }
+  | { id: string; kind: "times"; title: string; facts: Fact[]; seconds: number; saved_answers?: RunnerAnswer[]; seconds_left?: number };
 
 interface Result {
   score: number;
@@ -54,6 +54,15 @@ export default function ChallengeRunPage({ params }: { params: Promise<{ id: str
       return;
     }
     setData(j);
+    if (j.kind === "grade" && j.saved_answers) {
+      // Restore answers saved on the server (locked, as when first chosen).
+      setAnswers(j.saved_answers);
+      const locked: Record<string, boolean> = {};
+      for (const k of Object.keys(j.saved_answers)) locked[k] = true;
+      setLockedIds(locked);
+      const firstOpen = (j.questions as PublicQuestion[]).findIndex((q) => !j.saved_answers[q.id]);
+      setIndex(firstOpen === -1 ? Math.max(0, j.questions.length - 1) : firstOpen);
+    }
     setReady(true);
     startedAt.current = Date.now();
   };
