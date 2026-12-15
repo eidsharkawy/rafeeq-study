@@ -459,6 +459,16 @@ export function choiceCountFor(libraryId: KgLibraryId): 3 | 4 {
   return libraryId === "lib:kg1" ? 3 : 4;
 }
 
+/** First math-book unit of the library: the home of picture addition/subtraction practice. */
+export function kgArithmeticUnitId(libraryId: KgLibraryId): string {
+  return libraryId === "lib:kg1" ? "kg1-mth-01" : "kg2-mth-01";
+}
+
+/** Deep link that opens picture addition/subtraction practice immediately. */
+export function kgArithmeticHref(libraryId: KgLibraryId): string {
+  return `/kg/${kgArithmeticUnitId(libraryId)}?practice=arithmetic`;
+}
+
 function roundLimitFor(libraryId: KgLibraryId): number {
   return libraryId === "lib:kg1" ? 5 : 6;
 }
