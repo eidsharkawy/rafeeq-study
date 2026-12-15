@@ -24,6 +24,7 @@ interface ExamPayload {
   finished_at?: string | null;
   units: Array<{ id: string; name: string }>;
   questions?: PublicExamQuestion[];
+  answers?: Record<string, string>;
   seconds_left?: number;
   score?: number;
   duration_sec?: number;
@@ -144,21 +145,25 @@ function Runner({ exam, onDone }: { exam: ExamPayload; onDone: (e: ExamPayload) 
   const storeKey = `rafeeq-exam-${exam.id}`;
   const questions = exam.questions || [];
   const [answers, setAnswers] = useState<Record<string, string>>(() => {
+    // Server-saved answers win; localStorage only fills gaps (offline save).
+    let local: Record<string, string> = {};
     try {
-      return JSON.parse(localStorage.getItem(storeKey) || "{}");
+      local = JSON.parse(localStorage.getItem(storeKey) || "{}");
     } catch {
-      return {};
+      local = {};
     }
+    return { ...local, ...(exam.answers || {}) };
   });
   const [lockedIds, setLockedIds] = useState<Record<string, boolean>>(() => {
     const out: Record<string, boolean> = {};
+    let local: Record<string, string> = {};
     try {
-      const saved = JSON.parse(localStorage.getItem(storeKey) || "{}") as Record<string, string>;
-      for (const [k, v] of Object.entries(saved)) {
-        if (String(v || "").trim()) out[k] = true;
-      }
+      local = JSON.parse(localStorage.getItem(storeKey) || "{}") as Record<string, string>;
     } catch {
       /* ignore */
+    }
+    for (const [k, v] of Object.entries({ ...local, ...(exam.answers || {}) })) {
+      if (String(v || "").trim()) out[k] = true;
     }
     return out;
   });
@@ -170,6 +175,18 @@ function Runner({ exam, onDone }: { exam: ExamPayload; onDone: (e: ExamPayload) 
   const sent = useRef(false);
   const answersRef = useRef(answers);
   answersRef.current = answers;
+
+  useEffect(() => {
+    // Push any local-only answers up so the server copy is complete.
+    if (Object.keys(answersRef.current).length) {
+      void fetch(`/api/learn/exam/${exam.id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "save", answers: answersRef.current }),
+      }).catch(() => undefined);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const submit = useCallback(async () => {
     if (sent.current) return;

@@ -21,18 +21,24 @@ interface Props {
   /** Show the correct answer for a moment after a mistake. */
   showCorrection?: boolean;
   onFinish: (answers: RunnerAnswer[]) => void;
+  /** Answers already saved on the server (resume where the child left off). */
+  initialAnswers?: RunnerAnswer[];
+  /** Called with the full answer list after each answer (server save). */
+  onAnswer?: (answers: RunnerAnswer[]) => void;
+  /** Seconds left from the server clock when resuming a timed run. */
+  initialSecondsLeft?: number;
 }
 
 const KEYS = ["7", "8", "9", "4", "5", "6", "1", "2", "3"];
 
-export function QuizRunner({ facts, timeLimitSec, showCorrection = true, onFinish }: Props) {
-  const [index, setIndex] = useState(0);
+export function QuizRunner({ facts, timeLimitSec, showCorrection = true, onFinish, initialAnswers, onAnswer, initialSecondsLeft }: Props) {
+  const [index, setIndex] = useState(() => Math.min(initialAnswers?.length || 0, Math.max(0, facts.length - 1)));
   const [typed, setTyped] = useState("");
   const [flash, setFlash] = useState<"" | "ok" | "bad">("");
   const [lastBattle, setLastBattle] = useState<{ key: string; correct: boolean } | null>(null);
-  const [secondsLeft, setSecondsLeft] = useState(timeLimitSec ?? 0);
+  const [secondsLeft, setSecondsLeft] = useState(initialSecondsLeft ?? timeLimitSec ?? 0);
   const startedAt = useRef(Date.now());
-  const answers = useRef<RunnerAnswer[]>([]);
+  const answers = useRef<RunnerAnswer[]>(initialAnswers ? [...initialAnswers] : []);
   const locked = useRef(false);
   const finished = useRef(false);
   const typedRef = useRef("");
@@ -48,8 +54,14 @@ export function QuizRunner({ facts, timeLimitSec, showCorrection = true, onFinis
   }, [onFinish]);
 
   useEffect(() => {
+    // Resumed with every fact already answered (submit had failed): finish now.
+    if (initialAnswers && facts.length > 0 && initialAnswers.length >= facts.length) finish();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
     if (!timeLimitSec) return;
-    const end = Date.now() + timeLimitSec * 1000;
+    const end = Date.now() + (initialSecondsLeft ?? timeLimitSec) * 1000;
     const timer = setInterval(() => {
       const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
       setSecondsLeft(left);
@@ -59,7 +71,7 @@ export function QuizRunner({ facts, timeLimitSec, showCorrection = true, onFinis
       }
     }, 200);
     return () => clearInterval(timer);
-  }, [timeLimitSec, finish]);
+  }, [timeLimitSec, initialSecondsLeft, finish]);
 
   const current = facts[index];
   const expectedLen = current ? String(factAnswer(current)).length : 0;
@@ -71,6 +83,7 @@ export function QuizRunner({ facts, timeLimitSec, showCorrection = true, onFinis
       const given = value === "" ? null : Number(value);
       const ms = Date.now() - startedAt.current;
       answers.current.push({ a: current.a, b: current.b, given, ms });
+      onAnswer?.([...answers.current]);
       const correct = given === factAnswer(current);
       setFlash(correct ? "ok" : "bad");
       setLastBattle({ key: `tt:${index}:${current.a}x${current.b}`, correct });
@@ -89,7 +102,7 @@ export function QuizRunner({ facts, timeLimitSec, showCorrection = true, onFinis
         startedAt.current = Date.now();
       }, delay);
     },
-    [current, facts.length, finish, index, showCorrection]
+    [current, facts.length, finish, index, showCorrection, onAnswer]
   );
 
   const press = useCallback(

@@ -11,7 +11,7 @@ import { simulatorGrade } from "@/lib/wow-core";
 
 interface Subject { id: string; name: string; questions: number }
 interface Q { id: string; prompt: string; options: string[] }
-interface Exam { id: string; title: string; total: number; time_limit_sec: number; questions?: Q[]; seconds_left?: number }
+interface Exam { id: string; title: string; total: number; time_limit_sec: number; questions?: Q[]; seconds_left?: number; answers?: Record<string, string>; status?: string }
 interface Result {
   score: number; total: number; duration_sec: number;
   report: { pct: number; xp: number; timedOut?: boolean;
@@ -46,6 +46,31 @@ function Inner() {
     }).catch(() => {});
   }, [activeChild?.id]);
 
+  // Resume an unfinished simulator paper after closing/reopening: answers
+  // are saved on the server as the child goes.
+  useEffect(() => {
+    if (!activeChild?.id || exam || result) return;
+    let savedId = "";
+    try { savedId = localStorage.getItem(`rafeeq-sim-exam-${activeChild.id}`) || ""; } catch { savedId = ""; }
+    if (!savedId) return;
+    fetch(`/api/learn/exam/${savedId}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (!j?.exam) return;
+        if (j.exam.status === "done") {
+          try { localStorage.removeItem(`rafeeq-sim-exam-${activeChild.id}`); } catch { /* ignore */ }
+          return;
+        }
+        if (!j.exam.questions?.length) return;
+        submittedRef.current = false;
+        setAnswers(j.exam.answers || {});
+        setExam(j.exam);
+        setLeft(j.exam.seconds_left ?? j.exam.time_limit_sec);
+      })
+      .catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeChild?.id]);
+
   const submit = useCallback(async () => {
     if (!exam || submittedRef.current) return;
     submittedRef.current = true;
@@ -56,9 +81,16 @@ function Inner() {
     }).catch(() => null);
     const j = await res?.json().catch(() => null);
     setBusy(false);
-    if (j?.exam) setResult(j.exam as Result);
-    else setError(j?.error || "حصلت مشكلة في التسليم — جرّب تاني");
-  }, [exam]);
+    if (j?.exam) {
+      setResult(j.exam as Result);
+      try { localStorage.removeItem(`rafeeq-sim-exam-${activeChild?.id || ""}`); } catch { /* ignore */ }
+    } else {
+      // Allow retrying: a failed submit must not lock the paper forever.
+      // Answers are saved on the server, so the retry grades them all.
+      submittedRef.current = false;
+      setError(j?.error || "حصلت مشكلة في التسليم — جرّب تاني");
+    }
+  }, [exam, activeChild?.id]);
 
   useEffect(() => {
     if (!exam || result) return;
@@ -82,6 +114,8 @@ function Inner() {
     const got = await fetch(`/api/learn/exam/${j.id}`, { cache: "no-store" }).then((r) => r.json()).catch(() => null);
     setBusy(false);
     if (!got?.exam?.questions?.length) { setError("الامتحان فاضي — جرّب مادة تانية"); return; }
+    try { localStorage.setItem(`rafeeq-sim-exam-${activeChild?.id || ""}`, j.id); } catch { /* ignore */ }
+    setAnswers(got.exam.answers || {});
     setExam(got.exam);
     setLeft(got.exam.seconds_left ?? got.exam.time_limit_sec);
   }

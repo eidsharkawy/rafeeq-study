@@ -5,7 +5,7 @@ import path from "node:path";
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "rafeeq-daily-challenge-test-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
 
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { getDb, closeDb } from "../db";
 import { dayKey } from "../dates";
 import {
@@ -14,6 +14,9 @@ import {
   ensureLearningSchema,
   getChallengesHub,
   nextChallengeDayKey,
+  saveChallengeAnswers,
+  startChallenge,
+  submitChallenge,
   weekKey,
 } from "../learning";
 
@@ -105,5 +108,52 @@ describe("challenges hub after the daily switch", () => {
     const me = hub.leaderboard.find((p) => p.id === "kid-daily-1")!;
     expect(me.week_points).toBeGreaterThanOrEqual(90);
     expect(me.total_points).toBeGreaterThanOrEqual(90);
+  });
+});
+
+describe("times challenge overtime never zeroes correct answers", () => {
+  it("30/30 correct in 119s scores 30, base points 150 (no bonus), XP once; saved answers survive {} submit", () => {
+    // Tuesday 2026-12-15 14:36 Riyadh — a challenge day.
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-15T11:36:08.000Z"));
+    try {
+      const db = getDb();
+      ensureLearningSchema();
+      const hub = getChallengesHub("kid-daily-1")!;
+      const times = hub.challenges.find((c) => c.kind === "times")!;
+      expect(times).toBeTruthy();
+      const started = startChallenge("kid-daily-1", times.id) as unknown as {
+        facts: Array<{ a: number; b: number }>;
+        saved_answers: unknown[];
+      };
+      expect(started.facts).toHaveLength(30);
+      const answers = started.facts.map((f) => ({ a: f.a, b: f.b, given: f.a * f.b }));
+      // Save as the child goes, then reopen: answers restore.
+      saveChallengeAnswers("kid-daily-1", times.id, answers);
+      saveChallengeAnswers("kid-daily-1", times.id, []);
+      const reopened = startChallenge("kid-daily-1", times.id) as unknown as { saved_answers: unknown[] };
+      expect(reopened.saved_answers).toHaveLength(30);
+      // Finish overtime: 119 seconds after the server start.
+      vi.setSystemTime(new Date("2026-12-15T11:38:07.000Z"));
+      const res = submitChallenge("kid-daily-1", times.id, { answers: [] }) as unknown as {
+        score: number; total: number; points: number; duration_sec: number; xp: number;
+      };
+      expect(res.score).toBe(30);
+      expect(res.total).toBe(30);
+      expect(res.duration_sec).toBe(119);
+      expect(res.points).toBe(150); // 30*5 base, >=25 bonus only in time
+      expect(res.xp).toBe(30);
+      // Double submit is refused, XP granted exactly once.
+      const again = submitChallenge("kid-daily-1", times.id, { answers }) as unknown as { error?: string };
+      expect(again.error).toBeTruthy();
+      const xpRows = db.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(xp),0) AS xp FROM xp_events WHERE child_id = 'kid-daily-1' AND kind = 'challenge' AND ref = ?")
+        .get(times.id) as { n: number; xp: number };
+      expect(xpRows).toEqual({ n: 1, xp: 30 });
+      const entry = db.prepare("SELECT score, points FROM challenge_entries WHERE challenge_id = ? AND child_id = 'kid-daily-1'")
+        .get(times.id) as { score: number; points: number };
+      expect(entry).toEqual({ score: 30, points: 150 });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

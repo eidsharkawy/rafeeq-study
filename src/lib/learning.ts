@@ -915,6 +915,40 @@ export function createMockExam(childId: string, subjectId: string, unitIds: stri
   return { id };
 }
 
+/** Saved answers map from answers_json ({} when absent/corrupt). */
+function parseSavedAnswers(json: string | null | undefined): Record<string, string> {
+  try {
+    const v = JSON.parse(json || "{}") as unknown;
+    if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+    const out: Record<string, string> = {};
+    for (const [k, val] of Object.entries(v as Record<string, unknown>)) {
+      if (typeof val === "string" && val !== "") out[k] = val.slice(0, 300);
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Merge a submit/save payload with answers already saved on the server.
+ * Answers lock on first selection in the UI (battle feedback follows), so a
+ * saved answer always wins; the payload only fills gaps. An empty payload
+ * therefore never erases saved work.
+ */
+function mergeSavedAnswers(saved: Record<string, string>, raw: unknown, allowed?: Set<string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+    for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+      if (typeof v === "string" && v !== "" && (!allowed || allowed.has(k))) out[k] = v.slice(0, 300);
+    }
+  }
+  for (const [k, v] of Object.entries(saved)) {
+    if (!allowed || allowed.has(k)) out[k] = v;
+  }
+  return out;
+}
+
 function loadExam(childId: string, examId: string): ExamRow | null {
   const row = db().prepare("SELECT * FROM mock_exams WHERE id = ? AND child_id = ?").get(examId, childId) as unknown as ExamRow | undefined;
   return row || null;
@@ -988,7 +1022,12 @@ export function getMockExam(childId: string, examId: string) {
       ];
     });
   // Total counts only the questions actually shown (corrupt ones are skipped).
-  return { ...base, total: questions.length, questions, seconds_left: mockExamSecondsLeft(exam.started_at, exam.time_limit_sec) };
+  // answers: what is already saved on the server, so reopening the exam
+  // (mock or simulator) restores the child's work instead of a blank sheet.
+  const saved = parseSavedAnswers(exam.answers_json);
+  const shown = new Set(questions.map((q) => q.id));
+  const answers = Object.fromEntries(Object.entries(saved).filter(([k]) => shown.has(k)));
+  return { ...base, total: questions.length, questions, answers, seconds_left: mockExamSecondsLeft(exam.started_at, exam.time_limit_sec) };
 }
 
 export interface ExamReviewItem {
@@ -1057,11 +1096,10 @@ export function submitMockExam(childId: string, examId: string, answersRaw: unkn
   const exam = loadExam(childId, examId);
   if (!exam) return { error: "الامتحان مش موجود" as const };
   if (exam.status === "done") return { exam: getMockExam(childId, examId) };
-  const answers: Record<string, string> = {};
-  if (answersRaw && typeof answersRaw === "object") {
-    for (const [k, v] of Object.entries(answersRaw as Record<string, unknown>)) if (typeof v === "string") answers[k] = v.slice(0, 300);
-  }
   const order = JSON.parse(exam.question_ids_json) as Array<{ id: string; unit: string }>;
+  // Grade the union of server-saved answers and the payload (saved wins);
+  // a {} payload after a close/timeout must not zero the exam.
+  const answers = mergeSavedAnswers(parseSavedAnswers(exam.answers_json), answersRaw, new Set(order.map((o) => o.id)));
   const units = JSON.parse(exam.unit_ids_json) as Array<{ id: string; name: string }>;
   const unitName = new Map(units.map((u) => [u.id, u.name]));
   const ids = order.map((o) => o.id);
@@ -1132,9 +1170,20 @@ export function submitMockExam(childId: string, examId: string, answersRaw: unkn
     xp,
   };
   d.prepare(
-    `UPDATE mock_exams SET status = 'done', answers_json = ?, score = ?, total = ?, duration_sec = ?, report_json = ?, finished_at = ? WHERE id = ?`
+    `UPDATE mock_exams SET status = 'done', answers_json = ?, score = ?, total = ?, duration_sec = ?, report_json = ?, finished_at = ? WHERE id = ? AND status = 'active'`
   ).run(JSON.stringify(answers), score, total, Math.min(duration, exam.time_limit_sec + 120), JSON.stringify(report), nowIso(), exam.id);
   return { exam: getMockExam(childId, examId) };
+}
+
+/** Save answers-so-far on the server (fill gaps only; saved answers lock). */
+export function saveMockExamAnswers(childId: string, examId: string, answersRaw: unknown) {
+  const exam = loadExam(childId, examId);
+  if (!exam) return { error: "الامتحان مش موجود" as const };
+  if (exam.status !== "active") return { ok: true as const, answers: parseSavedAnswers(exam.answers_json) };
+  const order = JSON.parse(exam.question_ids_json) as Array<{ id: string; unit: string }>;
+  const merged = mergeSavedAnswers(parseSavedAnswers(exam.answers_json), answersRaw, new Set(order.map((o) => o.id)));
+  db().prepare("UPDATE mock_exams SET answers_json = ? WHERE id = ? AND status = 'active'").run(JSON.stringify(merged), examId);
+  return { ok: true as const, answers: merged };
 }
 
 /** تقييم إجابة سؤال واحد في الامتحان المحاكي/التجريبي دون كشف الإجابة الصحيحة. */
@@ -1156,7 +1205,15 @@ export function checkMockExamAnswer(
     .prepare("SELECT correct_answer FROM questions WHERE id = ?")
     .get(questionId) as { correct_answer: string } | undefined;
   if (!row) return { ok: false as const, error: "السؤال مش موجود" };
-  const given = String(answer || "").trim();
+  const given = String(answer || "").trim().slice(0, 300);
+  // Persist this answer immediately (first answer locks), so closing the
+  // page or the timer expiring can never lose it.
+  const saved = parseSavedAnswers(exam.answers_json);
+  const locked = saved[questionId];
+  if (given !== "" && !locked) {
+    saved[questionId] = given;
+    db().prepare("UPDATE mock_exams SET answers_json = ? WHERE id = ? AND status = 'active'").run(JSON.stringify(saved), examId);
+  }
   return {
     ok: true as const,
     correct: given !== "" && normalizeAnswer(given) === normalizeAnswer(row.correct_answer),
@@ -1494,12 +1551,22 @@ export function startChallenge(childId: string, challengeId: string) {
   if ("error" in r) return r;
   const d = db();
   const entry = d.prepare("SELECT * FROM challenge_entries WHERE challenge_id = ? AND child_id = ?").get(challengeId, childId) as
-    | { completed_at: string | null; started_at: string }
+    | { completed_at: string | null; started_at: string; answers_json: string }
     | undefined;
   if (entry?.completed_at) return { error: "خلصت تحدي النهارده، استنى تحدي بكره", status: 409 };
   if (!entry) d.prepare("INSERT INTO challenge_entries (challenge_id, child_id, started_at) VALUES (?, ?, ?)").run(challengeId, childId, nowIso());
   const payload = JSON.parse(r.ch.payload_json);
-  if (r.ch.kind === "times") return { id: r.ch.id, kind: "times" as const, title: r.ch.title, facts: payload.facts, seconds: payload.seconds };
+  const startedAt = entry?.started_at || nowIso();
+  if (r.ch.kind === "times") {
+    // Restore answers saved so far; seconds_left is from the server start.
+    let saved: unknown[] = [];
+    try { const v = JSON.parse(entry?.answers_json || "[]"); if (Array.isArray(v)) saved = v; } catch { saved = []; }
+    const elapsed = Math.max(0, Math.round((Date.now() - new Date(startedAt).getTime()) / 1000));
+    return {
+      id: r.ch.id, kind: "times" as const, title: r.ch.title, facts: payload.facts, seconds: payload.seconds,
+      saved_answers: saved, seconds_left: Math.max(0, (payload.seconds || TIMES_CHALLENGE_SECONDS) - elapsed),
+    };
+  }
   const ids: string[] = payload.question_ids || [];
   const rows = ids.length
     ? (d.prepare(`SELECT id, question_type, prompt, options_json FROM questions WHERE id IN (${placeholders(ids.length)})`).all(...ids) as Array<{
@@ -1518,7 +1585,54 @@ export function startChallenge(childId: string, challengeId: string) {
         options: q.question_type === "true_false" ? ["صح", "خطأ"] : shuffle(parseOptions(q.options_json), seededRandom(challengeId + id)),
       };
     });
-  return { id: r.ch.id, kind: "grade" as const, title: r.ch.title, questions };
+  const saved = parseSavedAnswers(entry?.answers_json);
+  const shown = new Set(questions.map((q) => q.id));
+  return {
+    id: r.ch.id, kind: "grade" as const, title: r.ch.title, questions,
+    saved_answers: Object.fromEntries(Object.entries(saved).filter(([k]) => shown.has(k))),
+  };
+}
+
+/** Save challenge answers-so-far on the server (fill gaps only; first answer locks). */
+export function saveChallengeAnswers(childId: string, challengeId: string, answersRaw: unknown) {
+  const r = loadChallengeFor(childId, challengeId);
+  if ("error" in r) return r;
+  const d = db();
+  const entry = d.prepare("SELECT completed_at, answers_json FROM challenge_entries WHERE challenge_id = ? AND child_id = ?").get(challengeId, childId) as
+    | { completed_at: string | null; answers_json: string }
+    | undefined;
+  if (!entry) return { error: "ابدأ التحدي الأول", status: 400 };
+  if (entry.completed_at) return { ok: true as const };
+  const payload = JSON.parse(r.ch.payload_json);
+  if (r.ch.kind === "times") {
+    const facts = (payload.facts || []) as Array<{ a: number; b: number }>;
+    let saved: Array<{ a: number; b: number; given: unknown }> = [];
+    try { const v = JSON.parse(entry.answers_json || "[]"); if (Array.isArray(v)) saved = v; } catch { saved = []; }
+    const given = Array.isArray(answersRaw) ? (answersRaw as Array<{ a?: unknown; b?: unknown; given?: unknown }>) : [];
+    // Answered prefix only, by fact index (facts may repeat later).
+    const prefix: Array<{ a: number; b: number; given: unknown }> = [];
+    for (let i = 0; i < facts.length; i++) {
+      const f = facts[i];
+      const prev = saved[i];
+      const g = given[i];
+      const val =
+        prev && prev.given !== null && prev.given !== undefined && prev.given !== ""
+          ? prev.given
+          : g && Number(g.a) === f.a && Number(g.b) === f.b
+            ? g.given
+            : null;
+      if (val === null || val === undefined || val === "") break;
+      prefix.push({ a: f.a, b: f.b, given: val });
+    }
+    d.prepare("UPDATE challenge_entries SET answers_json = ? WHERE challenge_id = ? AND child_id = ? AND completed_at IS NULL")
+      .run(JSON.stringify(prefix).slice(0, 20000), challengeId, childId);
+    return { ok: true as const, saved_answers: prefix };
+  }
+  const ids: string[] = payload.question_ids || [];
+  const merged = mergeSavedAnswers(parseSavedAnswers(entry.answers_json), answersRaw, new Set(ids));
+  d.prepare("UPDATE challenge_entries SET answers_json = ? WHERE challenge_id = ? AND child_id = ? AND completed_at IS NULL")
+    .run(JSON.stringify(merged).slice(0, 20000), challengeId, childId);
+  return { ok: true as const, saved_answers: merged };
 }
 
 export function submitChallenge(childId: string, challengeId: string, body: { answers?: unknown }) {
@@ -1526,7 +1640,7 @@ export function submitChallenge(childId: string, challengeId: string, body: { an
   if ("error" in r) return r;
   const d = db();
   const entry = d.prepare("SELECT * FROM challenge_entries WHERE challenge_id = ? AND child_id = ?").get(challengeId, childId) as
-    | { completed_at: string | null; started_at: string }
+    | { completed_at: string | null; started_at: string; answers_json: string }
     | undefined;
   if (!entry) return { error: "ابدأ التحدي الأول", status: 400 };
   if (entry.completed_at) return { error: "اتسجلت نتيجتك قبل كده", status: 409 };
@@ -1538,20 +1652,31 @@ export function submitChallenge(childId: string, challengeId: string, body: { an
   let details: unknown[] = [];
   if (r.ch.kind === "times") {
     const facts = payload.facts as Array<{ a: number; b: number }>;
-    const given = Array.isArray(body.answers) ? (body.answers as Array<{ a?: unknown; b?: unknown; given?: unknown }>) : [];
+    const payloadGiven = Array.isArray(body.answers) ? (body.answers as Array<{ a?: unknown; b?: unknown; given?: unknown }>) : [];
+    // Merge with answers saved on the server as the child went (saved wins
+    // per fact; payload fills gaps) so a late/empty submit keeps the work.
+    let saved: Array<{ a?: unknown; b?: unknown; given?: unknown }> = [];
+    try { const v = JSON.parse(entry.answers_json || "[]"); if (Array.isArray(v)) saved = v; } catch { saved = []; }
+    const given = facts.map((f, i) => {
+      const sv = saved[i];
+      if (sv && Number(sv.a) === f.a && Number(sv.b) === f.b && sv.given !== null && sv.given !== undefined && sv.given !== "") return sv;
+      return payloadGiven[i];
+    });
     total = facts.length;
-    // Answers must follow the challenge's fact order; anything after the time limit (+10s grace) doesn't count.
+    // Overtime never zeroes correct answers: score counts every correct
+    // answer; only the >=25 speed/achievement bonus needs finishing inside
+    // the limit (+10s grace). Base points (5 per correct) always count.
     const inTime = duration <= TIMES_CHALLENGE_SECONDS + 10;
-    given.slice(0, facts.length).forEach((g, i) => {
+    given.forEach((g, i) => {
       const f = facts[i];
-      const ok = inTime && Number(g?.a) === f.a && Number(g?.b) === f.b && Number(g?.given) === factAnswer(f);
+      const ok = Boolean(g) && Number(g?.a) === f.a && Number(g?.b) === f.b && Number(g?.given) === factAnswer(f);
       if (ok) score++;
     });
-    details = given.slice(0, facts.length).map((g, i) => ({ a: facts[i].a, b: facts[i].b, given: g?.given ?? null, answer: factAnswer(facts[i]) }));
-    points = score * 5 + (score >= 25 ? 15 : 0);
+    details = given.map((g, i) => ({ a: facts[i].a, b: facts[i].b, given: g?.given ?? null, answer: factAnswer(facts[i]) }));
+    points = score * 5 + (inTime && score >= 25 ? 15 : 0);
   } else {
     const ids: string[] = payload.question_ids || [];
-    const answers = (body.answers && typeof body.answers === "object" ? body.answers : {}) as Record<string, unknown>;
+    const answers = mergeSavedAnswers(parseSavedAnswers(entry.answers_json), body.answers, new Set(ids));
     const rows = ids.length
       ? (d.prepare(`SELECT id, prompt, correct_answer, explanation_ar FROM questions WHERE id IN (${placeholders(ids.length)})`).all(...ids) as Array<{
           id: string; prompt: string; correct_answer: string; explanation_ar: string;
@@ -1571,9 +1696,10 @@ export function submitChallenge(childId: string, challengeId: string, body: { an
     const speed = score >= Math.ceil(total * 0.7) ? Math.max(0, Math.min(10, Math.round((total * 20 - duration) / (total * 2)))) : 0;
     points = score * 10 + (total > 0 && score === total ? 20 : 0) + speed;
   }
-  d.prepare(
-    "UPDATE challenge_entries SET completed_at = ?, score = ?, total = ?, duration_sec = ?, points = ?, answers_json = ? WHERE challenge_id = ? AND child_id = ?"
+  const upd = d.prepare(
+    "UPDATE challenge_entries SET completed_at = ?, score = ?, total = ?, duration_sec = ?, points = ?, answers_json = ? WHERE challenge_id = ? AND child_id = ? AND completed_at IS NULL"
   ).run(nowIso(), score, total, duration, points, JSON.stringify(details).slice(0, 20000), challengeId, childId);
+  if (Number(upd.changes) === 0) return { error: "اتسجلت نتيجتك قبل كده", status: 409 };
   grantBadge(childId, "challenger");
   const xp = awardActivityXp(childId, "challenge", Math.round(points / 5), challengeId, 60);
   return { score, total, points, duration_sec: duration, xp, details };
@@ -1591,8 +1717,8 @@ export function checkChallengeAnswer(
   if (r.ch.kind !== "grade") return { ok: false as const, error: "التحدي مش أسئلة صف", status: 400 };
   const d = db();
   const entry = d
-    .prepare("SELECT completed_at FROM challenge_entries WHERE challenge_id = ? AND child_id = ?")
-    .get(challengeId, childId) as { completed_at: string | null } | undefined;
+    .prepare("SELECT completed_at, answers_json FROM challenge_entries WHERE challenge_id = ? AND child_id = ?")
+    .get(challengeId, childId) as { completed_at: string | null; answers_json: string } | undefined;
   if (!entry || entry.completed_at) {
     return { ok: false as const, error: "التحدي غير نشط", status: 409 };
   }
@@ -1604,7 +1730,16 @@ export function checkChallengeAnswer(
     .prepare("SELECT correct_answer FROM questions WHERE id = ?")
     .get(questionId) as { correct_answer: string } | undefined;
   if (!row) return { ok: false as const, error: "السؤال مش موجود", status: 404 };
-  const given = String(answer || "").trim();
+  const given = String(answer || "").trim().slice(0, 300);
+  // Persist immediately (first answer locks) so reopening restores it and
+  // a late/empty submit cannot erase it.
+  const saved = parseSavedAnswers(entry.answers_json);
+  const locked = saved[questionId];
+  if (given !== "" && !locked) {
+    saved[questionId] = given;
+    d.prepare("UPDATE challenge_entries SET answers_json = ? WHERE challenge_id = ? AND child_id = ? AND completed_at IS NULL")
+      .run(JSON.stringify(saved).slice(0, 20000), challengeId, childId);
+  }
   return {
     ok: true as const,
     correct: given !== "" && normalizeAnswer(given) === normalizeAnswer(row.correct_answer),
