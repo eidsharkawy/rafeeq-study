@@ -5,6 +5,9 @@ import { getMaskedApiKeys, parseApiKeys } from "@/lib/gemini";
 
 export async function GET() {
   const parent = await getAuthenticatedParent();
+  if (parent?.role === "teacher") {
+    return NextResponse.json({ error: "حساب المدرس مالوش صلاحية ولي أمر" }, { status: 403 });
+  }
   const isOwner = parent?.role === "owner";
   const { count, maskedKeys, maskedKey } = getMaskedApiKeys();
 

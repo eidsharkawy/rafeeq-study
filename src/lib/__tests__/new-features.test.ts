@@ -77,6 +77,7 @@ describe("isFeatureNew «جديد» badge window", () => {
         "student-history",
         "challenge-plus",
         "month-compare",
+        "my-class",
         "perf-monitor",
         "points-recovery",
         "auto-backup",
@@ -88,7 +89,7 @@ describe("isFeatureNew «جديد» badge window", () => {
     );
     const dec10 = new Set(["cat-mouse-chase", "feature-search", "parent-summary", "guided-tour", "simple-mode"]);
     const dec14 = new Set(["points-recovery"]);
-    const dec15 = new Set(["student-history"]);
+    const dec15 = new Set(["student-history", "my-class"]);
     expect(
       Object.entries(NEW_FEATURES).every(
         ([id, d]) => d === (dec15.has(id) ? "2026-12-15" : dec14.has(id) ? "2026-12-14" : dec10.has(id) ? "2026-12-10" : "2026-12-09")

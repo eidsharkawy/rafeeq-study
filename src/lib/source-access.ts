@@ -74,6 +74,7 @@ export async function requireSourceAccess(
         parentId: null,
         isParent: false,
         isOwner: false,
+        isTeacher: false,
         isStudent: false,
         loginRequired: true,
         hasConfiguredStudents: false,

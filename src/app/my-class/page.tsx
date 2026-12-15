@@ -1,0 +1,216 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { Award, ChevronLeft, ClipboardList, Hourglass, LogOut, School } from "lucide-react";
+import { AppShell } from "@/components/AppShell";
+import { NewBadge } from "@/components/NewBadge";
+
+/**
+ * «فصلي 🏫»: the student joins their teacher's class with a code, sees the
+ * request state, class quizzes, the class honor board (top 3 + own rank),
+ * and can withdraw. Student session only.
+ */
+
+interface Membership {
+  class_id: string;
+  class_name: string;
+  subject: string;
+  grade_level: string;
+  teacher_name: string;
+  status: "pending" | "approved";
+  requested_at: string;
+  honor: {
+    top: Array<{ rank: number; first_name: string; avatar: string; class_points: number }>;
+    my_rank: number | null;
+    my_points: number;
+  } | null;
+}
+
+function MyClassContent() {
+  const [memberships, setMemberships] = useState<Membership[] | null>(null);
+  const [gate, setGate] = useState("");
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch("/api/my-class", { cache: "no-store" });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setGate(String(json.error || "تعذر التحميل"));
+        setMemberships([]);
+        return;
+      }
+      setGate("");
+      setMemberships(Array.isArray(json.memberships) ? json.memberships : []);
+    } catch {
+      setGate("تعذر الاتصال بالسيرفر");
+      setMemberships([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const post = async (body: Record<string, unknown>, okMsg: string) => {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const res = await fetch("/api/my-class", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "حصلت مشكلة، حاول تاني");
+      setNotice(okMsg);
+      setCode("");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "خطأ");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="max-w-3xl mx-auto space-y-5 pb-6">
+      <section className="tactile-card rounded-3xl p-5 sm:p-7 space-y-2">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#146B5E]/10 text-[#146B5E] text-xs font-extrabold">
+          <School className="w-3.5 h-3.5" /> فصل مدرستي
+        </div>
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B] flex flex-wrap items-center gap-2">
+          فصلي 🏫 <NewBadge featureId="my-class" />
+        </h1>
+        <p className="text-sm font-bold text-[#5C6370]">
+          ادخل كود الفصل اللي المدرس اداهولك، وهو هيوافق على طلبك. بعدها كويزات الفصل هتوصلك هنا وفي صفحة الاختبارات.
+        </p>
+      </section>
+
+      {gate ? (
+        <section className="tactile-card rounded-3xl p-6 text-center space-y-3">
+          <p className="text-sm font-extrabold text-[#5C6370]">{gate}</p>
+          <Link href="/login" className="tactile-btn tactile-btn-primary px-5 py-3 rounded-2xl text-sm font-extrabold inline-flex min-h-[48px] items-center">
+            دخول الطالب
+          </Link>
+        </section>
+      ) : memberships === null ? (
+        <div className="h-48 rounded-3xl bg-[#F2EADB] animate-pulse" />
+      ) : (
+        <>
+          {error && (
+            <div className="p-3.5 rounded-2xl bg-[#C93B3B]/10 border border-[#C93B3B]/30 text-sm font-bold text-[#C93B3B]">{error}</div>
+          )}
+          {notice && (
+            <div className="p-3.5 rounded-2xl bg-[#146B5E]/10 border border-[#146B5E]/30 text-sm font-bold text-[#146B5E]">{notice}</div>
+          )}
+
+          <section className="tactile-card rounded-3xl p-5 sm:p-7 space-y-3">
+            <h2 className="text-lg font-extrabold text-[#1F242B]">انضم لفصل بكود</h2>
+            <div className="flex flex-wrap gap-2">
+              <input
+                value={code}
+                onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6))}
+                placeholder="ABC123"
+                aria-label="كود انضمام الفصل"
+                dir="ltr"
+                className="flex-1 min-w-[180px] px-4 py-3 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] text-lg font-extrabold tracking-[0.2em] text-center text-[#1F242B] outline-none focus:border-[#2457A7]"
+              />
+              <button
+                type="button"
+                disabled={busy || code.length !== 6}
+                onClick={() => post({ action: "join", code }, "وصل طلبك للمدرس 🎉 استنى موافقته")}
+                className="tactile-btn tactile-btn-primary px-5 py-3 rounded-2xl text-sm font-extrabold cursor-pointer disabled:opacity-50 min-h-[48px]"
+              >
+                ابعت طلب الانضمام
+              </button>
+            </div>
+          </section>
+
+          {memberships.length === 0 ? (
+            <p className="text-sm font-bold text-[#5C6370] text-center">لسه مش عضو في أي فصل. اطلب الكود من مدرسك وادخله فوق 👆</p>
+          ) : (
+            memberships.map((m) => (
+              <section key={m.class_id} className="tactile-card rounded-3xl p-5 sm:p-7 space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-xl font-extrabold text-[#1F242B]">{m.class_name}</h2>
+                    <p className="text-sm font-bold text-[#5C6370]">
+                      {m.subject} • {m.grade_level} • مع {m.teacher_name}
+                    </p>
+                  </div>
+                  {m.status === "approved" ? (
+                    <span className="px-2.5 py-1 rounded-full bg-[#146B5E]/12 text-[#146B5E] text-xs font-extrabold">عضو في الفصل 🎉</span>
+                  ) : (
+                    <span className="px-2.5 py-1 rounded-full bg-[#9A6B16]/15 text-[#9A6B16] text-xs font-extrabold inline-flex items-center gap-1">
+                      <Hourglass className="w-3.5 h-3.5" /> طلبك مستني موافقة المدرس
+                    </span>
+                  )}
+                </div>
+
+                {m.status === "approved" && (
+                  <>
+                    <Link
+                      href="/quizzes"
+                      className="flex items-center justify-between gap-3 rounded-2xl bg-[#7A4FB5]/10 border border-[#7A4FB5]/25 p-4"
+                    >
+                      <span className="font-extrabold text-[#1F242B] inline-flex items-center gap-2">
+                        <ClipboardList className="w-5 h-5 text-[#7A4FB5]" /> كويزات الفصل في صفحة الاختبارات
+                      </span>
+                      <ChevronLeft className="w-5 h-5 text-[#7A4FB5]" aria-hidden="true" />
+                    </Link>
+
+                    {m.honor && (
+                      <div className="space-y-2">
+                        <h3 className="font-extrabold text-[#1F242B] flex items-center gap-2">
+                          <Award className="w-5 h-5 text-[#E6A817]" /> لوحة شرف الفصل 🏆
+                        </h3>
+                        <ol className="space-y-2">
+                          {m.honor.top.map((h) => (
+                            <li key={h.rank} className="flex items-center gap-3 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] px-4 py-2.5">
+                              <span className="font-extrabold w-8 text-center">
+                                {h.rank === 1 ? "🥇" : h.rank === 2 ? "🥈" : "🥉"}
+                              </span>
+                              <span className="text-2xl" aria-hidden="true">{h.avatar}</span>
+                              <span className="font-extrabold text-[#1F242B]">{h.first_name}</span>
+                              <span className="ms-auto text-sm font-extrabold text-[#5C6370]">⭐ {h.class_points}</span>
+                            </li>
+                          ))}
+                        </ol>
+                        <p className="text-sm font-extrabold text-[#2457A7]">
+                          ترتيبك: {m.honor.my_rank ?? "—"} • نقاط الفصل بتاعتك: ⭐ {m.honor.my_points}
+                        </p>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => post({ action: "withdraw", class_id: m.class_id }, "انسحبت من الفصل")}
+                  className="px-4 py-2.5 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer min-h-[44px] bg-[#C93B3B]/10 text-[#C93B3B] disabled:opacity-50"
+                >
+                  <LogOut className="w-3.5 h-3.5" /> {m.status === "pending" ? "إلغاء الطلب" : "انسحاب من الفصل"}
+                </button>
+              </section>
+            ))
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+export default function MyClassPage() {
+  return (
+    <AppShell>
+      <MyClassContent />
+    </AppShell>
+  );
+}

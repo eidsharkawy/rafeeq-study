@@ -159,6 +159,12 @@ export function StudentLoginGate() {
           >
             لأولياء الأمور
           </Link>
+          <Link
+            href="/teacher"
+            className="text-xs font-semibold text-[#5C6370]/80 hover:text-[#5C6370] hover:underline underline-offset-4 inline-flex items-center min-h-[44px] px-4"
+          >
+            للمدرسين 🏫
+          </Link>
         </div>
 
         <LegalFooter />

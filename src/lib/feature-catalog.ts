@@ -22,6 +22,8 @@ export interface FeatureEntry {
   core?: boolean;
   /** Registry id in new-features.ts when it differs from `id`. */
   newId?: string;
+  /** Only listed while this feature flag is on. */
+  flag?: "teacherClasses";
 }
 
 export const FEATURE_GROUPS: Array<{ id: FeatureGroup; label: string }> = [
@@ -85,6 +87,7 @@ export const FEATURE_CATALOG: FeatureEntry[] = [
   { id: "honor", title: "لوحة شرف العيلة", desc: "أبطال العيلة في المذاكرة", href: "/honor", group: "progress", audience: "kid", keywords: "شرف لوحة أبطال عيلة", newId: "honor" },
   { id: "certificates", title: "شهاداتي", desc: "شهادات التفوق اللي كسبتها", href: "/certificates", group: "progress", audience: "kid", keywords: "شهادات تفوق جوائز", core: true },
   { id: "student-history", title: "سجلي", desc: "كل امتحاناتي وتحدياتي وتدريباتي ودرجاتي ونقطي", href: "/my-history", group: "progress", audience: "kid", keywords: "سجل تاريخ نتائج درجات امتحانات تحديات تدريب نقاط history", core: true, newId: "student-history" },
+  { id: "my-class", title: "فصلي 🏫", desc: "فصل مدرسك: انضم بالكود وشوف كويزات الفصل ولوحة الشرف", href: "/my-class", group: "progress", audience: "kid", keywords: "فصل مدرس مدرسة انضمام كود كويز فصل لوحة شرف", newId: "my-class", flag: "teacherClasses" },
   { id: "report", title: "تقريري", desc: "تقرير تقدمك ودرجاتك", href: "/report", group: "progress", audience: "kid", keywords: "تقرير تقدم درجات" },
   // ---- لولي الأمر
   { id: "parent-summary", title: "ملخص اليوم لولي الأمر", desc: "عمل إيه النهارده، ضعيف في إيه، ومحتاج منك إيه", href: "/parent", group: "parent", audience: "parent", keywords: "ملخص ولي الأمر اليوم متابعة", newId: "parent-summary" },

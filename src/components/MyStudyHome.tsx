@@ -103,7 +103,7 @@ export function MyStudyHome({
   subjects: React.ReactNode;
   mastery: React.ReactNode;
 }) {
-  const { settings, stats, activeChild, kidsMode } = useApp();
+  const { settings, stats, activeChild, kidsMode, teacherClassesEnabled } = useApp();
   const [tab, setTab] = useState<HomeTab>("today");
   const tabsRef = useRef<HTMLDivElement>(null);
 
@@ -680,6 +680,26 @@ export function MyStudyHome({
             </span>
             <ChevronLeft className="h-5 w-5 shrink-0 text-[#2457A7]" aria-hidden="true" />
           </Link>
+          {teacherClassesEnabled && (
+            <Link
+              href="/my-class"
+              data-testid="my-class-link-progress"
+              className="tactile-card tactile-card-interactive mb-4 flex min-h-[76px] items-center gap-3 rounded-3xl p-4 text-right"
+            >
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#146B5E]/12 text-[#146B5E]">
+                <GraduationCap className="h-6 w-6" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-2 font-extrabold text-[#1F242B]">
+                  فصلي 🏫 <NewBadge featureId="my-class" />
+                </span>
+                <span className="mt-0.5 block text-sm font-bold text-[#5C6370]">
+                  فصل مدرسك: كويزات الفصل ولوحة الشرف وترتيبك
+                </span>
+              </span>
+              <ChevronLeft className="h-5 w-5 shrink-0 text-[#146B5E]" aria-hidden="true" />
+            </Link>
+          )}
           <ProgressFeaturesCard />
           <ProgressTenMoreCards />
           <LevelsMapCard variant="full" />
