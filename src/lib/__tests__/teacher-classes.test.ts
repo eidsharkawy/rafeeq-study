@@ -183,14 +183,19 @@ describe("full flow: class -> join -> approve -> quiz -> points/honor -> parent 
   let classId = "";
   let joinCode = "";
 
-  it("creates one class per teacher with a clear 6-char code", () => {
+  it("creates a class with a clear 6-char code (phase 3: more classes allowed)", () => {
     const res = createClass({ id: "teacher-1" }, { name: "فصل الرياضيات", subject: "رياضيات", grade_level: GRADE4 });
     if ("error" in res) throw new Error(res.error);
     classId = res.class.id;
     joinCode = res.class.join_code;
     expect(joinCode).toMatch(/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/);
     const second = createClass({ id: "teacher-1" }, { name: "فصل تاني", subject: "علوم", grade_level: GRADE4 });
-    expect(second).toHaveProperty("error");
+    if ("error" in second) throw new Error(second.error);
+    expect(second.class.id).not.toBe(classId);
+    // Default dashboard still targets the oldest class.
+    expect(getTeacherDashboard("teacher-1").class?.id).toBe(classId);
+    expect(getTeacherDashboard("teacher-1", second.class.id).class?.id).toBe(second.class.id);
+    expect(getTeacherDashboard("teacher-1").classes).toHaveLength(2);
   });
 
   it("wrong and cancelled codes get one generic message; wrong tries are throttled", () => {

@@ -10,10 +10,11 @@ import { quizTemplateFromBody } from "../template";
 export const dynamic = "force-dynamic";
 
 /** The teacher's recurring quiz schedules (due ones materialize lazily). */
-export async function GET() {
+export async function GET(request: Request) {
   const { teacher, error } = await requireTeacherSession();
   if (error || !teacher) return error!;
-  return NextResponse.json({ schedules: listQuizSchedules(teacher.id) });
+  const classId = new URL(request.url).searchParams.get("class_id");
+  return NextResponse.json({ schedules: listQuizSchedules(teacher.id, new Date(), classId) });
 }
 
 export async function POST(request: Request) {
@@ -23,6 +24,7 @@ export async function POST(request: Request) {
     const b = (await request.json()) as Record<string, unknown>;
     const result = createQuizSchedule(teacher.id, {
       ...quizTemplateFromBody(b),
+      classId: typeof b.class_id === "string" && b.class_id ? b.class_id : null,
       title: String(b.title || ""),
       cadence: b.cadence === "monthly" ? "monthly" : "weekly",
       weekday: b.weekday === null || b.weekday === undefined ? null : Number(b.weekday),

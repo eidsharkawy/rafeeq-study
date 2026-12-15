@@ -221,6 +221,7 @@ const fmtDateTime = (iso: string) =>
   new Date(iso).toLocaleString("ar-EG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 export function Phase2Sections({
+  classId,
   schedules,
   competitions,
   certificates,
@@ -231,6 +232,7 @@ export function Phase2Sections({
   busy,
   act,
 }: {
+  classId: string;
   schedules: ScheduleRow[];
   competitions: CompetitionRow[];
   certificates: CertificateRow[];
@@ -271,7 +273,7 @@ export function Phase2Sections({
           <h2 className="text-lg font-extrabold text-[#1F242B] flex items-center gap-2">
             <BarChart3 className="w-5 h-5 text-[#2457A7]" /> تقرير الفصل الأسبوعي 📊
           </h2>
-          <a href="/api/teacher/report/csv" download
+          <a href={`/api/teacher/report/csv?class_id=${encodeURIComponent(classId)}`} download
             className="tactile-btn tactile-btn-soft px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 min-h-[44px]">
             <Download className="w-3.5 h-3.5" /> تصدير نتائج الفصل CSV
           </a>
@@ -396,7 +398,7 @@ export function Phase2Sections({
           <TemplateEditor idPrefix="sch" t={schTemplate} subjects={subjects} bankAvailable={bankAvailable} />
           <button type="button" disabled={busy === "schedule" || !schTitle.trim() || !schTemplate.valid}
             onClick={() => act("schedule", () => post("/api/teacher/schedules", {
-              ...schTemplate.payload(), title: schTitle, cadence,
+              ...schTemplate.payload(), class_id: classId, title: schTitle, cadence,
               weekday: cadence === "weekly" ? weekday : null,
               month_day: cadence === "monthly" ? monthDay : null,
               due_days: dueDays,
@@ -469,7 +471,7 @@ export function Phase2Sections({
               <TemplateEditor idPrefix="comp" t={compTemplate} subjects={subjects} bankAvailable={bankAvailable} />
               <button type="button" disabled={busy === "competition" || !compTitle.trim() || !compStart || !compEnd || !compTemplate.valid}
                 onClick={() => act("competition", () => post("/api/teacher/competitions", {
-                  ...compTemplate.payload(), title: compTitle,
+                  ...compTemplate.payload(), class_id: classId, title: compTitle,
                   starts_at: new Date(compStart).toISOString(),
                   ends_at: new Date(compEnd).toISOString(),
                 }), "اتعملت المسابقة 🏆 هتظهر للطلاب في معادها").then((json) => { if (json) { setCompTitle(""); compTemplate.reset(); } })}
@@ -525,7 +527,7 @@ export function Phase2Sections({
             </div>
             <button type="button" disabled={busy === "certificate" || !certMember || !certTitle.trim() || !certReason.trim()}
               onClick={() => act("certificate", () => post("/api/teacher/certificates", {
-                member_id: certMember, title: certTitle, reason: certReason,
+                class_id: classId, member_id: certMember, title: certTitle, reason: certReason,
               }), "اتصدرت الشهادة 🎓 الطالب وولي أمره هيشوفوها").then((json) => { if (json) { setCertTitle(""); setCertReason(""); } })}
               className="tactile-btn tactile-btn-primary px-5 py-3 rounded-2xl text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50 min-h-[48px]">
               <Award className="w-4 h-4" /> إصدار الشهادة
