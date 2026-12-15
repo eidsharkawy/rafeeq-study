@@ -7,7 +7,7 @@ import { ArrowRight, Star, NotebookPen, Rainbow } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { KgStars } from "@/components/kg/KgStars";
-import type { KgTrack } from "@/lib/kg-engine";
+import { kgArithmeticHref, type KgTrack } from "@/lib/kg-engine";
 
 interface KgMapUnit {
   id: string;
@@ -41,7 +41,7 @@ interface KgMapResponse {
 
 const TRACK_SECTIONS: Array<{ track: KgTrack; title: string; emoji: string }> = [
   { track: "ar_book", title: "كتاب العربي (صور وحروف)", emoji: "📗" },
-  { track: "math_book", title: "كراس الرياضيات (عدّ ومقارنة)", emoji: "🧮" },
+  { track: "math_book", title: "رياضيات: عدّ وجمع وطرح بالصور", emoji: "🧮" },
   { track: "en_book", title: "كتاب الإنجليزي (صور واختيارات)", emoji: "📘" },
   { track: "ar_letters", title: "الحروف العربية", emoji: "🌙" },
   { track: "en_letters", title: "الحروف الإنجليزية", emoji: "🔤" },
@@ -220,6 +220,29 @@ function KgMapInner() {
           ))}
         </div>
       </div>
+
+      {/* Picture addition/subtraction: one tap from the KG map */}
+      <Link
+        href={kgArithmeticHref(data.library_id)}
+        className="tactile-card tactile-card-interactive rounded-3xl p-4 sm:p-5 bg-gradient-to-l from-[#2457A7]/12 to-[#FFFDF9] border-2 border-[#2457A7]/40 flex flex-wrap items-center justify-between gap-3"
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="w-14 h-14 rounded-2xl bg-[#2457A7]/15 text-3xl flex items-center justify-center shrink-0" aria-hidden="true">
+            ➕➖
+          </span>
+          <div className="min-w-0">
+            <div className="text-base sm:text-lg font-extrabold text-[#1F242B]">
+              تدريب الجمع والطرح بالصور
+            </div>
+            <div className="text-xs sm:text-sm font-bold text-[#5C6370]">
+              مسائل كثيرة متدرجة: عدّ الصور واختر الإجابة — اضغط وابدأ فوراً
+            </div>
+          </div>
+        </div>
+        <span className="tactile-btn min-h-[48px] px-5 py-2.5 rounded-2xl text-sm font-extrabold shrink-0 inline-flex items-center gap-2 bg-[#2457A7] text-[#FFFDF9]">
+          ابدأ الجمع والطرح ▶
+        </span>
+      </Link>
 
       {/* Dedicated Handwriting Studio Banner */}
       <Link

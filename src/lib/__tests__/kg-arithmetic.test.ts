@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makeKgArithmeticRounds, makeRounds, type KgUnit } from "../kg-engine";
+import { kgArithmeticHref, kgArithmeticUnitId, makeKgArithmeticRounds, makeRounds, type KgUnit } from "../kg-engine";
 import { gameModeAllowedForSubject } from "../subject-games";
 
 const arabicToNumber = (s: string) =>
@@ -48,6 +48,13 @@ describe("KG picture addition and subtraction", () => {
       expect(Math.max(r.item.left_count!, arabicToNumber(r.item.answer))).toBeLessThanOrEqual(20);
     }
     expect(Math.max(...a.map((r) => Math.max(r.item.left_count!, arabicToNumber(r.item.answer))))).toBeGreaterThan(10);
+  });
+
+  it("deep-links straight to arithmetic practice for each KG library", () => {
+    expect(kgArithmeticUnitId("lib:kg1")).toBe("kg1-mth-01");
+    expect(kgArithmeticUnitId("lib:kg2")).toBe("kg2-mth-01");
+    expect(kgArithmeticHref("lib:kg1")).toBe("/kg/kg1-mth-01?practice=arithmetic");
+    expect(kgArithmeticHref("lib:kg2")).toBe("/kg/kg2-mth-01?practice=arithmetic");
   });
 
   it("mixes generated arithmetic into every KG math test", () => {

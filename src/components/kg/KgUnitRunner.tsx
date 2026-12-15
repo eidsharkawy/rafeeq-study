@@ -9,6 +9,7 @@ import { useApp } from "../AppProvider";
 import { stopKgAudio } from "@/lib/kg-audio";
 import {
   computeStars,
+  kgArithmeticHref,
   makeKgArithmeticRounds,
   makeRounds,
   type KgActivityKind,
@@ -131,6 +132,8 @@ export function KgUnitRunner({ unitId }: { unitId: string }) {
     let alive = true;
     setStatus("loading");
     setStage("intro");
+    setArithmeticPractice(false);
+    setArcade(null);
     setCelebrateInfo(null);
 
     fetch(`/api/kg/${encodeURIComponent(unitId)}`, { cache: "no-store" })
@@ -151,6 +154,17 @@ export function KgUnitRunner({ unitId }: { unitId: string }) {
         const firstIncomplete = json.unit.activities.find((a) => !json.progress[a]?.completed);
         setActiveActivity(firstIncomplete || json.unit.activities[0] || "listen_tap");
         setStatus("ready");
+        // Deep link from home / KG map: open picture addition/subtraction at once.
+        if (
+          json.unit.track === "math_book" &&
+          new URLSearchParams(window.location.search).get("practice") === "arithmetic"
+        ) {
+          setArcade(null);
+          setArithmeticPractice(true);
+          setActiveActivity("math_quiz");
+          setPlayNonce((n) => n + 1);
+          setStage("playing");
+        }
       })
       .catch(() => {
         if (alive) setStatus("error");
@@ -391,6 +405,21 @@ export function KgUnitRunner({ unitId }: { unitId: string }) {
             <span>ابدأ الرحلة ▶</span>
           </button>
 
+          {(unit.track === "math_book" || unit.track === "numbers") &&
+            (unit.track === "math_book" ? (
+              <button type="button" onClick={() => { stopKgAudio(); setArcade(null); setArithmeticPractice(true); setActiveActivity("math_quiz"); setLastBattle(null); setPlayNonce((n) => n + 1); setStage("playing"); }} className="tactile-card tactile-card-interactive w-full min-h-[88px] rounded-3xl p-4 flex flex-col items-center justify-center gap-1.5 cursor-pointer bg-[#2457A7]/10 border-2 border-[#2457A7]/40">
+                <span className="text-3xl leading-none">➕➖</span>
+                <span className="text-base sm:text-lg font-extrabold text-[#1F242B]">تدريب الجمع والطرح بالصور</span>
+                <span className="text-xs font-bold text-[#5C6370]">مسائل كثيرة متدرجة: عدّ الصور واختر الإجابة</span>
+              </button>
+            ) : (
+              <Link href={kgArithmeticHref(unit.library_id)} className="tactile-card tactile-card-interactive w-full min-h-[88px] rounded-3xl p-4 flex flex-col items-center justify-center gap-1.5 cursor-pointer bg-[#2457A7]/10 border-2 border-[#2457A7]/40">
+                <span className="text-3xl leading-none">➕➖</span>
+                <span className="text-base sm:text-lg font-extrabold text-[#1F242B]">تدريب الجمع والطرح بالصور</span>
+                <span className="text-xs font-bold text-[#5C6370]">مسائل كثيرة متدرجة: عدّ الصور واختر الإجابة</span>
+              </Link>
+            ))}
+
           <div className="pt-2 border-t border-[#E4D9C8]/70 space-y-3">
             <p className="text-xs font-extrabold text-[#5C6370] flex items-center justify-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-[#E6A817]" />
@@ -437,13 +466,6 @@ export function KgUnitRunner({ unitId }: { unitId: string }) {
         </div>
       )}
 
-      {stage === "intro" && unit.track === "math_book" && (
-        <button type="button" onClick={() => { stopKgAudio(); setArcade(null); setArithmeticPractice(true); setActiveActivity("math_quiz"); setLastBattle(null); setPlayNonce((n) => n + 1); setStage("playing"); }} className="tactile-card tactile-card-interactive w-full min-h-[88px] rounded-3xl p-4 flex flex-col items-center justify-center gap-1.5 cursor-pointer bg-[#2457A7]/8">
-          <span className="text-3xl leading-none">➕➖</span>
-          <span className="text-sm sm:text-base font-extrabold text-[#1F242B]">تدريب الجمع والطرح بالصور</span>
-          <span className="text-xs font-bold text-[#5C6370]">مسائل كثيرة متدرجة: عدّ الصور واختر الإجابة</span>
-        </button>
-      )}
 
       {/* Playing stage */}
       {stage === "playing" && (
@@ -618,7 +640,18 @@ export function KgUnitRunner({ unitId }: { unitId: string }) {
           onNextUnit={() => {
             if (payload.nextUnitId) router.push(`/kg/${payload.nextUnitId}`);
           }}
-          onReplay={() => startActivity(activeActivity)}
+          onReplay={() => {
+            if (arithmeticPractice) {
+              stopKgAudio();
+              setArcade(null);
+              setLastBattle(null);
+              setPlayNonce((n) => n + 1);
+              setCelebrateInfo(null);
+              setStage("playing");
+            } else {
+              startActivity(activeActivity);
+            }
+          }}
           onBackToMap={() => router.push(backHref)}
         />
       )}

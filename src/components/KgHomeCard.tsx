@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Sparkles, Star, Backpack, Gamepad2, NotebookPen, Palette, Rocket } from "lucide-react";
 import { useApp } from "./AppProvider";
+import { kgArithmeticHref } from "@/lib/kg-engine";
 
 interface KgHomeSummary {
   library_id: "lib:kg1" | "lib:kg2";
@@ -66,7 +67,7 @@ export function KgHomeCard() {
                 <Backpack className="w-6 h-6 text-[#C44A20] shrink-0" aria-hidden="true" /> ألعاب رياض الأطفال
               </h2>
               <p className="text-xs sm:text-sm font-bold text-[#5C6370]">
-                حروف وأرقام وكلمات وألوان — اكتب والعب واجمع النجوم!
+                حروف وأرقام وكلمات وألوان وجمع وطرح بالصور — اكتب والعب واجمع النجوم!
               </p>
             </div>
           </div>
@@ -87,6 +88,12 @@ export function KgHomeCard() {
                   <Rocket className="w-5 h-5" aria-hidden="true" /><span>KG2</span>
                 </Link>
                 <Link
+                  href={kgArithmeticHref(data.library_id)}
+                  className="tactile-btn min-h-[52px] px-5 py-3 rounded-2xl text-sm sm:text-base font-extrabold inline-flex items-center gap-2 bg-[#2457A7] text-[#FFFDF9]"
+                >
+                  <span aria-hidden="true">➕➖</span><span>جمع وطرح بالصور</span>
+                </Link>
+                <Link
                   href={`/kg/write?library=${data.library_id}`}
                   className="tactile-btn tactile-btn-soft min-h-[52px] px-5 py-3 rounded-2xl text-sm sm:text-base font-extrabold inline-flex items-center gap-2"
                 >
@@ -95,6 +102,12 @@ export function KgHomeCard() {
               </>
             ) : (
               <>
+                <Link
+                  href={kgArithmeticHref(data.library_id)}
+                  className="tactile-btn min-h-[56px] px-5 py-3 rounded-2xl text-base sm:text-lg font-extrabold inline-flex items-center gap-2 bg-[#2457A7] text-[#FFFDF9]"
+                >
+                  <span aria-hidden="true">➕➖</span><span>جمع وطرح بالصور</span>
+                </Link>
                 <Link
                   href="/kg"
                   className="tactile-btn tactile-btn-primary min-h-[56px] px-6 py-3 rounded-2xl text-base sm:text-lg font-extrabold inline-flex items-center gap-2"
