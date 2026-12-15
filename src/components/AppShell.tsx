@@ -60,7 +60,7 @@ const DISCOVER_ACTIVE_PREFIXES = [
   "/bedtime", "/finals-revision", "/midyear-break", "/treasure-map",
   "/word-sprint", "/word-stories", "/virtual-lab", "/smart-bank",
   "/mini-tutor", "/voice-buddy", "/family-live", "/times-tables",
-  "/focus-timer", "/challenge-plus", "/report", "/kg", "/games",
+  "/focus-timer", "/challenge-plus", "/report", "/my-history", "/kg", "/games",
 ];
 
 export function AppShell({

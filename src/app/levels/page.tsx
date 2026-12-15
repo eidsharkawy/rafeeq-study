@@ -1,11 +1,13 @@
 "use client";
 
 import React from "react";
-import { Baby, Volume2, VolumeX, Map as MapIcon, Palette } from "lucide-react";
+import Link from "next/link";
+import { Baby, ChevronLeft, ScrollText, Volume2, VolumeX, Map as MapIcon, Palette } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { LevelsMapCard } from "@/components/LevelsMapCard";
 import { GamificationPanel } from "@/components/GamificationPanel";
 import { useApp } from "@/components/AppProvider";
+import { NewBadge } from "@/components/NewBadge";
 
 /**
  * خريطة المستويات كاملة (phase 4): the whole station path, plus the
@@ -35,7 +37,25 @@ export default function LevelsPage() {
       <GamificationPanel />
 
       <section className="mb-7 tactile-card rounded-3xl p-5 sm:p-6 space-y-4">
-        <h2 className="text-base sm:text-lg font-extrabold text-[#1F242B] flex items-center gap-2"><Palette className="w-5 h-5 text-[#7A4FB5]" aria-hidden="true" /> شكل التطبيق والصوت</h2>
+        <h2 className="text-base sm:text-lg font-extrabold text-[#1F242B] flex items-center gap-2"><Palette className="w-5 h-5 text-[#7A4FB5]" aria-hidden="true" /> إعداداتي وشكل التطبيق والصوت</h2>
+        <Link
+          href="/my-history"
+          data-testid="my-history-link-settings"
+          className="tactile-card tactile-card-interactive flex min-h-[72px] items-center gap-3 rounded-3xl p-4 text-right"
+        >
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#2457A7]/12 text-[#2457A7]">
+            <ScrollText className="h-6 w-6" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex flex-wrap items-center gap-2 font-extrabold text-[#1F242B]">
+              سجلي 📜 <NewBadge featureId="student-history" />
+            </span>
+            <span className="mt-0.5 block text-sm font-bold text-[#5C6370]">
+              امتحاناتي وتحدياتي وتدريباتي ودرجاتي ونقطي كلها هنا
+            </span>
+          </span>
+          <ChevronLeft className="h-5 w-5 shrink-0 text-[#2457A7]" aria-hidden="true" />
+        </Link>
         <div className="flex flex-wrap gap-3">
           <button
             type="button"

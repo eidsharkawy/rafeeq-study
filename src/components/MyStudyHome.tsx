@@ -17,6 +17,7 @@ import {
   MoonStar,
   PartyPopper,
   PlayCircle,
+  ScrollText,
   Sparkles,
   Star,
   Swords,
@@ -661,6 +662,24 @@ export function MyStudyHome({
               صفحة المستويات <ChevronLeft className="w-4 h-4" />
             </Link>
           </div>
+          <Link
+            href="/my-history"
+            data-testid="my-history-link-progress"
+            className="tactile-card tactile-card-interactive mb-4 flex min-h-[76px] items-center gap-3 rounded-3xl p-4 text-right"
+          >
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#2457A7]/12 text-[#2457A7]">
+              <ScrollText className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-center gap-2 font-extrabold text-[#1F242B]">
+                سجلي 📜 <NewBadge featureId="student-history" />
+              </span>
+              <span className="mt-0.5 block text-sm font-bold text-[#5C6370]">
+                شوف كل امتحاناتك وتحدياتك وتدريباتك ودرجاتك ونقطك
+              </span>
+            </span>
+            <ChevronLeft className="h-5 w-5 shrink-0 text-[#2457A7]" aria-hidden="true" />
+          </Link>
           <ProgressFeaturesCard />
           <ProgressTenMoreCards />
           <LevelsMapCard variant="full" />
