@@ -14,6 +14,7 @@ import {
   ensureLearningSchema,
   getChallengesHub,
   nextChallengeDayKey,
+  checkChallengeAnswer,
   saveChallengeAnswers,
   startChallenge,
   submitChallenge,
@@ -152,6 +153,51 @@ describe("times challenge overtime never zeroes correct answers", () => {
       const entry = db.prepare("SELECT score, points FROM challenge_entries WHERE challenge_id = ? AND child_id = 'kid-daily-1'")
         .get(times.id) as { score: number; points: number };
       expect(entry).toEqual({ score: 30, points: 150 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("grade challenge resume after a long gap", () => {
+  it("reports resumed answers and excludes the away gap from duration", () => {
+    vi.useFakeTimers();
+    // Wednesday 2026-12-16 12:46 Riyadh.
+    vi.setSystemTime(new Date("2026-12-16T09:46:00.000Z"));
+    try {
+      const hub = getChallengesHub("kid-daily-2")!;
+      const grade = hub.challenges.find((c) => c.kind === "grade")!;
+      const started = startChallenge("kid-daily-2", grade.id) as unknown as {
+        questions: Array<{ id: string }>;
+        resumed_answered: number;
+      };
+      expect(started.resumed_answered).toBe(0);
+      // Answer the first six, one minute apart, then leave for hours.
+      for (let i = 0; i < 6; i++) {
+        vi.setSystemTime(new Date(Date.parse("2026-12-16T09:46:00.000Z") + (i + 1) * 60_000));
+        checkChallengeAnswer("kid-daily-2", grade.id, started.questions[i].id, "صح");
+      }
+      // Resume at 19:44 Riyadh: first open question is the seventh, and the
+      // student is told six answers were already saved.
+      vi.setSystemTime(new Date("2026-12-16T16:44:00.000Z"));
+      const resumed = startChallenge("kid-daily-2", grade.id) as unknown as {
+        questions: Array<{ id: string }>;
+        saved_answers: Record<string, string>;
+        resumed_answered: number;
+        active_sec: number;
+      };
+      expect(resumed.resumed_answered).toBe(6);
+      expect(Object.keys(resumed.saved_answers)).toHaveLength(6);
+      expect(resumed.active_sec).toBe(360);
+      const answers: Record<string, string> = { ...resumed.saved_answers };
+      for (let i = 6; i < resumed.questions.length; i++) answers[resumed.questions[i].id] = "صح";
+      vi.setSystemTime(new Date("2026-12-16T16:45:00.000Z"));
+      const res = submitChallenge("kid-daily-2", grade.id, { answers }) as unknown as {
+        score: number; total: number; duration_sec: number;
+      };
+      expect(res.total).toBe(resumed.questions.length);
+      // 6 active minutes + 1 after resume; the ~7h gap is excluded.
+      expect(res.duration_sec).toBe(420);
     } finally {
       vi.useRealTimers();
     }
