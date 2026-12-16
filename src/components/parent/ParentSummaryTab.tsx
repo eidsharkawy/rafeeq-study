@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { CalendarCheck, ChevronLeft, HandHeart, Target } from "lucide-react";
 import { useApp } from "../AppProvider";
 import { NewBadge } from "../NewBadge";
+import { ChildAvatarBadge } from "../ChildAvatarBadge";
 import { RafiqState } from "../RafiqState";
 import { dayKey } from "@/lib/dates";
 import {
@@ -86,8 +87,9 @@ export function ParentSummaryTab({ onOpenTab }: { onOpenTab: (tab: ParentTab) =>
   return (
     <div className="space-y-4" data-testid="parent-summary">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-xl font-extrabold text-[#1F242B]">
-          {activeChild.avatar} ملخص يوم {activeChild.name}
+        <h2 className="text-xl font-extrabold text-[#1F242B] flex items-center gap-2">
+          <ChildAvatarBadge avatar={activeChild.avatar} size="md" />
+          <span>ملخص يوم {activeChild.name}</span>
         </h2>
         <NewBadge featureId="parent-summary" />
       </div>
