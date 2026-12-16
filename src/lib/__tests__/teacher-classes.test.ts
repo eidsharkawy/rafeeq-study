@@ -29,6 +29,7 @@ import {
   _resetJoinAttemptsForTests,
   createClass,
   createClassQuiz,
+  createSchool,
   decideMember,
   getParentClassOverview,
   getStudentClassState,
@@ -111,6 +112,9 @@ describe("feature flag off by default", () => {
     expect(gate.error?.status).toBe(403);
     setTeacherClassesEnabled(true);
     expect(teacherClassesEnabled()).toBe(true);
+    // Rule 3: teachers need an approved school membership before creating classes.
+    const sc = createSchool({ id: "teacher-1" }, { name: "مدرسة الاختبار" });
+    if ("error" in sc) throw new Error(sc.error);
   });
 });
 

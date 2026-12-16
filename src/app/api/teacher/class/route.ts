@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { requireTeacherSession } from "@/lib/auth";
+import { requireApprovedSchoolTeacherSession } from "@/lib/auth";
 import { createClass, getTeacherDashboard, updateJoinCode } from "@/lib/teacher-classes";
 
 export const dynamic = "force-dynamic";
 
 /** Dashboard for the selected class (?class_id=, own classes only; default oldest). */
 export async function GET(request: Request) {
-  const { teacher, error } = await requireTeacherSession();
+  const { teacher, error } = await requireApprovedSchoolTeacherSession();
   if (error || !teacher) return error!;
   const classId = new URL(request.url).searchParams.get("class_id");
   const dashboard = getTeacherDashboard(teacher.id, classId);
@@ -20,7 +20,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const { teacher, error } = await requireTeacherSession();
+  const { teacher, error } = await requireApprovedSchoolTeacherSession();
   if (error || !teacher) return error!;
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   const result = createClass(teacher, {
@@ -35,7 +35,7 @@ export async function POST(request: Request) {
 
 /** Join-code actions: deactivate (cancel), activate, rotate (new code). */
 export async function PATCH(request: Request) {
-  const { teacher, error } = await requireTeacherSession();
+  const { teacher, error } = await requireApprovedSchoolTeacherSession();
   if (error || !teacher) return error!;
   const body = (await request.json().catch(() => ({}))) as { action?: string; class_id?: string };
   if (body.action !== "deactivate" && body.action !== "activate" && body.action !== "rotate") {

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireTeacherSession } from "@/lib/auth";
+import { requireApprovedSchoolTeacherSession } from "@/lib/auth";
 import {
   createQuizSchedule,
   listQuizSchedules,
@@ -11,14 +11,14 @@ export const dynamic = "force-dynamic";
 
 /** The teacher's recurring quiz schedules (due ones materialize lazily). */
 export async function GET(request: Request) {
-  const { teacher, error } = await requireTeacherSession();
+  const { teacher, error } = await requireApprovedSchoolTeacherSession();
   if (error || !teacher) return error!;
   const classId = new URL(request.url).searchParams.get("class_id");
   return NextResponse.json({ schedules: listQuizSchedules(teacher.id, new Date(), classId) });
 }
 
 export async function POST(request: Request) {
-  const { teacher, error } = await requireTeacherSession();
+  const { teacher, error } = await requireApprovedSchoolTeacherSession();
   if (error || !teacher) return error!;
   try {
     const b = (await request.json()) as Record<string, unknown>;
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
 
 /** action: "pause" | "resume" | "delete" {id} — own class only. */
 export async function PATCH(request: Request) {
-  const { teacher, error } = await requireTeacherSession();
+  const { teacher, error } = await requireApprovedSchoolTeacherSession();
   if (error || !teacher) return error!;
   const body = (await request.json().catch(() => ({}))) as { id?: string; action?: string };
   if (body.action !== "pause" && body.action !== "resume" && body.action !== "delete") {

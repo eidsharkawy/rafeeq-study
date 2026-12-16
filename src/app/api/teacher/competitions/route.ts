@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireTeacherSession } from "@/lib/auth";
+import { requireApprovedSchoolTeacherSession } from "@/lib/auth";
 import { createCompetition, listTeacherCompetitions } from "@/lib/teacher-classes";
 import { quizTemplateFromBody } from "../template";
 
@@ -7,14 +7,14 @@ export const dynamic = "force-dynamic";
 
 /** The teacher's class competitions with full leaderboards (first names). */
 export async function GET(request: Request) {
-  const { teacher, error } = await requireTeacherSession();
+  const { teacher, error } = await requireApprovedSchoolTeacherSession();
   if (error || !teacher) return error!;
   const classId = new URL(request.url).searchParams.get("class_id");
   return NextResponse.json({ competitions: listTeacherCompetitions(teacher.id, new Date(), classId) });
 }
 
 export async function POST(request: Request) {
-  const { teacher, error } = await requireTeacherSession();
+  const { teacher, error } = await requireApprovedSchoolTeacherSession();
   if (error || !teacher) return error!;
   try {
     const b = (await request.json()) as Record<string, unknown>;

@@ -1,16 +1,29 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Award, Ban, Building2, CheckCircle2, Copy, Link2, Plus, RefreshCw, Trophy, Users } from "lucide-react";
+import {
+  Award,
+  Ban,
+  Building2,
+  CheckCircle2,
+  Copy,
+  Hourglass,
+  LogOut,
+  RefreshCw,
+  Trophy,
+  UserMinus,
+  Users,
+} from "lucide-react";
 
 /**
- * Teacher-classes phase 3: the school entity. Create a school (become its
- * coordinator, get a cancellable/rotatable school code) or join one with
- * its code; link the selected class to a school; school honor board (full,
- * first name + avatar + class name + points) and aggregate class
- * comparisons for every teacher in the school. The coordinator also sees
- * the school's teachers/classes as aggregates only — never another
- * teacher's individual students. Same palette/cards as phases 1-2.
+ * School section for an APPROVED school member (one school per teacher):
+ * - School card with name, role, active counts, and «مغادرة المدرسة» (with confirmation).
+ * - For the school manager/coordinator ONLY:
+ *   - School join code (to let teachers find the school and submit join requests)
+ *   - Pending join requests (teacher name, request date) with approve / reject
+ *   - School members list (aggregate class/student counts only) with remove (with confirmation)
+ * - School honor board + aggregate class comparisons (all approved members).
+ * Privacy: never exposes student home/family data or another school's data.
  */
 
 export interface SchoolRow {
@@ -33,62 +46,71 @@ interface ComparisonRow {
   average_points: number;
   is_mine: boolean;
 }
+interface PendingTeacherRequest {
+  id: string;
+  teacher_name: string;
+  status: "pending";
+  requested_at: string;
+}
+interface SchoolMemberRow {
+  id: string;
+  name: string;
+  role: "coordinator" | "teacher";
+  joined_at: string;
+  classes_count: number;
+  students_count: number;
+}
 interface SchoolOverview {
   school: SchoolRow;
   honor: Array<{ rank: number; first_name: string; avatar: string; class_name: string; class_points: number }>;
   comparisons: ComparisonRow[];
-  teachers: Array<{ name: string; role: string; classes_count: number; students_count: number }> | null;
+  teachers: SchoolMemberRow[] | null;
+  pending_requests: PendingTeacherRequest[] | null;
   classes: ComparisonRow[] | null;
+  archived_classes_count: number | null;
 }
 
-const inputCls =
-  "w-full px-4 py-3 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] text-sm font-bold text-[#1F242B] outline-none focus:border-[#2457A7]";
-const labelCls = "block text-xs font-extrabold text-[#1F242B] mb-1.5";
+const fmtDate = (iso: string) =>
+  new Date(iso).toLocaleDateString("ar-EG", { day: "numeric", month: "short", year: "numeric" });
 
 export function Phase3Sections({
   schools,
-  selectedClass,
   busy,
   act,
   refreshKey,
 }: {
   schools: SchoolRow[];
-  selectedClass: { id: string; name: string; school_id: string | null; school_name: string | null } | null;
+  selectedClass?: { id: string; name: string; school_id: string | null; school_name: string | null } | null;
   busy: string;
   act: (key: string, fn: () => Promise<Response>, okMsg?: string) => Promise<unknown>;
   refreshKey: string;
 }) {
-  const [schoolName, setSchoolName] = useState("");
-  const [joinCode, setJoinCode] = useState("");
-  const [linkSchoolId, setLinkSchoolId] = useState("");
-  const [viewSchoolId, setViewSchoolId] = useState("");
+  const school = schools[0] || null;
   const [overview, setOverview] = useState<SchoolOverview | null>(null);
-
-  const effectiveViewId =
-    viewSchoolId && schools.some((s) => s.id === viewSchoolId)
-      ? viewSchoolId
-      : selectedClass?.school_id && schools.some((s) => s.id === selectedClass.school_id)
-        ? selectedClass.school_id
-        : schools[0]?.id || "";
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const [confirmRemoveId, setConfirmRemoveId] = useState("");
+  const [copied, setCopied] = useState(false);
 
   const loadOverview = useCallback(async () => {
-    if (!effectiveViewId) {
+    if (!school) {
       setOverview(null);
       return;
     }
     try {
-      const res = await fetch(`/api/teacher/school?school_id=${encodeURIComponent(effectiveViewId)}`, {
+      const res = await fetch(`/api/teacher/school?school_id=${encodeURIComponent(school.id)}`, {
         cache: "no-store",
       });
       setOverview(res.ok ? ((await res.json()) as SchoolOverview) : null);
     } catch {
       setOverview(null);
     }
-  }, [effectiveViewId, refreshKey]);
+  }, [school?.id, refreshKey]);
 
   useEffect(() => {
     loadOverview();
   }, [loadOverview]);
+
+  if (!school) return null;
 
   const post = (body: Record<string, unknown>) =>
     fetch("/api/teacher/school", {
@@ -103,176 +125,312 @@ export function Phase3Sections({
       body: JSON.stringify(body),
     });
 
-  return (
-    <section className="tactile-card rounded-3xl p-5 sm:p-7 space-y-4">
-      <h2 className="text-lg font-extrabold text-[#1F242B] flex items-center gap-2">
-        <Building2 className="w-5 h-5 text-[#146B5E]" /> المدرسة
-      </h2>
-      <p className="text-xs font-bold text-[#5C6370]">
-        المدرسة بتجمع فصول مدرسين مختلفين: لوحة شرف للمدرسة كلها ومقارنات مجمعة بين الفصول. منسق المدرسة
-        بيشوف مدرسين وفصول المدرسة بأرقام مجمعة بس، من غير بيانات طلاب فردية من فصول غيره.
-      </p>
+  const isCoordinator = school.role === "coordinator";
+  const otherMembers = (overview?.teachers || []).filter((t) => t.role !== "coordinator");
 
-      {schools.length > 0 && (
-        <div className="space-y-2.5">
-          {schools.map((s) => (
-            <div key={s.id} className="rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] p-4 space-y-3 min-w-0">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="font-extrabold text-[#1F242B] break-words">{s.name}</div>
-                  <div className="text-xs font-bold text-[#5C6370]">
-                    {s.role === "coordinator" ? "أنت منسق المدرسة" : "مدرس في المدرسة"} • {s.teachers_count} مدرس •{" "}
-                    {s.classes_count} فصل
-                  </div>
-                </div>
+  return (
+    <section className="tactile-card rounded-3xl p-4 sm:p-7 space-y-5 min-w-0">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-lg font-extrabold text-[#1F242B] flex items-center gap-2 break-words">
+            <Building2 className="w-5 h-5 text-[#146B5E] shrink-0" aria-hidden="true" />
+            <span>{school.name}</span>
+          </h2>
+          <p className="text-xs font-bold text-[#5C6370] mt-1">
+            {isCoordinator ? "أنت منسق (مدير) المدرسة" : "مدرس معتمد في المدرسة"} • {school.teachers_count} مدرس •{" "}
+            {school.classes_count} فصل نشط
+          </p>
+        </div>
+        {!confirmLeave && (
+          <button
+            type="button"
+            disabled={busy === "leave-school"}
+            onClick={() => setConfirmLeave(true)}
+            className="px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer min-h-[44px] bg-[#C93B3B]/10 text-[#C93B3B] disabled:opacity-50 shrink-0"
+          >
+            <LogOut className="w-3.5 h-3.5 rtl:-scale-x-100" aria-hidden="true" /> مغادرة المدرسة
+          </button>
+        )}
+      </div>
+
+      {confirmLeave && (
+        <div className="rounded-2xl bg-[#C93B3B]/10 border border-[#C93B3B]/30 p-4 space-y-3">
+          <p className="text-xs font-bold text-[#1F242B] leading-relaxed">
+            متأكد إنك عايز تغادر مدرسة «{school.name}»؟ صلاحياتك في المدرسة وفصولها هتنتهي فوراً وفصولك فيها
+            هتتأرشف من غير ما حسابك أو بيانات الطلاب في البيت تتأثر.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={busy === "leave-school"}
+              onClick={() =>
+                act("leave-school", () => post({ action: "leave" }), "غادرت المدرسة").then(() => {
+                  setConfirmLeave(false);
+                })
+              }
+              className="px-4 py-2.5 rounded-xl text-xs font-extrabold cursor-pointer min-h-[44px] bg-[#C93B3B] text-[#FFFDF9] disabled:opacity-50"
+            >
+              تأكيد مغادرة المدرسة
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmLeave(false)}
+              className="tactile-btn tactile-btn-soft px-4 py-2.5 rounded-xl text-xs font-extrabold cursor-pointer min-h-[44px]"
+            >
+              إلغاء
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Coordinator: school join code (request-only) */}
+      {isCoordinator && school.join_code && (
+        <div className="rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] p-4 space-y-3 min-w-0">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="rounded-2xl bg-[#FFFDF9] border border-dashed border-[#146B5E]/50 px-4 py-2.5 text-center max-w-full">
+              <div className="text-[11px] font-extrabold text-[#5C6370]">كود طلب الانضمام للمدرسة</div>
+              <div className="text-2xl font-extrabold tracking-[0.2em] text-[#146B5E]" dir="ltr">
+                {school.join_code}
+              </div>
+              <div className={`text-[11px] font-extrabold ${school.code_active ? "text-[#146B5E]" : "text-[#C93B3B]"}`}>
+                {school.code_active ? "الكود شغال" : "الكود ملغي"}
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(school.join_code || "").catch(() => {});
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 1800);
+                }}
+                className="tactile-btn tactile-btn-soft px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer min-h-[44px]"
+              >
+                <Copy className="w-3.5 h-3.5" aria-hidden="true" /> {copied ? "اتنسخ ✓" : "نسخ الكود"}
+              </button>
+              {school.code_active ? (
                 <button
                   type="button"
-                  onClick={() => setViewSchoolId(s.id)}
-                  aria-pressed={effectiveViewId === s.id}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer min-h-[44px] shrink-0 ${
-                    effectiveViewId === s.id
-                      ? "bg-[#146B5E] text-[#FFFDF9]"
-                      : "bg-[#FFFDF9] border border-[#E4D9C8] text-[#1F242B]"
-                  }`}
+                  disabled={busy === `school-code-${school.id}`}
+                  onClick={() =>
+                    act(
+                      `school-code-${school.id}`,
+                      () => patch({ action: "deactivate", school_id: school.id }),
+                      "اتلغى كود المدرسة"
+                    )
+                  }
+                  className="px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer min-h-[44px] bg-[#C93B3B]/10 text-[#C93B3B] disabled:opacity-50"
                 >
-                  لوحة شرف المدرسة
+                  <Ban className="w-3.5 h-3.5" aria-hidden="true" /> إلغاء الكود
                 </button>
-              </div>
-              {s.role === "coordinator" && s.join_code && (
-                <div className="flex flex-wrap items-center gap-3">
-                  <div className="rounded-2xl bg-[#FFFDF9] border border-dashed border-[#146B5E]/50 px-4 py-2.5 text-center">
-                    <div className="text-[11px] font-extrabold text-[#5C6370]">كود انضمام المدرسين للمدرسة</div>
-                    <div className="text-2xl font-extrabold tracking-[0.2em] text-[#146B5E]" dir="ltr">
-                      {s.join_code}
-                    </div>
-                    <div className={`text-[11px] font-extrabold ${s.code_active ? "text-[#146B5E]" : "text-[#C93B3B]"}`}>
-                      {s.code_active ? "الكود شغال" : "الكود ملغي"}
+              ) : (
+                <button
+                  type="button"
+                  disabled={busy === `school-code-${school.id}`}
+                  onClick={() =>
+                    act(
+                      `school-code-${school.id}`,
+                      () => patch({ action: "activate", school_id: school.id }),
+                      "كود المدرسة اشتغل تاني"
+                    )
+                  }
+                  className="px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer min-h-[44px] bg-[#146B5E] text-[#FFFDF9] disabled:opacity-50"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> تشغيل الكود
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={busy === `school-code-${school.id}`}
+                onClick={() =>
+                  act(
+                    `school-code-${school.id}`,
+                    () => patch({ action: "rotate", school_id: school.id }),
+                    "اتعمل كود مدرسة جديد والقديم بطل يشتغل"
+                  )
+                }
+                className="tactile-btn tactile-btn-soft px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer min-h-[44px] disabled:opacity-50"
+              >
+                <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" /> كود جديد
+              </button>
+            </div>
+          </div>
+          <p className="text-xs font-bold text-[#5C6370]">
+            الكود ده بيوصل المدرس لطلب الانضمام بس — مفيش عضوية فورية، وكل طلب بيحتاج موافقتك من القائمة بالأسفل.
+          </p>
+        </div>
+      )}
+
+      {/* Coordinator: pending teacher join requests */}
+      {isCoordinator && overview?.pending_requests && (
+        <div className="space-y-2.5 min-w-0" aria-label="طلبات انضمام المدرسين">
+          <h3 className="font-extrabold text-[#1F242B] flex items-center gap-2">
+            <Hourglass className="w-5 h-5 text-[#9A6B16] shrink-0" aria-hidden="true" />
+            <span>طلبات انضمام المدرسين ({overview.pending_requests.length})</span>
+          </h3>
+          {overview.pending_requests.length === 0 ? (
+            <p className="text-sm font-bold text-[#5C6370] rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] p-4">
+              مفيش طلبات انضمام مدرسين قيد المراجعة دلوقتي.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {overview.pending_requests.map((req) => (
+                <div
+                  key={req.id}
+                  className="rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] p-4 flex flex-wrap items-center justify-between gap-3 min-w-0"
+                >
+                  <div className="min-w-0">
+                    <div className="font-extrabold text-[#1F242B] break-words">{req.teacher_name}</div>
+                    <div className="text-xs font-bold text-[#5C6370]">
+                      تاريخ الطلب: {fmtDate(req.requested_at)}
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
-                      onClick={() => navigator.clipboard?.writeText(s.join_code || "").catch(() => {})}
-                      className="tactile-btn tactile-btn-soft px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer min-h-[44px]"
+                      disabled={busy === `req-${req.id}`}
+                      onClick={() =>
+                        act(
+                          `req-${req.id}`,
+                          () => post({ action: "decide_request", request_id: req.id, decision: "approve" }),
+                          `تم اعتماد ${req.teacher_name} في المدرسة 🎉`
+                        )
+                      }
+                      className="px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer min-h-[44px] bg-[#146B5E] text-[#FFFDF9] disabled:opacity-50"
                     >
-                      <Copy className="w-3.5 h-3.5" /> نسخ
+                      موافقة
                     </button>
-                    {s.code_active ? (
-                      <button
-                        type="button"
-                        disabled={busy === `school-code-${s.id}`}
-                        onClick={() =>
-                          act(`school-code-${s.id}`, () => patch({ action: "deactivate", school_id: s.id }), "اتلغى كود المدرسة")
-                        }
-                        className="px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer min-h-[44px] bg-[#C93B3B]/10 text-[#C93B3B] disabled:opacity-50"
-                      >
-                        <Ban className="w-3.5 h-3.5" /> إلغاء الكود
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={busy === `school-code-${s.id}`}
-                        onClick={() =>
-                          act(`school-code-${s.id}`, () => patch({ action: "activate", school_id: s.id }), "كود المدرسة اشتغل تاني")
-                        }
-                        className="px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer min-h-[44px] bg-[#146B5E] text-[#FFFDF9] disabled:opacity-50"
-                      >
-                        <CheckCircle2 className="w-3.5 h-3.5" /> تشغيل الكود
-                      </button>
-                    )}
                     <button
                       type="button"
-                      disabled={busy === `school-code-${s.id}`}
+                      disabled={busy === `req-${req.id}`}
                       onClick={() =>
-                        act(`school-code-${s.id}`, () => patch({ action: "rotate", school_id: s.id }), "اتعمل كود مدرسة جديد والقديم بطل يشتغل")
+                        act(
+                          `req-${req.id}`,
+                          () => post({ action: "decide_request", request_id: req.id, decision: "reject" }),
+                          `تم رفض طلب ${req.teacher_name}`
+                        )
                       }
-                      className="tactile-btn tactile-btn-soft px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer min-h-[44px] disabled:opacity-50"
+                      className="px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer min-h-[44px] bg-[#C93B3B]/10 text-[#C93B3B] disabled:opacity-50"
                     >
-                      <RefreshCw className="w-3.5 h-3.5" /> كود جديد
+                      رفض
                     </button>
                   </div>
                 </div>
-              )}
+              ))}
             </div>
-          ))}
+          )}
         </div>
       )}
 
-      {selectedClass && schools.length > 0 && (
-        <div className="rounded-2xl border border-dashed border-[#146B5E]/40 p-4 space-y-3">
+      {/* Coordinator: school members list (aggregate-only + remove with confirmation) */}
+      {isCoordinator && overview?.teachers && (
+        <div className="space-y-2.5 min-w-0" aria-label="أعضاء المدرسة">
           <h3 className="font-extrabold text-[#1F242B] flex items-center gap-2">
-            <Link2 className="w-4 h-4 text-[#146B5E]" /> ربط الفصل المختار بالمدرسة
+            <Users className="w-5 h-5 text-[#7A4FB5] shrink-0" aria-hidden="true" />
+            <span>أعضاء المدرسة ({overview.teachers.length})</span>
           </h3>
           <p className="text-xs font-bold text-[#5C6370]">
-            فصل «{selectedClass.name}»{" "}
-            {selectedClass.school_name ? `مرتبط بـ«${selectedClass.school_name}»` : "مش مرتبط بأي مدرسة لسه"}.
+            أرقام مجمعة بس لكل مدرس في مدرستك — بدون بيانات طلاب فردية من فصول غيرك أو بيانات البيت.
           </p>
-          <div className="flex flex-wrap gap-2">
-            <select
-              aria-label="اختر المدرسة لربط الفصل"
-              className={`${inputCls} flex-1 min-w-[180px]`}
-              value={linkSchoolId}
-              onChange={(e) => setLinkSchoolId(e.target.value)}
-            >
-              <option value="">اختر مدرسة…</option>
-              {schools.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              disabled={busy === "link-class" || !linkSchoolId}
-              onClick={() =>
-                act(
-                  "link-class",
-                  () => patch({ action: "link_class", class_id: selectedClass.id, school_id: linkSchoolId }),
-                  "اتربط الفصل بالمدرسة 🎉"
-                )
-              }
-              className="tactile-btn tactile-btn-primary px-4 py-3 rounded-2xl text-sm font-extrabold cursor-pointer disabled:opacity-50 min-h-[48px]"
-            >
-              ربط الفصل
-            </button>
-            {selectedClass.school_id && (
-              <button
-                type="button"
-                disabled={busy === "link-class"}
-                onClick={() =>
-                  act(
-                    "link-class",
-                    () => patch({ action: "link_class", class_id: selectedClass.id, school_id: null }),
-                    "اتفك ربط الفصل بالمدرسة"
-                  )
-                }
-                className="px-4 py-3 rounded-2xl text-sm font-extrabold cursor-pointer min-h-[48px] bg-[#C93B3B]/10 text-[#C93B3B] disabled:opacity-50"
-              >
-                فك الربط
-              </button>
-            )}
+          {otherMembers.length === 0 && (
+            <p className="text-xs font-bold text-[#5C6370] rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] p-3.5">
+              مفيش مدرسين غيرك في المدرسة لسه. شارك كود المدرسة مع المدرسين عشان يبعتوا طلبات انضمام.
+            </p>
+          )}
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {overview.teachers.map((t) => {
+              const confirming = confirmRemoveId === t.id;
+              return (
+                <div
+                  key={t.id}
+                  className="rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] p-4 space-y-2.5 min-w-0"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-extrabold text-[#1F242B] break-words">
+                        {t.name}
+                        {t.role === "coordinator" && (
+                          <span className="text-[#146B5E] text-xs"> (المنسق)</span>
+                        )}
+                      </div>
+                      <div className="text-xs font-bold text-[#5C6370]">
+                        {t.classes_count} فصل نشط • {t.students_count} طالب معتمد
+                      </div>
+                    </div>
+                    {t.role !== "coordinator" && !confirming && (
+                      <button
+                        type="button"
+                        disabled={busy === `rem-${t.id}`}
+                        onClick={() => setConfirmRemoveId(t.id)}
+                        className="px-3 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer min-h-[44px] bg-[#C93B3B]/10 text-[#C93B3B] disabled:opacity-50 shrink-0"
+                      >
+                        <UserMinus className="w-3.5 h-3.5" aria-hidden="true" /> إزالة
+                      </button>
+                    )}
+                  </div>
+                  {confirming && (
+                    <div className="rounded-xl bg-[#C93B3B]/10 border border-[#C93B3B]/25 p-3 space-y-2">
+                      <p className="text-xs font-bold text-[#1F242B]">
+                        إزالة «{t.name}» من المدرسة؟ هتتقطع صلاحياته فوراً وفصوله هتتأرشف بدون حذف حسابه أو بيانات
+                        الطلاب في البيت.
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          disabled={busy === `rem-${t.id}`}
+                          onClick={() =>
+                            act(
+                              `rem-${t.id}`,
+                              () => post({ action: "remove_member", member_id: t.id }),
+                              `تمت إزالة ${t.name} من المدرسة`
+                            ).then(() => setConfirmRemoveId(""))
+                          }
+                          className="px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer min-h-[44px] bg-[#C93B3B] text-[#FFFDF9] disabled:opacity-50"
+                        >
+                          تأكيد الإزالة
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmRemoveId("")}
+                          className="tactile-btn tactile-btn-soft px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer min-h-[44px]"
+                        >
+                          إلغاء
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
+          {typeof overview.archived_classes_count === "number" && overview.archived_classes_count > 0 && (
+            <p className="text-xs font-bold text-[#5C6370]">
+              يوجد {overview.archived_classes_count} فصل مؤرشف محفوظ في سجل المدرسة لمدرسين غادروا أو تمت إزالتهم.
+            </p>
+          )}
         </div>
       )}
 
+      {/* Honor board & aggregate class comparisons */}
       {overview && (
         <div className="space-y-4">
           <div className="space-y-2">
             <h3 className="font-extrabold text-[#1F242B] flex items-center gap-2">
-              <Trophy className="w-5 h-5 text-[#E6A817]" /> لوحة شرف «{overview.school.name}»
+              <Trophy className="w-5 h-5 text-[#E6A817] shrink-0" aria-hidden="true" />
+              <span>لوحة شرف «{overview.school.name}»</span>
             </h3>
             {overview.honor.length === 0 ? (
               <p className="text-sm font-bold text-[#5C6370]">
-                لسه مفيش طلاب معتمدين في فصول المدرسة. اربط فصلك بالمدرسة ووافق على طلبات طلابك.
+                لسه مفيش طلاب معتمدين في فصول المدرسة. اعمل فصلك ووافق على طلبات طلابك.
               </p>
             ) : (
               <ol className="space-y-2">
                 {overview.honor.map((h) => (
                   <li
                     key={h.rank}
-                    className="flex items-center gap-3 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] px-4 py-2.5 min-w-0"
+                    className="flex items-center gap-2.5 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] px-3.5 py-2.5 min-w-0"
                   >
-                    <span className="font-extrabold text-[#9A6B16] w-8 text-center shrink-0">
+                    <span className="font-extrabold text-[#9A6B16] w-7 text-center shrink-0">
                       {h.rank === 1 ? "🥇" : h.rank === 2 ? "🥈" : h.rank === 3 ? "🥉" : h.rank}
                     </span>
                     <span className="text-2xl shrink-0" aria-hidden="true">{h.avatar}</span>
@@ -287,10 +445,11 @@ export function Phase3Sections({
 
           <div className="space-y-2">
             <h3 className="font-extrabold text-[#1F242B] flex items-center gap-2">
-              <Award className="w-5 h-5 text-[#2457A7]" /> مقارنة فصول المدرسة (أرقام مجمعة)
+              <Award className="w-5 h-5 text-[#2457A7] shrink-0" aria-hidden="true" />
+              <span>مقارنة فصول المدرسة (أرقام مجمعة)</span>
             </h3>
             {overview.comparisons.length === 0 ? (
-              <p className="text-sm font-bold text-[#5C6370]">لسه مفيش فصول مرتبطة بالمدرسة.</p>
+              <p className="text-sm font-bold text-[#5C6370]">لسه مفيش فصول نشطة في المدرسة.</p>
             ) : (
               <div className="grid gap-2.5 sm:grid-cols-2">
                 {overview.comparisons.map((c) => (
@@ -326,91 +485,8 @@ export function Phase3Sections({
               </div>
             )}
           </div>
-
-          {overview.teachers && (
-            <div className="space-y-2">
-              <h3 className="font-extrabold text-[#1F242B] flex items-center gap-2">
-                <Users className="w-5 h-5 text-[#7A4FB5]" /> مدرسو المدرسة (للمنسق — أرقام مجمعة)
-              </h3>
-              <div className="grid gap-2.5 sm:grid-cols-2">
-                {overview.teachers.map((t, i) => (
-                  <div key={`${t.name}-${i}`} className="rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] p-4 min-w-0">
-                    <div className="font-extrabold text-[#1F242B] break-words">
-                      {t.name}
-                      {t.role === "coordinator" && <span className="text-[#146B5E] text-xs"> (المنسق)</span>}
-                    </div>
-                    <div className="text-xs font-bold text-[#5C6370]">
-                      {t.classes_count} فصل في المدرسة • {t.students_count} طالب معتمد
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       )}
-
-      <div className="grid gap-3 md:grid-cols-2">
-        <div className="rounded-2xl border border-dashed border-[#146B5E]/40 p-4 space-y-3 min-w-0">
-          <h3 className="font-extrabold text-[#1F242B]">اعمل مدرسة جديدة</h3>
-          <p className="text-xs font-bold text-[#5C6370]">
-            هتبقى منسقها وتاخد كود انضمام تديه لباقي مدرسين المدرسة.
-          </p>
-          <div>
-            <label className={labelCls} htmlFor="school-name">اسم المدرسة</label>
-            <input
-              id="school-name"
-              className={inputCls}
-              value={schoolName}
-              onChange={(e) => setSchoolName(e.target.value)}
-              placeholder="مثال: مدرسة النور الابتدائية"
-            />
-          </div>
-          <button
-            type="button"
-            disabled={busy === "create-school" || !schoolName.trim()}
-            onClick={() =>
-              act("create-school", () => post({ action: "create", name: schoolName }), "اتعملت المدرسة 🎉 ادي كودها لباقي المدرسين").then(
-                (json) => {
-                  if (json) setSchoolName("");
-                }
-              )
-            }
-            className="tactile-btn tactile-btn-primary px-4 py-3 rounded-2xl text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50 min-h-[48px]"
-          >
-            <Plus className="w-4 h-4" /> إنشاء المدرسة
-          </button>
-        </div>
-        <div className="rounded-2xl border border-dashed border-[#2457A7]/40 p-4 space-y-3 min-w-0">
-          <h3 className="font-extrabold text-[#1F242B]">انضم لمدرسة بكود</h3>
-          <p className="text-xs font-bold text-[#5C6370]">خد كود المدرسة من منسقها وادخله هنا.</p>
-          <div>
-            <label className={labelCls} htmlFor="school-join-code">كود المدرسة</label>
-            <input
-              id="school-join-code"
-              className={`${inputCls} text-center tracking-[0.2em]`}
-              dir="ltr"
-              value={joinCode}
-              onChange={(e) => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6))}
-              placeholder="ABC123"
-            />
-          </div>
-          <button
-            type="button"
-            disabled={busy === "join-school" || joinCode.length !== 6}
-            onClick={() =>
-              act("join-school", () => post({ action: "join", code: joinCode }), "انضميت للمدرسة 🎉 اربط فصلك بيها من فوق").then(
-                (json) => {
-                  if (json) setJoinCode("");
-                }
-              )
-            }
-            className="tactile-btn tactile-btn-primary px-4 py-3 rounded-2xl text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50 min-h-[48px]"
-          >
-            <Building2 className="w-4 h-4" /> انضمام للمدرسة
-          </button>
-        </div>
-      </div>
     </section>
   );
 }
