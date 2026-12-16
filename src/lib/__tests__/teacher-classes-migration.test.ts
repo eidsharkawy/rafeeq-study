@@ -10,6 +10,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { closeDb, getDb } from "../db";
 import {
   createClass,
+  createSchool,
   ensureTeacherClassesSchema,
   getTeacherDashboard,
   listTeacherClasses,
@@ -147,15 +148,23 @@ describe("phase 1 -> phase 3 classes migration", () => {
     expect(uniqueCols).not.toContainEqual(["teacher_id"]);
     expect(uniqueCols).toContainEqual(["join_code"]);
 
-    // Dashboard reads the migrated class with its students/requests.
+    // Without an approved school membership, Rule 3 blocks dashboard class work,
+    // while preserving the migrated class row + memberships intact in DB.
+    expect(getTeacherDashboard("teacher-old").class).toBeNull();
+    expect(getTeacherDashboard("teacher-old").school_membership.status).toBe("none");
+  });
+
+  it("once approved in a school, legacy unlinked class can be attached via migration and second class created", () => {
+    setTeacherClassesEnabled(true);
+    const sc = createSchool({ id: "parent-owner" }, { name: "مدرسة قديمة", coordinatorId: "teacher-old" });
+    if ("error" in sc) throw new Error(sc.error);
+    // Re-running schema ensure attaches any legacy unlinked class of an approved member to their school.
+    ensureTeacherClassesSchema(true);
     const dash = getTeacherDashboard("teacher-old");
     expect(dash.class?.id).toBe("cls-old");
     expect(dash.students.map((s) => s.first_name)).toEqual(["حازم"]);
     expect(dash.pending.map((s) => s.first_name)).toEqual(["حذيفة"]);
-  });
 
-  it("the same teacher can now create a second class; old join code still works", () => {
-    setTeacherClassesEnabled(true);
     const second = createClass(
       { id: "teacher-old" },
       { name: "فصل جديد", subject: "علوم", grade_level: GRADE4 }
@@ -172,7 +181,7 @@ describe("phase 1 -> phase 3 classes migration", () => {
   });
 
   it("ensure is idempotent on the migrated schema", () => {
-    ensureTeacherClassesSchema();
+    ensureTeacherClassesSchema(true);
     expect(listTeacherClasses("teacher-old")).toHaveLength(2);
   });
 });

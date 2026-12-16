@@ -1,8 +1,41 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Ban, BookOpen, CheckCircle2, GraduationCap, HardDrive, Hourglass, RefreshCw, School, ShieldCheck, Users } from "lucide-react";
+import {
+  Ban,
+  BookOpen,
+  Building2,
+  CheckCircle2,
+  Copy,
+  GraduationCap,
+  HardDrive,
+  Hourglass,
+  Plus,
+  RefreshCw,
+  School,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
 import type { ParentAccount } from "@/lib/types";
+
+interface AdminSchoolRow {
+  id: string;
+  name: string;
+  coordinator_id: string;
+  coordinator_name: string;
+  join_code: string;
+  code_active: boolean;
+  members_count: number;
+  pending_requests_count: number;
+  classes_count: number;
+  created_at: string;
+}
+
+interface EligibleCoordinator {
+  id: string;
+  name: string;
+  email: string;
+}
 
 export function AdminParentsTab() {
   const [parents, setParents] = useState<ParentAccount[]>([]);
@@ -11,6 +44,37 @@ export function AdminParentsTab() {
   const [error, setError] = useState("");
   const [classesFlag, setClassesFlag] = useState<"env" | "setting" | "off" | null>(null);
   const [flagBusy, setFlagBusy] = useState(false);
+
+  // Owner school management state
+  const [schools, setSchools] = useState<AdminSchoolRow[]>([]);
+  const [eligibleCoordinators, setEligibleCoordinators] = useState<EligibleCoordinator[]>([]);
+  const [schoolsLoading, setSchoolsLoading] = useState(true);
+  const [schoolName, setSchoolName] = useState("");
+  const [coordinatorId, setCoordinatorId] = useState("");
+  const [creatingSchool, setCreatingSchool] = useState(false);
+  const [schoolError, setSchoolError] = useState("");
+  const [schoolNotice, setSchoolNotice] = useState("");
+  const [copiedSchoolId, setCopiedSchoolId] = useState("");
+
+  const loadSchools = useCallback(async () => {
+    setSchoolsLoading(true);
+    setSchoolError("");
+    try {
+      const res = await fetch("/api/admin/schools", { cache: "no-store" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "تعذر تحميل قائمة المدارس");
+      setSchools(Array.isArray(data.schools) ? (data.schools as AdminSchoolRow[]) : []);
+      const eligible = Array.isArray(data.eligible_coordinators)
+        ? (data.eligible_coordinators as EligibleCoordinator[])
+        : [];
+      setEligibleCoordinators(eligible);
+      setCoordinatorId((prev) => (prev && eligible.some((c) => c.id === prev) ? prev : eligible[0]?.id || ""));
+    } catch (err) {
+      setSchoolError(err instanceof Error ? err.message : "خطأ في تحميل المدارس");
+    } finally {
+      setSchoolsLoading(false);
+    }
+  }, []);
 
   const loadParents = useCallback(async () => {
     setLoading(true);
@@ -29,11 +93,12 @@ export function AdminParentsTab() {
 
   useEffect(() => {
     loadParents();
+    loadSchools();
     fetch("/api/admin/teacher-classes", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => setClassesFlag(j?.flag ?? null))
       .catch(() => setClassesFlag(null));
-  }, [loadParents]);
+  }, [loadParents, loadSchools]);
 
   const toggleClassesFlag = async () => {
     if (classesFlag === null || classesFlag === "env") return;
@@ -48,6 +113,7 @@ export function AdminParentsTab() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "تعذر تغيير حالة ميزة الفصول");
       setClassesFlag(data.flag);
+      await loadSchools();
     } catch (err) {
       setError(err instanceof Error ? err.message : "خطأ");
     } finally {
@@ -78,10 +144,35 @@ export function AdminParentsTab() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "تعذر تحديث حالة الحساب");
       await loadParents();
+      await loadSchools();
     } catch (err) {
       setError(err instanceof Error ? err.message : "خطأ");
     } finally {
       setUpdatingId(null);
+    }
+  };
+
+  const handleCreateSchool = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!schoolName.trim() || !coordinatorId) return;
+    setCreatingSchool(true);
+    setSchoolError("");
+    setSchoolNotice("");
+    try {
+      const res = await fetch("/api/admin/schools", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: schoolName.trim(), coordinator_id: coordinatorId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "تعذر إنشاء المدرسة");
+      setSchoolName("");
+      setSchoolNotice(`تم إنشاء مدرسة «${data.school?.name || ""}» وتعيين منسقها بنجاح ✅`);
+      await loadSchools();
+    } catch (err) {
+      setSchoolError(err instanceof Error ? err.message : "خطأ");
+    } finally {
+      setCreatingSchool(false);
     }
   };
 
@@ -140,6 +231,193 @@ export function AdminParentsTab() {
           {classesFlag === "off" ? "تفعيل الميزة" : "إيقاف الميزة"}
         </button>
       </div>
+
+      {/* Owner School Management (create schools, appoint coordinators, copy join codes) */}
+      <section
+        className="tactile-card rounded-3xl p-5 sm:p-6 space-y-5 min-w-0"
+        aria-label="إدارة المدارس والمنسقين"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="text-lg font-extrabold text-[#1F242B] flex items-center gap-2">
+              <Building2 className="w-5 h-5 text-[#146B5E] shrink-0" aria-hidden="true" />
+              <span>إدارة المدارس والمنسقين ({schools.length})</span>
+            </h3>
+            <p className="text-xs font-bold text-[#5C6370] mt-0.5 leading-relaxed">
+              إنشاء المدارس وتعيين منسقيها متاح للمالك فقط. المنسق يُعيَّن من المدرسين المعتمدين غير المرتبطين
+              بمدرسة أو طلب انضمام، وباقي المدرسين يطلبون الانضمام بكود المدرسة.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={loadSchools}
+            disabled={schoolsLoading}
+            className="tactile-btn tactile-btn-soft px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer min-h-[44px]"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${schoolsLoading ? "animate-spin" : ""}`} aria-hidden="true" />
+            <span>تحديث</span>
+          </button>
+        </div>
+
+        {classesFlag === "off" && (
+          <div className="p-3.5 rounded-2xl bg-[#9A6B16]/10 border border-[#9A6B16]/30 text-xs font-bold text-[#9A6B16]">
+            ميزة المدرسين والفصول مقفولة حالياً. فعّلها بالأعلى الأول عشان تقدر تنشئ مدارس جديدة.
+          </div>
+        )}
+
+        {schoolError && (
+          <div
+            className="p-3 rounded-2xl bg-[#C93B3B]/10 border border-[#C93B3B]/30 text-xs font-bold text-[#C93B3B]"
+            role="alert"
+          >
+            {schoolError}
+          </div>
+        )}
+        {schoolNotice && (
+          <div className="p-3 rounded-2xl bg-[#146B5E]/10 border border-[#146B5E]/30 text-xs font-bold text-[#146B5E]">
+            {schoolNotice}
+          </div>
+        )}
+
+        {/* Create school & appoint coordinator form */}
+        <form
+          onSubmit={handleCreateSchool}
+          className="rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] p-4 space-y-3 min-w-0"
+        >
+          <h4 className="text-sm font-extrabold text-[#1F242B]">إنشاء مدرسة جديدة وتعيين منسقها</h4>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="min-w-0">
+              <label htmlFor="admin-school-name" className="block text-xs font-extrabold text-[#1F242B] mb-1.5">
+                اسم المدرسة
+              </label>
+              <input
+                id="admin-school-name"
+                type="text"
+                maxLength={100}
+                value={schoolName}
+                onChange={(e) => setSchoolName(e.target.value)}
+                placeholder="مثال: مدرسة النور الابتدائية"
+                disabled={classesFlag === "off" || creatingSchool}
+                className="w-full min-w-0 px-3.5 py-2.5 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] text-sm font-bold text-[#1F242B] outline-none focus:border-[#146B5E] disabled:opacity-60"
+              />
+            </div>
+            <div className="min-w-0">
+              <label htmlFor="admin-school-coordinator" className="block text-xs font-extrabold text-[#1F242B] mb-1.5">
+                منسق (مدير) المدرسة
+              </label>
+              <select
+                id="admin-school-coordinator"
+                value={coordinatorId}
+                onChange={(e) => setCoordinatorId(e.target.value)}
+                disabled={classesFlag === "off" || creatingSchool || eligibleCoordinators.length === 0}
+                className="w-full min-w-0 px-3.5 py-2.5 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] text-sm font-bold text-[#1F242B] outline-none focus:border-[#146B5E] disabled:opacity-60"
+              >
+                {eligibleCoordinators.length === 0 ? (
+                  <option value="">لا يوجد مدرسون معتمدون بدون مدرسة حالياً</option>
+                ) : (
+                  eligibleCoordinators.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name || c.email}
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
+          </div>
+          {eligibleCoordinators.length === 0 && (
+            <p className="text-xs font-bold text-[#5C6370]">
+              اعتمد حساب كمدرس من قائمة الحسابات بالأسفل أولاً عشان يظهر هنا كمنسق متاح.
+            </p>
+          )}
+          <button
+            type="submit"
+            disabled={
+              classesFlag === "off" ||
+              creatingSchool ||
+              !schoolName.trim() ||
+              !coordinatorId ||
+              eligibleCoordinators.length === 0
+            }
+            className="tactile-btn tactile-btn-primary w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer min-h-[44px] disabled:opacity-50"
+          >
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            <span>{creatingSchool ? "جاري الإنشاء..." : "إنشاء المدرسة وتعيين المنسق"}</span>
+          </button>
+        </form>
+
+        {/* Registered schools list */}
+        {schoolsLoading && schools.length === 0 ? (
+          <div className="h-24 rounded-2xl bg-[#F2EADB] animate-pulse" />
+        ) : schools.length === 0 ? (
+          <p className="text-sm font-bold text-[#5C6370] rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] p-4">
+            لسه مفيش مدارس مسجّلة. أنشئ أول مدرسة وعيّن منسقها من النموذج بالأعلى.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {schools.map((s) => (
+              <div
+                key={s.id}
+                className="p-4 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] flex flex-wrap items-center justify-between gap-3 min-w-0"
+              >
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-extrabold text-sm sm:text-base text-[#1F242B] break-words">
+                      🏫 {s.name}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                        s.code_active
+                          ? "bg-[#146B5E]/12 text-[#146B5E]"
+                          : "bg-[#C93B3B]/15 text-[#C93B3B]"
+                      }`}
+                    >
+                      {s.code_active ? "الكود شغال" : "الكود ملغي"}
+                    </span>
+                  </div>
+                  <div className="text-xs font-bold text-[#5C6370] break-words">
+                    المنسق: <span className="text-[#1F242B]">{s.coordinator_name}</span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-[#5C6370]">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FFFDF9] border border-[#E4D9C8]">
+                      <Users className="w-3 h-3 text-[#146B5E]" aria-hidden="true" />
+                      {s.members_count} مدرس معتمد
+                    </span>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FFFDF9] border border-[#E4D9C8]">
+                      <Hourglass className="w-3 h-3 text-[#9A6B16]" aria-hidden="true" />
+                      {s.pending_requests_count} طلب قيد المراجعة
+                    </span>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FFFDF9] border border-[#E4D9C8]">
+                      <School className="w-3 h-3 text-[#2457A7]" aria-hidden="true" />
+                      {s.classes_count} فصل
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <div className="rounded-xl bg-[#FFFDF9] border border-dashed border-[#146B5E]/50 px-3 py-1.5 text-center">
+                    <div className="text-[10px] font-bold text-[#5C6370]">كود المدرسة</div>
+                    <div className="text-sm font-extrabold tracking-[0.18em] text-[#146B5E] font-mono" dir="ltr">
+                      {s.join_code}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(s.join_code).catch(() => {});
+                      setCopiedSchoolId(s.id);
+                      setTimeout(() => setCopiedSchoolId((cur) => (cur === s.id ? "" : cur)), 1800);
+                    }}
+                    className="tactile-btn tactile-btn-soft px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer min-h-[44px]"
+                  >
+                    <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{copiedSchoolId === s.id ? "اتنسخ ✓" : "نسخ الكود"}</span>
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       {pendingCount > 0 && (
         <div className="p-4 rounded-2xl bg-[#9A6B16]/10 border border-[#9A6B16]/30 text-sm font-bold text-[#9A6B16] flex items-center gap-2">

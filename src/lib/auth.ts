@@ -19,7 +19,11 @@ import {
   resolveChildId,
   setSetting,
 } from "./db";
-import { teacherClassesEnabled } from "./teacher-classes";
+import {
+  getApprovedSchoolMembership,
+  NO_APPROVED_SCHOOL_ERROR,
+  teacherClassesEnabled,
+} from "./teacher-classes";
 import type { ParentAccount } from "./types";
 
 export const PARENT_COOKIE_NAME = "rafeeq_parent_session";
@@ -192,6 +196,42 @@ export async function requireTeacherSession(): Promise<{
     };
   }
   return { teacher: parent, error: null };
+}
+
+/**
+ * An active teacher account, with teacher-classes ON, AND a live-checked
+ * approved school membership. Used by every teacher work route so pending,
+ * rejected, withdrawn, removed, left, or school-less teachers are denied
+ * immediately with 403 (zero cached session permissions).
+ */
+export async function requireApprovedSchoolTeacherSession(): Promise<{
+  teacher: ParentAccount | null;
+  schoolId: string | null;
+  schoolRole: "coordinator" | "teacher" | null;
+  error: NextResponse | null;
+}> {
+  const { teacher, error } = await requireTeacherSession();
+  if (error || !teacher) {
+    return { teacher: null, schoolId: null, schoolRole: null, error };
+  }
+  const membership = getApprovedSchoolMembership(teacher.id);
+  if (!membership) {
+    return {
+      teacher: null,
+      schoolId: null,
+      schoolRole: null,
+      error: NextResponse.json(
+        { error: NO_APPROVED_SCHOOL_ERROR, code: "no_approved_school" },
+        { status: 403 }
+      ),
+    };
+  }
+  return {
+    teacher,
+    schoolId: membership.school_id,
+    schoolRole: membership.role,
+    error: null,
+  };
 }
 
 export async function requireOwnerSession(): Promise<{

@@ -4,8 +4,10 @@ import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
+  AlertCircle,
   Award,
   Ban,
+  Building2,
   CheckCircle2,
   ClipboardList,
   Copy,
@@ -14,6 +16,8 @@ import {
   LogOut,
   Plus,
   RefreshCw,
+  Search,
+  Send,
   Trash2,
   Users,
 } from "lucide-react";
@@ -22,6 +26,7 @@ import { PublicShell } from "@/components/PublicShell";
 import { LegalFooter } from "@/components/LegalFooter";
 import { ChildAvatarBadge } from "@/components/ChildAvatarBadge";
 import { GRADE_OPTIONS } from "@/lib/grades";
+import { formatArabicDate } from "@/lib/dates";
 import {
   Phase2Sections,
   type CertificateRow,
@@ -95,8 +100,20 @@ interface ClassSummary extends PublicClass {
   students_count: number;
   pending_count: number;
 }
+interface TeacherSchoolMembership {
+  status: "none" | "pending" | "approved" | "rejected" | "withdrawn" | "removed" | "left";
+  school_id: string | null;
+  school_name: string | null;
+  role: "coordinator" | "teacher" | null;
+  request_id: string | null;
+  requested_at: string | null;
+  decided_at: string | null;
+  ended_at: string | null;
+  can_request: boolean;
+}
 interface Dashboard {
   teacher: { id: string; name: string };
+  school_membership?: TeacherSchoolMembership;
   class: PublicClass | null;
   classes: ClassSummary[];
   schools: SchoolRow[];
@@ -128,16 +145,23 @@ const labelCls = "block text-xs font-extrabold text-[#1F242B] mb-1.5";
 function TeacherContent() {
   const searchParams = useSearchParams();
   const pendingApproval = searchParams.get("authError") === "pending_approval";
+  const [teacherInfo, setTeacherInfo] = useState<{ id: string; name: string } | null>(null);
+  const [membership, setMembership] = useState<TeacherSchoolMembership | null>(null);
   const [data, setData] = useState<Dashboard | null>(null);
   const [gate, setGate] = useState<{ code: string; error: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [reloadSeq, setReloadSeq] = useState(0);
+
+  // School join-request state (when not yet approved in a school)
+  const [schoolJoinCode, setSchoolJoinCode] = useState("");
+  const [foundSchool, setFoundSchool] = useState<{ id: string; name: string; code: string } | null>(null);
+  const [confirmWithdraw, setConfirmWithdraw] = useState(false);
 
   const [selectedClassId, setSelectedClassId] = useState("");
   const [addingClass, setAddingClass] = useState(false);
-  const [classSchoolId, setClassSchoolId] = useState("");
 
   // create-class form
   const [className, setClassName] = useState("");
@@ -161,6 +185,28 @@ function TeacherContent() {
   const load = useCallback(async (classIdOverride?: string) => {
     setLoading(true);
     try {
+      const schoolRes = await fetch("/api/teacher/school", { cache: "no-store" });
+      const schoolJson = await schoolRes.json().catch(() => ({}));
+      if (!schoolRes.ok) {
+        setGate({ code: String(schoolJson.code || ""), error: String(schoolJson.error || "تعذر التحميل") });
+        setTeacherInfo(null);
+        setMembership(null);
+        setData(null);
+        return;
+      }
+      setGate(null);
+      const tInfo = schoolJson.teacher as { id: string; name: string } | undefined;
+      const mState = schoolJson.membership as TeacherSchoolMembership | undefined;
+      setTeacherInfo(tInfo || null);
+      setMembership(mState || null);
+
+      if (!mState || mState.status !== "approved") {
+        setData(null);
+        setSelectedClassId("");
+        setSubjects([]);
+        return;
+      }
+
       const wanted = classIdOverride ?? selectedClassId;
       const res = await fetch(
         `/api/teacher/class${wanted ? `?class_id=${encodeURIComponent(wanted)}` : ""}`,
@@ -168,16 +214,33 @@ function TeacherContent() {
       );
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
+        // Fallback if the previously selected class was archived/removed: reload without class_id.
+        if (wanted && res.status === 404) {
+          setSelectedClassId("");
+          const retry = await fetch("/api/teacher/class", { cache: "no-store" });
+          const retryJson = await retry.json().catch(() => ({}));
+          if (retry.ok) {
+            setData(retryJson as Dashboard);
+            const loaded = (retryJson as Dashboard).class;
+            if (loaded) setSelectedClassId(loaded.id);
+            return;
+          }
+        }
+        if (json.code === "no_approved_school") {
+          setData(null);
+          return;
+        }
         setGate({ code: String(json.code || ""), error: String(json.error || "تعذر التحميل") });
         setData(null);
         return;
       }
-      setGate(null);
       setData(json as Dashboard);
+      setReloadSeq((n) => n + 1);
       setSelectedMembers(null);
       setOpenQuiz(null);
       const loadedClass = (json as Dashboard).class;
       if (loadedClass) setSelectedClassId(loadedClass.id);
+      else setSelectedClassId("");
       if (loadedClass) {
         const optRes = await fetch(`/api/teacher/quiz?class_id=${encodeURIComponent(loadedClass.id)}`, {
           cache: "no-store",
@@ -240,7 +303,7 @@ function TeacherContent() {
     window.location.href = "/teacher";
   };
 
-  if (loading && !data && !gate) {
+  if (loading && !data && !gate && !membership) {
     return (
       <div className="retro-paper-bg min-h-dvh flex items-center justify-center px-4">
         <div className="max-w-md w-full h-64 rounded-3xl bg-[#F2EADB] animate-pulse" />
@@ -289,26 +352,332 @@ function TeacherContent() {
     );
   }
 
+  // Status-driven school membership screen when teacher has NO approved school yet
+  if (membership && membership.status !== "approved") {
+    const isPending = membership.status === "pending";
+    const statusBanner =
+      membership.status === "rejected"
+        ? {
+            tone: "bg-[#C93B3B]/10 border-[#C93B3B]/30 text-[#C93B3B]",
+            title: `اترفض طلب انضمامك لمدرسة «${membership.school_name || ""}»`,
+            desc: "تقدر تبعت طلب انضمام جديد لنفس المدرسة أو لمدرسة تانية بكودها.",
+          }
+        : membership.status === "removed"
+          ? {
+              tone: "bg-[#C93B3B]/10 border-[#C93B3B]/30 text-[#C93B3B]",
+              title: `انتهت عضويتك في مدرسة «${membership.school_name || ""}»`,
+              desc: "منسق المدرسة أزال عضويتك، وفصولك السابقة في المدرسة اتأرشفت بأمان بدون حذف بيانات الطلاب. تقدر تطلب الانضمام لمدرسة تانية.",
+            }
+          : membership.status === "left"
+            ? {
+                tone: "bg-[#9A6B16]/10 border-[#9A6B16]/30 text-[#9A6B16]",
+                title: `غادرت مدرسة «${membership.school_name || ""}»`,
+                desc: "انتهت صلاحياتك في المدرسة وفصولها السابقة اتأرشفت بأمان. تقدر تطلب الانضمام لمدرسة تانية في أي وقت.",
+              }
+            : membership.status === "withdrawn"
+              ? {
+                  tone: "bg-[#2457A7]/10 border-[#2457A7]/30 text-[#2457A7]",
+                  title: `سحبت طلب انضمامك لمدرسة «${membership.school_name || ""}»`,
+                  desc: "تقدر دلوقتي تبعت طلب انضمام لنفس المدرسة أو لأي مدرسة تانية بكودها.",
+                }
+              : null;
+
+    const lookupSchool = async () => {
+      setBusy("lookup-school");
+      setError("");
+      setNotice("");
+      try {
+        const res = await fetch("/api/teacher/school", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "lookup", code: schoolJoinCode }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(json.error || "تعذر العثور على المدرسة");
+        setFoundSchool({ id: json.school.id, name: json.school.name, code: schoolJoinCode });
+      } catch (err) {
+        setFoundSchool(null);
+        setError(err instanceof Error ? err.message : "خطأ");
+      } finally {
+        setBusy("");
+      }
+    };
+
+    return (
+      <AppShell variant="parent">
+        <div className="max-w-2xl mx-auto space-y-5 pb-6 min-w-0">
+          <header className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B] flex items-center gap-2.5">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#146B5E]/12 text-[#146B5E]">
+                  <GraduationCap className="h-6 w-6" aria-hidden="true" />
+                </span>
+                <span>للمدرسين</span>
+              </h1>
+              <p className="text-sm font-bold text-[#5C6370] mt-1 break-words">
+                أهلاً {teacherInfo?.name || "أستاذ"} — لازم تكون عضو معتمد في مدرسة واحدة عشان تفتحلك الفصول
+                والكويزات والمتابعة.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => load()}
+                className="tactile-btn tactile-btn-soft px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer min-h-[44px]"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} aria-hidden="true" /> تحديث
+              </button>
+              <button
+                type="button"
+                onClick={logout}
+                className="tactile-btn tactile-btn-soft px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer min-h-[44px]"
+              >
+                <LogOut className="w-3.5 h-3.5 rtl:-scale-x-100" aria-hidden="true" /> خروج
+              </button>
+            </div>
+          </header>
+
+          {error && (
+            <div className="p-3.5 rounded-2xl bg-[#C93B3B]/10 border border-[#C93B3B]/30 text-sm font-bold text-[#C93B3B]" role="alert">
+              {error}
+            </div>
+          )}
+          {notice && (
+            <div className="p-3.5 rounded-2xl bg-[#146B5E]/10 border border-[#146B5E]/30 text-sm font-bold text-[#146B5E]">
+              {notice}
+            </div>
+          )}
+
+          {isPending ? (
+            <section className="tactile-card rounded-3xl p-5 sm:p-7 space-y-4">
+              <div className="flex items-start gap-3">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#9A6B16]/15 text-[#9A6B16]">
+                  <Hourglass className="w-6 h-6" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 space-y-1">
+                  <span className="inline-block px-2.5 py-1 rounded-full bg-[#9A6B16]/15 text-[#9A6B16] text-xs font-extrabold">
+                    طلبك قيد المراجعة
+                  </span>
+                  <h2 className="text-xl font-extrabold text-[#1F242B] break-words">
+                    🏫 {membership.school_name || "المدرسة"}
+                  </h2>
+                  {membership.requested_at && (
+                    <p className="text-xs font-bold text-[#5C6370]">
+                      تاريخ إرسال الطلب:{" "}
+                      <time dateTime={membership.requested_at}>
+                        <bdi dir="rtl" className="inline-block tabular-nums">
+                          {formatArabicDate(membership.requested_at)}
+                        </bdi>
+                      </time>
+                    </p>
+                  )}
+                </div>
+              </div>
+              <p className="text-sm font-bold text-[#5C6370] leading-relaxed">
+                طلب انضمامك وصل لمنسق المدرسة ولسه مستني موافقته. أول ما يوافق هتقدر تعمل فصولك وتستخدم
+                الكويزات والمتابعة والتقارير فوراً. ما تقدرش تبعت طلب لمدرسة تانية طول ما الطلب ده قيد المراجعة.
+              </p>
+              {!confirmWithdraw ? (
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => load()}
+                    className="tactile-btn tactile-btn-soft px-4 py-2.5 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer min-h-[44px]"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" /> تحديث الحالة
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy === "withdraw-request"}
+                    onClick={() => setConfirmWithdraw(true)}
+                    className="px-4 py-2.5 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer min-h-[44px] bg-[#C93B3B]/10 text-[#C93B3B] disabled:opacity-50"
+                  >
+                    سحب الطلب
+                  </button>
+                </div>
+              ) : (
+                <div className="rounded-2xl bg-[#C93B3B]/10 border border-[#C93B3B]/25 p-4 space-y-3">
+                  <p className="text-xs font-bold text-[#1F242B]">
+                    متأكد إنك عايز تسحب طلبك لمدرسة «{membership.school_name}»؟ بعد السحب هتقدر تطلب الانضمام
+                    لمدرسة تانية.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={busy === "withdraw-request"}
+                      onClick={() =>
+                        act(
+                          "withdraw-request",
+                          () =>
+                            fetch("/api/teacher/school", {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({ action: "withdraw" }),
+                            }),
+                          "تم سحب طلب الانضمام"
+                        ).then(() => setConfirmWithdraw(false))
+                      }
+                      className="px-4 py-2.5 rounded-xl text-xs font-extrabold cursor-pointer min-h-[44px] bg-[#C93B3B] text-[#FFFDF9] disabled:opacity-50"
+                    >
+                      تأكيد سحب الطلب
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmWithdraw(false)}
+                      className="tactile-btn tactile-btn-soft px-4 py-2.5 rounded-xl text-xs font-extrabold cursor-pointer min-h-[44px]"
+                    >
+                      إلغاء
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+          ) : (
+            <>
+              {statusBanner && (
+                <div className={`p-4 rounded-2xl border space-y-1 ${statusBanner.tone}`}>
+                  <div className="font-extrabold text-sm flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>{statusBanner.title}</span>
+                  </div>
+                  <p className="text-xs font-bold leading-relaxed">{statusBanner.desc}</p>
+                </div>
+              )}
+
+              <section className="tactile-card rounded-3xl p-5 sm:p-7 space-y-4">
+                <div className="flex items-start gap-3">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#2457A7]/12 text-[#2457A7]">
+                    <Building2 className="w-6 h-6" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <h2 className="text-lg font-extrabold text-[#1F242B]">
+                      {membership.status === "none" ? "انضم لمدرستك الأول" : "اطلب الانضمام لمدرسة"}
+                    </h2>
+                    <p className="text-xs font-bold text-[#5C6370] mt-0.5 leading-relaxed">
+                      كل مدرس بينضم لمدرسة واحدة بس. ادخل كود المدرسة اللي أخدته من منسقها عشان تلاقيها وتبعت
+                      طلب انضمام — العضوية بتتفعّل بعد موافقة منسق المدرسة.
+                    </p>
+                  </div>
+                </div>
+
+                {!foundSchool ? (
+                  <div className="space-y-3">
+                    <div>
+                      <label className={labelCls} htmlFor="school-join-code">كود المدرسة (6 حروف أو أرقام)</label>
+                      <input
+                        id="school-join-code"
+                        className={`${inputCls} text-center tracking-[0.2em] text-base`}
+                        dir="ltr"
+                        value={schoolJoinCode}
+                        onChange={(e) =>
+                          setSchoolJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6))
+                        }
+                        placeholder="ABC234"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      disabled={busy === "lookup-school" || schoolJoinCode.length !== 6}
+                      onClick={lookupSchool}
+                      className="tactile-btn tactile-btn-primary w-full sm:w-auto px-5 py-3 rounded-2xl text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 min-h-[48px]"
+                    >
+                      <Search className="w-4 h-4" aria-hidden="true" /> البحث عن المدرسة
+                    </button>
+                  </div>
+                ) : (
+                  <div className="rounded-2xl bg-[#FAF6EE] border border-[#146B5E]/35 p-4 space-y-3">
+                    <div>
+                      <div className="text-xs font-bold text-[#5C6370]">تم العثور على المدرسة:</div>
+                      <div className="text-lg font-extrabold text-[#1F242B] break-words mt-0.5">
+                        🏫 {foundSchool.name}
+                      </div>
+                    </div>
+                    <p className="text-xs font-bold text-[#5C6370] leading-relaxed">
+                      إرسال الطلب مش بيدخّلك المدرسة فوراً — لازم منسق المدرسة يوافق على طلبك الأول.
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        disabled={busy === "request-school"}
+                        onClick={() =>
+                          act(
+                            "request-school",
+                            () =>
+                              fetch("/api/teacher/school", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ action: "request_join", code: foundSchool.code }),
+                              }),
+                            `تم إرسال طلب الانضمام لمدرسة «${foundSchool.name}»`
+                          ).then((json) => {
+                            if (json) {
+                              setFoundSchool(null);
+                              setSchoolJoinCode("");
+                            }
+                          })
+                        }
+                        className="tactile-btn tactile-btn-primary px-5 py-3 rounded-2xl text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50 min-h-[48px]"
+                      >
+                        <Send className="w-4 h-4" aria-hidden="true" /> إرسال طلب الانضمام
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFoundSchool(null)}
+                        className="tactile-btn tactile-btn-soft px-4 py-3 rounded-2xl text-xs font-extrabold cursor-pointer min-h-[48px]"
+                      >
+                        تغيير الكود
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </section>
+
+              {/* Informational note: schools are created by platform admin only */}
+              <section className="tactile-card rounded-3xl p-5 space-y-2">
+                <h2 className="text-base font-extrabold text-[#1F242B]">كيف تنضم لمدرستك؟</h2>
+                <p className="text-xs font-bold text-[#5C6370] leading-relaxed">
+                  إنشاء المدارس وتعيين منسقيها بيتم من إدارة منصة رفيق فقط. ادخل كود المدرسة اللي أخدته من منسق
+                  مدرستك بالأعلى عشان تبعت طلب انضمام، ولو أنت مدير أو منسق مدرسة جديدة تواصل مع إدارة المنصة
+                  لإنشاء المدرسة وتعيينك منسقاً لها.
+                </p>
+              </section>
+            </>
+          )}
+        </div>
+      </AppShell>
+    );
+  }
+
   if (!data) return null;
   const cls = data.class;
+  const activeSchool = data.schools[0] || null;
   const subject = subjects.find((s) => s.id === subjectId);
 
   return (
     <AppShell variant="parent">
-    <div className="max-w-4xl mx-auto space-y-5 pb-6">
+    <div className="max-w-4xl mx-auto space-y-5 pb-6 min-w-0">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B] flex items-center gap-2.5">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#146B5E]/12 text-[#146B5E]">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#146B5E]/12 text-[#146B5E]">
               <GraduationCap className="h-6 w-6" aria-hidden="true" />
             </span>
-            فصول المدرس
+            <span>فصول المدرس</span>
           </h1>
-          <p className="text-sm font-bold text-[#5C6370] mt-1">
-            أهلاً {data.teacher.name} — هنا فصولك وطلابك وكويزات كل فصل ومدرستك.
-          </p>
+          <div className="flex flex-wrap items-center gap-2 mt-1.5">
+            <p className="text-sm font-bold text-[#5C6370]">
+              أهلاً {data.teacher.name}
+            </p>
+            {activeSchool && (
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#146B5E]/12 text-[#146B5E] text-xs font-extrabold">
+                <Building2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span className="break-words">{activeSchool.name}</span>
+                {activeSchool.role === "coordinator" && <span>• منسق</span>}
+              </span>
+            )}
+          </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => load()}
@@ -402,15 +771,9 @@ function TeacherContent() {
               </select>
             </div>
           </div>
-          {(data.schools || []).length > 0 && (
-            <div>
-              <label className={labelCls} htmlFor="class-school">المدرسة (اختياري)</label>
-              <select id="class-school" className={inputCls} value={classSchoolId} onChange={(e) => setClassSchoolId(e.target.value)}>
-                <option value="">من غير مدرسة</option>
-                {(data.schools || []).map((sc) => (
-                  <option key={sc.id} value={sc.id}>{sc.name}</option>
-                ))}
-              </select>
+          {activeSchool && (
+            <div className="rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] px-4 py-2.5 text-xs font-bold text-[#5C6370]">
+              المدرسة: <span className="font-extrabold text-[#1F242B]">🏫 {activeSchool.name}</span> (يُربط الفصل بمدرستك تلقائياً)
             </div>
           )}
           <button
@@ -427,7 +790,7 @@ function TeacherContent() {
                       name: className,
                       subject: classSubject,
                       grade_level: classGrade,
-                      school_id: classSchoolId || null,
+                      school_id: activeSchool?.id || null,
                     }),
                   }),
                 "اتعمل فصلك 🎉 ادي كود الانضمام لطلابك",
@@ -437,7 +800,6 @@ function TeacherContent() {
                   setAddingClass(false);
                   setClassName("");
                   setClassSubject("");
-                  setClassSchoolId("");
                 }
               })
             }
@@ -705,7 +1067,7 @@ function TeacherContent() {
                     </div>
                   </div>
                 )}
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className={labelCls} htmlFor="quiz-bank">أسئلة من البنك</label>
                     <input id="quiz-bank" type="number" min={0} max={50} className={inputCls} value={bankCount} disabled={!subjectId}
@@ -940,7 +1302,7 @@ function TeacherContent() {
         selectedClass={cls}
         busy={busy}
         act={act}
-        refreshKey={`${cls?.id || ""}:${cls?.school_id || ""}:${(data.schools || []).length}`}
+        refreshKey={`${reloadSeq}:${cls?.id || ""}:${activeSchool?.id || ""}`}
       />
     </div>
     </AppShell>

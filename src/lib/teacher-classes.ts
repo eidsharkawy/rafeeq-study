@@ -59,6 +59,7 @@ export const TEACHER_CLASSES_DDL = `
     grade_level TEXT NOT NULL DEFAULT '',
     join_code TEXT NOT NULL UNIQUE,
     code_active INTEGER NOT NULL DEFAULT 1,
+    archived_at TEXT,
     created_at TEXT NOT NULL
   );
   CREATE TABLE IF NOT EXISTS schools (
@@ -70,10 +71,16 @@ export const TEACHER_CLASSES_DDL = `
     created_at TEXT NOT NULL
   );
   CREATE TABLE IF NOT EXISTS school_teachers (
+    id TEXT UNIQUE,
     school_id TEXT NOT NULL,
     teacher_id TEXT NOT NULL,
     role TEXT NOT NULL DEFAULT 'teacher' CHECK(role IN ('coordinator','teacher')),
+    status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected','withdrawn','removed','left')),
     joined_at TEXT NOT NULL,
+    requested_at TEXT,
+    decided_at TEXT,
+    decided_by TEXT,
+    ended_at TEXT,
     PRIMARY KEY (school_id, teacher_id)
   );
   CREATE INDEX IF NOT EXISTS idx_school_teachers_teacher ON school_teachers(teacher_id);
@@ -158,21 +165,22 @@ export const TEACHER_CLASSES_DDL = `
 `;
 
 export const MAX_CLASSES_PER_TEACHER = 10;
-export const MAX_SCHOOLS_PER_COORDINATOR = 5;
+export const MAX_SCHOOLS_PER_COORDINATOR = 1;
+export const NO_APPROVED_SCHOOL_ERROR = "لازم تكون عضو معتمد في مدرسة الأول عشان تستخدم ميزات المدرس";
 
 /**
- * Phase-3 migration (additive, no data loss): phase 1 created
- * `classes.teacher_id UNIQUE` (one class per teacher) and no school_id.
- * If that shape is found, rebuild the table in one transaction without the
- * UNIQUE constraint and with school_id, copying every row verbatim. No
- * table references classes with a foreign key, so the rename is safe;
- * memberships/quizzes/etc. key off classes.id, which is preserved.
+ * Phase-3 + school-membership migration (additive, no data loss):
+ * 1) Phase 1 created `classes.teacher_id UNIQUE` (one class per teacher) and
+ *    no school_id. If that shape is found, rebuild `classes` in one
+ *    transaction without the UNIQUE constraint and with school_id/archived_at.
+ * 2) Guarded `ALTER TABLE classes ADD COLUMN archived_at TEXT`.
  */
 function migrateClassesTable() {
   const d = getDb();
   const cols = d.prepare("PRAGMA table_info(classes)").all() as unknown as Array<{ name: string }>;
   if (!cols.length) return;
   const hasSchool = cols.some((c) => c.name === "school_id");
+  const hasArchived = cols.some((c) => c.name === "archived_at");
   let teacherUnique = false;
   const indexes = d.prepare("PRAGMA index_list(classes)").all() as unknown as Array<{
     name: string;
@@ -183,39 +191,160 @@ function migrateClassesTable() {
     const info = d.prepare(`PRAGMA index_info("${idx.name}")`).all() as unknown as Array<{ name: string }>;
     if (info.length === 1 && info[0].name === "teacher_id") teacherUnique = true;
   }
-  if (hasSchool && !teacherUnique) return;
-  d.exec("BEGIN IMMEDIATE");
-  try {
-    d.exec(`
-      DROP TABLE IF EXISTS classes_phase3;
-      CREATE TABLE classes_phase3 (
-        id TEXT PRIMARY KEY,
-        teacher_id TEXT NOT NULL,
-        school_id TEXT,
-        name TEXT NOT NULL,
-        subject TEXT NOT NULL DEFAULT '',
-        grade_level TEXT NOT NULL DEFAULT '',
-        join_code TEXT NOT NULL UNIQUE,
-        code_active INTEGER NOT NULL DEFAULT 1,
-        created_at TEXT NOT NULL
-      );
-      INSERT INTO classes_phase3 (id, teacher_id, school_id, name, subject, grade_level, join_code, code_active, created_at)
-        SELECT id, teacher_id, ${hasSchool ? "school_id" : "NULL"}, name, subject, grade_level, join_code, code_active, created_at FROM classes;
-      DROP TABLE classes;
-      ALTER TABLE classes_phase3 RENAME TO classes;
-    `);
-    d.exec("COMMIT");
-  } catch (err) {
-    try { d.exec("ROLLBACK"); } catch { /* ignore */ }
-    throw err;
+  if (!hasSchool || teacherUnique) {
+    d.exec("BEGIN IMMEDIATE");
+    try {
+      d.exec(`
+        DROP TABLE IF EXISTS classes_phase3;
+        CREATE TABLE classes_phase3 (
+          id TEXT PRIMARY KEY,
+          teacher_id TEXT NOT NULL,
+          school_id TEXT,
+          name TEXT NOT NULL,
+          subject TEXT NOT NULL DEFAULT '',
+          grade_level TEXT NOT NULL DEFAULT '',
+          join_code TEXT NOT NULL UNIQUE,
+          code_active INTEGER NOT NULL DEFAULT 1,
+          archived_at TEXT,
+          created_at TEXT NOT NULL
+        );
+        INSERT INTO classes_phase3 (id, teacher_id, school_id, name, subject, grade_level, join_code, code_active, archived_at, created_at)
+          SELECT id, teacher_id, ${hasSchool ? "school_id" : "NULL"}, name, subject, grade_level, join_code, code_active, ${hasArchived ? "archived_at" : "NULL"}, created_at FROM classes;
+        DROP TABLE classes;
+        ALTER TABLE classes_phase3 RENAME TO classes;
+      `);
+      d.exec("COMMIT");
+    } catch (err) {
+      try { d.exec("ROLLBACK"); } catch { /* ignore */ }
+      throw err;
+    }
+    return;
+  }
+  if (!hasArchived) {
+    d.exec("ALTER TABLE classes ADD COLUMN archived_at TEXT");
   }
 }
 
+/**
+ * School-membership migration (additive, idempotent, zero data loss):
+ * - Adds id, status (DEFAULT 'approved' so legacy members stay approved),
+ *   requested_at, decided_at, decided_by, ended_at to pre-existing
+ *   school_teachers tables via guarded ALTER TABLE.
+ * - Backfills id / requested_at / decided_at where missing.
+ * - Deduplicates any legacy teacher in multiple active schools: keeps the
+ *   earliest membership (joined_at ASC, school_id ASC) and marks the rest
+ *   'removed' while archiving classes belonging to those ended memberships
+ *   (no accounts, classes, or student data are ever deleted).
+ * - Links any unlinked (school_id IS NULL, non-archived) legacy classes of an
+ *   approved school member to their one approved school so existing classes
+ *   keep working.
+ * - Creates partial UNIQUE index enforcing at most ONE pending/approved
+ *   school per teacher at the SQLite constraint level.
+ */
+function migrateSchoolMemberships() {
+  const d = getDb();
+  const cols = d.prepare("PRAGMA table_info(school_teachers)").all() as unknown as Array<{ name: string }>;
+  if (!cols.length) return;
+  const colNames = new Set(cols.map((c) => c.name));
+  if (!colNames.has("id")) d.exec("ALTER TABLE school_teachers ADD COLUMN id TEXT");
+  if (!colNames.has("status")) {
+    d.exec(
+      "ALTER TABLE school_teachers ADD COLUMN status TEXT NOT NULL DEFAULT 'approved' CHECK(status IN ('pending','approved','rejected','withdrawn','removed','left'))"
+    );
+  }
+  if (!colNames.has("requested_at")) d.exec("ALTER TABLE school_teachers ADD COLUMN requested_at TEXT");
+  if (!colNames.has("decided_at")) d.exec("ALTER TABLE school_teachers ADD COLUMN decided_at TEXT");
+  if (!colNames.has("decided_by")) d.exec("ALTER TABLE school_teachers ADD COLUMN decided_by TEXT");
+  if (!colNames.has("ended_at")) d.exec("ALTER TABLE school_teachers ADD COLUMN ended_at TEXT");
+
+  const missingIds = d
+    .prepare("SELECT school_id, teacher_id FROM school_teachers WHERE id IS NULL OR id = ''")
+    .all() as unknown as Array<{ school_id: string; teacher_id: string }>;
+  if (missingIds.length) {
+    const upd = d.prepare("UPDATE school_teachers SET id = ? WHERE school_id = ? AND teacher_id = ?");
+    for (const r of missingIds) {
+      upd.run(`sm-${crypto.randomUUID().slice(0, 12)}`, r.school_id, r.teacher_id);
+    }
+  }
+  d.exec("UPDATE school_teachers SET requested_at = joined_at WHERE requested_at IS NULL");
+  d.exec("UPDATE school_teachers SET decided_at = joined_at WHERE status = 'approved' AND decided_at IS NULL");
+
+  // Deduplicate legacy multi-school teachers before creating the partial unique index.
+  const dups = d
+    .prepare(
+      "SELECT teacher_id FROM school_teachers WHERE status IN ('pending','approved') GROUP BY teacher_id HAVING COUNT(*) > 1"
+    )
+    .all() as unknown as Array<{ teacher_id: string }>;
+  if (dups.length) {
+    const now = nowIso();
+    d.exec("BEGIN IMMEDIATE");
+    try {
+      for (const { teacher_id } of dups) {
+        const rows = d
+          .prepare(
+            `SELECT school_id, status FROM school_teachers
+             WHERE teacher_id = ? AND status IN ('pending','approved')
+             ORDER BY CASE WHEN status = 'approved' THEN 0 ELSE 1 END, joined_at ASC, school_id ASC`
+          )
+          .all(teacher_id) as unknown as Array<{ school_id: string; status: string }>;
+        for (const extra of rows.slice(1)) {
+          d.prepare(
+            `UPDATE school_teachers
+             SET status = 'removed', ended_at = ?, decided_at = COALESCE(decided_at, ?)
+             WHERE school_id = ? AND teacher_id = ?`
+          ).run(now, now, extra.school_id, teacher_id);
+          d.prepare(
+            `UPDATE classes SET archived_at = ?, code_active = 0
+             WHERE teacher_id = ? AND school_id = ? AND archived_at IS NULL`
+          ).run(now, teacher_id, extra.school_id);
+          d.prepare(
+            `UPDATE class_quiz_schedules SET active = 0
+             WHERE class_id IN (SELECT id FROM classes WHERE teacher_id = ? AND school_id = ?)`
+          ).run(teacher_id, extra.school_id);
+          d.prepare(
+            "INSERT INTO class_events (id, actor_type, actor_id, action, class_id, child_id, created_at) VALUES (?, 'system', ?, 'migration_dedup_removed', '', NULL, ?)"
+          ).run(`cev-${crypto.randomUUID().slice(0, 12)}`, teacher_id, now);
+        }
+      }
+      d.exec("COMMIT");
+    } catch (err) {
+      try { d.exec("ROLLBACK"); } catch { /* ignore */ }
+      throw err;
+    }
+  }
+
+  // Attach unlinked legacy classes of approved school members to their one approved school.
+  d.exec(`
+    UPDATE classes
+    SET school_id = (
+      SELECT st.school_id FROM school_teachers st
+      WHERE st.teacher_id = classes.teacher_id AND st.status = 'approved'
+      LIMIT 1
+    )
+    WHERE school_id IS NULL
+      AND archived_at IS NULL
+      AND EXISTS (
+        SELECT 1 FROM school_teachers st
+        WHERE st.teacher_id = classes.teacher_id AND st.status = 'approved'
+      );
+  `);
+
+  d.exec(`
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_school_teachers_id ON school_teachers(id);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_school_teachers_one_active
+      ON school_teachers(teacher_id)
+      WHERE status IN ('pending','approved');
+    CREATE INDEX IF NOT EXISTS idx_school_teachers_school_status
+      ON school_teachers(school_id, status);
+  `);
+}
+
 let schemaReady = false;
-export function ensureTeacherClassesSchema() {
-  if (schemaReady) return;
+export function ensureTeacherClassesSchema(force = false) {
+  if (schemaReady && !force) return;
   getDb().exec(TEACHER_CLASSES_DDL);
   migrateClassesTable();
+  migrateSchoolMemberships();
   getDb().exec(`
     CREATE INDEX IF NOT EXISTS idx_classes_teacher ON classes(teacher_id, created_at);
     CREATE INDEX IF NOT EXISTS idx_classes_school ON classes(school_id);
@@ -253,6 +382,7 @@ interface ClassRow {
   grade_level: string;
   join_code: string;
   code_active: number;
+  archived_at: string | null;
   created_at: string;
 }
 interface MemberRow {
@@ -267,21 +397,30 @@ interface MemberRow {
 }
 
 function classesByTeacher(teacherId: string): ClassRow[] {
+  const membership = getApprovedSchoolMembership(teacherId);
+  if (!membership) return [];
   return db()
-    .prepare("SELECT * FROM classes WHERE teacher_id = ? ORDER BY created_at ASC, id ASC")
-    .all(teacherId) as unknown as ClassRow[];
+    .prepare(
+      "SELECT * FROM classes WHERE teacher_id = ? AND school_id = ? AND archived_at IS NULL ORDER BY created_at ASC, id ASC"
+    )
+    .all(teacherId, membership.school_id) as unknown as ClassRow[];
 }
 /**
- * The teacher's selected class. With an explicit classId it must be one of
- * the teacher's OWN classes (another teacher's class resolves to null);
- * without one, the oldest class (phase 1/2 behaviour).
+ * The teacher's selected class. Requires an approved school membership;
+ * archived classes and classes from any other school or teacher resolve to null.
+ * With an explicit classId it must be one of the teacher's OWN active classes
+ * in their current approved school; without one, the oldest active class.
  */
 function resolveTeacherClass(teacherId: string, classId?: string | null): ClassRow | null {
+  const membership = getApprovedSchoolMembership(teacherId);
+  if (!membership) return null;
   if (classId) {
     return (
       (db()
-        .prepare("SELECT * FROM classes WHERE id = ? AND teacher_id = ?")
-        .get(classId, teacherId) as unknown as ClassRow | undefined) || null
+        .prepare(
+          "SELECT * FROM classes WHERE id = ? AND teacher_id = ? AND school_id = ? AND archived_at IS NULL"
+        )
+        .get(classId, teacherId, membership.school_id) as unknown as ClassRow | undefined) || null
     );
   }
   return classesByTeacher(teacherId)[0] || null;
@@ -333,8 +472,10 @@ export function _resetJoinAttemptsForTests() {
 export function createClass(
   teacher: { id: string },
   input: { name: string; subject: string; grade_level: string; school_id?: string | null }
-): { class: PublicClass } | { error: string } {
-  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة" };
+): { class: PublicClass } | { error: string; code?: string } {
+  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة", code: "flag_off" };
+  const membership = getApprovedSchoolMembership(teacher.id);
+  if (!membership) return { error: NO_APPROVED_SCHOOL_ERROR, code: "no_school" };
   const name = cleanText(input.name, 80);
   const subject = cleanText(input.subject, 60);
   const grade = canonicalGradeValue(cleanText(input.grade_level, 60));
@@ -344,16 +485,16 @@ export function createClass(
   if (classesByTeacher(teacher.id).length >= MAX_CLASSES_PER_TEACHER) {
     return { error: `وصلت للحد الأقصى: ${MAX_CLASSES_PER_TEACHER} فصول لكل مدرس` };
   }
-  const schoolId = cleanText(input.school_id, 80) || null;
-  if (schoolId && !schoolMembership(schoolId, teacher.id)) {
-    return { error: "المدرسة دي مش من مدارسك. انضم ليها بكود المدرسة الأول" };
+  const requestedSchoolId = cleanText(input.school_id, 80) || membership.school_id;
+  if (requestedSchoolId !== membership.school_id) {
+    return { error: "المدرسة دي مش مدرستك المعتمدة", code: "forbidden" };
   }
   const id = `cls-${crypto.randomUUID().slice(0, 12)}`;
   db()
     .prepare(
       "INSERT INTO classes (id, teacher_id, school_id, name, subject, grade_level, join_code, code_active, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)"
     )
-    .run(id, teacher.id, schoolId, name, subject, grade, generateJoinCode(), nowIso());
+    .run(id, teacher.id, membership.school_id, name, subject, grade, generateJoinCode(), nowIso());
   logEvent("teacher", teacher.id, "class_created", id, null);
   return { class: publicClass(classById(id)!) };
 }
@@ -388,7 +529,9 @@ export function updateJoinCode(
   teacherId: string,
   action: "deactivate" | "activate" | "rotate",
   classId?: string | null
-): { class: PublicClass } | { error: string } {
+): { class: PublicClass } | { error: string; code?: string } {
+  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة", code: "flag_off" };
+  if (!getApprovedSchoolMembership(teacherId)) return { error: NO_APPROVED_SCHOOL_ERROR, code: "no_school" };
   const cls = resolveTeacherClass(teacherId, classId);
   if (!cls) return { error: classId ? "الفصل ده مش من فصولك" : "معندكش فصل لسه" };
   if (action === "rotate") {
@@ -427,10 +570,12 @@ export function requestJoin(childId: string, rawCode: unknown): JoinResult {
   const cls =
     code.length === 6
       ? (db()
-          .prepare("SELECT * FROM classes WHERE join_code = ? AND code_active = 1")
+          .prepare("SELECT * FROM classes WHERE join_code = ? AND code_active = 1 AND archived_at IS NULL")
           .get(code) as unknown as ClassRow | undefined)
       : undefined;
-  if (!cls) {
+  const activeClass =
+    cls && (!cls.school_id || approvedSchoolMembershipFor(cls.school_id, cls.teacher_id)) ? cls : undefined;
+  if (!activeClass) {
     // One generic message for unknown AND cancelled codes; count the failure.
     const now = Date.now();
     const e = !entry || now - entry.firstAt > 15 * 60_000 ? { count: 0, firstAt: now, lockedUntil: 0 } : entry;
@@ -447,7 +592,7 @@ export function requestJoin(childId: string, rawCode: unknown): JoinResult {
 
   const existing = db()
     .prepare("SELECT * FROM class_members WHERE class_id = ? AND child_id = ?")
-    .get(cls.id, childId) as unknown as MemberRow | undefined;
+    .get(activeClass.id, childId) as unknown as MemberRow | undefined;
   if (existing?.parent_blocked === 1) {
     return { error: "الانضمام للفصل ده موقوف من ولي أمرك. كلمه الأول", code: "blocked" };
   }
@@ -467,10 +612,10 @@ export function requestJoin(childId: string, rawCode: unknown): JoinResult {
       .prepare(
         "INSERT INTO class_members (id, class_id, child_id, status, parent_blocked, requested_at) VALUES (?, ?, ?, 'pending', 0, ?)"
       )
-      .run(`cm-${crypto.randomUUID().slice(0, 12)}`, cls.id, childId, now);
+      .run(`cm-${crypto.randomUUID().slice(0, 12)}`, activeClass.id, childId, now);
   }
-  logEvent("student", childId, "join_requested", cls.id, childId);
-  return { ok: true, status: "pending", class_name: cls.name, teacher_name: teacherName(cls.teacher_id) };
+  logEvent("student", childId, "join_requested", activeClass.id, childId);
+  return { ok: true, status: "pending", class_name: activeClass.name, teacher_name: teacherName(activeClass.teacher_id) };
 }
 
 export function decideMember(
@@ -478,14 +623,20 @@ export function decideMember(
   memberId: string,
   approve: boolean,
   classId?: string | null
-): { ok: true; status: string } | { error: string } {
-  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة" };
+): { ok: true; status: string } | { error: string; code?: string } {
+  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة", code: "flag_off" };
+  const membership = getApprovedSchoolMembership(teacherId);
+  if (!membership) return { error: NO_APPROVED_SCHOOL_ERROR, code: "no_school" };
   const member = db()
     .prepare(
       `SELECT m.* FROM class_members m JOIN classes c ON c.id = m.class_id
-       WHERE m.id = ? AND c.teacher_id = ? ${classId ? "AND m.class_id = ?" : ""}`
+       WHERE m.id = ? AND c.teacher_id = ? AND c.school_id = ? AND c.archived_at IS NULL ${classId ? "AND m.class_id = ?" : ""}`
     )
-    .get(...(classId ? [memberId, teacherId, classId] : [memberId, teacherId])) as unknown as MemberRow | undefined;
+    .get(
+      ...(classId
+        ? [memberId, teacherId, membership.school_id, classId]
+        : [memberId, teacherId, membership.school_id])
+    ) as unknown as MemberRow | undefined;
   if (!member) return { error: "الطلب ده مش موجود في فصولك" };
   const cls = classById(member.class_id)!;
   if (member.status !== "pending") return { error: "الطلب ده اتقرر فيه قبل كده" };
@@ -684,14 +835,43 @@ export function listTeacherClasses(teacherId: string) {
 }
 
 export function getTeacherDashboard(teacherId: string, classId?: string | null) {
+  const schoolMembershipState = getTeacherSchoolState(teacherId);
+  const schools = listTeacherSchools(teacherId);
+  if (schoolMembershipState.status !== "approved") {
+    return {
+      school_membership: schoolMembershipState,
+      class: null,
+      classes: [],
+      schools: [],
+      school_overview: null,
+      pending: [],
+      students: [],
+      honor: [],
+      quizzes: [],
+      schedules: [],
+      competitions: [],
+      certificates: [],
+      weekly_report: getTeacherWeeklyReport(teacherId),
+    };
+  }
   const cls = resolveTeacherClass(teacherId, classId);
   const classes = listTeacherClasses(teacherId);
-  const schools = listTeacherSchools(teacherId);
   if (!cls)
     return {
-      class: null, classes, schools, school_overview: null,
-      pending: [], students: [], honor: [], quizzes: [],
-      schedules: [], competitions: [], certificates: [],
+      school_membership: schoolMembershipState,
+      class: null,
+      classes,
+      schools,
+      school_overview: schoolMembershipState.school_id
+        ? getSchoolOverview(teacherId, schoolMembershipState.school_id)
+        : null,
+      pending: [],
+      students: [],
+      honor: [],
+      quizzes: [],
+      schedules: [],
+      competitions: [],
+      certificates: [],
       weekly_report: getTeacherWeeklyReport(teacherId),
     };
   // Lazy materialization of due scheduled quizzes (no cron).
@@ -727,6 +907,7 @@ export function getTeacherDashboard(teacherId: string, classId?: string | null) 
     };
   });
   return {
+    school_membership: schoolMembershipState,
     class: publicClass(cls),
     classes,
     schools,
@@ -766,14 +947,20 @@ export function listTeacherClassQuizzes(teacherId: string, classId?: string | nu
 }
 
 export function getTeacherClassQuizDetail(teacherId: string, quizId: string, classId?: string | null) {
-  // The quiz must belong to one of the teacher's OWN classes (the selected
-  // one when classId is given); another teacher's quiz is invisible.
+  const membership = getApprovedSchoolMembership(teacherId);
+  if (!membership) return null;
+  // The quiz must belong to one of the teacher's OWN active classes in their
+  // current approved school; another teacher's or archived quiz is invisible.
   const owner = db()
     .prepare(
       `SELECT c.id AS class_id FROM class_quizzes cq JOIN classes c ON c.id = cq.class_id
-       WHERE cq.quiz_id = ? AND c.teacher_id = ? ${classId ? "AND c.id = ?" : ""}`
+       WHERE cq.quiz_id = ? AND c.teacher_id = ? AND c.school_id = ? AND c.archived_at IS NULL ${classId ? "AND c.id = ?" : ""}`
     )
-    .get(...(classId ? [quizId, teacherId, classId] : [quizId, teacherId]));
+    .get(
+      ...(classId
+        ? [quizId, teacherId, membership.school_id, classId]
+        : [quizId, teacherId, membership.school_id])
+    );
   if (!owner) return null;
   const detail = getParentQuizDetail(teacherId, quizId);
   if (!detail) return null;
@@ -823,8 +1010,9 @@ export interface CreateClassQuizInput {
 export function createClassQuiz(
   teacher: { id: string },
   input: CreateClassQuizInput
-): { id: string; bankShort: number; assigned: number } | { error: string } {
-  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة" };
+): { id: string; bankShort: number; assigned: number } | { error: string; code?: string } {
+  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة", code: "flag_off" };
+  if (!getApprovedSchoolMembership(teacher.id)) return { error: NO_APPROVED_SCHOOL_ERROR, code: "no_school" };
   const cls = resolveTeacherClass(teacher.id, input.classId);
   if (!cls) return { error: input.classId ? "الفصل ده مش من فصولك" : "اعمل فصلك الأول" };
   const approved = approvedMembers(cls.id);
@@ -1114,8 +1302,9 @@ export interface CreateScheduleInput extends QuizTemplateInput {
 export function createQuizSchedule(
   teacherId: string,
   input: CreateScheduleInput
-): { id: string } | { error: string } {
-  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة" };
+): { id: string } | { error: string; code?: string } {
+  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة", code: "flag_off" };
+  if (!getApprovedSchoolMembership(teacherId)) return { error: NO_APPROVED_SCHOOL_ERROR, code: "no_school" };
   const cls = resolveTeacherClass(teacherId, input.classId);
   if (!cls) return { error: input.classId ? "الفصل ده مش من فصولك" : "اعمل فصلك الأول" };
   const title = cleanText(input.title, 120);
@@ -1178,19 +1367,21 @@ export function listQuizSchedules(teacherId: string, now: Date = new Date(), cla
   });
 }
 
-/** action: "pause" | "resume" | "delete" — own class's schedules only. */
+/** action: "pause" | "resume" | "delete" — own active class's schedules only. */
 export function updateQuizSchedule(
   teacherId: string,
   scheduleId: string,
   action: "pause" | "resume" | "delete"
-): { ok: true } | { error: string } {
-  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة" };
+): { ok: true } | { error: string; code?: string } {
+  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة", code: "flag_off" };
+  const membership = getApprovedSchoolMembership(teacherId);
+  if (!membership) return { error: NO_APPROVED_SCHOOL_ERROR, code: "no_school" };
   const row = db()
     .prepare(
       `SELECT s.* FROM class_quiz_schedules s JOIN classes c ON c.id = s.class_id
-       WHERE s.id = ? AND c.teacher_id = ?`
+       WHERE s.id = ? AND c.teacher_id = ? AND c.school_id = ? AND c.archived_at IS NULL`
     )
-    .get(scheduleId, teacherId) as unknown as ScheduleRow | undefined;
+    .get(scheduleId, teacherId, membership.school_id) as unknown as ScheduleRow | undefined;
   if (!row) return { error: "الجدول ده مش موجود في فصولك" };
   const cls = classById(row.class_id)!;
   if (action === "delete") {
@@ -1224,7 +1415,8 @@ export function materializeClassSchedules(
   const out: Array<{ schedule_id: string; period_key: string; status: "created" | "skipped_empty" | "failed"; quiz_id?: string; error?: string }> = [];
   if (!teacherClassesEnabled()) return out;
   const cls = classById(classId);
-  if (!cls) return out;
+  if (!cls || cls.archived_at) return out;
+  if (!cls.school_id || !approvedSchoolMembershipFor(cls.school_id, cls.teacher_id)) return out;
   const rows = db()
     .prepare("SELECT * FROM class_quiz_schedules WHERE class_id = ? AND active = 1")
     .all(classId) as unknown as ScheduleRow[];
@@ -1357,8 +1549,9 @@ export interface CreateCompetitionInput extends QuizTemplateInput {
 export function createCompetition(
   teacher: { id: string },
   input: CreateCompetitionInput
-): { id: string; quiz_id: string } | { error: string } {
-  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة" };
+): { id: string; quiz_id: string } | { error: string; code?: string } {
+  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة", code: "flag_off" };
+  if (!getApprovedSchoolMembership(teacher.id)) return { error: NO_APPROVED_SCHOOL_ERROR, code: "no_school" };
   const cls = resolveTeacherClass(teacher.id, input.classId);
   if (!cls) return { error: input.classId ? "الفصل ده مش من فصولك" : "اعمل فصلك الأول" };
   const title = cleanText(input.title, 120);
@@ -1404,6 +1597,9 @@ function competitionsOfClass(classId: string): CompetitionRow[] {
  */
 export function ensureCompetitionAssignments(classId: string, now: Date = new Date()) {
   if (!teacherClassesEnabled()) return;
+  const cls = classById(classId);
+  if (!cls || cls.archived_at) return;
+  if (!cls.school_id || !approvedSchoolMembershipFor(cls.school_id, cls.teacher_id)) return;
   const approved = approvedMembers(classId);
   if (!approved.length) return;
   for (const comp of competitionsOfClass(classId)) {
@@ -1486,8 +1682,10 @@ interface CertificateRow {
 export function issueCertificate(
   teacherId: string,
   input: { memberId: string; title: string; reason: string; classId?: string | null }
-): { id: string } | { error: string } {
-  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة" };
+): { id: string } | { error: string; code?: string } {
+  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة", code: "flag_off" };
+  const membership = getApprovedSchoolMembership(teacherId);
+  if (!membership) return { error: NO_APPROVED_SCHOOL_ERROR, code: "no_school" };
   const title = cleanText(input.title, 120);
   const reason = cleanText(input.reason, 300);
   if (!title) return { error: "اكتب عنوان الشهادة" };
@@ -1495,12 +1693,12 @@ export function issueCertificate(
   const member = db()
     .prepare(
       `SELECT m.* FROM class_members m JOIN classes c ON c.id = m.class_id
-       WHERE m.id = ? AND c.teacher_id = ? ${input.classId ? "AND m.class_id = ?" : ""}`
+       WHERE m.id = ? AND c.teacher_id = ? AND c.school_id = ? AND c.archived_at IS NULL ${input.classId ? "AND m.class_id = ?" : ""}`
     )
     .get(
       ...(input.classId
-        ? [String(input.memberId || ""), teacherId, input.classId]
-        : [String(input.memberId || ""), teacherId])
+        ? [String(input.memberId || ""), teacherId, membership.school_id, input.classId]
+        : [String(input.memberId || ""), teacherId, membership.school_id])
     ) as unknown as MemberRow | undefined;
   if (!member) return { error: "الطالب ده مش موجود في فصولك" };
   const cls = classById(member.class_id)!;
@@ -1636,16 +1834,28 @@ export function buildClassResultsCsv(teacherId: string, classId?: string | null)
   return `\uFEFF${lines.join("\r\n")}\r\n`;
 }
 
-// ============================================================================ phase 3: schools
+// ============================================================================ phase 3: schools & manager-approved membership
 //
-// A school groups classes of different teachers. The creator is its
-// coordinator and gets a school join code (cancellable/rotatable) other
-// approved teachers use to join. Privacy: a coordinator sees the school's
-// teachers and classes as AGGREGATES only (names of teachers, class counts,
-// averages) — never individual students of another teacher's class. Every
-// teacher in the school sees the school honor board (first name + avatar +
-// class name + class points) and aggregate class comparisons; a teacher
-// outside the school sees none of it. Students see top 3 + own rank.
+// Rules:
+// - One school per teacher: at most one 'pending' or 'approved' row per
+//   teacher_id, enforced in routes/functions AND by SQLite partial unique
+//   index `idx_school_teachers_one_active`.
+// - Manager-approved joining: the school join code only locates the school
+//   and submits a 'pending' request; only the school's coordinator (manager)
+//   approves or rejects it.
+// - No work before approval: every teacher work feature requires an active
+//   'approved' membership in a school.
+// - Immediate revocation & safe archiving: leaving or removal immediately
+//   ends school + class access and archives the teacher's classes in that
+//   school (code deactivated, schedules paused, records preserved, zero
+//   deletion of teacher accounts or student home data).
+// - Scoped aggregate-only manager view: manager sees pending join requests
+//   (teacher name, status, date) and members list (teacher name, role,
+//   aggregate class/student counts) + school honor/comparisons for THEIR
+//   school only — never student home/family data or another school's data.
+
+export type SchoolMembershipStatus = "pending" | "approved" | "rejected" | "withdrawn" | "removed" | "left";
+export type SchoolTeacherStateStatus = "none" | SchoolMembershipStatus;
 
 interface SchoolRow {
   id: string;
@@ -1655,11 +1865,29 @@ interface SchoolRow {
   code_active: number;
   created_at: string;
 }
-interface SchoolMembership {
+export interface SchoolMembership {
+  id: string;
   school_id: string;
   teacher_id: string;
-  role: string;
+  role: "coordinator" | "teacher";
+  status: SchoolMembershipStatus;
   joined_at: string;
+  requested_at: string | null;
+  decided_at: string | null;
+  decided_by: string | null;
+  ended_at: string | null;
+}
+
+export interface TeacherSchoolState {
+  status: SchoolTeacherStateStatus;
+  school_id: string | null;
+  school_name: string | null;
+  role: "coordinator" | "teacher" | null;
+  request_id: string | null;
+  requested_at: string | null;
+  decided_at: string | null;
+  ended_at: string | null;
+  can_request: boolean;
 }
 
 function schoolById(schoolId: string): SchoolRow | null {
@@ -1667,12 +1895,80 @@ function schoolById(schoolId: string): SchoolRow | null {
     (db().prepare("SELECT * FROM schools WHERE id = ?").get(schoolId) as unknown as SchoolRow | undefined) || null
   );
 }
-function schoolMembership(schoolId: string, teacherId: string): SchoolMembership | null {
+
+export function getApprovedSchoolMembership(teacherId: string): SchoolMembership | null {
   return (
     (db()
-      .prepare("SELECT * FROM school_teachers WHERE school_id = ? AND teacher_id = ?")
+      .prepare("SELECT * FROM school_teachers WHERE teacher_id = ? AND status = 'approved' LIMIT 1")
+      .get(teacherId) as unknown as SchoolMembership | undefined) || null
+  );
+}
+
+function activeOrPendingSchoolMembership(teacherId: string): SchoolMembership | null {
+  return (
+    (db()
+      .prepare("SELECT * FROM school_teachers WHERE teacher_id = ? AND status IN ('approved','pending') LIMIT 1")
+      .get(teacherId) as unknown as SchoolMembership | undefined) || null
+  );
+}
+
+function approvedSchoolMembershipFor(schoolId: string, teacherId: string): SchoolMembership | null {
+  return (
+    (db()
+      .prepare("SELECT * FROM school_teachers WHERE school_id = ? AND teacher_id = ? AND status = 'approved'")
       .get(schoolId, teacherId) as unknown as SchoolMembership | undefined) || null
   );
+}
+
+export function getTeacherSchoolState(teacherId: string): TeacherSchoolState {
+  const active = activeOrPendingSchoolMembership(teacherId);
+  if (active) {
+    const school = schoolById(active.school_id);
+    return {
+      status: active.status,
+      school_id: active.school_id,
+      school_name: school?.name || null,
+      role: active.status === "approved" ? active.role : null,
+      request_id: active.id,
+      requested_at: active.requested_at || active.joined_at,
+      decided_at: active.decided_at,
+      ended_at: active.ended_at,
+      can_request: false,
+    };
+  }
+  const latest = db()
+    .prepare(
+      `SELECT * FROM school_teachers
+       WHERE teacher_id = ?
+       ORDER BY COALESCE(ended_at, decided_at, requested_at, joined_at) DESC, school_id ASC
+       LIMIT 1`
+    )
+    .get(teacherId) as unknown as SchoolMembership | undefined;
+  if (latest) {
+    const school = schoolById(latest.school_id);
+    return {
+      status: latest.status,
+      school_id: latest.school_id,
+      school_name: school?.name || null,
+      role: null,
+      request_id: latest.id,
+      requested_at: latest.requested_at || latest.joined_at,
+      decided_at: latest.decided_at,
+      ended_at: latest.ended_at,
+      can_request: true,
+    };
+  }
+  return {
+    status: "none",
+    school_id: null,
+    school_name: null,
+    role: null,
+    request_id: null,
+    requested_at: null,
+    decided_at: null,
+    ended_at: null,
+    can_request: true,
+  };
 }
 
 export interface PublicSchool {
@@ -1688,10 +1984,10 @@ export interface PublicSchool {
 }
 function publicSchool(school: SchoolRow, role: string): PublicSchool {
   const teachers = db()
-    .prepare("SELECT COUNT(*) AS n FROM school_teachers WHERE school_id = ?")
+    .prepare("SELECT COUNT(*) AS n FROM school_teachers WHERE school_id = ? AND status = 'approved'")
     .get(school.id) as { n: number };
   const classes = db()
-    .prepare("SELECT COUNT(*) AS n FROM classes WHERE school_id = ?")
+    .prepare("SELECT COUNT(*) AS n FROM classes WHERE school_id = ? AND archived_at IS NULL")
     .get(school.id) as { n: number };
   const isCoordinator = role === "coordinator";
   return {
@@ -1711,51 +2007,161 @@ export function listTeacherSchools(teacherId: string): PublicSchool[] {
     .prepare(
       `SELECT s.*, st.role AS my_role FROM schools s
        JOIN school_teachers st ON st.school_id = s.id
-       WHERE st.teacher_id = ? ORDER BY s.created_at ASC`
+       WHERE st.teacher_id = ? AND st.status = 'approved'
+       ORDER BY s.created_at ASC`
     )
     .all(teacherId) as unknown as Array<SchoolRow & { my_role: string }>;
   return rows.map((r) => publicSchool(r, r.my_role));
 }
 
+export interface AdminSchoolSummary {
+  id: string;
+  name: string;
+  coordinator_id: string;
+  coordinator_name: string;
+  join_code: string;
+  code_active: boolean;
+  members_count: number;
+  pending_requests_count: number;
+  classes_count: number;
+  created_at: string;
+}
+
+export interface EligibleCoordinatorOption {
+  id: string;
+  name: string;
+  email: string;
+}
+
+function adminSchoolSummary(school: SchoolRow): AdminSchoolSummary {
+  const coord = db().prepare("SELECT name FROM parents WHERE id = ?").get(school.coordinator_id) as
+    | { name: string }
+    | undefined;
+  const members = db()
+    .prepare("SELECT COUNT(*) AS n FROM school_teachers WHERE school_id = ? AND status = 'approved'")
+    .get(school.id) as { n: number };
+  const pending = db()
+    .prepare("SELECT COUNT(*) AS n FROM school_teachers WHERE school_id = ? AND status = 'pending'")
+    .get(school.id) as { n: number };
+  const classes = db()
+    .prepare("SELECT COUNT(*) AS n FROM classes WHERE school_id = ? AND archived_at IS NULL")
+    .get(school.id) as { n: number };
+  return {
+    id: school.id,
+    name: school.name,
+    coordinator_id: school.coordinator_id,
+    coordinator_name: coord?.name || "منسق غير محدد",
+    join_code: school.join_code,
+    code_active: school.code_active === 1,
+    members_count: members.n,
+    pending_requests_count: pending.n,
+    classes_count: classes.n,
+    created_at: school.created_at,
+  };
+}
+
+/** Platform owner only: list all schools with coordinator, member, and pending request counts. */
+export function listSchoolsForAdmin(): AdminSchoolSummary[] {
+  const rows = db()
+    .prepare("SELECT * FROM schools ORDER BY created_at DESC, id ASC")
+    .all() as unknown as SchoolRow[];
+  return rows.map((r) => adminSchoolSummary(r));
+}
+
+/**
+ * Platform owner only: list Abu-Hazem-approved active teachers who have NO
+ * active ('approved') or pending ('pending') school membership, eligible to
+ * be appointed as coordinator of a new school.
+ */
+export function listEligibleCoordinatorsForAdmin(): EligibleCoordinatorOption[] {
+  return db()
+    .prepare(
+      `SELECT p.id, p.name, p.email
+       FROM parents p
+       WHERE p.role = 'teacher'
+         AND p.status = 'active'
+         AND NOT EXISTS (
+           SELECT 1 FROM school_teachers st
+           WHERE st.teacher_id = p.id
+             AND st.status IN ('approved', 'pending')
+         )
+       ORDER BY p.name ASC, p.created_at ASC`
+    )
+    .all() as unknown as EligibleCoordinatorOption[];
+}
+
+/**
+ * Platform owner only: create a school and appoint an Abu-Hazem-approved
+ * teacher (with no active/pending school membership) as its coordinator.
+ * Enforces owner role in SQLite AND the one-school-per-teacher rule (409).
+ */
 export function createSchool(
-  teacher: { id: string },
-  input: { name: string }
-): { school: PublicSchool } | { error: string } {
-  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة" };
+  owner: { id: string },
+  input: { name: string; coordinatorId: string }
+): { school: AdminSchoolSummary } | { error: string; code?: string } {
+  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة", code: "flag_off" };
+  const ownerRow = db()
+    .prepare("SELECT id, role, status FROM parents WHERE id = ?")
+    .get(cleanText(owner?.id, 80)) as { id: string; role: string; status: string } | undefined;
+  if (!ownerRow || ownerRow.role !== "owner" || ownerRow.status !== "active") {
+    return { error: "إنشاء المدارس وتعيين منسقيها متاح لإدارة المنصة فقط", code: "forbidden" };
+  }
   const name = cleanText(input.name, 100);
   if (!name) return { error: "اكتب اسم المدرسة" };
-  const coordinated = db()
-    .prepare("SELECT COUNT(*) AS n FROM schools WHERE coordinator_id = ?")
-    .get(teacher.id) as { n: number };
-  if (coordinated.n >= MAX_SCHOOLS_PER_COORDINATOR) {
-    return { error: `وصلت للحد الأقصى: منسق ${MAX_SCHOOLS_PER_COORDINATOR} مدارس` };
+  const coordinatorId = cleanText(input.coordinatorId, 80);
+  if (!coordinatorId) return { error: "اختر منسق المدرسة من المدرسين المعتمدين" };
+  const coord = db()
+    .prepare("SELECT id, role, status FROM parents WHERE id = ?")
+    .get(coordinatorId) as { id: string; role: string; status: string } | undefined;
+  if (!coord || coord.role !== "teacher" || coord.status !== "active") {
+    return { error: "المنسق المختار لازم يكون حساب مدرس معتمد ونشط في المنصة", code: "invalid" };
+  }
+  const existing = activeOrPendingSchoolMembership(coordinatorId);
+  if (existing) {
+    return {
+      error:
+        existing.status === "approved"
+          ? "المدرس ده عضو بالفعل في مدرسة تانية. كل مدرس ليه مدرسة واحدة بس"
+          : "المدرس ده عنده طلب انضمام قيد المراجعة بالفعل. ما ينفعش تعيينه منسق لمدرسة تانية",
+      code: "conflict",
+    };
   }
   const id = `schl-${crypto.randomUUID().slice(0, 12)}`;
+  const membershipId = `sm-${crypto.randomUUID().slice(0, 12)}`;
   const now = nowIso();
-  db()
-    .prepare(
+  const d = db();
+  d.exec("BEGIN IMMEDIATE");
+  try {
+    d.prepare(
       "INSERT INTO schools (id, name, coordinator_id, join_code, code_active, created_at) VALUES (?, ?, ?, ?, 1, ?)"
-    )
-    .run(id, name, teacher.id, generateJoinCode(), now);
-  db()
-    .prepare("INSERT INTO school_teachers (school_id, teacher_id, role, joined_at) VALUES (?, ?, 'coordinator', ?)")
-    .run(id, teacher.id, now);
-  logEvent("teacher", teacher.id, "school_created", "", null);
-  return { school: publicSchool(schoolById(id)!, "coordinator") };
+    ).run(id, name, coordinatorId, generateJoinCode(), now);
+    d.prepare(
+      `INSERT INTO school_teachers (id, school_id, teacher_id, role, status, joined_at, requested_at, decided_at, decided_by, ended_at)
+       VALUES (?, ?, ?, 'coordinator', 'approved', ?, ?, ?, ?, NULL)`
+    ).run(membershipId, id, coordinatorId, now, now, now, ownerRow.id);
+    d.exec("COMMIT");
+  } catch (err) {
+    try { d.exec("ROLLBACK"); } catch { /* ignore */ }
+    if (err instanceof Error && /UNIQUE/i.test(err.message)) {
+      return { error: "المدرس ده مرتبط بالفعل بمدرسة أو طلب قيد المراجعة", code: "conflict" };
+    }
+    throw err;
+  }
+  logEvent("owner", ownerRow.id, "school_created", "", null);
+  return { school: adminSchoolSummary(schoolById(id)!) };
 }
 
 const GENERIC_SCHOOL_CODE_ERROR = "كود المدرسة ده مش صحيح أو مش شغال. اتأكد منه وحاول تاني";
 
-export function joinSchool(
+function resolveSchoolByJoinCode(
   teacherId: string,
   rawCode: unknown
-): { school: PublicSchool } | { error: string } {
-  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة" };
+): { school: SchoolRow } | { error: string; code: "invalid" | "locked" } {
   const fails = joinFailures();
   const failKey = `school:${teacherId}`;
   const entry = fails.get(failKey);
   if (entry && entry.lockedUntil > Date.now()) {
-    return { error: "محاولات كتير غلط. استنى شوية وحاول تاني" };
+    return { error: "محاولات كتير غلط. استنى شوية وحاول تاني", code: "locked" };
   }
   const code = normalizeJoinCode(rawCode);
   const school =
@@ -1775,17 +2181,295 @@ export function joinSchool(
       e.firstAt = now;
     }
     fails.set(failKey, e);
-    return { error: GENERIC_SCHOOL_CODE_ERROR };
+    return { error: GENERIC_SCHOOL_CODE_ERROR, code: "invalid" };
   }
   fails.delete(failKey);
-  if (schoolMembership(school.id, teacherId)) {
-    return { error: "أنت عضو في المدرسة دي بالفعل 🎉" };
+  return { school };
+}
+
+/**
+ * Look up a school by its join code so the teacher can verify the school name
+ * before submitting a join request. NEVER creates membership or a request.
+ */
+export function lookupSchoolByCode(
+  teacherId: string,
+  rawCode: unknown
+): { school: { id: string; name: string } } | { error: string; code?: string } {
+  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة", code: "flag_off" };
+  const active = activeOrPendingSchoolMembership(teacherId);
+  if (active) {
+    return {
+      error:
+        active.status === "approved"
+          ? "أنت عضو بالفعل في مدرسة. كل مدرس بينضم لمدرسة واحدة بس"
+          : "عندك طلب انضمام قيد المراجعة بالفعل. اسحبه الأول لو عايز تطلب مدرسة تانية",
+      code: "conflict",
+    };
+  }
+  const resolved = resolveSchoolByJoinCode(teacherId, rawCode);
+  if ("error" in resolved) return resolved;
+  return { school: { id: resolved.school.id, name: resolved.school.name } };
+}
+
+/**
+ * Submit a manager-approved join request to a school using its join code.
+ * Entering the code NEVER grants instant membership — status is always 'pending'.
+ */
+export function requestJoinSchool(
+  teacherId: string,
+  rawCode: unknown
+):
+  | { ok: true; status: "pending"; request_id: string; school_id: string; school_name: string }
+  | { error: string; code?: string } {
+  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة", code: "flag_off" };
+  const active = activeOrPendingSchoolMembership(teacherId);
+  if (active) {
+    return {
+      error:
+        active.status === "approved"
+          ? "أنت عضو بالفعل في مدرسة. كل مدرس بينضم لمدرسة واحدة بس"
+          : "عندك طلب انضمام قيد المراجعة بالفعل. اسحبه الأول لو عايز تطلب مدرسة تانية",
+      code: "conflict",
+    };
+  }
+  const resolved = resolveSchoolByJoinCode(teacherId, rawCode);
+  if ("error" in resolved) return resolved;
+  const { school } = resolved;
+  const now = nowIso();
+  const prev = db()
+    .prepare("SELECT * FROM school_teachers WHERE school_id = ? AND teacher_id = ?")
+    .get(school.id, teacherId) as unknown as SchoolMembership | undefined;
+  let requestId = prev?.id || `sm-${crypto.randomUUID().slice(0, 12)}`;
+  if (prev) {
+    db()
+      .prepare(
+        `UPDATE school_teachers
+         SET id = ?, role = 'teacher', status = 'pending', requested_at = ?, decided_at = NULL, decided_by = NULL, ended_at = NULL
+         WHERE school_id = ? AND teacher_id = ?`
+      )
+      .run(requestId, now, school.id, teacherId);
+  } else {
+    requestId = `sm-${crypto.randomUUID().slice(0, 12)}`;
+    db()
+      .prepare(
+        `INSERT INTO school_teachers (id, school_id, teacher_id, role, status, joined_at, requested_at, decided_at, decided_by, ended_at)
+         VALUES (?, ?, ?, 'teacher', 'pending', ?, ?, NULL, NULL, NULL)`
+      )
+      .run(requestId, school.id, teacherId, now, now);
+  }
+  logEvent("teacher", teacherId, "school_join_requested", "", null);
+  return {
+    ok: true,
+    status: "pending",
+    request_id: requestId,
+    school_id: school.id,
+    school_name: school.name,
+  };
+}
+
+/** Teacher withdraws their own pending join request so they may request another school. */
+export function withdrawSchoolRequest(
+  teacherId: string
+): { ok: true; status: "withdrawn"; school_name: string | null } | { error: string; code?: string } {
+  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة", code: "flag_off" };
+  const pending = db()
+    .prepare("SELECT * FROM school_teachers WHERE teacher_id = ? AND status = 'pending' LIMIT 1")
+    .get(teacherId) as unknown as SchoolMembership | undefined;
+  if (!pending) return { error: "مفيش طلب انضمام قيد المراجعة عشان تسحبه", code: "not_found" };
+  const now = nowIso();
+  db()
+    .prepare("UPDATE school_teachers SET status = 'withdrawn', ended_at = ? WHERE id = ?")
+    .run(now, pending.id);
+  logEvent("teacher", teacherId, "school_join_withdrawn", "", null);
+  return { ok: true, status: "withdrawn", school_name: schoolById(pending.school_id)?.name || null };
+}
+
+/** Archive all active classes of a teacher in a school without deleting any student/class data. */
+function archiveTeacherSchoolClasses(teacherId: string, schoolId: string, now: string) {
+  const d = db();
+  d.prepare(
+    "UPDATE classes SET archived_at = ?, code_active = 0 WHERE teacher_id = ? AND school_id = ? AND archived_at IS NULL"
+  ).run(now, teacherId, schoolId);
+  d.prepare(
+    `UPDATE class_quiz_schedules SET active = 0
+     WHERE class_id IN (SELECT id FROM classes WHERE teacher_id = ? AND school_id = ?)`
+  ).run(teacherId, schoolId);
+}
+
+/** Manager/coordinator approves or rejects a pending join request for THEIR school only. */
+export function decideSchoolRequest(
+  managerId: string,
+  requestId: string,
+  approve: boolean
+): { ok: true; status: "approved" | "rejected" } | { error: string; code?: string } {
+  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة", code: "flag_off" };
+  const mgr = getApprovedSchoolMembership(managerId);
+  if (!mgr || mgr.role !== "coordinator") {
+    return { error: "الصلاحية دي لمنسق المدرسة بس", code: "forbidden" };
+  }
+  const req = db()
+    .prepare("SELECT * FROM school_teachers WHERE id = ? AND school_id = ?")
+    .get(cleanText(requestId, 80), mgr.school_id) as unknown as SchoolMembership | undefined;
+  if (!req) return { error: "الطلب ده مش موجود في مدرستك", code: "forbidden" };
+  if (req.status !== "pending") return { error: "الطلب ده اتقرر فيه قبل كده", code: "invalid" };
+  const now = nowIso();
+  if (approve) {
+    db()
+      .prepare(
+        `UPDATE school_teachers
+         SET status = 'approved', role = 'teacher', joined_at = ?, decided_at = ?, decided_by = ?, ended_at = NULL
+         WHERE id = ?`
+      )
+      .run(now, now, managerId, req.id);
+    logEvent("teacher", managerId, "school_join_approved", "", null);
+    return { ok: true, status: "approved" };
   }
   db()
-    .prepare("INSERT INTO school_teachers (school_id, teacher_id, role, joined_at) VALUES (?, ?, 'teacher', ?)")
-    .run(school.id, teacherId, nowIso());
-  logEvent("teacher", teacherId, "school_joined", "", null);
-  return { school: publicSchool(school, "teacher") };
+    .prepare(
+      `UPDATE school_teachers
+       SET status = 'rejected', decided_at = ?, decided_by = ?, ended_at = ?
+       WHERE id = ?`
+    )
+    .run(now, managerId, now, req.id);
+  logEvent("teacher", managerId, "school_join_rejected", "", null);
+  return { ok: true, status: "rejected" };
+}
+
+/**
+ * Manager/coordinator removes an approved teacher from THEIR school only.
+ * Cuts school & class access immediately and archives the teacher's classes
+ * in that school without deleting the teacher account or any student home data.
+ */
+export function removeSchoolMember(
+  managerId: string,
+  memberId: string
+): { ok: true; status: "removed" } | { error: string; code?: string } {
+  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة", code: "flag_off" };
+  const mgr = getApprovedSchoolMembership(managerId);
+  if (!mgr || mgr.role !== "coordinator") {
+    return { error: "الصلاحية دي لمنسق المدرسة بس", code: "forbidden" };
+  }
+  const target = db()
+    .prepare("SELECT * FROM school_teachers WHERE id = ? AND school_id = ? AND status = 'approved'")
+    .get(cleanText(memberId, 80), mgr.school_id) as unknown as SchoolMembership | undefined;
+  if (!target) return { error: "المدرس ده مش عضو معتمد في مدرستك", code: "forbidden" };
+  if (target.teacher_id === managerId || target.role === "coordinator") {
+    return { error: "ما ينفعش تزيل منسق المدرسة من هنا", code: "invalid" };
+  }
+  const now = nowIso();
+  const d = db();
+  d.exec("BEGIN IMMEDIATE");
+  try {
+    d.prepare(
+      `UPDATE school_teachers
+       SET status = 'removed', decided_at = ?, decided_by = ?, ended_at = ?
+       WHERE id = ?`
+    ).run(now, managerId, now, target.id);
+    archiveTeacherSchoolClasses(target.teacher_id, mgr.school_id, now);
+    d.exec("COMMIT");
+  } catch (err) {
+    try { d.exec("ROLLBACK"); } catch { /* ignore */ }
+    throw err;
+  }
+  logEvent("teacher", managerId, "school_member_removed", "", null);
+  return { ok: true, status: "removed" };
+}
+
+/**
+ * Teacher leaves their approved school. Cuts access immediately and archives
+ * their classes in that school (preserving student & class records).
+ * A coordinator cannot leave while other approved teachers remain in the school.
+ */
+export function leaveSchool(
+  teacherId: string
+): { ok: true; status: "left"; school_name: string | null } | { error: string; code?: string } {
+  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة", code: "flag_off" };
+  const membership = getApprovedSchoolMembership(teacherId);
+  if (!membership) return { error: "أنت مش عضو معتمد في أي مدرسة", code: "no_school" };
+  if (membership.role === "coordinator") {
+    const others = db()
+      .prepare(
+        "SELECT COUNT(*) AS n FROM school_teachers WHERE school_id = ? AND status = 'approved' AND teacher_id != ?"
+      )
+      .get(membership.school_id, teacherId) as { n: number };
+    if (others.n > 0) {
+      return {
+        error: "ما ينفعش تغادر المدرسة وأنت منسقها وفيه مدرسين معتمدين فيها. تواصل مع إدارة المنصة لتغيير المنسق أو إنهاء عضويتك",
+        code: "conflict",
+      };
+    }
+  }
+  const now = nowIso();
+  const schoolName = schoolById(membership.school_id)?.name || null;
+  const d = db();
+  d.exec("BEGIN IMMEDIATE");
+  try {
+    d.prepare("UPDATE school_teachers SET status = 'left', ended_at = ? WHERE id = ?").run(now, membership.id);
+    archiveTeacherSchoolClasses(teacherId, membership.school_id, now);
+    if (membership.role === "coordinator") {
+      d.prepare("UPDATE schools SET code_active = 0 WHERE id = ?").run(membership.school_id);
+    }
+    d.exec("COMMIT");
+  } catch (err) {
+    try { d.exec("ROLLBACK"); } catch { /* ignore */ }
+    throw err;
+  }
+  logEvent("teacher", teacherId, "school_member_left", "", null);
+  return { ok: true, status: "left", school_name: schoolName };
+}
+
+export interface SchoolPendingRequestItem {
+  id: string;
+  teacher_name: string;
+  status: "pending";
+  requested_at: string;
+}
+
+export interface SchoolMemberItem {
+  id: string;
+  name: string;
+  role: "coordinator" | "teacher";
+  joined_at: string;
+  classes_count: number;
+  students_count: number;
+}
+
+/** Coordinator only: pending join requests for THEIR school (teacher name, status, date only). */
+export function listSchoolPendingRequests(managerId: string, schoolId: string): SchoolPendingRequestItem[] | null {
+  const mgr = approvedSchoolMembershipFor(schoolId, managerId);
+  if (!mgr || mgr.role !== "coordinator") return null;
+  const rows = db()
+    .prepare(
+      "SELECT * FROM school_teachers WHERE school_id = ? AND status = 'pending' ORDER BY COALESCE(requested_at, joined_at) ASC"
+    )
+    .all(schoolId) as unknown as SchoolMembership[];
+  return rows.map((r) => ({
+    id: r.id,
+    teacher_name: teacherName(r.teacher_id),
+    status: "pending" as const,
+    requested_at: r.requested_at || r.joined_at,
+  }));
+}
+
+/** Coordinator only: approved members of THEIR school with aggregate counts only. */
+export function listSchoolMembers(managerId: string, schoolId: string): SchoolMemberItem[] | null {
+  const mgr = approvedSchoolMembershipFor(schoolId, managerId);
+  if (!mgr || mgr.role !== "coordinator") return null;
+  const rows = db()
+    .prepare("SELECT * FROM school_teachers WHERE school_id = ? AND status = 'approved' ORDER BY joined_at ASC")
+    .all(schoolId) as unknown as SchoolMembership[];
+  const activeClasses = schoolClasses(schoolId);
+  return rows.map((r) => {
+    const mine = activeClasses.filter((c) => c.teacher_id === r.teacher_id);
+    return {
+      id: r.id,
+      name: teacherName(r.teacher_id),
+      role: r.role,
+      joined_at: r.joined_at,
+      classes_count: mine.length,
+      students_count: mine.reduce((sum, c) => sum + approvedMembers(c.id).length, 0),
+    };
+  });
 }
 
 /** Coordinator only: "deactivate" (cancel), "activate", or "rotate" (new code). */
@@ -1793,12 +2477,12 @@ export function updateSchoolCode(
   teacherId: string,
   schoolId: string,
   action: "deactivate" | "activate" | "rotate"
-): { school: PublicSchool } | { error: string } {
-  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة" };
+): { school: PublicSchool } | { error: string; code?: string } {
+  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة", code: "flag_off" };
   const school = schoolById(schoolId);
-  const membership = school ? schoolMembership(school.id, teacherId) : null;
+  const membership = school ? approvedSchoolMembershipFor(school.id, teacherId) : null;
   if (!school || !membership || membership.role !== "coordinator") {
-    return { error: "كود المدرسة بيتحكم فيه منسق المدرسة بس" };
+    return { error: "كود المدرسة بيتحكم فيه منسق المدرسة بس", code: "forbidden" };
   }
   if (action === "rotate") {
     db().prepare("UPDATE schools SET join_code = ?, code_active = 1 WHERE id = ?").run(generateJoinCode(), school.id);
@@ -1813,26 +2497,28 @@ export function updateSchoolCode(
   return { school: publicSchool(schoolById(school.id)!, "coordinator") };
 }
 
-/** Link one of the teacher's OWN classes to a school they belong to (or unlink with null). */
+/** Link one of the teacher's OWN active classes to their ONE approved school. */
 export function linkClassToSchool(
   teacherId: string,
   classId: string,
   schoolId: string | null
-): { class: PublicClass } | { error: string } {
-  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة" };
-  const cls = resolveTeacherClass(teacherId, classId);
-  if (!cls) return { error: "الفصل ده مش من فصولك" };
-  if (schoolId && !schoolMembership(schoolId, teacherId)) {
-    return { error: "المدرسة دي مش من مدارسك. انضم ليها بكود المدرسة الأول" };
+): { class: PublicClass } | { error: string; code?: string } {
+  if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة", code: "flag_off" };
+  const membership = getApprovedSchoolMembership(teacherId);
+  if (!membership) return { error: NO_APPROVED_SCHOOL_ERROR, code: "no_school" };
+  if (!schoolId || schoolId !== membership.school_id) {
+    return { error: "كل فصل لازم يكون مربوط بمدرستك المعتمدة بس", code: "forbidden" };
   }
-  db().prepare("UPDATE classes SET school_id = ? WHERE id = ?").run(schoolId || null, cls.id);
-  logEvent("teacher", teacherId, schoolId ? "class_linked_school" : "class_unlinked_school", cls.id, null);
+  const cls = resolveTeacherClass(teacherId, classId);
+  if (!cls) return { error: "الفصل ده مش من فصولك", code: "forbidden" };
+  db().prepare("UPDATE classes SET school_id = ? WHERE id = ?").run(membership.school_id, cls.id);
+  logEvent("teacher", teacherId, "class_linked_school", cls.id, null);
   return { class: publicClass(classById(cls.id)!) };
 }
 
 function schoolClasses(schoolId: string): ClassRow[] {
   return db()
-    .prepare("SELECT * FROM classes WHERE school_id = ? ORDER BY created_at ASC, id ASC")
+    .prepare("SELECT * FROM classes WHERE school_id = ? AND archived_at IS NULL ORDER BY created_at ASC, id ASC")
     .all(schoolId) as unknown as ClassRow[];
 }
 
@@ -1845,7 +2531,7 @@ export interface SchoolHonorEntry {
 }
 
 /**
- * School honor board: one entry per approved membership in a school class,
+ * School honor board: one entry per approved membership in an active school class,
  * ranked by that class's points. First name + avatar + class name only.
  */
 function schoolHonorBoard(
@@ -1926,44 +2612,36 @@ function schoolComparisons(schoolId: string, viewerTeacherId: string): SchoolCla
 }
 
 /**
- * What a teacher in the school sees. Any member: school honor board (full)
- * + aggregate class comparisons. Coordinator additionally: the school's
- * teachers and classes as aggregates. A regular teacher's `teachers` /
- * `classes` stay null — they only ever get their own classes (dashboard)
- * plus the honor board/comparisons. Non-members get null.
+ * What an APPROVED teacher in the school sees. Any approved member: school
+ * honor board (full) + aggregate class comparisons. Coordinator additionally:
+ * pending join requests (teacher name, status, date), approved members list
+ * (aggregate class/student counts), and archived classes count — never another
+ * teacher's individual students or any student home/family data. Non-members
+ * (including pending/rejected/removed/left) get null.
  */
 export function getSchoolOverview(teacherId: string, schoolId: string) {
   const school = schoolById(schoolId);
   if (!school) return null;
-  const membership = schoolMembership(schoolId, teacherId);
+  const membership = approvedSchoolMembershipFor(schoolId, teacherId);
   if (!membership) return null;
   const isCoordinator = membership.role === "coordinator";
   const comparisons = schoolComparisons(schoolId, teacherId);
-  let teachers: Array<{
-    name: string;
-    role: string;
-    classes_count: number;
-    students_count: number;
-  }> | null = null;
-  if (isCoordinator) {
-    const rows = db()
-      .prepare("SELECT * FROM school_teachers WHERE school_id = ? ORDER BY joined_at ASC")
-      .all(schoolId) as unknown as SchoolMembership[];
-    teachers = rows.map((r) => {
-      const mine = schoolClasses(schoolId).filter((c) => c.teacher_id === r.teacher_id);
-      return {
-        name: teacherName(r.teacher_id),
-        role: r.role,
-        classes_count: mine.length,
-        students_count: mine.reduce((sum, c) => sum + approvedMembers(c.id).length, 0),
-      };
-    });
-  }
+  const teachers = isCoordinator ? listSchoolMembers(teacherId, schoolId) : null;
+  const pendingRequests = isCoordinator ? listSchoolPendingRequests(teacherId, schoolId) : null;
+  const archivedClassesCount = isCoordinator
+    ? (
+        db()
+          .prepare("SELECT COUNT(*) AS n FROM classes WHERE school_id = ? AND archived_at IS NOT NULL")
+          .get(schoolId) as { n: number }
+      ).n
+    : null;
   return {
     school: publicSchool(school, membership.role),
     honor: schoolHonorBoard(schoolId).map(({ child_id: _c, class_id: _cl, ...rest }) => rest),
     comparisons,
     teachers,
+    pending_requests: pendingRequests,
     classes: isCoordinator ? comparisons : null,
+    archived_classes_count: archivedClassesCount,
   };
 }

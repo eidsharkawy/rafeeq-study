@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { requireTeacherSession } from "@/lib/auth";
+import { requireApprovedSchoolTeacherSession } from "@/lib/auth";
 import { createClassQuiz, getTeacherQuizOptions } from "@/lib/teacher-classes";
 
 export const dynamic = "force-dynamic";
 
 /** Question-bank options for the class grade. */
 export async function GET(request: Request) {
-  const { teacher, error } = await requireTeacherSession();
+  const { teacher, error } = await requireApprovedSchoolTeacherSession();
   if (error || !teacher) return error!;
   const classId = new URL(request.url).searchParams.get("class_id");
   return NextResponse.json(getTeacherQuizOptions(teacher.id, classId));
@@ -14,7 +14,7 @@ export async function GET(request: Request) {
 
 /** Create a class quiz for approved students only. */
 export async function POST(request: Request) {
-  const { teacher, error } = await requireTeacherSession();
+  const { teacher, error } = await requireApprovedSchoolTeacherSession();
   if (error || !teacher) return error!;
   try {
     const b = (await request.json()) as Record<string, unknown>;

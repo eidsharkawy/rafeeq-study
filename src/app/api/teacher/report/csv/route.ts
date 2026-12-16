@@ -1,11 +1,11 @@
-import { requireTeacherSession } from "@/lib/auth";
+import { requireApprovedSchoolTeacherSession } from "@/lib/auth";
 import { buildClassResultsCsv } from "@/lib/teacher-classes";
 
 export const dynamic = "force-dynamic";
 
 /** Class results CSV download (UTF-8 BOM so Arabic opens right in Excel). */
 export async function GET(request: Request) {
-  const { teacher, error } = await requireTeacherSession();
+  const { teacher, error } = await requireApprovedSchoolTeacherSession();
   if (error || !teacher) return error!;
   const classId = new URL(request.url).searchParams.get("class_id");
   const csv = buildClassResultsCsv(teacher.id, classId);
