@@ -55,6 +55,7 @@ export function ConceptCardsGame({
           mode: "concept-cards",
           score: nextKnown,
           total: deck.length,
+          set_key: deck.map((c) => c.id).join(","),
           duration_sec: Math.round((Date.now() - startedAt) / 1000),
         }),
       });

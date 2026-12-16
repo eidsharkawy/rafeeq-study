@@ -660,13 +660,14 @@ export function recordFocusAnswer(
 }
 
 export function finishFocusReview(childId: string, score: number, total: number, durationSec: number): { xp: number } {
+  if (!(total > 0)) return { xp: 0 };
   const session = recordPracticeSession({
     folder_id: null,
     child_id: childId,
     mode: "focus-review",
     score,
     total,
-    stars_earned: total > 0 && score / total >= 0.9 ? 15 : total > 0 && score / total >= 0.7 ? 10 : 6,
+    stars_earned: score <= 0 ? 0 : score / total >= 0.9 ? 15 : score / total >= 0.7 ? 10 : 6,
     duration_sec: durationSec,
   });
   return { xp: awardSessionXp(childId, String(session.id), score, total) };

@@ -113,7 +113,9 @@ export function MemoryFlipGame({
           } else {
             setFinished(true);
             playFeedbackSound("complete", !soundMuted);
-            const score = Math.max(0, totalWords - mistakes);
+            // All pairs matched = correct; mistakes are extra attempts,
+            // so they widen the total instead of zeroing the score.
+            const score = totalWords;
             const res = await fetch("/api/practice", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -121,7 +123,8 @@ export function MemoryFlipGame({
                 folder_id: folderId,
                 mode: "memory-flip",
                 score,
-                total: totalWords,
+                total: totalWords + mistakes,
+                set_key: rounds.flat().map((w) => w.id).join(","),
                 duration_sec: Math.max(1, Math.round((Date.now() - (startedAtRef.current || Date.now())) / 1000)),
               }),
             }).catch(() => null);

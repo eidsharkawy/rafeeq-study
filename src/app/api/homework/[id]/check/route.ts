@@ -1,6 +1,6 @@
 import { hasAnnotations } from "@/lib/annotations";
 import type { InlineFileInput } from "@/lib/gemini";
-import { saveHomeworkSession, scoreFromItems, toPublicSession } from "@/lib/homework";
+import { finishHomeworkSession, saveHomeworkSession, scoreFromItems, toPublicSession } from "@/lib/homework";
 import { renderAnnotatedPage } from "@/lib/homework-render";
 import { checkAnswers, homeworkAiError } from "@/lib/homework-ai";
 import {
@@ -95,8 +95,8 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
     session.score = score;
     session.total = session.questions.length;
     session.status = "done";
-    saveHomeworkSession(session);
-    return json({ session: toPublicSession(session) });
+    const xp_earned = finishHomeworkSession(session);
+    return json({ session: toPublicSession(session), xp_earned });
   } catch (err) {
     const e = homeworkAiError(err);
     return json(

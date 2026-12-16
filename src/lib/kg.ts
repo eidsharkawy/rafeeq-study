@@ -1,4 +1,5 @@
 import { getDb, getSetting, libraryIdForChild, setSetting } from "./db";
+import { kgActivityCredit, recordCompetitionActivity } from "./competition-activity";
 import { awardActivityXp } from "./gamification";
 import {
   KG_TRACKS,
@@ -419,6 +420,9 @@ export function recordKgProgress(
   const mistakes = clampMistakes(rawMistakes);
   const stars = computeStars(mistakes);
   const now = nowIso();
+  // Every finished KG activity counts in the family competition.
+  const credit = kgActivityCredit(stars);
+  recordCompetitionActivity(childId, "kg", credit.answered, credit.correct, `${unitId}:${activity}`);
 
   const existing = db()
     .prepare(

@@ -1,4 +1,5 @@
 import { getChildById, getDb } from "./db";
+import { competitionActivityFor } from "./competition-activity";
 import { dayKey } from "./dates";
 import { ensureLearningSchema } from "./learning";
 import { ensureTimesSchema } from "./times-tables";
@@ -13,7 +14,6 @@ import {
   weekOutcome,
   weekStatus,
   type ChildWeekScore,
-  type DayActivity,
 } from "./sibling-competition-core";
 
 /**
@@ -59,57 +59,15 @@ interface Kid {
   avatar: string;
   color: string;
   grade_level: string;
+  daily_goal_questions: number;
 }
 
 function kidsOf(parentId: string): Kid[] {
   return db()
     .prepare(
-      "SELECT id, name, avatar, color, grade_level FROM children WHERE parent_id = ? ORDER BY sort_order ASC, created_at ASC"
+      "SELECT id, name, avatar, color, grade_level, daily_goal_questions FROM children WHERE parent_id = ? ORDER BY sort_order ASC, created_at ASC"
     )
     .all(parentId) as unknown as Kid[];
-}
-
-/**
- * Real activity buckets per Riyadh day for one child over a day range.
- * Sources (no double counting): practice_sessions already includes mock
- * exams, daily review and finals sets; completed daily challenges and
- * times-tables tests are recorded separately and added here.
- */
-function activityFor(childId: string, fromDay: string, toDay: string): DayActivity[] {
-  const d = db();
-  // ISO timestamps: widen by a day each side, bucket exactly by Riyadh day.
-  const fromIso = `${addDays(fromDay, -1)}T00:00:00.000Z`;
-  const toIso = `${addDays(toDay, 2)}T00:00:00.000Z`;
-  const buckets = new Map<string, DayActivity>();
-  const add = (iso: string, answered: number, correct: number) => {
-    if (!iso || answered <= 0) return;
-    const day = dayKey(Date.parse(iso));
-    if (day < fromDay || day > toDay) return;
-    const cur = buckets.get(day) || { day, answered: 0, correct: 0, sets: 0 };
-    cur.answered += answered;
-    cur.correct += Math.min(answered, Math.max(0, correct));
-    cur.sets += 1;
-    buckets.set(day, cur);
-  };
-  const sessions = d
-    .prepare(
-      "SELECT score, total, created_at FROM practice_sessions WHERE child_id = ? AND total > 0 AND created_at >= ? AND created_at < ?"
-    )
-    .all(childId, fromIso, toIso) as Array<{ score: number; total: number; created_at: string }>;
-  for (const s of sessions) add(s.created_at, s.total, s.score);
-  const challenges = d
-    .prepare(
-      "SELECT score, total, completed_at FROM challenge_entries WHERE child_id = ? AND completed_at IS NOT NULL AND total > 0 AND completed_at >= ? AND completed_at < ?"
-    )
-    .all(childId, fromIso, toIso) as Array<{ score: number; total: number; completed_at: string }>;
-  for (const c of challenges) add(c.completed_at, c.total, c.score);
-  const tt = d
-    .prepare(
-      "SELECT correct, total, created_at FROM tt_tests WHERE child_id = ? AND total > 0 AND created_at >= ? AND created_at < ?"
-    )
-    .all(childId, fromIso, toIso) as Array<{ correct: number; total: number; created_at: string }>;
-  for (const t of tt) add(t.created_at, t.total, t.correct);
-  return [...buckets.values()];
 }
 
 function publicKid(k: Kid, s: ChildWeekScore, today: string) {
@@ -125,14 +83,14 @@ function publicKid(k: Kid, s: ChildWeekScore, today: string) {
     // Today's own points, shown next to the weekly score; null on Friday
     // (rest day, not scored) and for past weeks.
     today_points: s.days.find((d) => d.day === today)?.points ?? null,
-    answered: s.answered,
-    correct: s.correct,
+    answered: Math.round(s.answered),
+    correct: Math.round(s.correct * 10) / 10,
     sets: s.sets,
     active_days: s.active_days,
     days: s.days.map((d) => ({
       day: d.day,
-      answered: d.answered,
-      correct: d.correct,
+      answered: Math.round(d.answered),
+      correct: Math.round(d.correct * 10) / 10,
       sets: d.sets,
       accuracy: Math.round(d.accuracy * 100),
       points: d.points,
@@ -146,8 +104,8 @@ function computeWeek(pair: [Kid, Kid], weekKey: string) {
   const to = days[days.length - 1];
   const [a, b] = pair;
   const elapsed = elapsedCompetitionDays(weekKey);
-  const sa = scoreChildWeek(a.id, a.grade_level, weekKey, activityFor(a.id, from, to), elapsed);
-  const sb = scoreChildWeek(b.id, b.grade_level, weekKey, activityFor(b.id, from, to), elapsed);
+  const sa = scoreChildWeek(a.id, a.grade_level, weekKey, competitionActivityFor(a.id, from, to), elapsed, a.daily_goal_questions);
+  const sb = scoreChildWeek(b.id, b.grade_level, weekKey, competitionActivityFor(b.id, from, to), elapsed, b.daily_goal_questions);
   const outcome = weekOutcome(sa, sb);
   const finished = isWeekFinished(weekKey);
   return {
@@ -217,7 +175,7 @@ function buildCompetition(parentId: string, meId: string | null) {
     days_left: status.days_left,
     next_week_key: status.next_week_key,
     formula: {
-      text: "كل واحد بيتنافس مع هدفه هو حسب سنه: نقاط اليوم = ١٠٠ × (الأسئلة اللي جاوبها ÷ هدفه اليومي، بحد أقصى الهدف) × (٠٫٦ + ٠٫٤ × الدقة). نتيجة الأسبوع = متوسط نقاط الأيام اللي عدت من السبت لحد النهارده (وفي آخر الأسبوع متوسط السبت للخميس كله). الجمعة إجازة ومش بتتحسب، واليوم اللي يفوتك مش بيخصم منك حاجة.",
+      text: "كل واحد بيتنافس مع هدفه اليومي المضبوط في حسابه (عدد الأسئلة، ولي الأمر يقدر يعدّله من الهدف اليومي): نقاط اليوم = ١٠٠ × (الأسئلة اللي جاوبها فعلًا ÷ هدفه، بحد أقصى الهدف) × الدقة. مفيش نقاط من غير إجابات صح، والتسليم الفاضي مش بيتحسب. بيتحسب كل الشغل الحقيقي: التدريبات والامتحانات والتحديات والواجبات وWord Sprint وأنشطة KG ولعبة الـ3D. نتيجة الأسبوع = متوسط نقاط الأيام اللي عدت من السبت لحد النهارده (وفي آخر الأسبوع متوسط السبت للخميس كله). الجمعة إجازة ومش بتتحسب.",
       targets: current.players.map((p) => ({ id: p.id, name: p.name, target: p.target })),
     },
     current: stripInternal(current),

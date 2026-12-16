@@ -117,6 +117,7 @@ export function SpellBuilderGame({
           mode: "spell-builder",
           score,
           total: usableDeck.length,
+          set_key: usableDeck.map((w) => w.id).join(","),
           duration_sec: Math.round((Date.now() - startedAt) / 1000),
         }),
       });

@@ -1,4 +1,5 @@
 import { getChildById, getDb } from "./db";
+import { competitionActivityFor } from "./competition-activity";
 import { dayKey } from "./dates";
 import { ensureEightIdeasSchema } from "./eight-ideas";
 import { ensureLearningSchema } from "./learning";
@@ -10,7 +11,6 @@ import {
   isWeekFinished,
   scoreChildWeek,
   weekStatus,
-  type DayActivity,
 } from "./sibling-competition-core";
 import {
   checkPrizeClaim,
@@ -33,10 +33,9 @@ import {
  * reward's own goal/delivery state.
  *
  * Additive only: two lazy tables. Scores are recomputed deterministically
- * from real activity, exactly like sibling-competition.ts (its activity
- * reader is module-private, so the same three sources are read here:
- * practice_sessions incl. exams/review, completed daily challenges,
- * times-tables tests; Friday never counts).
+ * from real answered activity via the shared competition-activity reader
+ * (sessions, challenges, times tables, homework, word sprint, KG, 3D
+ * game; Friday never counts).
  */
 
 export const FAMILY_CHALLENGE_DDL = `
@@ -78,53 +77,15 @@ interface Kid {
   avatar: string;
   color: string;
   grade_level: string;
+  daily_goal_questions: number;
 }
 
 function kidsOf(parentId: string): Kid[] {
   return db()
     .prepare(
-      "SELECT id, name, avatar, color, grade_level FROM children WHERE parent_id = ? ORDER BY sort_order ASC, created_at ASC"
+      "SELECT id, name, avatar, color, grade_level, daily_goal_questions FROM children WHERE parent_id = ? ORDER BY sort_order ASC, created_at ASC"
     )
     .all(parentId) as unknown as Kid[];
-}
-
-function activityFor(childId: string, fromDay: string, toDay: string): DayActivity[] {
-  const d = db();
-  const fromIso = `${addDays(fromDay, -1)}T00:00:00.000Z`;
-  const toIso = `${addDays(toDay, 2)}T00:00:00.000Z`;
-  const buckets = new Map<string, DayActivity>();
-  const add = (iso: string, answered: number, correct: number) => {
-    if (!iso || answered <= 0) return;
-    const day = dayKey(Date.parse(iso));
-    if (day < fromDay || day > toDay) return;
-    const cur = buckets.get(day) || { day, answered: 0, correct: 0, sets: 0 };
-    cur.answered += answered;
-    cur.correct += Math.min(answered, Math.max(0, correct));
-    cur.sets += 1;
-    buckets.set(day, cur);
-  };
-  for (const s of d
-    .prepare(
-      "SELECT score, total, created_at FROM practice_sessions WHERE child_id = ? AND total > 0 AND created_at >= ? AND created_at < ?"
-    )
-    .all(childId, fromIso, toIso) as Array<{ score: number; total: number; created_at: string }>) {
-    add(s.created_at, s.total, s.score);
-  }
-  for (const c of d
-    .prepare(
-      "SELECT score, total, completed_at FROM challenge_entries WHERE child_id = ? AND completed_at IS NOT NULL AND total > 0 AND completed_at >= ? AND completed_at < ?"
-    )
-    .all(childId, fromIso, toIso) as Array<{ score: number; total: number; completed_at: string }>) {
-    add(c.completed_at, c.total, c.score);
-  }
-  for (const t of d
-    .prepare(
-      "SELECT correct, total, created_at FROM tt_tests WHERE child_id = ? AND total > 0 AND created_at >= ? AND created_at < ?"
-    )
-    .all(childId, fromIso, toIso) as Array<{ correct: number; total: number; created_at: string }>) {
-    add(t.created_at, t.total, t.correct);
-  }
-  return [...buckets.values()];
 }
 
 interface ChoiceRow {
@@ -173,7 +134,7 @@ function standingsWeek(parentId: string, kids: Kid[], weekKey: string, ms: numbe
   const ranked = rankFamily(
     kids.map((kid) => ({
       child: kid,
-      score: scoreChildWeek(kid.id, kid.grade_level, weekKey, activityFor(kid.id, days[0], days[5]), elapsedCompetitionDays(weekKey, ms)),
+      score: scoreChildWeek(kid.id, kid.grade_level, weekKey, competitionActivityFor(kid.id, days[0], days[5]), elapsedCompetitionDays(weekKey, ms), kid.daily_goal_questions),
     }))
   );
   const winners = winnerIds(ranked, weekKey, ms);
@@ -196,12 +157,12 @@ function standingsWeek(parentId: string, kids: Kid[], weekKey: string, ms: numbe
       score: r.score.score,
       elapsed_days: r.score.elapsed_days,
       today_points: r.score.days.find((d) => d.day === dayKey(ms))?.points ?? null,
-      answered: r.score.answered,
-      correct: r.score.correct,
+      answered: Math.round(r.score.answered),
+      correct: Math.round(r.score.correct * 10) / 10,
       active_days: r.score.active_days,
       days: r.score.days.map((d) => ({
         day: d.day,
-        answered: d.answered,
+        answered: Math.round(d.answered),
         accuracy: Math.round(d.accuracy * 100),
         points: d.points,
       })),
@@ -235,7 +196,7 @@ function buildFamilyChallenge(parentId: string, meId: string | null, ms = Date.n
     days_left: status.days_left,
     next_week_key: status.next_week_key,
     formula_text:
-      "كل واحد بيتنافس مع هدفه هو حسب سنه وصفه، مش بعدد الأسئلة الخام: نقاط اليوم = ١٠٠ × (الأسئلة ÷ الهدف اليومي، بحد أقصى الهدف) × (٠٫٦ + ٠٫٤ × الدقة)، ونتيجة الأسبوع متوسط نقاط الأيام اللي عدت من السبت لحد النهارده (وفي آخر الأسبوع متوسط السبت للخميس كله). الجمعة إجازة. بطل الأسبوع يختار مكافأة صغيرة من اختيارات ولي الأمر، ولو تعادل كل واحد فيهم يختار مكافأته.",
+      "كل واحد بيتنافس مع هدفه اليومي المضبوط في حسابه (عدد الأسئلة، ولي الأمر يقدر يعدّله من الهدف اليومي)، مش بعدد الأسئلة الخام: نقاط اليوم = ١٠٠ × (الأسئلة اللي جاوبها فعلًا ÷ هدفه، بحد أقصى الهدف) × الدقة. مفيش نقاط من غير إجابات صح، والتسليم الفاضي مش بيتحسب، وكل الشغل الحقيقي بيتحسب (تدريبات وامتحانات وتحديات وواجبات وWord Sprint وKG ولعبة الـ3D). نتيجة الأسبوع متوسط نقاط الأيام اللي عدت من السبت لحد النهارده (وفي آخر الأسبوع متوسط السبت للخميس كله). الجمعة إجازة. بطل الأسبوع يختار مكافأة صغيرة من اختيارات ولي الأمر، ولو تعادل كل واحد فيهم يختار مكافأته.",
     current: standingsWeek(parentId, kids, status.week_key, ms),
     // Last finished week is where the prize choice happens (also on Friday,
     // when it IS the current week — then previous is the week before it).

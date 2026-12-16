@@ -227,20 +227,21 @@ describe("grading, full review and persistence", () => {
     };
     expect(res.exam.status).toBe("done");
     expect(res.exam.score).toBe(7);
-    expect(res.exam.total).toBe(10);
-    expect(res.exam.report.pct).toBe(70);
+    // Answered only: the blank question never inflates the total.
+    expect(res.exam.total).toBe(9);
+    expect(res.exam.report.pct).toBe(78);
     expect(res.exam.report.review).toHaveLength(10);
     expect(res.exam.report.review.filter((r) => r.correct)).toHaveLength(7);
     expect(res.exam.report.review.filter((r) => !r.correct)).toHaveLength(3);
     expect(res.exam.report.review.every((r) => r.correct_answer && r.unit_name)).toBe(true);
-    expect(res.exam.report.wrong).toHaveLength(3);
-    expect(res.exam.report.units.reduce((s, u) => s + u.total, 0)).toBe(10);
+    expect(res.exam.report.wrong).toHaveLength(2);
+    expect(res.exam.report.units.reduce((s, u) => s + u.total, 0)).toBe(9);
 
     // Persisted additively in mock_exams and re-readable.
     const stored = db
       .prepare("SELECT status, score, total, finished_at FROM mock_exams WHERE id = ?")
       .get(created.id) as { status: string; score: number; total: number; finished_at: string };
-    expect(stored).toMatchObject({ status: "done", score: 7, total: 10 });
+    expect(stored).toMatchObject({ status: "done", score: 7, total: 9 });
     expect(stored.finished_at).toBeTruthy();
     const again = doneExam(HAZEM, created.id);
     expect(again.report.review).toHaveLength(10);
@@ -278,8 +279,8 @@ describe("parent summary", () => {
     const done = hazem.exams.find((e) => e.status === "done")!;
     expect(done.subject_name).toBe("علوم");
     expect(done.score).toBe(7);
-    expect(done.total).toBe(10);
-    expect(done.pct).toBe(70);
+    expect(done.total).toBe(9);
+    expect(done.pct).toBe(78);
     expect(done.finished_at).toBeTruthy();
     // The other family's child never appears, and has no exams of ours.
     expect(summary.some((c) => c.child.id === OTHER)).toBe(false);
@@ -320,5 +321,42 @@ describe("answer safety: server save, restore, empty submit", () => {
     const xpAfter = db.prepare("SELECT COUNT(*) AS n FROM xp_events WHERE child_id = ? AND kind = 'exam' AND ref = ?")
       .get(HAZEM, created.id) as { n: number };
     expect(xpAfter.n).toBe(1);
+  });
+
+  it("a truly empty submit creates no session, XP, stars or notebook entries", () => {
+    const created = createMockExam(HUDHAIFA, "p4-arabic", [], 10, 90) as { id: string };
+    const count = (sql: string) =>
+      Number((db.prepare(sql).get(HUDHAIFA) as { n: number }).n || 0);
+    const sessionsBefore = count(
+      "SELECT COUNT(*) AS n FROM practice_sessions WHERE child_id = ? AND mode = 'mock-exam'"
+    );
+    const xpBefore = count("SELECT COALESCE(SUM(xp),0) AS n FROM xp_events WHERE child_id = ?");
+    const notebookBefore = (() => {
+      try {
+        return count("SELECT COUNT(*) AS n FROM mistake_notebook WHERE child_id = ?");
+      } catch {
+        return 0;
+      }
+    })();
+    const res = submitMockExam(HUDHAIFA, created.id, {}) as {
+      exam: { status: string; score: number; total: number; report: { xp: number; wrong: unknown[] } };
+    };
+    expect(res.exam.status).toBe("done");
+    expect(res.exam.score).toBe(0);
+    expect(res.exam.total).toBe(0);
+    expect(res.exam.report.xp).toBe(0);
+    expect(res.exam.report.wrong).toHaveLength(0);
+    expect(
+      count("SELECT COUNT(*) AS n FROM practice_sessions WHERE child_id = ? AND mode = 'mock-exam'")
+    ).toBe(sessionsBefore);
+    expect(count("SELECT COALESCE(SUM(xp),0) AS n FROM xp_events WHERE child_id = ?")).toBe(xpBefore);
+    const notebookAfter = (() => {
+      try {
+        return count("SELECT COUNT(*) AS n FROM mistake_notebook WHERE child_id = ?");
+      } catch {
+        return 0;
+      }
+    })();
+    expect(notebookAfter).toBe(notebookBefore);
   });
 });

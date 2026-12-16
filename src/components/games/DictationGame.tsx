@@ -134,6 +134,7 @@ export function DictationGame({
           mode: "dictation",
           score,
           total: deck.length,
+          set_key: deck.map((d) => d.word_id).join(","),
           duration_sec: Math.round((Date.now() - startedAt) / 1000),
         }),
       }).catch(() => null);

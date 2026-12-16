@@ -152,6 +152,7 @@ export function WordCatchGame({
           mode: "word-catch",
           score,
           total: rounds.length,
+          set_key: rounds.map((x) => x.key).join(","),
           duration_sec: Math.max(1, Math.round((Date.now() - (startedAtRef.current || Date.now())) / 1000)),
         }),
       }).catch(() => null);

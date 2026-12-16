@@ -10,6 +10,7 @@ import { getDb, closeDb } from "../db";
 import {
   canChildView,
   competitionDays,
+  competitionTargetForChild,
   competitionWeekKey,
   dailyTargetForGrade,
   elapsedCompetitionDays,
@@ -109,6 +110,25 @@ describe("level-normalized fair scoring", () => {
     expect(grind.points).toBe(100);
     // Extra volume with worse accuracy cannot beat a clean target day.
     expect(scoreDay(act("2026-12-12", 200, 100), 25).points).toBeLessThan(100);
+  });
+
+  it("zero accuracy earns zero points — no guaranteed floor", () => {
+    expect(scoreDay(act("2026-12-12", 40, 0), 40).points).toBe(0);
+    expect(scoreDay(act("2026-12-12", 200, 0), 40).points).toBe(0);
+    // Accuracy carries full weight at the target: 70% -> 70, 46% -> 46.
+    expect(scoreDay(act("2026-12-12", 100, 70), 40).points).toBe(70);
+    expect(scoreDay(act("2026-12-12", 100, 46), 40).points).toBe(46);
+  });
+
+  it("uses the child's configured daily questions goal as the target", () => {
+    expect(competitionTargetForChild(PREP, 20)).toBe(20);
+    expect(competitionTargetForChild("KG1", 10)).toBe(10);
+    expect(competitionTargetForChild(PREP, 999)).toBe(200);
+    expect(competitionTargetForChild(PREP, null)).toBe(40); // grade fallback
+    expect(competitionTargetForChild(PREP, 0)).toBe(40);
+    const week = scoreChildWeek("x", PREP, "2026-12-12", [act("2026-12-12", 20, 20)], 1, 20);
+    expect(week.target).toBe(20);
+    expect(week.score).toBe(100);
   });
 
   it("rewards accuracy within the same effort", () => {
