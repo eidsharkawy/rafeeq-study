@@ -190,6 +190,16 @@ export function ChildAvatarBadge({
   const isRafiqBadge = spec.kind === "rafiq" || spec.kind === "rafiqa";
   const useThemedRafiq = isRafiqBadge && (studentTheme === "cartoon" || studentTheme === "anime");
 
+  const badgeColors = useThemedRafiq
+    ? studentTheme === "cartoon"
+      ? spec.kind === "rafiqa"
+        ? { bg: "#FFE4EC", ring: "#D92B4B" }
+        : { bg: "#DFF2FF", ring: "#0274BD" }
+      : spec.kind === "rafiqa"
+        ? { bg: "#FCE7F3", ring: "#D93678" }
+        : { bg: "#EFEAFF", ring: "#6240D9" }
+    : { bg: spec.bg, ring: spec.ring };
+
   const faceSrc =
     spec.kind === "rafiq"
       ? typeof rafiqFace === "string"
@@ -207,10 +217,12 @@ export function ChildAvatarBadge({
       aria-label={label || undefined}
       aria-hidden={label ? undefined : true}
       data-avatar-kind={known ? spec.kind : "custom"}
+      data-avatar-theme={studentTheme}
+      data-avatar-art={useThemedRafiq ? studentTheme : isRafiqBadge ? "retro" : spec.kind}
       className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border-[1.5px] select-none ${sizeCls} ${className}`.trim()}
       style={{
-        backgroundColor: spec.bg,
-        borderColor: spec.ring,
+        backgroundColor: badgeColors.bg,
+        borderColor: badgeColors.ring,
       }}
     >
       {useThemedRafiq ? (

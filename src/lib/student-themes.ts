@@ -40,9 +40,9 @@ export const STUDENT_THEMES: readonly StudentThemeMeta[] = [
     id: "cartoon",
     name: "كرتوني",
     tagline: "ألوان مبهجة وخطوط مرحة",
-    swatches: ["#FFFDF0", "#D94A08", "#0D8577", "#FACC15"],
-    previewBg: "#FFF8D6",
-    previewBorder: "#2B3B59",
+    swatches: ["#EBF7FF", "#0274BD", "#D92B4B", "#FACC15"],
+    previewBg: "#DFF2FF",
+    previewBorder: "#1E325C",
   },
   {
     id: "anime",

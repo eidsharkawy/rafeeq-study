@@ -152,3 +152,36 @@ Captured with Playwright against a local production server (`next start -p 3199`
 1. **Windows test runner concurrency:** Default unbounded `npm test` (`vitest run` with 5000ms timeout) still suffers Windows NTFS SQLite WAL contention on existing DB tests (pre-existing behavior documented in `RETRO-COVER-REPORT.md`); running with `--testTimeout=30000 --hookTimeout=30000 --maxWorkers=4` passes all 699/699 deterministically.
 2. **Playwright binary version:** The global Playwright package expects Chromium build `1259`, whereas the pre-installed browser cache on this laptop is `chromium-1255`; screenshots and overflow checks were run via the pre-installed `chromium-1255/chrome-win64/chrome.exe` with zero downloads.
 3. **Preserved untouched:** `.env`, `data/`, `TASK*.md`, `quizkg-5417108.bundle`, `retro-shots/`, `store-assets-retro/`, `RETRO-COVER-REPORT.md`, and teacher/classes feature flag (remains OFF). `themes-shots/` is left untracked and excluded from the commit. Nothing was pushed, merged, or deployed.
+
+
+---
+
+## Fix round (Muse review)
+
+Addressed all 5 visual-review findings on `feat/student-themes` while leaving retro/anime palettes, character face artwork, and teacher flag untouched:
+
+### Changes Applied
+1. **Cartoon palette distinct from retro (`src/app/globals.css`, `src/lib/student-themes.ts`, `src/components/RafiqBrandMark.tsx`):**
+   - **Cartoon light:** pale sky canvas (`#EBF7FF`), crisp white cards with thick navy comic outlines & hard shadows (`#1E325C`), vivid sky-blue primary CTA (`#0274BD` with `#FFFFFF` text, 4.96:1 WCAG AA), coral-red accent (`#D92B4B` with `#FFFFFF` text, 4.78:1 WCAG AA), sunny yellow recessed accents (`#FFF0A8` / `#FACC15`), sky-white battle strip, and vivid sky-blue brand medallion with navy hard shadow.
+   - **Cartoon dark:** deep comic navy (`#0F172A` / `#1B2742` / `#263659`) with sky-blue borders (`#4B7EC2` / `#5588CF`), vivid sky-blue primary CTA (`#0277C8` with `#FFFFFF` text, 4.69:1 AA — zero tangerine), bright sky/coral accents (`#60C8FF` / `#FF758F`), and sky-blue active bottom nav tab.
+   - **Picker swatches & stage:** updated cartoon swatches to `["#EBF7FF", "#0274BD", "#D92B4B", "#FACC15"]` and stage backdrop to pale sky (`#DFF2FF`, `#1E325C` border). Retro and anime palettes unchanged.
+2. **Header student chip & student-shell avatars (`src/components/ChildAvatarBadge.tsx`):**
+   - Replaced hardcoded retro terracotta ring (`#C44A20`) and cream backdrop (`#FAF6EE`) on `rafiq`/`rafiqa` badges with theme-matched rings & backgrounds (`cartoon`: `#DFF2FF` / `#0274BD` for Rafiq, `#FFE4EC` / `#D92B4B` for Rafiqa; `anime`: `#EFEAFF` / `#6240D9` for Rafiq, `#FCE7F3` / `#D93678` for Rafiqa) while keeping retro unchanged.
+3. **Question-screen `showChild` badge (`src/components/learn/RafiqAvatar.tsx`):**
+   - In `cartoon`/`anime`, suppressed the redundant duplicate mini-head badge when the child's avatar matches the active companion character (`rafiq` on boy / `rafiqa` on girl), and cleanly offset distinct child badges (`bottom: -6%`, `insetInlineStart: -10%`, surface halo ring). Retro theme unchanged.
+4. **Floating companion speech bubble (`src/components/FloatingCompanion.tsx`):**
+   - Replaced the overlapping `absolute -top-3 -start-3` close button (which clipped the opening Arabic letters) with an inline flex layout and viewport-clamped width (`max-w-[min(228px,calc(100vw-24px))]`, `end-3 sm:end-4`). Verified fully inside the viewport at 320px and 390px across all 3 themes (`left: 14px`, `right: 242px`, `bottom: 667–668px` well above the bottom nav at `759–764px`).
+5. **Compact settings preview cards (`src/components/StudentThemePicker.tsx`):**
+   - Tightened preview stage padding and mobile character size (`w-[48px] sm:w-[68px]`) and moved the «المستخدم الآن» badge inline with the theme title. At 390×844, each card is 168px tall (>=44px touch target) and all 3 cards (`bottom: 370 / 548 / 725px`) fit cleanly above the bottom nav (`759px`), with 0px overflow at 320px.
+6. **Unit tests (`src/lib/__tests__/student-themes.test.ts`):**
+   - Added 2 regression tests covering the new cartoon palette/swatches, themed `ChildAvatarBadge`, non-overlapping question badge, bubble clamping, and compact picker cards.
+
+### Verification Results
+- **TypeScript (`npx tsc --noEmit`):** Passed (exit code 0, 0 errors).
+- **Unit tests (`npx vitest run --testTimeout=30000 --hookTimeout=30000 --maxWorkers=4`):** **75/75 test files passed — 701/701 tests passed (0 failed, 0 skipped)** in 108.62s.
+- **Production build (`npm run build`):** Passed (exit code 0; compiled in 5.2s, TypeScript 2.5s, 119/119 static pages generated; only the 11 pre-existing Turbopack dynamic-filesystem tracing warnings).
+- **Overflow matrix (Playwright, 72 combos: 3 screens × 4 widths × 2 modes × 3 themes):** **72/72 passed — 0 failures, max overflow = 0px**. Parent route isolation confirmed (`data-student-theme === "retro"` on `/parent`).
+- **Recaptured screenshots (`themes-shots/`, untracked, demo data only):**
+  - `settings-retro-390.png`, `settings-cartoon-390.png`, `settings-anime-390.png`
+  - `home-cartoon-390-light.png`, `home-cartoon-390-dark.png`, `home-anime-390-light.png`, `home-anime-390-dark.png`
+  - `question-cartoon-390-light.png`, `question-cartoon-390-dark.png`, `question-anime-390-light.png`, `question-anime-390-dark.png`

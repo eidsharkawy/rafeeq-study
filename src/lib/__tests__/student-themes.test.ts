@@ -351,5 +351,49 @@ describe("CSS dark + theme combinations and settings UI wiring", () => {
     expect(picker).toContain('character="boy"');
     expect(picker).toContain('character="girl"');
     expect(picker).toContain('role="alert"');
+    expect(picker).toContain("min-h-[44px]");
+    expect(picker).not.toContain("min-h-[92px]");
+  });
+
+  it("gives cartoon a distinct pale-sky, sky-blue, coral, and yellow palette in light and dark without tangerine", () => {
+    const css = readProjectFile("src/app/globals.css");
+    const retroMeta = STUDENT_THEMES.find((t) => t.id === "retro")!;
+    const cartoonMeta = STUDENT_THEMES.find((t) => t.id === "cartoon")!;
+    const animeMeta = STUDENT_THEMES.find((t) => t.id === "anime")!;
+
+    // Cartoon swatches are completely distinct from retro's cream/terracotta/teal/gold
+    expect(cartoonMeta.swatches).toEqual(["#EBF7FF", "#0274BD", "#D92B4B", "#FACC15"]);
+    expect(cartoonMeta.swatches.filter((c) => retroMeta.swatches.includes(c))).toEqual([]);
+    expect(cartoonMeta.previewBg).toBe("#DFF2FF");
+    // Retro and anime swatches remain unchanged
+    expect(retroMeta.swatches).toEqual(["#FAF6EE", "#C44A20", "#146B5E", "#E6A817"]);
+    expect(animeMeta.swatches).toEqual(["#F5F3FF", "#6240D9", "#D93678", "#38BDF8"]);
+
+    const cartoonBlockStart = css.indexOf('html[data-student-theme="cartoon"]');
+    const animeBlockStart = css.indexOf('html[data-student-theme="anime"]');
+    const cartoonCss = css.slice(cartoonBlockStart, animeBlockStart);
+    expect(cartoonCss).toContain("--bg-canvas: #ebf7ff");
+    expect(cartoonCss).toContain("--accent-terracotta: #0274bd");
+    expect(cartoonCss).toContain("--accent-teal: #d92b4b");
+    expect(cartoonCss).toContain("--accent-terracotta: #0277c8");
+    expect(cartoonCss).not.toContain("#d94a08");
+    expect(cartoonCss).not.toContain("#fffdf0");
+  });
+
+  it("themes child avatar badge rings/art, removes overlapping duplicate question badge, and prevents companion bubble clipping", () => {
+    const badgeSrc = readProjectFile("src/components/ChildAvatarBadge.tsx");
+    expect(badgeSrc).toContain("data-avatar-theme={studentTheme}");
+    expect(badgeSrc).toContain("#DFF2FF");
+    expect(badgeSrc).toContain("#0274BD");
+    expect(badgeSrc).toContain("#EFEAFF");
+    expect(badgeSrc).toContain("#6240D9");
+
+    const avatarSrc = readProjectFile("src/components/learn/RafiqAvatar.tsx");
+    expect(avatarSrc).toContain("skipDuplicateChildBadge");
+    expect(avatarSrc).toContain('effectiveTheme === "retro"');
+
+    const companionSrc = readProjectFile("src/components/FloatingCompanion.tsx");
+    expect(companionSrc).toContain("calc(100vw-24px)");
+    expect(companionSrc).not.toContain("-top-3 -start-3");
   });
 });

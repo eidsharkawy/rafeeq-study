@@ -28,6 +28,7 @@ import girlSadPalette from "../../../assets/outfits/girl-sad-outfit-palette.webp
 import { useApp } from "../AppProvider";
 import { ChildAvatarBadge } from "../ChildAvatarBadge";
 import { ThemedRafiqArt } from "./ThemedRafiqArt";
+import { resolveChildAvatar } from "@/lib/child-avatars";
 import { parseStudentTheme, type StudentThemeId } from "@/lib/student-themes";
 import {
   ACCESSORY_ART,
@@ -298,6 +299,13 @@ export function RafiqAvatar({
   const anchors = anchorsFor(characterId, mood, effectiveTheme);
   const themeColor = look.theme ? THEME_COLORS[look.theme] : undefined;
   const childAvatar = showChild ? activeChild?.avatar?.trim() : "";
+  const childSpec = childAvatar ? resolveChildAvatar(childAvatar) : null;
+  const skipDuplicateChildBadge =
+    effectiveTheme !== "retro" &&
+    childSpec !== null &&
+    ((childSpec.kind === "rafiq" && characterId === "boy") ||
+      (childSpec.kind === "rafiqa" && characterId === "girl"));
+  const showChildBadge = Boolean(childAvatar) && !skipDuplicateChildBadge;
 
   // Reaction motion (jump on happy, wiggle on sad) lives on ONE wrapper
   // holding the illustration AND every accessory layer, so the cap /
@@ -393,16 +401,28 @@ export function RafiqAvatar({
       {effectiveTheme === "retro" && look.outfit !== "outfit-ball" && layer(look.outfit, 20)}
       {layer(look.glasses, 30)}
       {layer(look.hat, 40)}
-      {childAvatar ? (
+      {showChildBadge ? (
         <span
+          data-child-badge-theme={effectiveTheme}
           className="absolute flex items-center justify-center rounded-full shadow-sm select-none"
-          style={{
-            width: "32%",
-            aspectRatio: "1",
-            bottom: "-2%",
-            insetInlineStart: "-4%",
-            zIndex: 50,
-          }}
+          style={
+            effectiveTheme === "retro"
+              ? {
+                  width: "32%",
+                  aspectRatio: "1",
+                  bottom: "-2%",
+                  insetInlineStart: "-4%",
+                  zIndex: 50,
+                }
+              : {
+                  width: "30%",
+                  aspectRatio: "1",
+                  bottom: "-6%",
+                  insetInlineStart: "-10%",
+                  boxShadow: "0 0 0 2px var(--bg-surface)",
+                  zIndex: 50,
+                }
+          }
         >
           <ChildAvatarBadge
             avatar={childAvatar}
