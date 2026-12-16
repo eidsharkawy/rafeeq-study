@@ -26,6 +26,7 @@ import {
   KnightArt,
   RobotArt,
   SuperHeroArt,
+  ThemedBattleHeroArt,
 } from "./BattleCharacters";
 
 /** بصمة قصيرة ثابتة لمفتاح المجموعة (نفس الأسئلة = نفس البصمة). */
@@ -445,7 +446,7 @@ export function BattleProvider({
   lastResult?: { key: string; correct: boolean } | null;
   children?: React.ReactNode;
 }) {
-  const { settings, soundMuted, character, activeChild } = useApp();
+  const { settings, soundMuted, character, activeChild, studentTheme } = useApp();
   const look = useEquippedLook();
   const { themeId, theme, setTheme } = useBattleTheme(activeChild?.id);
   const initialTotal = useRef(total);
@@ -767,6 +768,17 @@ export function BattleProvider({
     }
     if (themeId === "explorer-dino") {
       return <ExplorerArt girl={character === "girl"} crown={crownEquipped} dizzy={mouseDizzy} />;
+    }
+    if (studentTheme === "cartoon" || studentTheme === "anime") {
+      return (
+        <ThemedBattleHeroArt
+          studentTheme={studentTheme}
+          girl={character === "girl"}
+          crown={crownEquipped}
+          dizzy={mouseDizzy}
+          outfit={look.outfit}
+        />
+      );
     }
     return (
       <MouseArt

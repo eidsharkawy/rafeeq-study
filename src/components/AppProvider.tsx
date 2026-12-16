@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { isOfflineResponse, postToServiceWorker } from "@/lib/pwa-client";
 import type { ChildProfile, ParentAccount, PublicSettings } from "@/lib/types";
@@ -20,6 +20,14 @@ import {
   type ThemePref,
 } from "@/lib/eight-ideas-core";
 import { parseCompanionMode, parseRafiqCharacter, type CompanionMode, type RafiqCharacter } from "@/lib/rafiq-companion-core";
+import {
+  DEFAULT_STUDENT_THEME,
+  applyStudentThemeSelection,
+  parseStudentTheme,
+  resolveEffectiveStudentTheme,
+  studentThemeCacheKey,
+  type StudentThemeId,
+} from "@/lib/student-themes";
 import { isPublicAuthRoute as checkPublicAuthRoute } from "@/lib/public-routes";
 import { StudentLoginGate } from "./StudentLoginGate";
 import { PageSkeleton } from "./PageSkeleton";
@@ -74,6 +82,10 @@ interface AppContextValue {
   /** Companion character per child: boy (default) or girl. */
   character: RafiqCharacter;
   setCharacter: (character: RafiqCharacter) => void;
+  /** Effective student visual theme (retro on parent/public/logged-out routes). */
+  studentTheme: StudentThemeId;
+  /** Switch student visual theme immediately, persist per child, and revert on save failure. */
+  setStudentTheme: (theme: StudentThemeId) => Promise<{ ok: boolean; error?: string }>;
   refreshState: () => Promise<void>;
 }
 
@@ -136,6 +148,8 @@ const AppContext = createContext<AppContextValue>({
   setCompanionMode: () => {},
   character: "boy",
   setCharacter: () => {},
+  studentTheme: DEFAULT_STUDENT_THEME,
+  setStudentTheme: async () => ({ ok: true }),
   refreshState: async () => {},
 });
 
@@ -164,6 +178,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [fontScale, setFontScale] = useState<FontScalePref>("normal");
   const [companionMode, setCompanionModeState] = useState<CompanionMode>("full");
   const [character, setCharacterState] = useState<RafiqCharacter>("boy");
+  const [savedStudentTheme, setSavedStudentTheme] = useState<StudentThemeId>(DEFAULT_STUDENT_THEME);
+  const savedStudentThemeRef = useRef<StudentThemeId>(DEFAULT_STUDENT_THEME);
+  const themeSaveSeqRef = useRef(0);
+  useEffect(() => {
+    savedStudentThemeRef.current = savedStudentTheme;
+  }, [savedStudentTheme]);
 
   const refreshState = useCallback(async () => {
     try {
@@ -276,6 +296,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setStudentAuthenticated(false);
       setChildrenList([]);
       setActiveChildId("");
+      setSavedStudentTheme(DEFAULT_STUDENT_THEME);
       setStats(DEFAULT_STATS);
       await refreshState();
     }
@@ -299,6 +320,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setStudentAuthenticated(false);
       setChildrenList([]);
       setActiveChildId("");
+      setSavedStudentTheme(DEFAULT_STUDENT_THEME);
       setStats(DEFAULT_STATS);
       await refreshState();
     }
@@ -380,7 +402,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [activeChildId, hasManualPublicTheme]);
 
   useEffect(() => {
-    if (!activeChildId) return;
+    if (!activeChildId) {
+      setSavedStudentTheme(DEFAULT_STUDENT_THEME);
+      return;
+    }
+    // Same-student localStorage cache only: prevents flash on reload without
+    // ever letting one student's cached theme override a different student.
+    let cachedTheme: StudentThemeId = DEFAULT_STUDENT_THEME;
+    try {
+      const raw = window.localStorage.getItem(studentThemeCacheKey(activeChildId));
+      cachedTheme = raw ? parseStudentTheme(raw) : DEFAULT_STUDENT_THEME;
+    } catch {
+      cachedTheme = DEFAULT_STUDENT_THEME;
+    }
+    setSavedStudentTheme(cachedTheme);
+    savedStudentThemeRef.current = cachedTheme;
+
     let alive = true;
     fetch("/api/display-prefs", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
@@ -390,6 +427,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setFontScale(parseFontScalePref(j.fontScale));
         setCompanionModeState(parseCompanionMode(j.companion));
         setCharacterState(parseRafiqCharacter(j.character));
+        const serverStudentTheme = parseStudentTheme(j.studentTheme);
+        setSavedStudentTheme(serverStudentTheme);
+        savedStudentThemeRef.current = serverStudentTheme;
+        try {
+          window.localStorage.setItem(studentThemeCacheKey(activeChildId), serverStudentTheme);
+        } catch {
+          // ignore storage unavailability
+        }
       })
       .catch(() => {});
     return () => {
@@ -397,10 +442,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, [activeChildId]);
 
+  const studentTheme = resolveEffectiveStudentTheme({
+    savedTheme: savedStudentTheme,
+    activeChildId,
+    pathname,
+  });
+
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.dataset.fontScale = fontScale;
-  }, [theme, fontScale]);
+    document.documentElement.dataset.studentTheme = studentTheme;
+  }, [theme, fontScale, studentTheme]);
 
   const saveDisplayPrefs = useCallback((next: { theme: ThemePref; fontScale: FontScalePref }) => {
     fetch("/api/display-prefs", {
@@ -453,6 +505,41 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }).catch(() => {});
   }, []);
 
+  const setStudentTheme = useCallback(
+    async (next: StudentThemeId): Promise<{ ok: boolean; error?: string }> => {
+      const reqId = ++themeSaveSeqRef.current;
+      const applyLocally = (value: StudentThemeId) => {
+        setSavedStudentTheme(value);
+        savedStudentThemeRef.current = value;
+        if (activeChildId) {
+          try {
+            window.localStorage.setItem(studentThemeCacheKey(activeChildId), value);
+          } catch {
+            // ignore storage unavailability
+          }
+        }
+      };
+      const result = await applyStudentThemeSelection({
+        previous: savedStudentThemeRef.current,
+        next,
+        apply: applyLocally,
+        isLatest: () => reqId === themeSaveSeqRef.current,
+        save: async (themeToSave) => {
+          const res = await fetch("/api/display-prefs", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ studentTheme: themeToSave }),
+          });
+          if (!res.ok) return { ok: false };
+          const j = await res.json().catch(() => null);
+          return { ok: true, confirmed: j?.studentTheme ?? themeToSave };
+        },
+      });
+      return result.ok ? { ok: true } : { ok: false, error: result.error };
+    },
+    [activeChildId]
+  );
+
   const isPublicAuthRoute = checkPublicAuthRoute(pathname);
   const mustShowStudentLogin =
     !isPublicAuthRoute && authLoaded && !studentAuthenticated && !authenticated;
@@ -493,6 +580,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setCompanionMode,
         character,
         setCharacter,
+        studentTheme,
+        setStudentTheme,
         refreshState,
       }}
     >

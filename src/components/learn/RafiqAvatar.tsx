@@ -27,6 +27,9 @@ import girlHappyPalette from "../../../assets/outfits/girl-happy-outfit-palette.
 import girlSadPalette from "../../../assets/outfits/girl-sad-outfit-palette.webp";
 import { useApp } from "../AppProvider";
 import { ChildAvatarBadge } from "../ChildAvatarBadge";
+import { ThemedRafiqArt } from "./ThemedRafiqArt";
+import { resolveChildAvatar } from "@/lib/child-avatars";
+import { parseStudentTheme, type StudentThemeId } from "@/lib/student-themes";
 import {
   ACCESSORY_ART,
   THEME_COLORS,
@@ -266,6 +269,7 @@ export function RafiqAvatar({
   mood = "happy",
   equipped,
   character,
+  studentTheme,
   className = "w-20",
   showChild = false,
   bob = false,
@@ -276,6 +280,8 @@ export function RafiqAvatar({
   equipped?: EquippedLook;
   /** Override the active child's chosen character (store preview / picker). */
   character?: RafiqCharacter;
+  /** Override the active student visual theme (settings theme preview cards / tests). */
+  studentTheme?: StudentThemeId;
   /** width utility only, e.g. "w-16 sm:w-20" — height follows the art */
   className?: string;
   showChild?: boolean;
@@ -285,13 +291,21 @@ export function RafiqAvatar({
   /** Expressive CSS motion pose for key moments (celebrate / encourage / point / idle). */
   pose?: RafiqPose;
 }) {
-  const { activeChild, character: chosenCharacter } = useApp();
+  const { activeChild, character: chosenCharacter, studentTheme: activeStudentTheme } = useApp();
   const characterId = character ?? chosenCharacter;
+  const effectiveTheme = parseStudentTheme(studentTheme ?? activeStudentTheme);
   const autoLook = useEquippedLook(equipped === undefined);
   const look = equipped ?? autoLook;
-  const anchors = anchorsFor(characterId, mood);
+  const anchors = anchorsFor(characterId, mood, effectiveTheme);
   const themeColor = look.theme ? THEME_COLORS[look.theme] : undefined;
   const childAvatar = showChild ? activeChild?.avatar?.trim() : "";
+  const childSpec = childAvatar ? resolveChildAvatar(childAvatar) : null;
+  const skipDuplicateChildBadge =
+    effectiveTheme !== "retro" &&
+    childSpec !== null &&
+    ((childSpec.kind === "rafiq" && characterId === "boy") ||
+      (childSpec.kind === "rafiqa" && characterId === "girl"));
+  const showChildBadge = Boolean(childAvatar) && !skipDuplicateChildBadge;
 
   // Reaction motion (jump on happy, wiggle on sad) lives on ONE wrapper
   // holding the illustration AND every accessory layer, so the cap /
@@ -321,7 +335,7 @@ export function RafiqAvatar({
 
   const layer = (itemId: string | undefined, z: number) => {
     if (!itemId || !ACCESSORY_ART[itemId]) return null;
-    const box = accessoryBox(itemId, mood, characterId);
+    const box = accessoryBox(itemId, mood, characterId, effectiveTheme);
     if (!box) return null;
     return (
       <span
@@ -365,27 +379,50 @@ export function RafiqAvatar({
           }}
         />
       )}
-      <img
-        src={(look.outfit && OUTFIT_FACES[look.outfit]?.[characterId][mood].src) || FACES[characterId][mood].src}
-        alt=""
-        aria-hidden="true"
-        draggable={false}
-        className="absolute inset-0 h-full w-full select-none"
-        style={{ zIndex: 10 }}
-      />
-      {look.outfit !== "outfit-ball" && layer(look.outfit, 20)}
+      {effectiveTheme === "retro" ? (
+        <img
+          src={(look.outfit && OUTFIT_FACES[look.outfit]?.[characterId][mood].src) || FACES[characterId][mood].src}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          className="absolute inset-0 h-full w-full select-none"
+          style={{ zIndex: 10 }}
+        />
+      ) : (
+        <span className="absolute inset-0 block h-full w-full select-none" style={{ zIndex: 10 }}>
+          <ThemedRafiqArt
+            theme={effectiveTheme}
+            character={characterId}
+            mood={mood}
+            outfit={look.outfit}
+          />
+        </span>
+      )}
+      {effectiveTheme === "retro" && look.outfit !== "outfit-ball" && layer(look.outfit, 20)}
       {layer(look.glasses, 30)}
       {layer(look.hat, 40)}
-      {childAvatar ? (
+      {showChildBadge ? (
         <span
+          data-child-badge-theme={effectiveTheme}
           className="absolute flex items-center justify-center rounded-full shadow-sm select-none"
-          style={{
-            width: "32%",
-            aspectRatio: "1",
-            bottom: "-2%",
-            insetInlineStart: "-4%",
-            zIndex: 50,
-          }}
+          style={
+            effectiveTheme === "retro"
+              ? {
+                  width: "32%",
+                  aspectRatio: "1",
+                  bottom: "-2%",
+                  insetInlineStart: "-4%",
+                  zIndex: 50,
+                }
+              : {
+                  width: "30%",
+                  aspectRatio: "1",
+                  bottom: "-6%",
+                  insetInlineStart: "-10%",
+                  boxShadow: "0 0 0 2px var(--bg-surface)",
+                  zIndex: 50,
+                }
+          }
         >
           <ChildAvatarBadge
             avatar={childAvatar}

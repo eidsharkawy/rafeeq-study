@@ -8,6 +8,7 @@ import { LevelsMapCard } from "@/components/LevelsMapCard";
 import { GamificationPanel } from "@/components/GamificationPanel";
 import { useApp } from "@/components/AppProvider";
 import { NewBadge } from "@/components/NewBadge";
+import { StudentThemePicker } from "@/components/StudentThemePicker";
 
 /**
  * خريطة المستويات كاملة (phase 4): the whole station path, plus the
@@ -36,8 +37,10 @@ export default function LevelsPage() {
 
       <GamificationPanel />
 
-      <section className="mb-7 tactile-card rounded-3xl p-5 sm:p-6 space-y-4">
+      <section className="mb-7 tactile-card rounded-3xl p-5 sm:p-6 space-y-5">
         <h2 className="text-base sm:text-lg font-extrabold text-[#1F242B] flex items-center gap-2"><Palette className="w-5 h-5 text-[#7A4FB5]" aria-hidden="true" /> إعداداتي وشكل التطبيق والصوت</h2>
+        <StudentThemePicker />
+        <div className="border-t border-[#E4D9C8] pt-4 space-y-4">
         <Link
           href="/my-history"
           data-testid="my-history-link-settings"
@@ -85,6 +88,7 @@ export default function LevelsPage() {
           في أي وقت، واختيارك بيتحفظ لكل طفل. صوت رفيق بيطلع على الإجابة الصح والغلط، وزر الكتم
           اللي فوق في الشريط بيتحكم فيه كمان.
         </p>
+        </div>
       </section>
     </AppShell>
   );

@@ -5,6 +5,7 @@ import { awardActivityXp } from "./gamification";
 import { getRecoverySummary } from "./points-recovery";
 import { parseOptions, visibleFolders, type FolderRow } from "./learning";
 import { parseCompanionMode, parseRafiqCharacter, type CompanionMode, type RafiqCharacter } from "./rafiq-companion-core";
+import { parseStudentTheme, type StudentThemeId } from "./student-themes";
 import {
   INACTIVITY_ALERT_DAYS,
   buildLifeExamplePrompt,
@@ -73,6 +74,7 @@ export const EIGHT_IDEAS_DDL = `
     font_scale TEXT NOT NULL DEFAULT 'normal',
     companion TEXT NOT NULL DEFAULT 'full',
     character TEXT NOT NULL DEFAULT 'boy',
+    student_theme TEXT NOT NULL DEFAULT 'retro',
     updated_at TEXT NOT NULL
   );
   CREATE TABLE IF NOT EXISTS lesson_life_examples (
@@ -86,19 +88,22 @@ export const EIGHT_IDEAS_DDL = `
   );
 `;
 
-let schemaReady = false;
+let schemaReadyDb: ReturnType<typeof getDb> | null = null;
 export function ensureEightIdeasSchema() {
-  if (schemaReady) return;
-  // Additive: floating-companion preference column on older databases.
+  const currentDb = getDb();
+  if (schemaReadyDb === currentDb) return;
+  // Additive: preference columns on older databases.
   try {
-    const cols = getDb().prepare("PRAGMA table_info(child_display_prefs)").all() as Array<{ name: string }>;
+    const cols = currentDb.prepare("PRAGMA table_info(child_display_prefs)").all() as Array<{ name: string }>;
     if (cols.length && !cols.some((c) => c.name === "companion"))
-      getDb().exec("ALTER TABLE child_display_prefs ADD COLUMN companion TEXT NOT NULL DEFAULT 'full'");
+      currentDb.exec("ALTER TABLE child_display_prefs ADD COLUMN companion TEXT NOT NULL DEFAULT 'full'");
     if (cols.length && !cols.some((c) => c.name === "character"))
-      getDb().exec("ALTER TABLE child_display_prefs ADD COLUMN character TEXT NOT NULL DEFAULT 'boy'");
-  } catch { /* table not created yet — the DDL below creates it with the column */ }
-  getDb().exec(EIGHT_IDEAS_DDL);
-  schemaReady = true;
+      currentDb.exec("ALTER TABLE child_display_prefs ADD COLUMN character TEXT NOT NULL DEFAULT 'boy'");
+    if (cols.length && !cols.some((c) => c.name === "student_theme"))
+      currentDb.exec("ALTER TABLE child_display_prefs ADD COLUMN student_theme TEXT NOT NULL DEFAULT 'retro'");
+  } catch { /* table not created yet — the DDL below creates it with the columns */ }
+  currentDb.exec(EIGHT_IDEAS_DDL);
+  schemaReadyDb = currentDb;
 }
 function db() {
   ensureEightIdeasSchema();
@@ -504,17 +509,22 @@ export interface DisplayPrefs {
   companion: CompanionMode;
   /** Companion character: boy (رفيق, default) or girl (رفيقة). */
   character: RafiqCharacter;
+  /** Student visual & character theme: retro (default) / cartoon / anime. */
+  studentTheme: StudentThemeId;
 }
 
 export function getDisplayPrefs(childId: string): DisplayPrefs {
   const row = db()
-    .prepare("SELECT theme, font_scale, companion, character FROM child_display_prefs WHERE child_id = ?")
-    .get(childId) as { theme: string; font_scale: string; companion: string; character: string } | undefined;
+    .prepare("SELECT theme, font_scale, companion, character, student_theme FROM child_display_prefs WHERE child_id = ?")
+    .get(childId) as
+    | { theme: string; font_scale: string; companion: string; character: string; student_theme?: string }
+    | undefined;
   return {
     theme: parseThemePref(row?.theme),
     fontScale: parseFontScalePref(row?.font_scale),
     companion: parseCompanionMode(row?.companion),
     character: parseRafiqCharacter(row?.character),
+    studentTheme: parseStudentTheme(row?.student_theme),
   };
 }
 
@@ -525,13 +535,14 @@ export function setDisplayPrefs(childId: string, prefs: Partial<DisplayPrefs>): 
     fontScale: prefs.fontScale !== undefined ? parseFontScalePref(prefs.fontScale) : current.fontScale,
     companion: prefs.companion !== undefined ? parseCompanionMode(prefs.companion) : current.companion,
     character: prefs.character !== undefined ? parseRafiqCharacter(prefs.character) : current.character,
+    studentTheme: prefs.studentTheme !== undefined ? parseStudentTheme(prefs.studentTheme) : current.studentTheme,
   };
   db()
     .prepare(
-      `INSERT INTO child_display_prefs (child_id, theme, font_scale, companion, character, updated_at) VALUES (?, ?, ?, ?, ?, ?)
-       ON CONFLICT(child_id) DO UPDATE SET theme = excluded.theme, font_scale = excluded.font_scale, companion = excluded.companion, character = excluded.character, updated_at = excluded.updated_at`
+      `INSERT INTO child_display_prefs (child_id, theme, font_scale, companion, character, student_theme, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(child_id) DO UPDATE SET theme = excluded.theme, font_scale = excluded.font_scale, companion = excluded.companion, character = excluded.character, student_theme = excluded.student_theme, updated_at = excluded.updated_at`
     )
-    .run(childId, next.theme, next.fontScale, next.companion, next.character, nowIso());
+    .run(childId, next.theme, next.fontScale, next.companion, next.character, next.studentTheme, nowIso());
   return next;
 }
 

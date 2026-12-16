@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { requireChildAccess } from "@/lib/auth";
 import { getDisplayPrefs, setDisplayPrefs } from "@/lib/eight-ideas";
+import { parseStudentTheme } from "@/lib/student-themes";
 
 export const dynamic = "force-dynamic";
 
-/** الوضع الليلي وحجم الخط — محفوظة لكل طفل على السيرفر. */
+/** الوضع الليلي وحجم الخط ومظهر الطالب — محفوظة لكل طفل على السيرفر. */
 export async function GET() {
   const { access, error } = await requireChildAccess();
   if (error) return error;
@@ -26,6 +27,10 @@ export async function PUT(request: Request) {
         ? body.companion
         : undefined,
     character: body.character === "girl" || body.character === "boy" ? body.character : undefined,
+    studentTheme:
+      "studentTheme" in body && body.studentTheme !== undefined
+        ? parseStudentTheme(body.studentTheme)
+        : undefined,
   });
   return NextResponse.json(prefs);
 }

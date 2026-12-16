@@ -168,21 +168,22 @@ export function FloatingCompanion() {
   return (
     <div
       data-testid="rafiq-companion"
-      className="rafiq-floating-companion no-print pointer-events-none fixed end-2 sm:end-4 bottom-[calc(96px+env(safe-area-inset-bottom,0px))] xl:bottom-5 z-30 flex flex-col items-end gap-1"
+      className="rafiq-floating-companion no-print pointer-events-none fixed end-3 sm:end-4 bottom-[calc(96px+env(safe-area-inset-bottom,0px))] xl:bottom-5 z-30 flex flex-col items-end gap-1 max-w-[calc(100vw-24px)]"
     >
       {message && (
         <div
           role="status"
-          className="pointer-events-auto relative max-w-[168px] sm:max-w-[210px] rounded-2xl rounded-ee-md border border-[#E4D9C8] bg-[#FFFDF9] px-3 py-2 text-[13px] font-extrabold leading-snug text-[#1F242B] shadow-lg"
+          data-testid="rafiq-companion-bubble"
+          className="pointer-events-auto relative flex items-start gap-2 max-w-[min(228px,calc(100vw-24px))] rounded-2xl rounded-ee-md border border-[#E4D9C8] bg-[#FFFDF9] ps-3 pe-2 py-2 text-[13px] font-extrabold leading-snug text-[#1F242B] shadow-lg"
         >
-          {message}
+          <span className="min-w-0 flex-1 break-words pt-0.5">{message}</span>
           <button
             type="button"
             aria-label="إخفاء الرسالة"
             onClick={() => setMessage("")}
-            className="absolute -top-3 -start-3 flex h-8 w-8 items-center justify-center rounded-full bg-[#F2EADB] text-[#5C6370] cursor-pointer"
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F2EADB] text-[#5C6370] hover:text-[#1F242B] cursor-pointer"
           >
-            <X className="h-3 w-3" />
+            <X className="h-3.5 w-3.5" />
           </button>
         </div>
       )}

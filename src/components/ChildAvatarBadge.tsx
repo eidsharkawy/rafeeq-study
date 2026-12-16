@@ -8,6 +8,8 @@ import {
   resolveChildAvatar,
   type ChildAvatarKind,
 } from "@/lib/child-avatars";
+import { useApp } from "./AppProvider";
+import { ThemedRafiqArt } from "./learn/ThemedRafiqArt";
 
 export type ChildAvatarSize = "xs" | "sm" | "md" | "lg" | "xl" | "fill";
 
@@ -180,10 +182,23 @@ export function ChildAvatarBadge({
   label?: string;
   className?: string;
 }) {
+  const { studentTheme } = useApp();
   const raw = (avatar || "").trim();
   const known = isKnownChildAvatar(raw);
   const spec = resolveChildAvatar(raw);
   const sizeCls = SIZE_MAP[size];
+  const isRafiqBadge = spec.kind === "rafiq" || spec.kind === "rafiqa";
+  const useThemedRafiq = isRafiqBadge && (studentTheme === "cartoon" || studentTheme === "anime");
+
+  const badgeColors = useThemedRafiq
+    ? studentTheme === "cartoon"
+      ? spec.kind === "rafiqa"
+        ? { bg: "#FFE4EC", ring: "#D92B4B" }
+        : { bg: "#DFF2FF", ring: "#0274BD" }
+      : spec.kind === "rafiqa"
+        ? { bg: "#FCE7F3", ring: "#D93678" }
+        : { bg: "#EFEAFF", ring: "#6240D9" }
+    : { bg: spec.bg, ring: spec.ring };
 
   const faceSrc =
     spec.kind === "rafiq"
@@ -202,13 +217,23 @@ export function ChildAvatarBadge({
       aria-label={label || undefined}
       aria-hidden={label ? undefined : true}
       data-avatar-kind={known ? spec.kind : "custom"}
+      data-avatar-theme={studentTheme}
+      data-avatar-art={useThemedRafiq ? studentTheme : isRafiqBadge ? "retro" : spec.kind}
       className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border-[1.5px] select-none ${sizeCls} ${className}`.trim()}
       style={{
-        backgroundColor: spec.bg,
-        borderColor: spec.ring,
+        backgroundColor: badgeColors.bg,
+        borderColor: badgeColors.ring,
       }}
     >
-      {faceSrc ? (
+      {useThemedRafiq ? (
+        <ThemedRafiqArt
+          theme={studentTheme}
+          character={spec.kind === "rafiqa" ? "girl" : "boy"}
+          mood="happy"
+          headOnly
+          className="h-full w-full block"
+        />
+      ) : faceSrc ? (
         <img
           src={faceSrc}
           alt=""

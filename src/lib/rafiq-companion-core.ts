@@ -17,6 +17,8 @@
  *    per-child display preference (full / mini / hidden).
  */
 
+import type { StudentThemeId } from "./student-themes";
+
 export type RafiqMood = "thinking" | "happy" | "sad";
 /** Selectable companion character per child. Default stays the boy. */
 export type RafiqCharacter = "boy" | "girl";
@@ -119,7 +121,71 @@ export const RAFIQA_ANCHORS: Record<RafiqMood, MoodAnchors> = {
   },
 };
 
-export function anchorsFor(character: RafiqCharacter, mood: RafiqMood): MoodAnchors {
+/**
+ * Exact % anchors for the original inline SVG characters in cartoon & anime themes
+ * (all share viewBox="0 0 240 260", aspect = 240 / 260, head cx=114, eyes cy=116).
+ */
+export const CARTOON_ANCHORS: Record<RafiqMood, MoodAnchors> = {
+  happy: {
+    aspect: 240 / 260,
+    head: { cx: 47.5, top: 20, width: 52, bottom: 66 },
+    eyes: { cx: 47.5, cy: 44.5, width: 31, top: 38.5 },
+    torso: { cx: 47.5, cy: 84, width: 52 },
+    foreheadY: 30,
+    tilt: -3,
+  },
+  thinking: {
+    aspect: 240 / 260,
+    head: { cx: 47.5, top: 20, width: 52, bottom: 66 },
+    eyes: { cx: 47.5, cy: 44.5, width: 31, top: 38.5 },
+    torso: { cx: 47.5, cy: 84, width: 52 },
+    foreheadY: 30,
+    tilt: -2,
+  },
+  sad: {
+    aspect: 240 / 260,
+    head: { cx: 47.5, top: 21, width: 52, bottom: 67 },
+    eyes: { cx: 47.5, cy: 45.5, width: 31, top: 39.5 },
+    torso: { cx: 47.5, cy: 85, width: 52 },
+    foreheadY: 31,
+    tilt: 2,
+  },
+};
+
+export const ANIME_ANCHORS: Record<RafiqMood, MoodAnchors> = {
+  happy: {
+    aspect: 240 / 260,
+    head: { cx: 47.5, top: 19, width: 49, bottom: 65 },
+    eyes: { cx: 47.5, cy: 45, width: 30, top: 38.5 },
+    torso: { cx: 47.5, cy: 84, width: 48 },
+    foreheadY: 29,
+    tilt: -2,
+  },
+  thinking: {
+    aspect: 240 / 260,
+    head: { cx: 47.5, top: 19, width: 49, bottom: 65 },
+    eyes: { cx: 47.5, cy: 45, width: 30, top: 38.5 },
+    torso: { cx: 47.5, cy: 84, width: 48 },
+    foreheadY: 29,
+    tilt: -1,
+  },
+  sad: {
+    aspect: 240 / 260,
+    head: { cx: 47.5, top: 20, width: 49, bottom: 66 },
+    eyes: { cx: 47.5, cy: 46, width: 30, top: 39.5 },
+    torso: { cx: 47.5, cy: 85, width: 48 },
+    foreheadY: 30,
+    tilt: 2,
+  },
+};
+
+export function anchorsFor(
+  character: RafiqCharacter,
+  mood: RafiqMood,
+  studentTheme: StudentThemeId = "retro"
+): MoodAnchors {
+  if (studentTheme === "cartoon") return CARTOON_ANCHORS[mood] ?? CARTOON_ANCHORS.happy;
+  if (studentTheme === "anime") return ANIME_ANCHORS[mood] ?? ANIME_ANCHORS.happy;
   return character === "girl" ? RAFIQA_ANCHORS[mood] : RAFIQ_ANCHORS[mood];
 }
 
@@ -173,10 +239,15 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
  * box — so it scales losslessly to any rendered size.
  * Returns null for theme colours and unknown ids.
  */
-export function accessoryBox(itemId: string, mood: RafiqMood, character: RafiqCharacter = "boy"): AccessoryBox | null {
+export function accessoryBox(
+  itemId: string,
+  mood: RafiqMood,
+  character: RafiqCharacter = "boy",
+  studentTheme: StudentThemeId = "retro"
+): AccessoryBox | null {
   const art = ACCESSORY_ART[itemId];
   if (!art) return null;
-  const a = anchorsFor(character, mood);
+  const a = anchorsFor(character, mood, studentTheme);
   const anchor =
     art.slot === "hat" ? a.head : art.slot === "glasses" ? a.eyes : a.torso;
   const width = anchor.width * art.widthFactor;
