@@ -156,7 +156,7 @@ describe("phase 1 -> phase 3 classes migration", () => {
 
   it("once approved in a school, legacy unlinked class can be attached via migration and second class created", () => {
     setTeacherClassesEnabled(true);
-    const sc = createSchool({ id: "teacher-old" }, { name: "مدرسة قديمة" });
+    const sc = createSchool({ id: "parent-owner" }, { name: "مدرسة قديمة", coordinatorId: "teacher-old" });
     if ("error" in sc) throw new Error(sc.error);
     // Re-running schema ensure attaches any legacy unlinked class of an approved member to their school.
     ensureTeacherClassesSchema(true);

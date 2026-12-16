@@ -16,3 +16,22 @@ export function endOfTodayIso(): string {
   const today = dayKey();
   return new Date(`${today}T23:59:59.999+03:00`).toISOString();
 }
+
+const arabicDateFmt = new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: APP_TIME_ZONE,
+});
+
+/**
+ * Format an ISO timestamp in Arabic using Western digits (e.g. "16 ديسمبر 2026")
+ * in Riyadh time so digits render crisply across Arabic fonts without bidi/glyph
+ * garbling when wrapped in a <bdi dir="rtl"> element.
+ */
+export function formatArabicDate(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return arabicDateFmt.format(d);
+}

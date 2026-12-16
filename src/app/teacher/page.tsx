@@ -26,6 +26,7 @@ import { PublicShell } from "@/components/PublicShell";
 import { LegalFooter } from "@/components/LegalFooter";
 import { ChildAvatarBadge } from "@/components/ChildAvatarBadge";
 import { GRADE_OPTIONS } from "@/lib/grades";
+import { formatArabicDate } from "@/lib/dates";
 import {
   Phase2Sections,
   type CertificateRow,
@@ -140,8 +141,6 @@ interface CustomDraft {
 const inputCls =
   "w-full px-4 py-3 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] text-sm font-bold text-[#1F242B] outline-none focus:border-[#2457A7]";
 const labelCls = "block text-xs font-extrabold text-[#1F242B] mb-1.5";
-const fmtDateAr = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString("ar-EG", { day: "numeric", month: "long", year: "numeric" }) : "";
 
 function TeacherContent() {
   const searchParams = useSearchParams();
@@ -156,11 +155,9 @@ function TeacherContent() {
   const [notice, setNotice] = useState("");
   const [reloadSeq, setReloadSeq] = useState(0);
 
-  // School join-request / create-school state (when not yet approved in a school)
+  // School join-request state (when not yet approved in a school)
   const [schoolJoinCode, setSchoolJoinCode] = useState("");
   const [foundSchool, setFoundSchool] = useState<{ id: string; name: string; code: string } | null>(null);
-  const [newSchoolName, setNewSchoolName] = useState("");
-  const [showCreateSchool, setShowCreateSchool] = useState(false);
   const [confirmWithdraw, setConfirmWithdraw] = useState(false);
 
   const [selectedClassId, setSelectedClassId] = useState("");
@@ -466,7 +463,12 @@ function TeacherContent() {
                   </h2>
                   {membership.requested_at && (
                     <p className="text-xs font-bold text-[#5C6370]">
-                      تاريخ إرسال الطلب: {fmtDateAr(membership.requested_at)}
+                      تاريخ إرسال الطلب:{" "}
+                      <time dateTime={membership.requested_at}>
+                        <bdi dir="rtl" className="inline-block tabular-nums">
+                          {formatArabicDate(membership.requested_at)}
+                        </bdi>
+                      </time>
                     </p>
                   )}
                 </div>
@@ -630,62 +632,14 @@ function TeacherContent() {
                 )}
               </section>
 
-              {/* Secondary option for school managers / coordinators */}
-              <section className="tactile-card rounded-3xl p-5 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <h2 className="text-base font-extrabold text-[#1F242B]">هل أنت منسق أو مدير مدرسة؟</h2>
-                    <p className="text-xs font-bold text-[#5C6370]">
-                      أنشئ مدرستك لتصبح منسقها وتدير طلبات انضمام المدرسين.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    aria-expanded={showCreateSchool}
-                    onClick={() => setShowCreateSchool(!showCreateSchool)}
-                    className="tactile-btn tactile-btn-soft px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer min-h-[44px]"
-                  >
-                    {showCreateSchool ? "إخفاء" : "إنشاء مدرسة جديدة"}
-                  </button>
-                </div>
-                {showCreateSchool && (
-                  <div className="space-y-3 pt-1">
-                    <div>
-                      <label className={labelCls} htmlFor="new-school-name">اسم المدرسة</label>
-                      <input
-                        id="new-school-name"
-                        className={inputCls}
-                        value={newSchoolName}
-                        onChange={(e) => setNewSchoolName(e.target.value)}
-                        placeholder="مثال: مدرسة النور الابتدائية"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      disabled={busy === "create-school" || !newSchoolName.trim()}
-                      onClick={() =>
-                        act(
-                          "create-school",
-                          () =>
-                            fetch("/api/teacher/school", {
-                              method: "POST",
-                              headers: { "Content-Type": "application/json" },
-                              body: JSON.stringify({ action: "create", name: newSchoolName }),
-                            }),
-                          "تم إنشاء المدرسة 🎉 أصبحت منسقها"
-                        ).then((json) => {
-                          if (json) {
-                            setNewSchoolName("");
-                            setShowCreateSchool(false);
-                          }
-                        })
-                      }
-                      className="tactile-btn tactile-btn-primary px-5 py-3 rounded-2xl text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50 min-h-[48px]"
-                    >
-                      <Plus className="w-4 h-4" aria-hidden="true" /> إنشاء المدرسة
-                    </button>
-                  </div>
-                )}
+              {/* Informational note: schools are created by platform admin only */}
+              <section className="tactile-card rounded-3xl p-5 space-y-2">
+                <h2 className="text-base font-extrabold text-[#1F242B]">كيف تنضم لمدرستك؟</h2>
+                <p className="text-xs font-bold text-[#5C6370] leading-relaxed">
+                  إنشاء المدارس وتعيين منسقيها بيتم من إدارة منصة رفيق فقط. ادخل كود المدرسة اللي أخدته من منسق
+                  مدرستك بالأعلى عشان تبعت طلب انضمام، ولو أنت مدير أو منسق مدرسة جديدة تواصل مع إدارة المنصة
+                  لإنشاء المدرسة وتعيينك منسقاً لها.
+                </p>
               </section>
             </>
           )}

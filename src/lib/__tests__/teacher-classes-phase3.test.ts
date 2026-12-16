@@ -114,7 +114,7 @@ let outsiderSchoolId = "";
 describe("phase 3 flag stays off by default", () => {
   it("blocks multi-class and school creation/joining while off", () => {
     expect(teacherClassesEnabled()).toBe(false);
-    expect(createSchool({ id: "teacher-1" }, { name: "مدرسة النور" })).toHaveProperty("error");
+    expect(createSchool({ id: "parent-owner" }, { name: "مدرسة النور", coordinatorId: "teacher-1" })).toHaveProperty("error");
     expect(requestJoinSchool("teacher-2", "ABC234")).toHaveProperty("error");
     expect(linkClassToSchool("teacher-1", "cls-x", null)).toHaveProperty("error");
     setTeacherClassesEnabled(true);
@@ -123,13 +123,14 @@ describe("phase 3 flag stays off by default", () => {
 });
 
 describe("school entity and manager-approved joining", () => {
-  it("coordinator creates a school; code can be cancelled, rotated; joining requires manager approval", () => {
+  it("owner creates a school and appoints coordinator; code can be cancelled, rotated; joining requires manager approval", () => {
     _resetJoinAttemptsForTests();
-    const res = createSchool({ id: "teacher-1" }, { name: "مدرسة النور" });
+    const res = createSchool({ id: "parent-owner" }, { name: "مدرسة النور", coordinatorId: "teacher-1" });
     if ("error" in res) throw new Error(res.error);
     schoolId = res.school.id;
     schoolCode = res.school.join_code!;
-    expect(res.school.role).toBe("coordinator");
+    expect(res.school.coordinator_id).toBe("teacher-1");
+    expect(listTeacherSchools("teacher-1")[0].role).toBe("coordinator");
     expect(schoolCode).toMatch(/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/);
 
     // Cancelled code does not work, with the generic message.
@@ -163,11 +164,11 @@ describe("school entity and manager-approved joining", () => {
     expect(listTeacherSchools("teacher-1")[0].teachers_count).toBe(2);
     expect(listTeacherSchools("teacher-3")).toHaveLength(0);
 
-    // Set up separate schools for teacher-3 (outsider) and teacher-4 (cap test).
-    const s3 = createSchool({ id: "teacher-3" }, { name: "مدرسة خارجية" });
+    // Set up separate schools for teacher-3 (outsider) and teacher-4 (cap test) via owner.
+    const s3 = createSchool({ id: "parent-owner" }, { name: "مدرسة خارجية", coordinatorId: "teacher-3" });
     if ("error" in s3) throw new Error(s3.error);
     outsiderSchoolId = s3.school.id;
-    const s4 = createSchool({ id: "teacher-4" }, { name: "مدرسة كثيرة" });
+    const s4 = createSchool({ id: "parent-owner" }, { name: "مدرسة كثيرة", coordinatorId: "teacher-4" });
     if ("error" in s4) throw new Error(s4.error);
   });
 });

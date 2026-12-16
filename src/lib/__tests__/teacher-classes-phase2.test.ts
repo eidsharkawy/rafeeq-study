@@ -110,9 +110,9 @@ describe("phase 2 flag stays off by default", () => {
     expect(issueCertificate("teacher-1", { memberId: "x", title: "شهادة", reason: "سبب" })).toHaveProperty("error");
     expect(materializeClassSchedules("whatever")).toEqual([]);
     setTeacherClassesEnabled(true);
-    const s1 = createSchool({ id: "teacher-1" }, { name: "مدرسة ١" });
+    const s1 = createSchool({ id: "parent-owner" }, { name: "مدرسة ١", coordinatorId: "teacher-1" });
     if ("error" in s1) throw new Error(s1.error);
-    const s2 = createSchool({ id: "teacher-2" }, { name: "مدرسة ٢" });
+    const s2 = createSchool({ id: "parent-owner" }, { name: "مدرسة ٢", coordinatorId: "teacher-2" });
     if ("error" in s2) throw new Error(s2.error);
   });
 

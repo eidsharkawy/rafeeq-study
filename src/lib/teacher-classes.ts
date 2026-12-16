@@ -2014,23 +2014,118 @@ export function listTeacherSchools(teacherId: string): PublicSchool[] {
   return rows.map((r) => publicSchool(r, r.my_role));
 }
 
+export interface AdminSchoolSummary {
+  id: string;
+  name: string;
+  coordinator_id: string;
+  coordinator_name: string;
+  join_code: string;
+  code_active: boolean;
+  members_count: number;
+  pending_requests_count: number;
+  classes_count: number;
+  created_at: string;
+}
+
+export interface EligibleCoordinatorOption {
+  id: string;
+  name: string;
+  email: string;
+}
+
+function adminSchoolSummary(school: SchoolRow): AdminSchoolSummary {
+  const coord = db().prepare("SELECT name FROM parents WHERE id = ?").get(school.coordinator_id) as
+    | { name: string }
+    | undefined;
+  const members = db()
+    .prepare("SELECT COUNT(*) AS n FROM school_teachers WHERE school_id = ? AND status = 'approved'")
+    .get(school.id) as { n: number };
+  const pending = db()
+    .prepare("SELECT COUNT(*) AS n FROM school_teachers WHERE school_id = ? AND status = 'pending'")
+    .get(school.id) as { n: number };
+  const classes = db()
+    .prepare("SELECT COUNT(*) AS n FROM classes WHERE school_id = ? AND archived_at IS NULL")
+    .get(school.id) as { n: number };
+  return {
+    id: school.id,
+    name: school.name,
+    coordinator_id: school.coordinator_id,
+    coordinator_name: coord?.name || "منسق غير محدد",
+    join_code: school.join_code,
+    code_active: school.code_active === 1,
+    members_count: members.n,
+    pending_requests_count: pending.n,
+    classes_count: classes.n,
+    created_at: school.created_at,
+  };
+}
+
+/** Platform owner only: list all schools with coordinator, member, and pending request counts. */
+export function listSchoolsForAdmin(): AdminSchoolSummary[] {
+  const rows = db()
+    .prepare("SELECT * FROM schools ORDER BY created_at DESC, id ASC")
+    .all() as unknown as SchoolRow[];
+  return rows.map((r) => adminSchoolSummary(r));
+}
+
+/**
+ * Platform owner only: list Abu-Hazem-approved active teachers who have NO
+ * active ('approved') or pending ('pending') school membership, eligible to
+ * be appointed as coordinator of a new school.
+ */
+export function listEligibleCoordinatorsForAdmin(): EligibleCoordinatorOption[] {
+  return db()
+    .prepare(
+      `SELECT p.id, p.name, p.email
+       FROM parents p
+       WHERE p.role = 'teacher'
+         AND p.status = 'active'
+         AND NOT EXISTS (
+           SELECT 1 FROM school_teachers st
+           WHERE st.teacher_id = p.id
+             AND st.status IN ('approved', 'pending')
+         )
+       ORDER BY p.name ASC, p.created_at ASC`
+    )
+    .all() as unknown as EligibleCoordinatorOption[];
+}
+
+/**
+ * Platform owner only: create a school and appoint an Abu-Hazem-approved
+ * teacher (with no active/pending school membership) as its coordinator.
+ * Enforces owner role in SQLite AND the one-school-per-teacher rule (409).
+ */
 export function createSchool(
-  teacher: { id: string },
-  input: { name: string }
-): { school: PublicSchool } | { error: string; code?: string } {
+  owner: { id: string },
+  input: { name: string; coordinatorId: string }
+): { school: AdminSchoolSummary } | { error: string; code?: string } {
   if (!teacherClassesEnabled()) return { error: "ميزة الفصول مش مفعّلة", code: "flag_off" };
-  const existing = activeOrPendingSchoolMembership(teacher.id);
+  const ownerRow = db()
+    .prepare("SELECT id, role, status FROM parents WHERE id = ?")
+    .get(cleanText(owner?.id, 80)) as { id: string; role: string; status: string } | undefined;
+  if (!ownerRow || ownerRow.role !== "owner" || ownerRow.status !== "active") {
+    return { error: "إنشاء المدارس وتعيين منسقيها متاح لإدارة المنصة فقط", code: "forbidden" };
+  }
+  const name = cleanText(input.name, 100);
+  if (!name) return { error: "اكتب اسم المدرسة" };
+  const coordinatorId = cleanText(input.coordinatorId, 80);
+  if (!coordinatorId) return { error: "اختر منسق المدرسة من المدرسين المعتمدين" };
+  const coord = db()
+    .prepare("SELECT id, role, status FROM parents WHERE id = ?")
+    .get(coordinatorId) as { id: string; role: string; status: string } | undefined;
+  if (!coord || coord.role !== "teacher" || coord.status !== "active") {
+    return { error: "المنسق المختار لازم يكون حساب مدرس معتمد ونشط في المنصة", code: "invalid" };
+  }
+  const existing = activeOrPendingSchoolMembership(coordinatorId);
   if (existing) {
     return {
       error:
         existing.status === "approved"
-          ? "أنت بالفعل عضو في مدرسة. كل مدرس ليه مدرسة واحدة بس"
-          : "عندك طلب انضمام قيد المراجعة بالفعل. اسحبه الأول لو عايز تنشئ مدرسة جديدة",
+          ? "المدرس ده عضو بالفعل في مدرسة تانية. كل مدرس ليه مدرسة واحدة بس"
+          : "المدرس ده عنده طلب انضمام قيد المراجعة بالفعل. ما ينفعش تعيينه منسق لمدرسة تانية",
       code: "conflict",
     };
   }
-  const name = cleanText(input.name, 100);
-  if (!name) return { error: "اكتب اسم المدرسة" };
   const id = `schl-${crypto.randomUUID().slice(0, 12)}`;
   const membershipId = `sm-${crypto.randomUUID().slice(0, 12)}`;
   const now = nowIso();
@@ -2039,18 +2134,21 @@ export function createSchool(
   try {
     d.prepare(
       "INSERT INTO schools (id, name, coordinator_id, join_code, code_active, created_at) VALUES (?, ?, ?, ?, 1, ?)"
-    ).run(id, name, teacher.id, generateJoinCode(), now);
+    ).run(id, name, coordinatorId, generateJoinCode(), now);
     d.prepare(
       `INSERT INTO school_teachers (id, school_id, teacher_id, role, status, joined_at, requested_at, decided_at, decided_by, ended_at)
        VALUES (?, ?, ?, 'coordinator', 'approved', ?, ?, ?, ?, NULL)`
-    ).run(membershipId, id, teacher.id, now, now, now, teacher.id);
+    ).run(membershipId, id, coordinatorId, now, now, now, ownerRow.id);
     d.exec("COMMIT");
   } catch (err) {
     try { d.exec("ROLLBACK"); } catch { /* ignore */ }
+    if (err instanceof Error && /UNIQUE/i.test(err.message)) {
+      return { error: "المدرس ده مرتبط بالفعل بمدرسة أو طلب قيد المراجعة", code: "conflict" };
+    }
     throw err;
   }
-  logEvent("teacher", teacher.id, "school_created", "", null);
-  return { school: publicSchool(schoolById(id)!, "coordinator") };
+  logEvent("owner", ownerRow.id, "school_created", "", null);
+  return { school: adminSchoolSummary(schoolById(id)!) };
 }
 
 const GENERIC_SCHOOL_CODE_ERROR = "كود المدرسة ده مش صحيح أو مش شغال. اتأكد منه وحاول تاني";
@@ -2296,7 +2394,7 @@ export function leaveSchool(
       .get(membership.school_id, teacherId) as { n: number };
     if (others.n > 0) {
       return {
-        error: "ما ينفعش تغادر المدرسة وأنت منسقها وفيه مدرسين معتمدين فيها. شيل الأعضاء الأول لو حابب تقفل المدرسة",
+        error: "ما ينفعش تغادر المدرسة وأنت منسقها وفيه مدرسين معتمدين فيها. تواصل مع إدارة المنصة لتغيير المنسق أو إنهاء عضويتك",
         code: "conflict",
       };
     }

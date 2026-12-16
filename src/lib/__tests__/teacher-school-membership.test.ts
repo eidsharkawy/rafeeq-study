@@ -19,8 +19,10 @@ vi.mock("next/headers", () => ({
 
 import { closeDb, getDb } from "../db";
 import { createSessionToken } from "../auth";
+import { formatArabicDate } from "../dates";
 import {
   _resetJoinAttemptsForTests,
+  createSchool,
   decideMember,
   getSchoolOverview,
   getTeacherDashboard,
@@ -32,6 +34,7 @@ import {
   setTeacherClassesEnabled,
   teacherClassesEnabled,
 } from "../teacher-classes";
+import * as adminSchoolsRoute from "@/app/api/admin/schools/route";
 import * as schoolRoute from "@/app/api/teacher/school/route";
 import * as classRoute from "@/app/api/teacher/class/route";
 import * as memberRoute from "@/app/api/teacher/members/[id]/route";
@@ -209,35 +212,127 @@ describe("feature flag OFF blocks all teacher & school routes", () => {
     expect(r2.status).toBe(403);
     const r3 = await classRoute.GET(new Request("http://x/api/teacher/class"));
     expect(r3.status).toBe(403);
+    // Owner cannot create a school while feature flag is OFF either.
+    asUser("parent-owner");
+    const r4 = await adminSchoolsRoute.POST(
+      jsonReq("http://x/api/admin/schools", "POST", { name: "مدرسة مقفولة", coordinator_id: "mgr-a" })
+    );
+    expect(r4.status).toBe(403);
 
     setTeacherClassesEnabled(true);
     expect(teacherClassesEnabled()).toBe(true);
   });
 });
 
-describe("manager-approved joining, one-school-per-teacher, and no work before approval", () => {
-  it("creates two schools (A and B); a manager already in A cannot create or request B (route + DB)", async () => {
-    asUser("mgr-a");
-    const resA = await schoolRoute.POST(jsonReq("http://x/api/teacher/school", "POST", { action: "create", name: "مدرسة النور" }));
+describe("owner-only school creation & coordinator appointment (closes self-approval bypass)", () => {
+  it("plain teacher cannot create a school via API (403) or library (forbidden), and zero rows are created", async () => {
+    asUser("t-new");
+    const res = await schoolRoute.POST(
+      jsonReq("http://x/api/teacher/school", "POST", { action: "create", name: "مدرسة وهمية" })
+    );
+    expect(res.status).toBe(403);
+    expect((await res.json()).code).toBe("forbidden");
+
+    // Library-level guard also rejects non-owner actors.
+    const libRes = createSchool({ id: "t-new" }, { name: "مدرسة مباشرة", coordinatorId: "t-new" });
+    expect(libRes).toMatchObject({ code: "forbidden" });
+
+    expect((getDb().prepare("SELECT COUNT(*) AS n FROM schools").get() as { n: number }).n).toBe(0);
+    expect((getDb().prepare("SELECT COUNT(*) AS n FROM school_teachers").get() as { n: number }).n).toBe(0);
+  });
+
+  it("non-owners (unauthenticated, plain parent, approved teacher) cannot access admin school endpoints", async () => {
+    // Unauthenticated -> 401
+    cookieJar.token = "";
+    expect((await adminSchoolsRoute.GET()).status).toBe(401);
+    expect(
+      (
+        await adminSchoolsRoute.POST(
+          jsonReq("http://x/api/admin/schools", "POST", { name: "مدرسة", coordinator_id: "mgr-a" })
+        )
+      ).status
+    ).toBe(401);
+
+    // Plain parent -> 403
+    asUser("parent-home");
+    expect((await adminSchoolsRoute.GET()).status).toBe(403);
+    expect(
+      (
+        await adminSchoolsRoute.POST(
+          jsonReq("http://x/api/admin/schools", "POST", { name: "مدرسة", coordinator_id: "mgr-a" })
+        )
+      ).status
+    ).toBe(403);
+
+    // Approved teacher -> 403
+    asUser("t-new");
+    expect((await adminSchoolsRoute.GET()).status).toBe(403);
+    expect(
+      (
+        await adminSchoolsRoute.POST(
+          jsonReq("http://x/api/admin/schools", "POST", { name: "مدرسة", coordinator_id: "t-new" })
+        )
+      ).status
+    ).toBe(403);
+  });
+
+  it("owner creates two schools (A and B) & appoints coordinators; appointing an already-approved teacher returns 409", async () => {
+    asUser("parent-owner");
+    const preList = await adminSchoolsRoute.GET();
+    expect(preList.status).toBe(200);
+    const preJson = await preList.json();
+    expect(preJson.schools).toHaveLength(0);
+    expect(preJson.eligible_coordinators.map((c: { id: string }) => c.id)).toContain("mgr-a");
+    expect(preJson.eligible_coordinators.map((c: { id: string }) => c.id)).not.toContain("parent-home");
+
+    const resA = await adminSchoolsRoute.POST(
+      jsonReq("http://x/api/admin/schools", "POST", { name: "مدرسة النور", coordinator_id: "mgr-a" })
+    );
     expect(resA.status).toBe(201);
     const jsonA = await resA.json();
     schoolAId = jsonA.school.id;
     schoolACode = jsonA.school.join_code;
+    expect(jsonA.school).toMatchObject({
+      name: "مدرسة النور",
+      coordinator_id: "mgr-a",
+      coordinator_name: "مدير مدرسة النور",
+      members_count: 1,
+      pending_requests_count: 0,
+    });
+    expect(getTeacherSchoolState("mgr-a")).toMatchObject({
+      status: "approved",
+      role: "coordinator",
+      school_id: schoolAId,
+    });
 
-    // Manager A already belongs to School A: cannot create a second school.
-    const dupCreate = await schoolRoute.POST(jsonReq("http://x/api/teacher/school", "POST", { action: "create", name: "مدرسة ثانية" }));
-    expect(dupCreate.status).toBe(409);
+    // Appointing mgr-a (already approved in School A) to another school -> 409!
+    const dupAppoint = await adminSchoolsRoute.POST(
+      jsonReq("http://x/api/admin/schools", "POST", { name: "مدرسة ثانية", coordinator_id: "mgr-a" })
+    );
+    expect(dupAppoint.status).toBe(409);
 
-    asUser("mgr-b");
-    const resB = await schoolRoute.POST(jsonReq("http://x/api/teacher/school", "POST", { action: "create", name: "مدرسة الأمل" }));
+    // Owner creates School B and appoints mgr-b.
+    const resB = await adminSchoolsRoute.POST(
+      jsonReq("http://x/api/admin/schools", "POST", { name: "مدرسة الأمل", coordinator_id: "mgr-b" })
+    );
     expect(resB.status).toBe(201);
     const jsonB = await resB.json();
     schoolBId = jsonB.school.id;
     schoolBCode = jsonB.school.join_code;
 
+    // Admin list shows both schools and no longer lists mgr-a/mgr-b as eligible.
+    const postList = await (await adminSchoolsRoute.GET()).json();
+    expect(postList.schools).toHaveLength(2);
+    const eligibleIds = postList.eligible_coordinators.map((c: { id: string }) => c.id);
+    expect(eligibleIds).not.toContain("mgr-a");
+    expect(eligibleIds).not.toContain("mgr-b");
+    expect(eligibleIds).toContain("t-new");
+
     // Manager A cannot request to join School B via route.
     asUser("mgr-a");
-    const joinB = await schoolRoute.POST(jsonReq("http://x/api/teacher/school", "POST", { action: "request_join", code: schoolBCode }));
+    const joinB = await schoolRoute.POST(
+      jsonReq("http://x/api/teacher/school", "POST", { action: "request_join", code: schoolBCode })
+    );
     expect(joinB.status).toBe(409);
 
     // DB-level constraint: raw INSERT of a second active/pending membership for mgr-a fails!
@@ -256,8 +351,10 @@ describe("manager-approved joining, one-school-per-teacher, and no work before a
         .run(schoolBId, NOW, NOW)
     ).toThrow(/UNIQUE/i);
   });
+});
 
-  it("code lookup creates NO membership; code entry creates pending request only; pending teacher denied all work routes", async () => {
+describe("manager-approved joining, one-school-per-teacher, and no work before approval", () => {
+  it("code lookup creates NO membership; code entry creates pending request only; pending teacher denied all work routes & cannot be appointed coordinator (409)", async () => {
     _resetJoinAttemptsForTests();
     // Teacher with NO school is denied every work route.
     await assertAllTeacherWorkRoutesDenied("t-new");
@@ -281,10 +378,19 @@ describe("manager-approved joining, one-school-per-teacher, and no work before a
     expect((await schoolRoute.GET(new Request(`http://x/api/teacher/school?school_id=${schoolAId}`))).status).toBe(403);
     await assertAllTeacherWorkRoutesDenied("t-new");
 
-    // Pending request to School A blocks requesting School B (route + DB constraint).
+    // Pending request to School A blocks requesting School B (route + DB constraint)
+    // AND blocks owner from appointing t-new as coordinator of another school (409).
     asUser("t-new");
     const blockedB = await schoolRoute.POST(jsonReq("http://x/api/teacher/school", "POST", { action: "request_join", code: schoolBCode }));
     expect(blockedB.status).toBe(409);
+    asUser("parent-owner");
+    const pendingAppoint = await adminSchoolsRoute.POST(
+      jsonReq("http://x/api/admin/schools", "POST", { name: "مدرسة ممنوعة", coordinator_id: "t-new" })
+    );
+    expect(pendingAppoint.status).toBe(409);
+    const adminList = await (await adminSchoolsRoute.GET()).json();
+    expect(adminList.eligible_coordinators.map((c: { id: string }) => c.id)).not.toContain("t-new");
+    expect(adminList.schools.find((s: { id: string }) => s.id === schoolAId).pending_requests_count).toBe(1);
     expect(() =>
       getDb()
         .prepare(
@@ -429,9 +535,16 @@ describe("rejection, removal, and leaving immediately cut access while preservin
     );
     expect(rejRes.status).toBe(200);
 
-    // Rejected teacher cannot use work routes, still reads own status, and can request again!
+    // Rejected teacher cannot use work routes, CANNOT bypass by creating a fake school (403),
+    // still reads own status, and can request again!
     await assertAllTeacherWorkRoutesDenied("t-rej");
     asUser("t-rej");
+    const schoolsCountBefore = (getDb().prepare("SELECT COUNT(*) AS n FROM schools").get() as { n: number }).n;
+    const bypassCreate = await schoolRoute.POST(
+      jsonReq("http://x/api/teacher/school", "POST", { action: "create", name: "مدرسة تحايل" })
+    );
+    expect(bypassCreate.status).toBe(403);
+    expect((getDb().prepare("SELECT COUNT(*) AS n FROM schools").get() as { n: number }).n).toBe(schoolsCountBefore);
     const statusRes = await schoolRoute.GET(new Request("http://x/api/teacher/school"));
     expect(statusRes.status).toBe(200);
     const statusJson = await statusRes.json();
@@ -544,10 +657,11 @@ describe("rejection, removal, and leaving immediately cut access while preservin
     expect(createCls.status).toBe(201);
     const clsA = (await createCls.json()).class as { id: string };
 
-    // Coordinator A cannot leave while t-new is still an approved member.
+    // Coordinator A cannot leave while t-new is still an approved member; error tells them to contact platform admin.
     asUser("mgr-a");
     const coordLeaveBlocked = await schoolRoute.POST(jsonReq("http://x/api/teacher/school", "POST", { action: "leave" }));
     expect(coordLeaveBlocked.status).toBe(409);
+    expect((await coordLeaveBlocked.json()).error).toContain("إدارة المنصة");
 
     // t-new leaves School A.
     asUser("t-new");
@@ -624,5 +738,11 @@ describe("manager view response shape & privacy assertions", () => {
         )
       ).status
     ).toBe(403);
+  });
+
+  it("formatArabicDate renders Western digits in Arabic date strings (no Eastern Arabic glyph/bidi garbling)", () => {
+    const formatted = formatArabicDate("2026-12-16T06:30:00.000Z");
+    expect(formatted).toBe("16 ديسمبر 2026");
+    expect(formatted).not.toMatch(/[٠-٩]/);
   });
 });

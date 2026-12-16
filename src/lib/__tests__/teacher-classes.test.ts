@@ -112,8 +112,8 @@ describe("feature flag off by default", () => {
     expect(gate.error?.status).toBe(403);
     setTeacherClassesEnabled(true);
     expect(teacherClassesEnabled()).toBe(true);
-    // Rule 3: teachers need an approved school membership before creating classes.
-    const sc = createSchool({ id: "teacher-1" }, { name: "مدرسة الاختبار" });
+    // Rule 3: teachers need an approved school membership before creating classes (owner creates school & appoints coordinator).
+    const sc = createSchool({ id: "parent-owner" }, { name: "مدرسة الاختبار", coordinatorId: "teacher-1" });
     if ("error" in sc) throw new Error(sc.error);
   });
 });

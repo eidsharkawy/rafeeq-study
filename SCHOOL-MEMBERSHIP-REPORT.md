@@ -169,3 +169,55 @@ All screenshots were visually inspected: clean RTL layout, readable contrast in 
 - **Coordinator departure**: A coordinator cannot leave a school while other approved teachers remain in it (prevents managerless schools); coordinator transfer/handover is not part of this scope.
 - **Feature flag**: Remains **OFF** by default in code and `.env`; activation stays Abu Hazem's step in the admin tab or via `TEACHER_CLASSES=1`.
 - **Playwright executable note**: Default `chromium_headless_shell-1259` was not downloaded in the local cache, so screenshots were captured using the locally installed Google Chrome (`channel="chrome"`) via `C:\Python314\python.exe`.
+
+
+---
+
+## Fix round (Muse review)
+
+### Finding 1 — Closed school-creation / self-approval bypass (owner-only school creation & coordinator appointment)
+
+1. **Server-side & library-level gating**:
+   - `POST /api/teacher/school` (`action: "create"`) now unconditionally returns HTTP `403` (`code: "forbidden"`) and creates zero rows; `createSchool` is no longer imported or reachable from any teacher route.
+   - Library-level `createSchool(owner, { name, coordinatorId })` in `src/lib/teacher-classes.ts` independently verifies against SQLite (`parents`) that the acting user has `role = 'owner'` and `status = 'active'` (returning `code: "forbidden"` otherwise), verifies that `coordinatorId` is an active Abu-Hazem-approved `teacher`, and enforces the one-school-per-teacher rule (`code: "conflict"` / HTTP `409` if the teacher already has an `approved` or `pending` school membership). Appointed coordinators receive `role = 'coordinator'`, `status = 'approved'`, `decided_by = owner.id`.
+   - Feature flag stays **OFF** by default (`createSchool` and `POST /api/admin/schools` return `403` `code: "flag_off"` when disabled).
+2. **Owner school management API & UI**:
+   - Added `src/app/api/admin/schools/route.ts` gated by `requireOwnerSession()` (unauthenticated -> `401`, plain parent / approved teacher -> `403`):
+     - `GET /api/admin/schools` returns `flag_enabled`, `schools` (school `name`, `coordinator_name`, `members_count`, `pending_requests_count`, `classes_count`, `join_code`, `code_active`), and `eligible_coordinators` (active approved teachers with no `approved` or `pending` school membership).
+     - `POST /api/admin/schools` creates a school and appoints the selected eligible teacher as coordinator (`201`), returning `409` if the teacher already has an `approved` or `pending` membership.
+   - Added the «إدارة المدارس والمنسقين» section to `src/components/parent/AdminParentsTab.tsx`: owner can create a school and appoint an eligible coordinator, see all schools with coordinator name, approved members count, pending requests count, and active classes count, and view/copy each school's join code to share with the coordinator/teachers. Reloads automatically when accounts are approved/converted or the feature flag toggles.
+3. **Teacher no-school screen (`src/app/teacher/page.tsx`)**:
+   - Removed «إنشاء مدرسة جديدة» button/form and unused state; replaced with clear Arabic guidance explaining that schools and coordinators are created only by the platform admin and instructing teachers to enter the join code from their school coordinator to request joining. Pending, rejected, removed, left, and withdrawn states remain intact.
+4. **Coordinator-leave block (`src/lib/teacher-classes.ts`)**:
+   - Coordinators still cannot leave while other approved teachers remain in the school (`409` `code: "conflict"`); updated the Arabic error message to instruct the coordinator to contact the platform admin («ما ينفعش تغادر المدرسة وأنت منسقها وفيه مدرسين معتمدين فيها. تواصل مع إدارة المنصة لتغيير المنسق أو إنهاء عضويتك»).
+
+### Finding 2 — Fixed request date bidi / digit rendering
+
+- Added `formatArabicDate()` in `src/lib/dates.ts` using `Intl.DateTimeFormat("ar-EG-u-nu-latn", { day: "numeric", month: "long", year: "numeric", timeZone: APP_TIME_ZONE })` (Western digits in Riyadh time, e.g. `16 ديسمبر 2026`, avoiding Readex Pro Eastern Arabic-Indic glyph distortion and matching every other numeric counter on the page).
+- Wrapped `requested_at` dates in both `src/app/teacher/page.tsx` (pending state) and `src/components/teacher/Phase3Sections.tsx` (manager pending requests) with `<time dateTime={...}><bdi dir="rtl" className="inline-block tabular-nums">...</bdi></time>` for proper RTL bidi isolation in light and dark modes.
+
+### Files Changed in Fix Round
+
+- `src/lib/teacher-classes.ts` — owner-only `createSchool(owner, { name, coordinatorId })`, `listSchoolsForAdmin()`, `listEligibleCoordinatorsForAdmin()`, and updated coordinator-leave Arabic error pointing to platform admin.
+- `src/lib/dates.ts` — added `formatArabicDate()` (`ar-EG-u-nu-latn`, `Asia/Riyadh`).
+- `src/app/api/teacher/school/route.ts` — removed `createSchool` call; `action: "create"` now returns `403` (`code: "forbidden"`).
+- `src/app/api/admin/schools/route.ts` (**new**) — owner-only `GET`/`POST` admin school management endpoints (`requireOwnerSession()`).
+- `src/components/parent/AdminParentsTab.tsx` — added owner school list + create/appoint coordinator UI + join code copy.
+- `src/app/teacher/page.tsx` — removed teacher create-school option, added platform-admin guidance, fixed `requested_at` bidi date rendering.
+- `src/components/teacher/Phase3Sections.tsx` — fixed `requested_at` bidi date rendering.
+- **Tests updated/added**:
+  - `src/lib/__tests__/teacher-school-membership.test.ts` — added tests for plain teacher create-school (`403` + zero rows created), library-level non-owner rejection (`forbidden`), rejected teacher create-school bypass blocked (`403` + zero rows), non-owner blocked on `/api/admin/schools` (`401`/`403`), owner create + appoint coordinator (`201`, coordinator approved & decides requests while other teachers require approval), appointing a teacher with `approved` or `pending` membership (`409`), coordinator-leave error referencing platform admin, and `formatArabicDate()` Western-digit output.
+  - **Intentional updates to existing test setups (justified by removing teacher self-create)**:
+    - `src/lib/__tests__/teacher-classes.test.ts`, `src/lib/__tests__/teacher-classes-phase2.test.ts`, `src/lib/__tests__/teacher-classes-phase3.test.ts`, `src/lib/__tests__/teacher-classes-migration.test.ts` — updated test setup calls from `createSchool({ id: "teacher-*" }, ...)` to `createSchool({ id: "parent-owner" }, { name, coordinatorId })` because school creation is now intentionally restricted to the platform owner.
+
+### Verification Results (Fix Round)
+
+- **Tests** (`npx vitest run --testTimeout=30000 --hookTimeout=30000 --maxWorkers=4`): **PASS — 77/77 test files passed, 714/714 tests passed** (0 failed, 0 skipped).
+- **Typecheck** (`npx tsc --noEmit`): **PASS** (exit code 0, 0 errors).
+- **Production Build** (`npm run build`): **PASS** (Next.js 16.5.1 Turbopack compiled in 10.7s, TypeScript 20.1s, 119/119 static pages generated, exit code 0).
+- **Responsive Horizontal Overflow Audit** (Playwright + local Chrome, isolated demo DB with `TEACHER_CLASSES=1` only in demo process): **5 screens** (`teacher-no-school`, `teacher-pending`, `teacher-approved`, `manager`, `admin-schools`) × **4 viewports** (`320`, `390`, `768`, `1280`) × **2 modes** (`light`, `dark`) = **40/40 checks passed, max horizontal overflow = `0px`**, zero assertion errors.
+- **Visual Proof Screenshots (`school-shots/`, untracked — not committed)**:
+  - Recaptured `school-shots/teacher-no-school-390-light.png` (verified «إنشاء مدرسة جديدة» removed; clear platform-admin Arabic explanation shown).
+  - Recaptured `school-shots/teacher-pending-390-light.png` & `school-shots/teacher-pending-390-dark.png` (verified `تاريخ إرسال الطلب: 16 ديسمبر 2026` renders cleanly with zero digit flipping in light and dark).
+  - Recaptured `school-shots/manager-requests-390-light.png` & `school-shots/manager-requests-390-dark.png` (verified `تاريخ الطلب: 16 ديسمبر 2026` renders cleanly in light and dark).
+  - Added `school-shots/admin-schools-390-light.png` (verified owner «إدارة المدارس والمنسقين» section with school creation + eligible coordinator dropdown, school card with coordinator name, approved members count, pending requests count, active classes count, and join code with copy button).

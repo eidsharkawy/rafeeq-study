@@ -14,6 +14,7 @@ import {
   UserMinus,
   Users,
 } from "lucide-react";
+import { formatArabicDate } from "@/lib/dates";
 
 /**
  * School section for an APPROVED school member (one school per teacher):
@@ -69,9 +70,6 @@ interface SchoolOverview {
   classes: ComparisonRow[] | null;
   archived_classes_count: number | null;
 }
-
-const fmtDate = (iso: string) =>
-  new Date(iso).toLocaleDateString("ar-EG", { day: "numeric", month: "short", year: "numeric" });
 
 export function Phase3Sections({
   schools,
@@ -282,7 +280,12 @@ export function Phase3Sections({
                   <div className="min-w-0">
                     <div className="font-extrabold text-[#1F242B] break-words">{req.teacher_name}</div>
                     <div className="text-xs font-bold text-[#5C6370]">
-                      تاريخ الطلب: {fmtDate(req.requested_at)}
+                      تاريخ الطلب:{" "}
+                      <time dateTime={req.requested_at}>
+                        <bdi dir="rtl" className="inline-block tabular-nums">
+                          {formatArabicDate(req.requested_at)}
+                        </bdi>
+                      </time>
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2">

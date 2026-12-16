@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireApprovedSchoolTeacherSession, requireTeacherSession } from "@/lib/auth";
 import {
-  createSchool,
   decideSchoolRequest,
   getSchoolOverview,
   getTeacherSchoolState,
@@ -67,7 +66,7 @@ export async function GET(request: Request) {
  * - "request_join" (or legacy "join") {code}: submit a pending join request (NO instant membership)
  * - "withdraw": withdraw own pending join request
  * - "leave": leave own approved school (immediately cuts access & archives own school classes)
- * - "create" {name}: create a school (only when teacher has no approved/pending school)
+ * - "create": FORBIDDEN (403) — only the platform owner can create schools & appoint coordinators
  * - "decide_request" {request_id, decision: "approve"|"reject"}: coordinator of that school only
  * - "remove_member" {member_id}: coordinator of that school only
  */
@@ -106,11 +105,13 @@ export async function POST(request: Request) {
     return NextResponse.json(result);
   }
   if (action === "create") {
-    const result = createSchool(teacher, { name: String(body.name || "") });
-    if ("error" in result) {
-      return NextResponse.json({ error: result.error, code: result.code }, { status: errorStatus(result.code) });
-    }
-    return NextResponse.json(result, { status: 201 });
+    return NextResponse.json(
+      {
+        error: "إنشاء المدارس وتعيين منسقيها بيتم من إدارة المنصة فقط. تواصل مع إدارة رفيق أو اطلب الانضمام بكود مدرستك",
+        code: "forbidden",
+      },
+      { status: 403 }
+    );
   }
   if (action === "decide_request") {
     const decision = String(body.decision || "");
