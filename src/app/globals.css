@@ -1894,3 +1894,328 @@ html[data-density="simple"] .ds-advanced { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .ds-card, .ds-btn { transition: none; }
 }
+
+/* =====================================================================
+   مظاهر الطالب: ريترو (الافتراضي) / كرتوني / أنمي
+   ---------------------------------------------------------------------
+   - retro: الافتراضي — نفس :root و html[data-theme="dark"] من غير تغيير.
+   - cartoon & anime: متغيرات الألوان + حدود/ظلال مميزة + دعم كامل للوضع
+     الليلي (6 تركيبات كلها بتباين مقروء WCAG AA).
+   - للعرض على الشاشة فقط (الطباعة دايماً أبيض نظيف).
+   ===================================================================== */
+@media screen {
+  /* ---------- 1. كرتوني (نهاري) ---------- */
+  html[data-student-theme="cartoon"] {
+    --bg-canvas: #fffdf0;
+    --bg-surface: #ffffff;
+    --bg-recessed: #fff3c4;
+    --border-warm: #7fa6d9;
+    --ink-primary: #1a2338;
+    --ink-muted: #45546e;
+    --accent-terracotta: #d94a08;
+    --accent-terracotta-dark: #9a3204;
+    --accent-teal: #0d8577;
+    --accent-teal-dark: #085e54;
+    --accent-marigold: #facc15;
+    --accent-cobalt: #1d5fd6;
+    --danger-soft: #d92d20;
+    --focus-ring: #d94a08;
+    --link-color: #0d8577;
+    --link-hover: #d94a08;
+    --theme-card-border: #2b3b59;
+    --theme-card-shadow: #2b3b59;
+  }
+
+  html[data-student-theme="cartoon"] body {
+    background-image:
+      radial-gradient(circle at 12% 10%, rgba(250, 204, 21, 0.22) 0px, transparent 36%),
+      radial-gradient(circle at 88% 14%, rgba(56, 189, 248, 0.18) 0px, transparent 38%),
+      radial-gradient(circle at 50% 95%, rgba(255, 122, 61, 0.1) 0px, transparent 42%);
+  }
+
+  html[data-student-theme="cartoon"] .tactile-card,
+  html[data-student-theme="cartoon"] .ds-card {
+    border: 2.5px solid var(--theme-card-border);
+    box-shadow: 0 5px 0 0 var(--theme-card-shadow), 0 10px 20px -12px rgba(26, 35, 56, 0.16);
+  }
+  html[data-student-theme="cartoon"] .tactile-card-interactive:hover,
+  html[data-student-theme="cartoon"] .ds-card-interactive:hover {
+    box-shadow: 0 7px 0 0 var(--theme-card-shadow), 0 14px 24px -12px rgba(26, 35, 56, 0.22);
+  }
+  html[data-student-theme="cartoon"] .tactile-card-interactive:active,
+  html[data-student-theme="cartoon"] .ds-card-interactive:active {
+    box-shadow: 0 2px 0 0 var(--theme-card-shadow);
+  }
+  html[data-student-theme="cartoon"] .tactile-btn-primary,
+  html[data-student-theme="cartoon"] .ds-btn-primary {
+    background-color: var(--accent-terracotta);
+    color: #ffffff;
+    border: 2px solid var(--accent-terracotta-dark);
+    box-shadow: 0 4px 0 0 var(--accent-terracotta-dark);
+  }
+  html[data-student-theme="cartoon"] .tactile-btn-primary:hover,
+  html[data-student-theme="cartoon"] .ds-btn-primary:hover {
+    background-color: #c24107;
+  }
+  html[data-student-theme="cartoon"] .tactile-btn-teal {
+    background-color: var(--accent-teal);
+    color: #ffffff;
+    border: 2px solid var(--accent-teal-dark);
+    box-shadow: 0 4px 0 0 var(--accent-teal-dark);
+  }
+  html[data-student-theme="cartoon"] .tactile-btn-teal:hover {
+    background-color: #0b7367;
+  }
+  html[data-student-theme="cartoon"] .tactile-btn-soft,
+  html[data-student-theme="cartoon"] .ds-btn-secondary {
+    background-color: var(--bg-surface);
+    color: var(--ink-primary);
+    border: 2px solid var(--theme-card-border);
+    box-shadow: 0 3px 0 0 var(--theme-card-shadow);
+  }
+  html[data-student-theme="cartoon"] .tactile-btn-soft:hover,
+  html[data-student-theme="cartoon"] .ds-btn-secondary:hover {
+    background-color: #fff8d6;
+  }
+  html[data-student-theme="cartoon"] .bg-\[\#FAF6EE\] { background-color: var(--bg-canvas); }
+  html[data-student-theme="cartoon"] .bg-\[\#FAF6EE\]\/92 { background-color: color-mix(in srgb, var(--bg-canvas) 94%, transparent); }
+  html[data-student-theme="cartoon"] .bg-\[\#FAF6EE\]\/95 { background-color: color-mix(in srgb, var(--bg-canvas) 96%, transparent); }
+  html[data-student-theme="cartoon"] .bg-\[\#FFFDF9\] { background-color: var(--bg-surface); }
+  html[data-student-theme="cartoon"] .bg-\[\#FFFDF9\]\/90 { background-color: color-mix(in srgb, var(--bg-surface) 92%, transparent); }
+  html[data-student-theme="cartoon"] .bg-\[\#FFFDF9\]\/95 { background-color: color-mix(in srgb, var(--bg-surface) 96%, transparent); }
+  html[data-student-theme="cartoon"] .bg-\[\#F2EADB\] { background-color: var(--bg-recessed); }
+  html[data-student-theme="cartoon"] .border-\[\#E4D9C8\] { border-color: var(--border-warm); }
+  html[data-student-theme="cartoon"] .text-\[\#1F242B\] { color: var(--ink-primary); }
+  html[data-student-theme="cartoon"] .text-\[\#5C6370\] { color: var(--ink-muted); }
+  html[data-student-theme="cartoon"] .text-\[\#C44A20\] { color: var(--accent-terracotta); }
+  html[data-student-theme="cartoon"] .bg-\[\#C44A20\] { background-color: var(--accent-terracotta); }
+  html[data-student-theme="cartoon"] .bg-\[\#C44A20\]\/10 { background-color: color-mix(in srgb, var(--accent-terracotta) 12%, transparent); }
+  html[data-student-theme="cartoon"] .text-\[\#146B5E\] { color: var(--accent-teal); }
+  html[data-student-theme="cartoon"] .bg-\[\#146B5E\] { background-color: var(--accent-teal); }
+  html[data-student-theme="cartoon"] .rafiq-bottom-nav a[aria-current="page"] {
+    box-shadow: inset 0 0 0 2px var(--accent-terracotta);
+  }
+  html[data-student-theme="cartoon"] .rafiq-question-option {
+    border-width: 2.5px;
+    box-shadow: 0 3px 0 0 rgba(43, 59, 89, 0.22);
+  }
+
+  /* ---------- 2. كرتوني (ليلي) ---------- */
+  html[data-student-theme="cartoon"][data-theme="dark"] {
+    --bg-canvas: #131826;
+    --bg-surface: #1e263b;
+    --bg-recessed: #293450;
+    --border-warm: #4d6491;
+    --ink-primary: #f7f9ff;
+    --ink-muted: #c4d1ec;
+    --accent-terracotta: #d94a08;
+    --accent-terracotta-dark: #8c2d04;
+    --accent-teal: #0d9488;
+    --accent-teal-dark: #065f56;
+    --accent-marigold: #fde047;
+    --accent-cobalt: #60a5fa;
+    --focus-ring: #ff9a62;
+    --link-color: #5eead4;
+    --link-hover: #ff9a62;
+    --theme-card-border: #5a75ab;
+    --theme-card-shadow: #090c14;
+    color-scheme: dark;
+  }
+
+  html[data-student-theme="cartoon"][data-theme="dark"] body {
+    background-image:
+      radial-gradient(circle at 12% 10%, rgba(250, 204, 21, 0.1) 0px, transparent 36%),
+      radial-gradient(circle at 88% 14%, rgba(56, 189, 248, 0.14) 0px, transparent 38%),
+      radial-gradient(circle at 50% 95%, rgba(255, 122, 61, 0.1) 0px, transparent 42%);
+  }
+
+  html[data-student-theme="cartoon"][data-theme="dark"] .tactile-card,
+  html[data-student-theme="cartoon"][data-theme="dark"] .ds-card {
+    border: 2.5px solid var(--theme-card-border);
+    box-shadow: 0 5px 0 0 var(--theme-card-shadow), 0 10px 22px -10px rgba(0, 0, 0, 0.6);
+  }
+  html[data-student-theme="cartoon"][data-theme="dark"] .tactile-btn-soft,
+  html[data-student-theme="cartoon"][data-theme="dark"] .ds-btn-secondary {
+    background-color: var(--bg-surface);
+    color: var(--ink-primary);
+    border-color: var(--theme-card-border);
+    box-shadow: 0 3px 0 0 var(--theme-card-shadow);
+  }
+  html[data-student-theme="cartoon"][data-theme="dark"] .tactile-btn-soft:hover,
+  html[data-student-theme="cartoon"][data-theme="dark"] .ds-btn-secondary:hover {
+    background-color: var(--bg-recessed);
+  }
+  html[data-student-theme="cartoon"][data-theme="dark"] .text-\[\#C44A20\] { color: #ff9a62; }
+  html[data-student-theme="cartoon"][data-theme="dark"] .text-\[\#146B5E\] { color: #5eead4; }
+  html[data-student-theme="cartoon"][data-theme="dark"] .bg-\[\#FAF6EE\] { background-color: var(--bg-canvas); }
+  html[data-student-theme="cartoon"][data-theme="dark"] .bg-\[\#FFFDF9\] { background-color: var(--bg-surface); }
+  html[data-student-theme="cartoon"][data-theme="dark"] .bg-\[\#F2EADB\] { background-color: var(--bg-recessed); }
+  html[data-student-theme="cartoon"][data-theme="dark"] .border-\[\#E4D9C8\] { border-color: var(--border-warm); }
+  html[data-student-theme="cartoon"][data-theme="dark"] .text-\[\#1F242B\] { color: var(--ink-primary); }
+  html[data-student-theme="cartoon"][data-theme="dark"] .text-\[\#5C6370\] { color: var(--ink-muted); }
+  html[data-student-theme="cartoon"][data-theme="dark"] .rafiq-bottom-nav a[aria-current="page"] {
+    color: #ffb085;
+    background-color: rgba(217, 74, 8, 0.28);
+    box-shadow: inset 0 0 0 2px rgba(255, 176, 133, 0.65);
+  }
+  html[data-student-theme="cartoon"][data-theme="dark"] .rafiq-question-option {
+    box-shadow: 0 3px 0 0 #090c14;
+  }
+  html[data-student-theme="cartoon"][data-theme="dark"] .rafiq-battle-strip {
+    background: linear-gradient(180deg, #1e263b 0%, #293450 100%) !important;
+  }
+
+  /* ---------- 3. أنمي (نهاري) ---------- */
+  html[data-student-theme="anime"] {
+    --bg-canvas: #f5f3ff;
+    --bg-surface: #ffffff;
+    --bg-recessed: #ede9fe;
+    --border-warm: #c4b5fd;
+    --ink-primary: #1e1b3a;
+    --ink-muted: #504975;
+    --accent-terracotta: #6240d9;
+    --accent-terracotta-dark: #4126a3;
+    --accent-teal: #0d7c7b;
+    --accent-teal-dark: #085857;
+    --accent-marigold: #f59e0b;
+    --accent-cobalt: #2563eb;
+    --danger-soft: #d92662;
+    --focus-ring: #6240d9;
+    --link-color: #6240d9;
+    --link-hover: #c92a6a;
+    --theme-card-border: #c4b5fd;
+    --theme-card-shadow: #d7cdfa;
+  }
+
+  html[data-student-theme="anime"] body {
+    background-image:
+      linear-gradient(160deg, rgba(236, 72, 153, 0.08) 0%, rgba(98, 64, 217, 0.06) 45%, rgba(56, 189, 248, 0.1) 100%),
+      radial-gradient(circle at 14% 12%, rgba(244, 114, 182, 0.16) 0px, transparent 38%),
+      radial-gradient(circle at 86% 18%, rgba(129, 140, 248, 0.18) 0px, transparent 40%);
+  }
+
+  html[data-student-theme="anime"] .tactile-card,
+  html[data-student-theme="anime"] .ds-card {
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(249, 247, 255, 0.96) 100%);
+    border: 1.5px solid var(--theme-card-border);
+    box-shadow: 0 4px 0 0 var(--theme-card-shadow), 0 12px 26px -12px rgba(98, 64, 217, 0.2);
+  }
+  html[data-student-theme="anime"] .tactile-card-interactive:hover,
+  html[data-student-theme="anime"] .ds-card-interactive:hover {
+    border-color: #a78bfa;
+    box-shadow: 0 6px 0 0 var(--theme-card-shadow), 0 16px 28px -10px rgba(98, 64, 217, 0.25);
+  }
+  html[data-student-theme="anime"] .tactile-card-interactive:active,
+  html[data-student-theme="anime"] .ds-card-interactive:active {
+    box-shadow: 0 1px 0 0 var(--theme-card-shadow);
+  }
+  html[data-student-theme="anime"] .tactile-btn-primary,
+  html[data-student-theme="anime"] .ds-btn-primary {
+    background-color: var(--accent-terracotta);
+    background-image: linear-gradient(135deg, #724ef2 0%, #5b38d1 100%);
+    color: #ffffff;
+    box-shadow: 0 4px 0 0 var(--accent-terracotta-dark);
+  }
+  html[data-student-theme="anime"] .tactile-btn-primary:hover,
+  html[data-student-theme="anime"] .ds-btn-primary:hover {
+    background-image: linear-gradient(135deg, #6541e6 0%, #4e2ec2 100%);
+  }
+  html[data-student-theme="anime"] .tactile-btn-teal {
+    background-color: var(--accent-teal);
+    background-image: linear-gradient(135deg, #108e8d 0%, #0a6e6d 100%);
+    color: #ffffff;
+    box-shadow: 0 4px 0 0 var(--accent-teal-dark);
+  }
+  html[data-student-theme="anime"] .tactile-btn-soft,
+  html[data-student-theme="anime"] .ds-btn-secondary {
+    background-color: var(--bg-surface);
+    color: var(--ink-primary);
+    border: 1.5px solid var(--border-warm);
+    box-shadow: 0 3px 0 0 var(--theme-card-shadow);
+  }
+  html[data-student-theme="anime"] .tactile-btn-soft:hover,
+  html[data-student-theme="anime"] .ds-btn-secondary:hover {
+    background-color: #f3f0ff;
+  }
+  html[data-student-theme="anime"] .bg-\[\#FAF6EE\] { background-color: var(--bg-canvas); }
+  html[data-student-theme="anime"] .bg-\[\#FAF6EE\]\/92 { background-color: color-mix(in srgb, var(--bg-canvas) 93%, transparent); }
+  html[data-student-theme="anime"] .bg-\[\#FAF6EE\]\/95 { background-color: color-mix(in srgb, var(--bg-canvas) 96%, transparent); }
+  html[data-student-theme="anime"] .bg-\[\#FFFDF9\] { background-color: var(--bg-surface); }
+  html[data-student-theme="anime"] .bg-\[\#FFFDF9\]\/90 { background-color: color-mix(in srgb, var(--bg-surface) 92%, transparent); }
+  html[data-student-theme="anime"] .bg-\[\#FFFDF9\]\/95 { background-color: color-mix(in srgb, var(--bg-surface) 96%, transparent); }
+  html[data-student-theme="anime"] .bg-\[\#F2EADB\] { background-color: var(--bg-recessed); }
+  html[data-student-theme="anime"] .border-\[\#E4D9C8\] { border-color: var(--border-warm); }
+  html[data-student-theme="anime"] .text-\[\#1F242B\] { color: var(--ink-primary); }
+  html[data-student-theme="anime"] .text-\[\#5C6370\] { color: var(--ink-muted); }
+  html[data-student-theme="anime"] .text-\[\#C44A20\] { color: var(--accent-terracotta); }
+  html[data-student-theme="anime"] .bg-\[\#C44A20\] { background-color: var(--accent-terracotta); }
+  html[data-student-theme="anime"] .bg-\[\#C44A20\]\/10 { background-color: color-mix(in srgb, var(--accent-terracotta) 12%, transparent); }
+  html[data-student-theme="anime"] .text-\[\#146B5E\] { color: var(--accent-teal); }
+  html[data-student-theme="anime"] .bg-\[\#146B5E\] { background-color: var(--accent-teal); }
+  html[data-student-theme="anime"] .rafiq-bottom-nav a[aria-current="page"] {
+    box-shadow: inset 0 0 0 1.5px rgba(98, 64, 217, 0.55);
+  }
+
+  /* ---------- 4. أنمي (ليلي) ---------- */
+  html[data-student-theme="anime"][data-theme="dark"] {
+    --bg-canvas: #121024;
+    --bg-surface: #1c1936;
+    --bg-recessed: #27224a;
+    --border-warm: #4e4585;
+    --ink-primary: #f4f1ff;
+    --ink-muted: #c8c0ea;
+    --accent-terracotta: #6d4ce8;
+    --accent-terracotta-dark: #4328a8;
+    --accent-teal: #0e8b8a;
+    --accent-teal-dark: #075958;
+    --accent-marigold: #fbbf24;
+    --accent-cobalt: #60a5fa;
+    --focus-ring: #b8a3ff;
+    --link-color: #67e8f9;
+    --link-hover: #f9a8d4;
+    --theme-card-border: #554b91;
+    --theme-card-shadow: #090714;
+    color-scheme: dark;
+  }
+
+  html[data-student-theme="anime"][data-theme="dark"] body {
+    background-image:
+      linear-gradient(160deg, rgba(236, 72, 153, 0.1) 0%, rgba(109, 76, 232, 0.12) 45%, rgba(56, 189, 248, 0.1) 100%),
+      radial-gradient(circle at 14% 12%, rgba(244, 114, 182, 0.14) 0px, transparent 38%),
+      radial-gradient(circle at 86% 18%, rgba(129, 140, 248, 0.16) 0px, transparent 40%);
+  }
+
+  html[data-student-theme="anime"][data-theme="dark"] .tactile-card,
+  html[data-student-theme="anime"][data-theme="dark"] .ds-card {
+    background-image: linear-gradient(180deg, rgba(31, 27, 59, 0.98) 0%, rgba(24, 21, 46, 0.98) 100%);
+    border: 1.5px solid var(--theme-card-border);
+    box-shadow: 0 4px 0 0 var(--theme-card-shadow), 0 12px 26px -10px rgba(0, 0, 0, 0.65);
+  }
+  html[data-student-theme="anime"][data-theme="dark"] .tactile-btn-soft,
+  html[data-student-theme="anime"][data-theme="dark"] .ds-btn-secondary {
+    background-color: var(--bg-surface);
+    color: var(--ink-primary);
+    border-color: var(--border-warm);
+    box-shadow: 0 3px 0 0 var(--theme-card-shadow);
+  }
+  html[data-student-theme="anime"][data-theme="dark"] .tactile-btn-soft:hover,
+  html[data-student-theme="anime"][data-theme="dark"] .ds-btn-secondary:hover {
+    background-color: var(--bg-recessed);
+  }
+  html[data-student-theme="anime"][data-theme="dark"] .text-\[\#C44A20\] { color: #b8a3ff; }
+  html[data-student-theme="anime"][data-theme="dark"] .text-\[\#146B5E\] { color: #67e8f9; }
+  html[data-student-theme="anime"][data-theme="dark"] .bg-\[\#FAF6EE\] { background-color: var(--bg-canvas); }
+  html[data-student-theme="anime"][data-theme="dark"] .bg-\[\#FFFDF9\] { background-color: var(--bg-surface); }
+  html[data-student-theme="anime"][data-theme="dark"] .bg-\[\#F2EADB\] { background-color: var(--bg-recessed); }
+  html[data-student-theme="anime"][data-theme="dark"] .border-\[\#E4D9C8\] { border-color: var(--border-warm); }
+  html[data-student-theme="anime"][data-theme="dark"] .text-\[\#1F242B\] { color: var(--ink-primary); }
+  html[data-student-theme="anime"][data-theme="dark"] .text-\[\#5C6370\] { color: var(--ink-muted); }
+  html[data-student-theme="anime"][data-theme="dark"] .rafiq-bottom-nav a[aria-current="page"] {
+    color: #d4c4ff;
+    background-color: rgba(109, 76, 232, 0.32);
+    box-shadow: inset 0 0 0 1.5px rgba(212, 196, 255, 0.6);
+  }
+  html[data-student-theme="anime"][data-theme="dark"] .rafiq-battle-strip {
+    background: linear-gradient(180deg, #1c1936 0%, #27224a 100%) !important;
+  }
+}

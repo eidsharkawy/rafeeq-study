@@ -8,6 +8,8 @@ import {
   resolveChildAvatar,
   type ChildAvatarKind,
 } from "@/lib/child-avatars";
+import { useApp } from "./AppProvider";
+import { ThemedRafiqArt } from "./learn/ThemedRafiqArt";
 
 export type ChildAvatarSize = "xs" | "sm" | "md" | "lg" | "xl" | "fill";
 
@@ -180,10 +182,13 @@ export function ChildAvatarBadge({
   label?: string;
   className?: string;
 }) {
+  const { studentTheme } = useApp();
   const raw = (avatar || "").trim();
   const known = isKnownChildAvatar(raw);
   const spec = resolveChildAvatar(raw);
   const sizeCls = SIZE_MAP[size];
+  const isRafiqBadge = spec.kind === "rafiq" || spec.kind === "rafiqa";
+  const useThemedRafiq = isRafiqBadge && (studentTheme === "cartoon" || studentTheme === "anime");
 
   const faceSrc =
     spec.kind === "rafiq"
@@ -208,7 +213,15 @@ export function ChildAvatarBadge({
         borderColor: spec.ring,
       }}
     >
-      {faceSrc ? (
+      {useThemedRafiq ? (
+        <ThemedRafiqArt
+          theme={studentTheme}
+          character={spec.kind === "rafiqa" ? "girl" : "boy"}
+          mood="happy"
+          headOnly
+          className="h-full w-full block"
+        />
+      ) : faceSrc ? (
         <img
           src={faceSrc}
           alt=""

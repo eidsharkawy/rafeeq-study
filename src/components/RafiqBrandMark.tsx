@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import { BookOpen } from "lucide-react";
 import rafiqBrandFace from "../../assets/rafiq-brand-face.webp";
+import { useApp } from "./AppProvider";
+import { ThemedRafiqArt } from "./learn/ThemedRafiqArt";
 
 export type BrandMarkSize = "sm" | "md" | "lg";
 
@@ -42,17 +44,47 @@ export function RafiqBrandMark({
   /** When inside a labeled link/heading, pass decorative=true so screen readers don't repeat the brand name. */
   decorative?: boolean;
 }) {
+  const { studentTheme, character } = useApp();
   const [imgError, setImgError] = useState(false);
   const s = SIZE_CLASSES[size];
   const src = typeof rafiqBrandFace === "string" ? rafiqBrandFace : rafiqBrandFace?.src;
+  const isThemed = studentTheme === "cartoon" || studentTheme === "anime";
+  const tileStyle =
+    studentTheme === "cartoon"
+      ? "bg-[#D94A08] shadow-[0_3px_0_0_#2B3B59]"
+      : studentTheme === "anime"
+        ? "bg-[#6240D9] shadow-[0_3px_0_0_#4126A3]"
+        : "bg-[#C44A20]";
+  const innerRing =
+    studentTheme === "cartoon"
+      ? "bg-[#FFFDF0] ring-[1.5px] ring-[#2B3B59]"
+      : studentTheme === "anime"
+        ? "bg-[#F5F3FF] ring-[1.5px] ring-[#38BDF8]"
+        : `bg-[#FAF6EE] ${s.ring}`;
 
   return (
     <span
       data-testid="rafiq-brand-mark"
-      className={`inline-flex shrink-0 items-center justify-center bg-[#C44A20] text-[#FFFDF9] select-none ${s.box} ${className}`.trim()}
+      data-brand-theme={studentTheme}
+      className={`inline-flex shrink-0 items-center justify-center text-[#FFFDF9] select-none ${s.box} ${tileStyle} ${className}`.trim()}
     >
-      {!imgError && src ? (
-        <span className={`block h-full w-full overflow-hidden rounded-full bg-[#FAF6EE] ${s.ring}`}>
+      {isThemed ? (
+        <span
+          className={`block h-full w-full overflow-hidden rounded-full ${innerRing}`}
+          role={decorative ? undefined : "img"}
+          aria-label={decorative ? undefined : alt}
+          aria-hidden={decorative || undefined}
+        >
+          <ThemedRafiqArt
+            theme={studentTheme}
+            character={character}
+            mood="happy"
+            headOnly
+            className="h-full w-full block"
+          />
+        </span>
+      ) : !imgError && src ? (
+        <span className={`block h-full w-full overflow-hidden rounded-full ${innerRing}`}>
           <img
             src={src}
             alt={decorative ? "" : alt}

@@ -2,6 +2,8 @@
 
 import React from "react";
 import type { BattleThemeId } from "@/lib/game-characters";
+import type { NonRetroStudentTheme } from "./ThemedRafiqArt";
+import { OUTFIT_PALETTES } from "./ThemedRafiqArt";
 
 export interface FighterArtProps {
   girl?: boolean;
@@ -417,5 +419,201 @@ export function ThemePairPreview({ themeId, girl }: { themeId: BattleThemeId; gi
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * Full-body chase hero for cartoon & anime student themes:
+ * faces left toward Meshret, includes WAAPI-animated [data-leg] and [data-hammer],
+ * distinguishes boy (curly/spiky hair) vs girl (twin braids + pink bows),
+ * and reflects the equipped crown & black/green football jersey.
+ */
+export function ThemedBattleHeroArt({
+  studentTheme,
+  girl,
+  crown,
+  dizzy,
+  outfit,
+}: FighterArtProps & { studentTheme: NonRetroStudentTheme; outfit?: string }) {
+  const isAnime = studentTheme === "anime";
+  const ink = isAnime ? "#261E42" : "#241C2B";
+  const sw = isAnime ? 2.6 : 4.2;
+  const skin = isAnime ? "#F7C39B" : "#F3B078";
+  const hair = isAnime ? (girl ? "#5B3228" : "#3E2620") : "#5C3118";
+  const isBall = outfit === "outfit-ball";
+  const shirt = isBall
+    ? OUTFIT_PALETTES["outfit-ball"].base
+    : isAnime
+      ? girl
+        ? "#3B3478"
+        : "#2C356B"
+      : "#2575FC";
+  const accent = isBall
+    ? OUTFIT_PALETTES["outfit-ball"].trim
+    : isAnime
+      ? "#FBBF24"
+      : "#FFD43B";
+
+  return (
+    <svg
+      viewBox="0 0 220 180"
+      className="chase-idle block h-full w-full overflow-visible"
+      aria-hidden="true"
+      focusable={false}
+      data-battle-hero-theme={studentTheme}
+      data-battle-hero-gender={girl ? "girl" : "boy"}
+    >
+      {/* Back leg */}
+      <g data-leg="back" style={{ transformBox: "fill-box", transformOrigin: "50% 8%" }}>
+        <path d="M132 130 L138 156" stroke={isAnime ? "#1E1B3A" : "#1A56C4"} strokeWidth="14" strokeLinecap="round" />
+        <ellipse cx="130" cy="162" rx="16" ry="7.5" fill={ink} />
+      </g>
+
+      {/* Girl back braids swaying behind */}
+      {girl && (
+        <g stroke={ink} strokeWidth={sw * 0.85} strokeLinejoin="round">
+          <path d="M120 76 Q146 92 142 116 Q132 112 124 98 Z" fill={hair} />
+          <circle cx="141" cy="112" r="5" fill="#EC4899" />
+        </g>
+      )}
+
+      {/* Body / Torso */}
+      <rect
+        x="88"
+        y="80"
+        width="62"
+        height="58"
+        rx={isAnime ? 20 : 26}
+        fill={shirt}
+        stroke={ink}
+        strokeWidth={sw}
+      />
+      {isBall ? (
+        <g>
+          <path d="M104 82 V136 M134 82 V136" stroke={OUTFIT_PALETTES["outfit-ball"].stripe} strokeWidth="6" />
+          <path d="M100 82 Q119 94 138 82" stroke={accent} strokeWidth="5" fill="none" strokeLinecap="round" />
+        </g>
+      ) : isAnime ? (
+        <g>
+          <path d="M106 82 L118 106 L130 82 Z" fill="#FFFFFF" stroke={ink} strokeWidth="2" />
+          <polygon points="115,90 121,90 122,114 118,120 114,114" fill={girl ? "#EC4899" : "#0D9488"} />
+        </g>
+      ) : (
+        <polygon
+          points="118,94 122,104 133,105 125,112 127,123 118,117 109,123 111,112 103,105 114,104"
+          fill={accent}
+          stroke={ink}
+          strokeWidth="2.5"
+          strokeLinejoin="round"
+        />
+      )}
+
+      {/* Front leg */}
+      <g data-leg="front" style={{ transformBox: "fill-box", transformOrigin: "50% 8%" }}>
+        <path d="M102 130 L98 156" stroke={isAnime ? "#2C356B" : "#2575FC"} strokeWidth="14" strokeLinecap="round" />
+        <ellipse cx="90" cy="162" rx="16" ry="7.5" fill={ink} />
+      </g>
+
+      {/* Head */}
+      {isAnime ? (
+        <path
+          d="M58 58 C58 24 128 24 128 58 C128 84 108 98 92 100 C76 98 58 84 58 58 Z"
+          fill={skin}
+          stroke={ink}
+          strokeWidth={sw}
+        />
+      ) : (
+        <circle cx="92" cy="58" r="37" fill={skin} stroke={ink} strokeWidth={sw} />
+      )}
+
+      {/* Rosy cheek */}
+      <ellipse cx="82" cy="70" rx="7" ry="4.5" fill="#FF7E93" opacity="0.65" />
+
+      {/* Face (facing left toward villain) */}
+      {dizzy ? (
+        <g stroke={ink} strokeWidth="4.2" strokeLinecap="round">
+          <path d="M68 50 l12 12 M80 50 L68 62" />
+          <path d="M66 76 Q76 68 86 76" fill="none" />
+        </g>
+      ) : isAnime ? (
+        <g>
+          <ellipse cx="74" cy="57" rx="8" ry="10" fill="#FFFFFF" />
+          <ellipse cx="73" cy="58" rx="6" ry="8" fill={girl ? "#7E3F98" : "#7A4222"} />
+          <circle cx="71" cy="54" r="2.6" fill="#FFFFFF" />
+          <path d="M64 51 Q74 44 83 52" stroke={ink} strokeWidth="3.8" fill="none" strokeLinecap="round" />
+          <path d="M66 74 Q76 82 86 73" stroke={ink} strokeWidth="2.8" fill="none" strokeLinecap="round" />
+        </g>
+      ) : (
+        <g>
+          <ellipse cx="74" cy="56" rx="9" ry="10.5" fill="#FFFFFF" stroke={ink} strokeWidth="3.4" />
+          <circle cx="71" cy="57" r="4.8" fill={ink} />
+          <circle cx="69" cy="54" r="2" fill="#FFFFFF" />
+          <path d="M65 73 Q76 83 88 73" stroke={ink} strokeWidth="3.6" fill="none" strokeLinecap="round" />
+        </g>
+      )}
+
+      {/* Hair — Boy curly/spiky vs Girl bangs + front braid */}
+      {girl ? (
+        <g stroke={ink} strokeWidth={sw} strokeLinejoin="round">
+          <path
+            d={
+              isAnime
+                ? "M54 54 C54 20 128 18 130 56 C118 38 98 34 74 36 C64 40 58 46 54 54 Z"
+                : "M54 56 C52 22 128 20 130 58 C118 40 94 36 72 38 C62 42 56 48 54 56 Z"
+            }
+            fill={hair}
+          />
+          <path d="M108 72 Q122 88 118 112 Q108 110 104 92 Z" fill={hair} />
+          <path d="M116 108 L106 103 L108 113 Z M116 108 L126 103 L124 113 Z" fill="#EC4899" />
+        </g>
+      ) : isAnime ? (
+        <path
+          d="M54 56 L50 38 L66 30 L74 16 L90 24 L106 14 L116 28 L132 26 L132 46 L136 58 L122 44 L106 38 L92 44 L76 38 L62 48 Z"
+          fill={hair}
+          stroke={ink}
+          strokeWidth={sw}
+          strokeLinejoin="round"
+        />
+      ) : (
+        <path
+          d="M56 54 C52 38 62 24 76 24 C80 12 98 10 106 20 C118 14 134 26 128 42 C136 48 134 60 124 64 C116 44 96 36 76 38 C66 40 60 46 56 54 Z"
+          fill={hair}
+          stroke={ink}
+          strokeWidth={sw}
+          strokeLinejoin="round"
+        />
+      )}
+
+      {/* Crown if equipped */}
+      {crown && (
+        <path
+          d="M66 26 L60 4 L80 18 L94 0 L108 18 L128 4 L122 26 Z"
+          fill="#F2B705"
+          stroke="#D99A06"
+          strokeWidth="3"
+          strokeLinejoin="round"
+        />
+      )}
+
+      {/* Hammer / Star Baton animated by WAAPI [data-hammer] */}
+      <g data-hammer style={{ transformBox: "fill-box", transformOrigin: "88% 92%" }}>
+        <path d="M74 96 L32 38" stroke={isAnime ? "#6240D9" : "#D94A08"} strokeWidth="8.5" strokeLinecap="round" />
+        {isAnime ? (
+          <polygon
+            points="28,16 34,30 49,31 37,40 41,54 28,46 15,54 19,40 7,31 22,30"
+            fill="#FBBF24"
+            stroke={ink}
+            strokeWidth="2.8"
+            strokeLinejoin="round"
+          />
+        ) : (
+          <g transform="rotate(-34 28 32)">
+            <rect x="-2" y="16" width="58" height="32" rx="12" fill="#FF6B2C" stroke={ink} strokeWidth="3.8" />
+            <rect x="20" y="16" width="12" height="32" fill="#FACC15" />
+          </g>
+        )}
+      </g>
+      <circle cx="76" cy="96" r="9" fill={skin} stroke={ink} strokeWidth={sw * 0.8} />
+    </svg>
   );
 }

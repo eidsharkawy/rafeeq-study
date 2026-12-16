@@ -4,6 +4,8 @@ import React, { useEffect, useRef } from "react";
 import { useApp } from "../AppProvider";
 import { playFeedbackSound } from "@/lib/tts";
 import { RafiqAvatar, type RafiqMood, type RafiqPose } from "./RafiqAvatar";
+import type { RafiqCharacter } from "@/lib/rafiq-companion-core";
+import type { StudentThemeId } from "@/lib/student-themes";
 
 export type { RafiqMood, RafiqPose };
 
@@ -49,6 +51,8 @@ export function RafiqFace({
   showChild = true,
   pose,
   idle = true,
+  character,
+  studentTheme,
 }: {
   mood: RafiqMood;
   className?: string;
@@ -61,6 +65,10 @@ export function RafiqFace({
   showChild?: boolean;
   pose?: RafiqPose;
   idle?: boolean;
+  /** Optional character override (defaults to active student's choice). */
+  character?: RafiqCharacter;
+  /** Optional visual theme override (defaults to active student's theme). */
+  studentTheme?: StudentThemeId;
 }) {
   const { soundMuted } = useApp();
   const prevMood = useRef<RafiqMood | null>(null);
@@ -96,7 +104,15 @@ export function RafiqFace({
       .join(" ") || "w-20 shrink-0 sm:w-24";
   return (
     <span className={`relative inline-flex shrink-0 ${centered ? "mx-auto w-fit" : ""}`.trim()}>
-      <RafiqAvatar mood={mood} className={avatarClass} showChild={showChild} pose={pose} idle={idle} />
+      <RafiqAvatar
+        mood={mood}
+        className={avatarClass}
+        showChild={showChild}
+        pose={pose}
+        idle={idle}
+        character={character}
+        studentTheme={studentTheme}
+      />
     </span>
   );
 }
