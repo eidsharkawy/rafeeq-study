@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Sparkles, Star, Backpack, Gamepad2, NotebookPen, Palette, Rocket } from "lucide-react";
+import { Sparkles, Star, Backpack, Gamepad2, NotebookPen, Palette, Rocket, Settings } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { kgArithmeticHref } from "@/lib/kg-engine";
 
@@ -119,6 +119,13 @@ export function KgHomeCard() {
                   className="tactile-btn tactile-btn-teal min-h-[56px] px-5 py-3 rounded-2xl text-base sm:text-lg font-extrabold inline-flex items-center gap-2"
                 >
                   <NotebookPen className="w-5 h-5" aria-hidden="true" /><span>سبورة الكتابة</span>
+                </Link>
+                <Link
+                  href="/levels#student-settings"
+                  data-testid="student-settings-link-kg"
+                  className="tactile-btn tactile-btn-soft min-h-[56px] px-5 py-3 rounded-2xl text-base sm:text-lg font-extrabold inline-flex items-center gap-2"
+                >
+                  <Settings className="w-5 h-5" aria-hidden="true" /><span>إعداداتي ومظهر رفيق</span>
                 </Link>
               </>
             )}

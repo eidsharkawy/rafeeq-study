@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import Link from "next/link";
 import { Baby, ChevronLeft, ScrollText, Volume2, VolumeX, Map as MapIcon, Palette } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
@@ -16,6 +16,15 @@ import { StudentThemePicker } from "@/components/StudentThemePicker";
  */
 export default function LevelsPage() {
   const { activeChild, kidsMode, toggleKidsMode, soundMuted, toggleMute } = useApp();
+
+  // «إعداداتي ومظهر رفيق» links land here: bring the settings section
+  // (theme picker first) to the top of the screen instead of leaving
+  // the student at the levels map with settings buried below it.
+  useEffect(() => {
+    if (window.location.hash === "#student-settings") {
+      document.getElementById("student-settings")?.scrollIntoView({ block: "start" });
+    }
+  }, []);
 
   return (
     <AppShell>
@@ -33,11 +42,7 @@ export default function LevelsPage() {
         </div>
       </div>
 
-      <LevelsMapCard variant="full" />
-
-      <GamificationPanel />
-
-      <section className="mb-7 tactile-card rounded-3xl p-5 sm:p-6 space-y-5">
+      <section id="student-settings" data-testid="student-settings" className="mb-7 scroll-mt-24 tactile-card rounded-3xl p-5 sm:p-6 space-y-5">
         <h2 className="text-base sm:text-lg font-extrabold text-[#1F242B] flex items-center gap-2"><Palette className="w-5 h-5 text-[#7A4FB5]" aria-hidden="true" /> إعداداتي وشكل التطبيق والصوت</h2>
         <StudentThemePicker />
         <div className="border-t border-[#E4D9C8] pt-4 space-y-4">
@@ -90,6 +95,11 @@ export default function LevelsPage() {
         </p>
         </div>
       </section>
+
+      <LevelsMapCard variant="full" />
+
+      <GamificationPanel />
+
     </AppShell>
   );
 }
