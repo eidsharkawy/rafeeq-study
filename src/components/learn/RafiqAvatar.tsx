@@ -265,6 +265,272 @@ const POSE_CLASS: Record<RafiqPose, string> = {
  * Pass `equipped` to control the look (store preview), or omit it to
  * auto-load the active child's equipped items.
  */
+/**
+ * Seamless lower-body SVG composed under the Retro bust artwork in school-world.
+ * Coordinates are measured against assets/رفيق *.webp & assets/outfits/*-happy-*.webp:
+ *  - left sleeve bottom spans x=9..27
+ *  - torso bottom spans x=27.5..71.5 (center cx=49.5)
+ */
+function RetroLowerBodySvg({
+  character,
+  outfit,
+  layer,
+}: {
+  character: RafiqCharacter;
+  outfit?: string;
+  layer: "legs" | "hem";
+}) {
+  const isGirl = character === "girl";
+  const isBall = outfit === "outfit-ball";
+  const isRocket = outfit === "outfit-rocket";
+  const isPalette = outfit === "outfit-palette";
+
+  const ink = "#3D2618";
+  const skin = "#E69964";
+  const skinShade = "#CE7C47";
+
+  const topColor = isBall
+    ? "#1F1F1F"
+    : isRocket
+      ? "#E8EFFF"
+      : isPalette
+        ? "#B05934"
+        : "#2C74B0";
+  const topRib = isBall
+    ? "#141414"
+    : isRocket
+      ? "#2457A7"
+      : isPalette
+        ? "#8B4020"
+        : "#215A8E";
+  const topEdge = isBall
+    ? "#111317"
+    : isRocket
+      ? "#7D95B8"
+      : isPalette
+        ? "#6E3116"
+        : "#19456E";
+
+  if (layer === "hem") {
+    return (
+      <svg
+        viewBox="0 0 100 18"
+        className="pointer-events-none absolute left-0 w-full overflow-visible select-none"
+        style={{ top: "97.5%", zIndex: 11 }}
+        aria-hidden="true"
+        focusable="false"
+        data-retro-full-body-hem={outfit || "default"}
+      >
+        {/* Left sleeve soft finish + hand */}
+        <path
+          d="M9.2 0 L26.5 0 L22.8 6.4 Q16 8.2 9.4 5.6 Z"
+          fill={topColor}
+        />
+        <path
+          d="M9.4 4.8 Q16 7.4 22.8 5.6"
+          fill="none"
+          stroke={isBall ? "#1FA87A" : topRib}
+          strokeWidth="2.1"
+          strokeLinecap="round"
+        />
+        <path
+          d="M9.2 0 L9.4 5.6 Q16 8.2 22.8 6.4 L26.5 0"
+          fill="none"
+          stroke={topEdge}
+          strokeWidth="1.2"
+          strokeLinejoin="round"
+        />
+        <ellipse cx="15.2" cy="9.6" rx="4.2" ry="3.8" fill={skin} stroke={ink} strokeWidth="1.2" />
+
+        {/* Torso curved bottom hem (no top stroke -> blends invisibly into bust art) */}
+        <path
+          d="M27.6 0 L71.6 0 L70.8 6.6 Q49.6 10.6 28.4 6.6 Z"
+          fill={topColor}
+        />
+        {isBall && (
+          <>
+            <path d="M31.2 0 L31.6 7.4" stroke="#1FA87A" strokeWidth="2.1" />
+            <path d="M34.8 0 L35.1 7.8" stroke="#34D399" strokeWidth="1.1" />
+            <path d="M68 0 L67.6 7.4" stroke="#1FA87A" strokeWidth="2.1" />
+            <path d="M64.4 0 L64.1 7.8" stroke="#34D399" strokeWidth="1.1" />
+          </>
+        )}
+        <path
+          d="M28.6 4.8 Q49.6 8.6 70.6 4.8 L70.4 7.2 Q49.6 10.8 28.8 7.2 Z"
+          fill={topRib}
+        />
+        {isRocket && (
+          <rect x="46.4" y="4.8" width="6.4" height="3.8" rx="1.2" fill="#EA580C" stroke={ink} strokeWidth="0.9" />
+        )}
+        <path
+          d="M27.8 0 L28.4 6.8 Q49.6 10.8 70.8 6.8 L71.4 0"
+          fill="none"
+          stroke={topEdge}
+          strokeWidth="1.25"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+
+  const bottomBase = isBall
+    ? "#1B1E23"
+    : isRocket
+      ? "#E8EFFF"
+      : isPalette
+        ? "#3B4E6B"
+        : isGirl
+          ? "#39578A"
+          : "#2B4D7E";
+  const bottomShade = isBall
+    ? "#111317"
+    : isRocket
+      ? "#C7D7F2"
+      : isPalette
+        ? "#29384F"
+        : isGirl
+          ? "#283F69"
+          : "#1E375D";
+  const shoeMain = isBall
+    ? "#1B1E23"
+    : isRocket
+      ? "#D95D24"
+      : isPalette
+        ? "#2457A7"
+        : isGirl
+          ? "#D95B7A"
+          : "#C44A20";
+  const shoeAccent = isBall
+    ? "#1FA87A"
+    : isRocket
+      ? "#2457A7"
+      : "#FFF8EC";
+  const isLongPants = isRocket || (isPalette && !isGirl);
+  const isSkirt = isGirl && !isBall && !isRocket;
+
+  return (
+    <svg
+      viewBox="0 0 100 46"
+      className="pointer-events-none absolute left-0 w-full overflow-visible select-none"
+      style={{ top: "96%", zIndex: 9 }}
+      aria-hidden="true"
+      focusable="false"
+      data-retro-full-body-legs={outfit || "default"}
+    >
+      {/* Left leg + retro sneaker */}
+      <g className="rafiq-world-leg-left" style={{ transformOrigin: "40px 13px" }}>
+        <rect
+          x="35.6"
+          y="13"
+          width="8.8"
+          height="24.5"
+          rx="4"
+          fill={isLongPants ? bottomBase : skin}
+          stroke={ink}
+          strokeWidth="1.35"
+        />
+        {!isLongPants && (
+          <>
+            <rect x="41.2" y="14" width="2.4" height="16" rx="1" fill={skinShade} opacity="0.45" />
+            <rect x="35.6" y="29" width="8.8" height="8.5" rx="1.6" fill="#FFFDF9" stroke={ink} strokeWidth="1.25" />
+            {isBall && <rect x="36.2" y="31" width="7.6" height="2" fill="#1FA87A" />}
+          </>
+        )}
+        {isRocket && (
+          <rect x="36" y="24" width="8" height="3.2" rx="1" fill="#2457A7" stroke={ink} strokeWidth="0.9" />
+        )}
+        <path
+          d="M33.4 37.8 C33.4 35.4 45.6 35.4 48.2 39.2 C49.4 41.2 48.6 44.2 45.2 44.2 L34.4 44.2 C32.4 44.2 32 40 33.4 37.8 Z"
+          fill={shoeMain}
+          stroke={ink}
+          strokeWidth="1.35"
+          strokeLinejoin="round"
+        />
+        <path d="M33.6 42.4 L47.4 42.4" stroke="#FFF8EC" strokeWidth="1.7" strokeLinecap="round" />
+        <path d="M41.8 38.6 L45.4 40.2" stroke={shoeAccent} strokeWidth="1.4" strokeLinecap="round" />
+      </g>
+
+      {/* Right leg + retro sneaker */}
+      <g className="rafiq-world-leg-right" style={{ transformOrigin: "59px 13px" }}>
+        <rect
+          x="54.6"
+          y="13"
+          width="8.8"
+          height="24.5"
+          rx="4"
+          fill={isLongPants ? bottomBase : skin}
+          stroke={ink}
+          strokeWidth="1.35"
+        />
+        {!isLongPants && (
+          <>
+            <rect x="60.2" y="14" width="2.4" height="16" rx="1" fill={skinShade} opacity="0.45" />
+            <rect x="54.6" y="29" width="8.8" height="8.5" rx="1.6" fill="#FFFDF9" stroke={ink} strokeWidth="1.25" />
+            {isBall && <rect x="55.2" y="31" width="7.6" height="2" fill="#1FA87A" />}
+          </>
+        )}
+        {isRocket && (
+          <rect x="55" y="24" width="8" height="3.2" rx="1" fill="#2457A7" stroke={ink} strokeWidth="0.9" />
+        )}
+        <path
+          d="M52.4 37.8 C52.4 35.4 64.6 35.4 67.2 39.2 C68.4 41.2 67.6 44.2 64.2 44.2 L53.4 44.2 C51.4 44.2 51 40 52.4 37.8 Z"
+          fill={shoeMain}
+          stroke={ink}
+          strokeWidth="1.35"
+          strokeLinejoin="round"
+        />
+        <path d="M52.6 42.4 L66.4 42.4" stroke="#FFF8EC" strokeWidth="1.7" strokeLinecap="round" />
+        <path d="M60.8 38.6 L64.4 40.2" stroke={shoeAccent} strokeWidth="1.4" strokeLinecap="round" />
+      </g>
+
+      {/* Shorts / pleated skirt covering hip pivots cleanly */}
+      {isSkirt ? (
+        <g>
+          <path
+            d="M30 4 L69 4 L73.5 22.8 Q49.5 26 25.5 22.8 Z"
+            fill={bottomBase}
+            stroke={ink}
+            strokeWidth="1.4"
+            strokeLinejoin="round"
+          />
+          <path d="M30 4 L38 4 L35 23 L25.5 22.8 Z" fill={bottomShade} opacity="0.5" />
+          <path
+            d="M39.5 8 L37 22.8 M49.5 8 L49.5 24 M59.5 8 L62 22.8"
+            stroke={ink}
+            strokeWidth="1"
+            opacity="0.45"
+            strokeLinecap="round"
+          />
+          <path
+            d="M27.2 19.6 Q49.5 22.6 71.8 19.6"
+            fill="none"
+            stroke={isPalette ? "#FFF3D6" : "#EF7C9C"}
+            strokeWidth="1.9"
+            strokeLinecap="round"
+          />
+        </g>
+      ) : (
+        <g>
+          <path
+            d="M29.6 4 L69.4 4 L70.8 22.4 L52.6 22.4 L49.5 16.4 L46.4 22.4 L28.2 22.4 Z"
+            fill={bottomBase}
+            stroke={ink}
+            strokeWidth="1.4"
+            strokeLinejoin="round"
+          />
+          <path d="M30 4.5 L38 4.5 L37.2 21.8 L28.8 21.8 Z" fill={bottomShade} opacity="0.5" />
+          {isBall && (
+            <>
+              <path d="M31.6 7 L30.8 21" stroke="#1FA87A" strokeWidth="2.1" strokeLinecap="round" />
+              <path d="M67.4 7 L68.2 21" stroke="#1FA87A" strokeWidth="2.1" strokeLinecap="round" />
+            </>
+          )}
+        </g>
+      )}
+    </svg>
+  );
+}
+
 export function RafiqAvatar({
   mood = "happy",
   equipped,
@@ -275,6 +541,7 @@ export function RafiqAvatar({
   bob = false,
   idle = true,
   pose,
+  fullBody = false,
 }: {
   mood?: RafiqMood;
   equipped?: EquippedLook;
@@ -290,6 +557,8 @@ export function RafiqAvatar({
   idle?: boolean;
   /** Expressive CSS motion pose for key moments (celebrate / encourage / point / idle). */
   pose?: RafiqPose;
+  /** Render full-body character with legs & shoes (used in `/school-world` courtyard). */
+  fullBody?: boolean;
 }) {
   const { activeChild, character: chosenCharacter, studentTheme: activeStudentTheme } = useApp();
   const characterId = character ?? chosenCharacter;
@@ -356,9 +625,9 @@ export function RafiqAvatar({
     );
   };
 
-  return (
+  const bustBox = (
     <span
-      className={`relative inline-block shrink-0 self-start align-top [container-type:inline-size] ${className}`.trim()}
+      className={`relative inline-block shrink-0 self-start align-top [container-type:inline-size] ${fullBody ? "w-full" : className}`.trim()}
       style={{ aspectRatio: `${anchors.aspect}` }}
     >
       <span
@@ -380,14 +649,30 @@ export function RafiqAvatar({
         />
       )}
       {effectiveTheme === "retro" ? (
-        <img
-          src={(look.outfit && OUTFIT_FACES[look.outfit]?.[characterId][mood].src) || FACES[characterId][mood].src}
-          alt=""
-          aria-hidden="true"
-          draggable={false}
-          className="absolute inset-0 h-full w-full select-none"
-          style={{ zIndex: 10 }}
-        />
+        <>
+          {fullBody && (
+            <RetroLowerBodySvg
+              character={characterId}
+              outfit={look.outfit}
+              layer="legs"
+            />
+          )}
+          <img
+            src={(look.outfit && OUTFIT_FACES[look.outfit]?.[characterId][mood].src) || FACES[characterId][mood].src}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            className="absolute inset-0 h-full w-full select-none"
+            style={{ zIndex: 10 }}
+          />
+          {fullBody && (
+            <RetroLowerBodySvg
+              character={characterId}
+              outfit={look.outfit}
+              layer="hem"
+            />
+          )}
+        </>
       ) : (
         <span className="absolute inset-0 block h-full w-full select-none" style={{ zIndex: 10 }}>
           <ThemedRafiqArt
@@ -395,6 +680,7 @@ export function RafiqAvatar({
             character={characterId}
             mood={mood}
             outfit={look.outfit}
+            fullBody={fullBody}
           />
         </span>
       )}
@@ -432,6 +718,25 @@ export function RafiqAvatar({
         </span>
       ) : null}
       </span>
+    </span>
+  );
+
+  if (!fullBody) {
+    return bustBox;
+  }
+
+  return (
+    <span
+      data-rafiq-full-body="true"
+      className={`relative inline-flex flex-col shrink-0 self-start align-top ${className}`.trim()}
+    >
+      {bustBox}
+      {/* Reserve exact lower-body height so shoes land cleanly on top of the courtyard shadow */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none block w-full"
+        style={{ aspectRatio: effectiveTheme === "retro" ? "100 / 41" : "100 / 41" }}
+      />
     </span>
   );
 }

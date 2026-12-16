@@ -250,9 +250,17 @@ export function SchoolWorldScene() {
     e.preventDefault();
     cancelPendingWalk();
     if (step.facing) setFacing(step.facing);
-    setWalkDurationMs(reducedMotion ? 0 : 140);
+    const stepMs = reducedMotion ? 0 : 140;
+    setWalkDurationMs(stepMs);
     setCharPos(step.pos);
     charPosRef.current = step.pos;
+    if (stepMs > 0) {
+      setIsWalking(true);
+      walkTimerRef.current = setTimeout(() => {
+        walkTimerRef.current = null;
+        setIsWalking(false);
+      }, stepMs + 20);
+    }
   };
 
   const handleExitNormalMode = async () => {
@@ -322,8 +330,10 @@ export function SchoolWorldScene() {
         data-testid={`school-door-${subject.id}`}
         data-subject-door="true"
         aria-label={`دخول فصل ${subject.name}`}
-        className={`group relative flex flex-col items-stretch justify-between rounded-t-[14px] rounded-b-[6px] border-2 overflow-hidden cursor-pointer transition-transform hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-1 min-h-[48px] min-w-[44px] w-full ${
-          isTwoRowFacade ? "max-w-[144px] h-full" : "max-w-[168px] h-full max-h-[176px]"
+        className={`group relative flex flex-col items-stretch justify-between rounded-t-[14px] rounded-b-[6px] border-2 overflow-hidden cursor-pointer transition-transform hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-1 min-h-[48px] min-w-[44px] flex-1 w-full ${
+          isTwoRowFacade
+            ? "max-w-[144px] sm:max-w-[180px] lg:max-w-[260px] h-full"
+            : "max-w-[168px] sm:max-w-[210px] lg:max-w-[268px] h-full max-h-[184px]"
         }`}
         style={{
           backgroundColor: "var(--sw-door-card-bg)",
@@ -354,8 +364,8 @@ export function SchoolWorldScene() {
           <span
             className={`rafiq-world-door-icon rounded-[8px] border flex items-center justify-center shadow-xs transition-transform group-hover:scale-105 ${
               isTwoRowFacade
-                ? "w-[26px] h-[26px] sm:w-[34px] sm:h-[34px]"
-                : "w-[34px] h-[34px] sm:w-[44px] sm:h-[44px]"
+                ? "w-[26px] h-[26px] sm:w-[34px] sm:h-[34px] lg:w-[40px] lg:h-[40px]"
+                : "w-[34px] h-[34px] sm:w-[44px] sm:h-[44px] lg:w-[50px] lg:h-[50px]"
             }`}
             style={{
               backgroundColor: "var(--sw-door-card-bg)",
@@ -368,14 +378,14 @@ export function SchoolWorldScene() {
               subjectType={subject.subject_type}
               className={
                 isTwoRowFacade
-                  ? "w-[14px] h-[14px] sm:w-[18px] sm:h-[18px]"
-                  : "w-[18px] h-[18px] sm:w-[22px] sm:h-[22px]"
+                  ? "w-[14px] h-[14px] sm:w-[18px] sm:h-[18px] lg:w-[21px] lg:h-[21px]"
+                  : "w-[18px] h-[18px] sm:w-[22px] sm:h-[22px] lg:w-[26px] lg:h-[26px]"
               }
             />
           </span>
           {/* Brass doorknob */}
           <span
-            className="absolute left-[5px] top-1/2 -translate-y-1/2 w-[5px] h-[5px] sm:w-[7px] sm:h-[7px] rounded-full border border-black/25"
+            className="absolute left-[5px] sm:left-[8px] lg:left-[12px] top-1/2 -translate-y-1/2 w-[5px] h-[5px] sm:w-[7px] sm:h-[7px] rounded-full border border-black/25"
             style={{ backgroundColor: "#E6A817" }}
           />
         </span>
@@ -389,7 +399,7 @@ export function SchoolWorldScene() {
             color: "var(--sw-door-card-ink)",
           }}
         >
-          <span className="rafiq-world-door-name block font-extrabold leading-[1.15] text-[10.5px] min-[380px]:text-[11.5px] sm:text-[13px] line-clamp-2 break-words">
+          <span className="rafiq-world-door-name block font-extrabold leading-[1.15] text-[10.5px] min-[380px]:text-[11.5px] sm:text-[13px] lg:text-[14px] line-clamp-2 break-words">
             {subject.name}
           </span>
           {countsText && (
@@ -495,7 +505,7 @@ export function SchoolWorldScene() {
               "linear-gradient(180deg, var(--sw-sky-top) 0%, var(--sw-sky-bottom) 34%, var(--sw-courtyard-top) 56%, var(--sw-courtyard-bottom) 100%)",
           }}
         >
-          {/* Layer 1A: Full-bleed stretchable landscape bands (sky, trapezoid roof, courtyard, walkway) */}
+          {/* Layer 1A: Full-bleed stretchable landscape bands (sky stars, courtyard, walkway) */}
           <svg
             aria-hidden="true"
             focusable="false"
@@ -505,41 +515,18 @@ export function SchoolWorldScene() {
           >
             {/* Twilight stars (visible in dark mode only) */}
             <g opacity="var(--sw-star-opacity)">
-              <circle cx="90" cy="36" r="2.2" fill="#FFFFFF" />
-              <circle cx="170" cy="64" r="1.8" fill="#FDE68A" />
-              <circle cx="290" cy="28" r="2" fill="#FFFFFF" />
-              <circle cx="710" cy="38" r="2.2" fill="#FFFFFF" />
-              <circle cx="820" cy="24" r="1.8" fill="#FDE68A" />
-              <circle cx="910" cy="56" r="2.2" fill="#FFFFFF" />
+              <circle cx="110" cy="28" r="2.2" fill="#FFFFFF" />
+              <circle cx="195" cy="48" r="1.8" fill="#FDE68A" />
+              <circle cx="310" cy="24" r="2" fill="#FFFFFF" />
+              <circle cx="690" cy="30" r="2.2" fill="#FFFFFF" />
+              <circle cx="800" cy="20" r="1.8" fill="#FDE68A" />
+              <circle cx="905" cy="46" r="2.2" fill="#FFFFFF" />
             </g>
-
-            {/* School Roof Trapezoid */}
-            {isTwoRowFacade ? (
-              <>
-                <polygon
-                  points="26,96 974,96 926,42 74,42"
-                  fill="var(--sw-roof)"
-                  stroke="var(--sw-roof-dark)"
-                  strokeWidth="4"
-                />
-                <rect x="22" y="92" width="956" height="10" rx="3" fill="var(--sw-roof-dark)" />
-              </>
-            ) : (
-              <>
-                <polygon
-                  points="44,132 956,132 910,62 90,62"
-                  fill="var(--sw-roof)"
-                  stroke="var(--sw-roof-dark)"
-                  strokeWidth="4"
-                />
-                <rect x="40" y="128" width="920" height="12" rx="4" fill="var(--sw-roof-dark)" />
-              </>
-            )}
 
             {/* Courtyard Ground Band */}
             <rect
               x="0"
-              y={isTwoRowFacade ? "372" : "344"}
+              y={isTwoRowFacade ? "372" : "348"}
               width="1000"
               height="278"
               fill="var(--sw-courtyard-top)"
@@ -555,17 +542,17 @@ export function SchoolWorldScene() {
 
             {/* Side Garden Turf Strips */}
             <path
-              d={`M0,${isTwoRowFacade ? 382 : 356} Q88,${isTwoRowFacade ? 388 : 364} 116,620 L0,620 Z`}
+              d={`M0,${isTwoRowFacade ? 382 : 360} Q88,${isTwoRowFacade ? 388 : 366} 116,620 L0,620 Z`}
               fill="var(--sw-grass)"
             />
             <path
-              d={`M1000,${isTwoRowFacade ? 382 : 356} Q912,${isTwoRowFacade ? 388 : 364} 884,620 L1000,620 Z`}
+              d={`M1000,${isTwoRowFacade ? 382 : 360} Q912,${isTwoRowFacade ? 388 : 366} 884,620 L1000,620 Z`}
               fill="var(--sw-grass)"
             />
 
             {/* Central Courtyard Stone Footpath */}
             <path
-              d={`M390,${isTwoRowFacade ? 378 : 352} L610,${isTwoRowFacade ? 378 : 352} L690,620 L310,620 Z`}
+              d={`M390,${isTwoRowFacade ? 378 : 356} L610,${isTwoRowFacade ? 378 : 356} L690,620 L310,620 Z`}
               fill="var(--sw-path)"
               stroke="var(--sw-path-border)"
               strokeWidth="3"
@@ -575,44 +562,69 @@ export function SchoolWorldScene() {
             <line x1="326" y1="582" x2="674" y2="582" stroke="var(--sw-path-border)" strokeWidth="2" opacity="0.65" />
           </svg>
 
-          {/* Layer 1B: Aspect-preserving architectural & nature details (true circles, zero squash!) */}
-          {/* Sun / Moon */}
+          {/* Layer 1B: Aspect-preserving sky & architectural details (fully inside scene, zero clipping) */}
+          {/* Sun / Moon — seated cleanly in upper-left open sky clear of roof & stage border */}
           <svg
             aria-hidden="true"
             focusable="false"
             viewBox="0 0 80 80"
-            className="pointer-events-none absolute top-[1.5%] left-[5%] w-[34px] h-[34px] sm:w-[48px] sm:h-[48px]"
+            className="pointer-events-none absolute top-[1.6%] left-[2.6%] sm:top-[1.8%] sm:left-[3.8%] w-[28px] h-[28px] min-[380px]:w-[32px] min-[380px]:h-[32px] sm:w-[40px] sm:h-[40px] lg:w-[42px] lg:h-[42px]"
           >
             <circle cx="40" cy="40" r="34" fill="var(--sw-sun)" opacity="0.22" />
             <circle cx="40" cy="40" r="22" fill="var(--sw-sun)" opacity="0.96" />
           </svg>
 
-          {/* Clouds */}
+          {/* Cloud — cleanly inside upper-right open sky */}
           <svg
             aria-hidden="true"
             focusable="false"
             viewBox="0 0 120 44"
-            className="pointer-events-none absolute top-[2%] right-[10%] w-[64px] sm:w-[96px] h-auto"
+            className="pointer-events-none absolute top-[1.8%] right-[5%] sm:top-[2%] sm:right-[6%] w-[56px] sm:w-[82px] h-auto"
           >
             <ellipse cx="58" cy="26" rx="44" ry="13" fill="var(--sw-cloud)" />
             <ellipse cx="42" cy="18" rx="24" ry="12" fill="var(--sw-cloud)" />
             <ellipse cx="76" cy="20" rx="22" ry="11" fill="var(--sw-cloud)" />
           </svg>
 
-          {/* Central Clock Tower Pediment + Flagpole (always crisp true circle!) */}
+          {/* School Roof Trapezoid — symmetrically aligned to the facade overhang, strictly inside scene */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 -translate-x-1/2 flex items-end justify-center"
-            style={{
-              top: isTwoRowFacade ? "0.5%" : "1.5%",
-              height: isTwoRowFacade ? "15.5%" : "20%",
-              aspectRatio: "140 / 98",
-            }}
+            className={`pointer-events-none absolute inset-x-[1.4%] sm:inset-x-[3.5%] lg:inset-x-[4.5%] ${
+              isTwoRowFacade
+                ? "top-[8.4%] h-[8.4%] sm:top-[9.6%] sm:h-[8.2%]"
+                : "top-[12.2%] h-[9.4%] sm:top-[12.6%] sm:h-[9.2%]"
+            }`}
+          >
+            <svg
+              viewBox="0 0 1000 84"
+              preserveAspectRatio="none"
+              className="w-full h-full"
+            >
+              <polygon
+                points="6,74 994,74 950,6 50,6"
+                fill="var(--sw-roof)"
+                stroke="var(--sw-roof-dark)"
+                strokeWidth="3.5"
+                vectorEffect="non-scaling-stroke"
+              />
+              <rect x="0" y="70" width="1000" height="14" rx="4" fill="var(--sw-roof-dark)" />
+            </svg>
+          </div>
+
+          {/* Central Clock Tower Pediment + Flagpole (true circle, crisp margin from top border) */}
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute left-1/2 -translate-x-1/2 flex items-end justify-center ${
+              isTwoRowFacade
+                ? "top-[1.4%] h-[15.4%] sm:top-[1.6%] sm:h-[16.2%]"
+                : "top-[2.2%] h-[19.4%] sm:top-[2.4%] sm:h-[19.4%]"
+            }`}
+            style={{ aspectRatio: "140 / 98" }}
           >
             <svg viewBox="0 0 140 98" className="w-full h-full">
               {/* Flagpole + pennant */}
-              <line x1="70" y1="24" x2="70" y2="4" stroke="var(--sw-roof-dark)" strokeWidth="3.5" strokeLinecap="round" />
-              <path d="M70,5 L104,13 L70,21 Z" fill="var(--sw-roof-trim)" />
+              <line x1="70" y1="24" x2="70" y2="5" stroke="var(--sw-roof-dark)" strokeWidth="3.5" strokeLinecap="round" />
+              <path d="M70,6 L104,13.5 L70,21 Z" fill="var(--sw-roof-trim)" />
               {/* Pediment triangle */}
               <polygon
                 points="12,96 70,24 128,96"
@@ -670,10 +682,12 @@ export function SchoolWorldScene() {
 
           {/* Layer 2: School Building Facade + Classroom Doors */}
           <div
-            className="absolute inset-x-[2%] sm:inset-x-[5%] flex flex-col justify-between rounded-b-[14px] border-2 px-[6px] sm:px-[16px] py-[6px] sm:py-[10px]"
+            className={`absolute inset-x-[2%] sm:inset-x-[5%] lg:inset-x-[6%] flex flex-col justify-between rounded-b-[14px] border-2 px-[6px] sm:px-[18px] lg:px-[24px] py-[6px] sm:py-[10px] lg:py-[12px] ${
+              isTwoRowFacade
+                ? "top-[16.5%] h-[44.5%] sm:top-[17.5%] sm:h-[43.5%]"
+                : "top-[21.4%] h-[35.5%] sm:top-[21.6%] sm:h-[35.5%]"
+            }`}
             style={{
-              top: isTwoRowFacade ? "15.5%" : "21%",
-              height: isTwoRowFacade ? "45.5%" : "35.5%",
               backgroundColor: "var(--sw-wall)",
               borderColor: "var(--sw-wall-border)",
               boxShadow: "0 5px 0 0 rgba(15, 23, 42, 0.16)",
@@ -687,7 +701,7 @@ export function SchoolWorldScene() {
 
             {isTwoRowFacade ? (
               <div className="flex-1 min-h-0 flex flex-col gap-[6px] sm:gap-[10px]">
-                <div className="flex-1 min-h-0 flex items-stretch justify-center gap-[6px] sm:gap-[12px]">
+                <div className="flex-1 min-h-0 flex items-stretch justify-center gap-[6px] sm:gap-[14px] lg:gap-[20px]">
                   {topRowSubjects.map((subject, i) => renderDoor(subject, i))}
                 </div>
                 <div
@@ -695,14 +709,14 @@ export function SchoolWorldScene() {
                   className="h-[3px] w-full rounded-full shrink-0"
                   style={{ backgroundColor: "var(--sw-wall-border)", opacity: 0.65 }}
                 />
-                <div className="flex-1 min-h-0 flex items-stretch justify-center gap-[6px] sm:gap-[12px]">
+                <div className="flex-1 min-h-0 flex items-stretch justify-center gap-[6px] sm:gap-[14px] lg:gap-[20px]">
                   {bottomRowSubjects.map((subject, i) =>
                     renderDoor(subject, topRowSubjects.length + i)
                   )}
                 </div>
               </div>
             ) : (
-              <div className="flex-1 min-h-0 flex items-end justify-center gap-[8px] sm:gap-[16px] pt-[4px]">
+              <div className="flex-1 min-h-0 flex items-end justify-center gap-[8px] sm:gap-[16px] lg:gap-[22px] pt-[4px]">
                 {topRowSubjects.map((subject, i) => renderDoor(subject, i))}
               </div>
             )}
@@ -722,13 +736,14 @@ export function SchoolWorldScene() {
             />
           )}
 
-          {/* Layer 4: Walking Character (RafiqAvatar) — GPU compositor transform */}
+          {/* Layer 4: Full-Body Walking Character (RafiqAvatar) — GPU compositor transform */}
           <div
             aria-hidden="true"
             data-testid="school-world-character"
             data-char-x={Math.round(charPos.x)}
             data-char-y={Math.round(charPos.y)}
             data-char-facing={facing}
+            data-char-walking={isWalking ? "true" : "false"}
             className="pointer-events-none absolute inset-0"
             style={{
               transform: `translate3d(${charPos.x}%, ${charPos.y}%, 0)`,
@@ -754,11 +769,12 @@ export function SchoolWorldScene() {
                   <RafiqAvatar
                     mood="happy"
                     idle={false}
-                    className="w-[54px] sm:w-[68px] md:w-[76px]"
+                    fullBody
+                    className="rafiq-world-char-avatar w-[54px] sm:w-[64px] md:w-[68px]"
                   />
                 </div>
               </div>
-              <span className="-mt-[6px] block w-[40px] sm:w-[48px] h-[10px] rounded-full bg-black/25 dark:bg-black/45 blur-[1px]" />
+              <span className="-mt-[4px] block w-[36px] sm:w-[44px] h-[9px] rounded-full bg-black/25 dark:bg-black/45 blur-[1px]" />
             </div>
           </div>
 

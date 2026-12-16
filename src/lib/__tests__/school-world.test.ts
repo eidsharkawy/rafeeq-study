@@ -1,11 +1,14 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "rafeeq-school-world-test-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
 
 import { afterAll, describe, expect, it } from "vitest";
+import { ThemedRafiqArt } from "../../components/learn/ThemedRafiqArt";
 import { closeDb, getDb } from "../db";
 import { getDisplayPrefs, setDisplayPrefs } from "../eight-ideas";
 import {
@@ -370,5 +373,49 @@ describe("school-world routes, classroom links, and isolation", () => {
       expect(content, rel).not.toContain("school-world");
       expect(content, rel).not.toContain("SchoolWorld");
     }
+  });
+
+  it("renders full-body legs & shoes in cartoon/anime themes (preserving black+emerald football outfit) and wires retro full-body + walk legs", () => {
+    for (const theme of ["cartoon", "anime"] as const) {
+      for (const character of ["boy", "girl"] as const) {
+        const html = renderToStaticMarkup(
+          React.createElement(ThemedRafiqArt, {
+            theme,
+            character,
+            mood: "happy",
+            fullBody: true,
+          })
+        );
+        expect(html, `${theme}/${character}`).toContain(`data-full-body="${theme}"`);
+        expect(html).toContain("rafiq-world-leg-left");
+        expect(html).toContain("rafiq-world-leg-right");
+
+        const ballHtml = renderToStaticMarkup(
+          React.createElement(ThemedRafiqArt, {
+            theme,
+            character,
+            mood: "happy",
+            outfit: "outfit-ball",
+            fullBody: true,
+          })
+        );
+        expect(ballHtml).toContain('data-outfit-colors="black-green"');
+        expect(ballHtml).toContain("#1B1E23");
+        expect(ballHtml).toContain("#1FA87A");
+      }
+    }
+
+    const avatarSrc = readProjectFile("src/components/learn/RafiqAvatar.tsx");
+    expect(avatarSrc).toContain("RetroLowerBodySvg");
+    expect(avatarSrc).toContain("rafiq-world-leg-left");
+    expect(avatarSrc).toContain("rafiq-world-leg-right");
+
+    const sceneSrc = readProjectFile("src/components/SchoolWorldScene.tsx");
+    expect(sceneSrc).toContain("fullBody");
+    expect(sceneSrc).toContain("data-char-walking");
+
+    const cssSrc = readProjectFile("src/app/globals.css");
+    expect(cssSrc).toContain("schoolWorldLegLeft");
+    expect(cssSrc).toContain("schoolWorldLegRight");
   });
 });

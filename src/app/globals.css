@@ -2498,13 +2498,23 @@ html[data-density="simple"] .ds-advanced { display: none; }
   /* Opt-in character motion (respects prefers-reduced-motion) */
   @keyframes schoolWorldIdleBob {
     0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-3px); }
+    50% { transform: translateY(-1.5px); }
   }
   @keyframes schoolWorldWalkBounce {
-    0%, 100% { transform: translateY(0px) rotate(0deg); }
-    25% { transform: translateY(-6px) rotate(-3deg); }
-    50% { transform: translateY(0px) rotate(0deg); }
-    75% { transform: translateY(-6px) rotate(3deg); }
+    0%, 50%, 100% { transform: translateY(0px); }
+    25%, 75% { transform: translateY(-3px); }
+  }
+  @keyframes schoolWorldLegLeft {
+    0%, 100% { transform: rotate(-16deg) translateY(-1px); }
+    50% { transform: rotate(16deg) translateY(0px); }
+  }
+  @keyframes schoolWorldLegRight {
+    0%, 100% { transform: rotate(16deg) translateY(0px); }
+    50% { transform: rotate(-16deg) translateY(-1px); }
+  }
+  @keyframes schoolWorldArmSwing {
+    0%, 100% { transform: rotate(10deg); }
+    50% { transform: rotate(-10deg); }
   }
   @keyframes schoolWorldPing {
     0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0.9; }
@@ -2518,15 +2528,27 @@ html[data-density="simple"] .ds-advanced { display: none; }
     .rafiq-world-char-walk {
       animation: schoolWorldWalkBounce 0.34s ease-in-out infinite;
     }
+    .rafiq-world-char-walk .rafiq-world-leg-left {
+      animation: schoolWorldLegLeft 0.34s ease-in-out infinite;
+    }
+    .rafiq-world-char-walk .rafiq-world-leg-right {
+      animation: schoolWorldLegRight 0.34s ease-in-out infinite;
+    }
+    .rafiq-world-char-walk .rafiq-world-arm-swing {
+      animation: schoolWorldArmSwing 0.34s ease-in-out infinite;
+    }
     .rafiq-world-tap-ring {
       animation: schoolWorldPing 0.55s ease-out forwards;
     }
   }
 
-  /* Compact vertical viewports (e.g. 320x568): keep doors crisp and hide decorative hint */
+  /* Compact vertical viewports (e.g. 320x568): keep doors crisp, character proportional, hide decorative hint */
   @media (max-height: 620px) {
     .rafiq-world-hint {
       display: none !important;
+    }
+    .rafiq-world-char-avatar {
+      width: 44px !important;
     }
     .rafiq-world-door-awning {
       height: 6px !important;
