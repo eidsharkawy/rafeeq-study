@@ -378,7 +378,12 @@ export function MyStudyHome({
             >
               <div className="h-full rounded-full bg-[#146B5E] transition-all" style={{ width: `${goalPct}%` }} />
             </div>
-            {gamification.goalReachedToday && <span className="text-xs font-extrabold text-[#146B5E]">🎉 خلصته</span>}
+            {gamification.goalReachedToday && (
+              <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#146B5E] shrink-0">
+                <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>خلصته</span>
+              </span>
+            )}
           </div>
         )}
 

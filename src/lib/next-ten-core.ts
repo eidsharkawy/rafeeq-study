@@ -389,16 +389,50 @@ export function duelWinner(a: { score: number; seconds: number } | null, b: { sc
 }
 
 // -------------------------------------------------------------------- honor
-export function honorHighlights(input: { answered: number; accuracy: number; activeDays: number; badges: number; streak: number }): string[] {
-  const out: string[] = [];
-  if (input.answered > 0) out.push(`جاوب على ${input.answered} سؤال الأسبوع ده 💪`);
-  if (input.accuracy >= 80 && input.answered >= 20) out.push(`دقة رائعة ${input.accuracy}% 🎯`);
-  else if (input.answered > 0) out.push(`بيتدرّب وبيتحسّن كل يوم 🌱`);
-  if (input.activeDays >= 4) out.push(`ذاكر في ${input.activeDays} أيام — انتظام جميل 📅`);
-  if (input.badges > 0) out.push(`كسب ${input.badges} شارة جديدة 🏅`);
-  if (input.streak >= 3) out.push(`سلسلة مذاكرة ${input.streak} أيام 🔥`);
-  if (!out.length) out.push("أسبوع جديد وفرصة جديدة للانطلاق 🚀");
+export type HonorHighlightKind =
+  | "answered"
+  | "accuracy"
+  | "growth"
+  | "days"
+  | "badges"
+  | "streak"
+  | "fresh";
+
+export interface HonorHighlightItem {
+  kind: HonorHighlightKind;
+  text: string;
+}
+
+export function honorHighlightItems(input: {
+  answered: number;
+  accuracy: number;
+  activeDays: number;
+  badges: number;
+  streak: number;
+}): HonorHighlightItem[] {
+  const out: HonorHighlightItem[] = [];
+  if (input.answered > 0) out.push({ kind: "answered", text: `جاوب على ${input.answered} سؤال الأسبوع ده` });
+  if (input.accuracy >= 80 && input.answered >= 20) out.push({ kind: "accuracy", text: `دقة رائعة ${input.accuracy}%` });
+  else if (input.answered > 0) out.push({ kind: "growth", text: "بيتدرّب وبيتحسّن كل يوم" });
+  if (input.activeDays >= 4) out.push({ kind: "days", text: `ذاكر في ${input.activeDays} أيام — انتظام جميل` });
+  if (input.badges > 0) out.push({ kind: "badges", text: `كسب ${input.badges} شارة جديدة` });
+  if (input.streak >= 3) out.push({ kind: "streak", text: `سلسلة مذاكرة ${input.streak} أيام` });
+  if (!out.length) out.push({ kind: "fresh", text: "أسبوع جديد وفرصة جديدة للانطلاق" });
   return out;
+}
+
+export function honorHighlights(input: { answered: number; accuracy: number; activeDays: number; badges: number; streak: number }): string[] {
+  return honorHighlightItems(input).map((item) => item.text);
+}
+
+export function honorHighlightKind(text: string): HonorHighlightKind {
+  if (text.includes("سؤال")) return "answered";
+  if (text.includes("دقة")) return "accuracy";
+  if (text.includes("بيتحسّن")) return "growth";
+  if (text.includes("انتظام") || text.includes("ذاكر في")) return "days";
+  if (text.includes("شارة")) return "badges";
+  if (text.includes("سلسلة")) return "streak";
+  return "fresh";
 }
 
 // --------------------------------------------------------------------- push
