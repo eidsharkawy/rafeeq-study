@@ -44,13 +44,26 @@ export function RafiqState({
   compact?: boolean;
 }) {
   const d = DEFAULTS[kind];
+  const pose =
+    kind === "success"
+      ? "celebrate"
+      : kind === "error"
+        ? "encourage"
+        : kind === "empty" && action
+          ? "point"
+          : "idle";
   return (
     <section
       role={kind === "error" ? "alert" : "status"}
       data-testid={`rafiq-state-${kind}`}
       className={`ds-card ds-state ${compact ? "ds-state-compact" : ""} ${className}`}
     >
-      <RafiqFace mood={MOODS[kind]} feedback={false} className={compact ? "w-14 shrink-0" : "w-20 shrink-0 sm:w-24"} />
+      <RafiqFace
+        mood={MOODS[kind]}
+        feedback={false}
+        pose={pose}
+        className={compact ? "w-14 shrink-0" : "w-20 shrink-0 sm:w-24"}
+      />
       <div className="min-w-0 flex-1">
         <h2 className="ds-title">{title || d.title}</h2>
         <p className="ds-body ds-muted mt-1">{body || d.body}</p>

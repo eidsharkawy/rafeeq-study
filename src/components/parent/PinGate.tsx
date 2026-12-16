@@ -182,7 +182,7 @@ export function PinGate({ onUnlocked }: { onUnlocked: () => void }) {
                   src={happyFace.src}
                   alt="رفيق المذاكرة"
                   draggable={false}
-                  className="w-28 lg:w-32 h-auto shrink-0 drop-shadow-sm"
+                  className="rafiq-pose-encourage w-28 lg:w-32 h-auto shrink-0 drop-shadow-sm"
                 />
                 <ul className="space-y-2.5 text-xs sm:text-sm font-bold text-[#1F242B]">
                   <li className="flex items-center gap-2">

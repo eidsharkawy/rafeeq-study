@@ -3,9 +3,9 @@
 import React, { useEffect, useRef } from "react";
 import { useApp } from "../AppProvider";
 import { playFeedbackSound } from "@/lib/tts";
-import { RafiqAvatar, type RafiqMood } from "./RafiqAvatar";
+import { RafiqAvatar, type RafiqMood, type RafiqPose } from "./RafiqAvatar";
 
-export type { RafiqMood };
+export type { RafiqMood, RafiqPose };
 
 // Small confetti bursts are throttled globally so rapid correct answers
 // (match pairs, KG tapping) celebrate without flooding the screen.
@@ -47,18 +47,20 @@ export function RafiqFace({
   className,
   feedback = true,
   showChild = true,
+  pose,
+  idle = true,
 }: {
   mood: RafiqMood;
   className?: string;
   /** Set false for decorative/static uses (e.g. standing on the levels map). */
   feedback?: boolean;
   /**
-   * Show the active child's own avatar (emoji from their profile) as a
-   * small badge next to Rafiq, so the child sees themselves with him
-   * while answering. Applies everywhere RafiqFace is used (foundation
-   * cards/quiz included); set false to hide it.
+   * Show the active child's own avatar as a small badge next to Rafiq,
+   * so the child sees themselves with him while answering.
    */
   showChild?: boolean;
+  pose?: RafiqPose;
+  idle?: boolean;
 }) {
   const { soundMuted } = useApp();
   const prevMood = useRef<RafiqMood | null>(null);
@@ -94,7 +96,7 @@ export function RafiqFace({
       .join(" ") || "w-20 shrink-0 sm:w-24";
   return (
     <span className={`relative inline-flex shrink-0 ${centered ? "mx-auto w-fit" : ""}`.trim()}>
-      <RafiqAvatar mood={mood} className={avatarClass} showChild={showChild} />
+      <RafiqAvatar mood={mood} className={avatarClass} showChild={showChild} pose={pose} idle={idle} />
     </span>
   );
 }

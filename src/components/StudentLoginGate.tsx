@@ -106,7 +106,7 @@ export function StudentLoginGate() {
                   src={happyFace.src}
                   alt="رفيق يرحب بك"
                   draggable={false}
-                  className="relative z-10 w-[74px] h-auto drop-shadow-xs"
+                  className="rafiq-pose-point relative z-10 w-[74px] h-auto drop-shadow-xs"
                 />
               </div>
               <div className="min-w-0 flex-1 space-y-1">
@@ -173,13 +173,14 @@ export function StudentLoginGate() {
                   src={happyFace.src}
                   alt="رفيق يحيّيك بابتسامة"
                   draggable={false}
-                  className="w-36 lg:w-44 h-auto drop-shadow-sm"
+                  className="rafiq-pose-point w-36 lg:w-44 h-auto drop-shadow-sm"
                 />
                 <img
                   src={girlHappyFace.src}
                   alt="رفيقة ترحب بك"
                   draggable={false}
-                  className="w-32 lg:w-40 h-auto drop-shadow-sm -ms-4"
+                  className="rafiq-idle w-32 lg:w-40 h-auto drop-shadow-sm -ms-4"
+                  style={{ animationDelay: "0.7s" }}
                 />
               </div>
 
