@@ -4,6 +4,7 @@ import React, { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { BarChart3, CalendarCheck, CalendarDays, ClipboardList, Flag, FolderTree, NotebookPen, Plus, Settings, ShieldCheck, Sparkles, Sun, Users, Library, TrendingUp } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { ChildAvatarBadge } from "@/components/ChildAvatarBadge";
 import { useApp } from "@/components/AppProvider";
 import dynamic from "next/dynamic";
 import { PinGate } from "@/components/parent/PinGate";
@@ -118,8 +119,8 @@ function ParentContent() {
   // Wait for the account/settings fetch so the PIN screen never flashes (or opens wrongly).
   if (!authLoaded) {
     return (
-      <div className="max-w-md mx-auto my-4 px-4">
-        <div className="tactile-card rounded-3xl p-8 text-center text-sm font-bold text-[#5C6370] animate-pulse">
+      <div className="retro-paper-bg min-h-dvh flex items-center justify-center px-4">
+        <div className="w-full max-w-md tactile-card rounded-3xl p-8 text-center text-sm font-bold text-[#5C6370] animate-pulse">
           جاري تحميل الحساب...
         </div>
       </div>
@@ -132,21 +133,24 @@ function ParentContent() {
 
   if (parentAccount?.role === "teacher") {
     return (
-      <div className="max-w-md mx-auto my-4 px-4">
-        <div className="tactile-card rounded-3xl p-8 text-center space-y-4">
-          <p className="text-base font-extrabold text-[#1F242B]">حسابك معتمد كمدرس 🏫</p>
-          <p className="text-sm font-bold text-[#5C6370]">لوحة ولي الأمر مش متاحة لحساب المدرس. فصلك وطلابك في صفحة المدرسين.</p>
-          <a href="/teacher" className="tactile-btn tactile-btn-primary px-5 py-3 rounded-2xl text-sm font-extrabold inline-flex min-h-[48px] items-center">
-            روح لصفحة فصلك
-          </a>
+      <AppShell variant="parent">
+        <div className="max-w-md mx-auto my-4 px-4">
+          <div className="tactile-card rounded-3xl p-8 text-center space-y-4">
+            <p className="text-base font-extrabold text-[#1F242B]">حسابك معتمد كمدرس</p>
+            <p className="text-sm font-bold text-[#5C6370]">لوحة ولي الأمر مش متاحة لحساب المدرس. فصلك وطلابك في صفحة المدرسين.</p>
+            <a href="/teacher" className="tactile-btn tactile-btn-primary px-5 py-3 rounded-2xl text-sm font-extrabold inline-flex min-h-[48px] items-center">
+              روح لصفحة فصلك
+            </a>
+          </div>
         </div>
-      </div>
+      </AppShell>
     );
   }
 
   const navGroups = parentNavGroups({ studyPlanEnabled, parentQuizzesEnabled, isOwner });
 
   return (
+    <AppShell variant="parent">
     <div className="space-y-6">
       {/* Header */}
       <div>
@@ -237,7 +241,7 @@ function ParentContent() {
                       : "bg-[#FAF6EE] border border-[#E4D9C8] text-[#1F242B] hover:border-[#2457A7]"
                   }`}
                 >
-                  <span>{ch.avatar}</span>
+                  <ChildAvatarBadge avatar={ch.avatar} size="xs" />
                   <span>{ch.name}</span>
                 </button>
               );
@@ -325,15 +329,20 @@ function ParentContent() {
         </div>
       </div>
     </div>
+    </AppShell>
   );
 }
 
 export default function ParentPage() {
   return (
-    <AppShell variant="parent">
-      <Suspense fallback={<div className="h-64 rounded-3xl bg-[#F2EADB] animate-pulse" />}>
-        <ParentContent />
-      </Suspense>
-    </AppShell>
+    <Suspense
+      fallback={
+        <div className="retro-paper-bg min-h-dvh flex items-center justify-center px-4">
+          <div className="w-full max-w-md h-64 rounded-3xl bg-[#F2EADB] animate-pulse" />
+        </div>
+      }
+    >
+      <ParentContent />
+    </Suspense>
   );
 }

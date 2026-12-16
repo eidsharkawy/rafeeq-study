@@ -26,6 +26,7 @@ import girlThinkingPalette from "../../../assets/outfits/girl-thinking-outfit-pa
 import girlHappyPalette from "../../../assets/outfits/girl-happy-outfit-palette.webp";
 import girlSadPalette from "../../../assets/outfits/girl-sad-outfit-palette.webp";
 import { useApp } from "../AppProvider";
+import { ChildAvatarBadge } from "../ChildAvatarBadge";
 import {
   ACCESSORY_ART,
   THEME_COLORS,
@@ -244,6 +245,15 @@ export function AccessoryArt({ itemId }: { itemId: string }) {
   }
 }
 
+export type RafiqPose = "idle" | "celebrate" | "encourage" | "point";
+
+const POSE_CLASS: Record<RafiqPose, string> = {
+  idle: "rafiq-idle",
+  celebrate: "rafiq-pose-celebrate",
+  encourage: "rafiq-pose-encourage",
+  point: "rafiq-pose-point",
+};
+
 /**
  * Rafiq wearing his equipped store accessories. The box keeps the
  * illustration's own aspect ratio (className sets the width only) and
@@ -259,6 +269,8 @@ export function RafiqAvatar({
   className = "w-20",
   showChild = false,
   bob = false,
+  idle = true,
+  pose,
 }: {
   mood?: RafiqMood;
   equipped?: EquippedLook;
@@ -268,6 +280,10 @@ export function RafiqAvatar({
   className?: string;
   showChild?: boolean;
   bob?: boolean;
+  /** Subtle GPU-cheap breathing/sway when idle (off under prefers-reduced-motion). */
+  idle?: boolean;
+  /** Expressive CSS motion pose for key moments (celebrate / encourage / point / idle). */
+  pose?: RafiqPose;
 }) {
   const { activeChild, character: chosenCharacter } = useApp();
   const characterId = character ?? chosenCharacter;
@@ -290,10 +306,18 @@ export function RafiqAvatar({
     if (prev === null || prev === mood) return;
     if (mood !== "happy" && mood !== "sad") return;
     setReaction((r) => ({ key: (r?.key ?? 0) + 1, cls: mood === "happy" ? "rafiq-pop" : "rafiq-wiggle" }));
-    const timer = window.setTimeout(() => setReaction(null), 650);
+    const timer = window.setTimeout(() => setReaction(null), 700);
     return () => window.clearTimeout(timer);
   }, [mood]);
-  const motionClass = reaction ? reaction.cls : bob ? "rafiq-bob" : "";
+  const motionClass = reaction
+    ? reaction.cls
+    : pose
+      ? POSE_CLASS[pose]
+      : bob
+        ? "rafiq-bob"
+        : idle
+          ? "rafiq-idle"
+          : "";
 
   const layer = (itemId: string | undefined, z: number) => {
     if (!itemId || !ACCESSORY_ART[itemId]) return null;
@@ -354,20 +378,20 @@ export function RafiqAvatar({
       {layer(look.hat, 40)}
       {childAvatar ? (
         <span
-          role="img"
-          aria-label={`صورة ${activeChild?.name || "الطفل"}`}
-          className="absolute flex items-center justify-center rounded-full border-2 border-[#E4D9C8] bg-[#FFFDF9] shadow-sm select-none"
+          className="absolute flex items-center justify-center rounded-full shadow-sm select-none"
           style={{
             width: "32%",
             aspectRatio: "1",
             bottom: "-2%",
             insetInlineStart: "-4%",
-            fontSize: "17cqw",
-            lineHeight: 1,
             zIndex: 50,
           }}
         >
-          {childAvatar}
+          <ChildAvatarBadge
+            avatar={childAvatar}
+            size="fill"
+            label={`صورة ${activeChild?.name || "الطفل"}`}
+          />
         </span>
       ) : null}
       </span>

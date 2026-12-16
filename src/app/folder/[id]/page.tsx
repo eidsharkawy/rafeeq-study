@@ -448,7 +448,7 @@ function FolderDetailInner() {
   const englishGames = [
     {
       mode: "word-catch",
-      title: "صياد الكلمات 🎈",
+      title: "صياد الكلمات",
       desc: "اصطد البالون الصح قبل ما يطير",
       icon: Sparkles,
       accent: "bg-[#C44A20] text-[#FFFDF9]",
@@ -457,7 +457,7 @@ function FolderDetailInner() {
     },
     {
       mode: "memory-flip",
-      title: "لعبة الذاكرة 🃏",
+      title: "لعبة الذاكرة",
       desc: "اقلب البطاقات وطابق الكلمة بمعناها",
       icon: Layers,
       accent: "bg-[#7A4FB5] text-[#FFFDF9]",
@@ -466,7 +466,7 @@ function FolderDetailInner() {
     },
     {
       mode: "sentence-hero",
-      title: "سباق البطل 🏁",
+      title: "سباق البطل",
       desc: "اختار شخصيتك واسبق المنافس",
       icon: Gamepad2,
       accent: "bg-[#146B5E] text-[#FFFDF9]",
@@ -1179,7 +1179,7 @@ function FolderDetailInner() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B] flex items-center gap-2">
               <Gamepad2 className="w-5 h-5 text-[#C44A20]" />
-              <span>{isEnglishSubject ? "ألعاب اللغة الإنجليزية التفاعلية" : "ألعاب تفاعلية بمحتوى الدرس 🎮"}</span>
+              <span>{isEnglishSubject ? "ألعاب اللغة الإنجليزية التفاعلية" : "ألعاب تفاعلية بمحتوى الدرس"}</span>
             </h2>
             <div className="flex flex-wrap items-center gap-2">
               {selectedPages.length > 0 ? (
@@ -1193,8 +1193,9 @@ function FolderDetailInner() {
                   </span>
                 )
               )}
-              <Link href="/games" className="text-xs font-extrabold text-[#7A4FB5] bg-[#7A4FB5]/10 px-3 py-1 rounded-full hover:bg-[#7A4FB5]/20">
-                صالة الألعاب والشخصيات 🎮
+              <Link href="/games" className="text-xs font-extrabold text-[#7A4FB5] bg-[#7A4FB5]/10 px-3 py-1 rounded-full hover:bg-[#7A4FB5]/20 inline-flex items-center gap-1">
+                <Gamepad2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>صالة الألعاب والشخصيات</span>
               </Link>
             </div>
           </div>

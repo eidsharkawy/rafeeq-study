@@ -120,7 +120,7 @@ export default function PrivacyPage() {
         <p>
           يمكنك حذف حسابك وملفات أبنائك وكل بيانات مذاكرتهم نهائياً من داخل التطبيق: لوحة ولي
           الأمر ← الإعدادات ← حذف الحساب، أو من صفحة{" "}
-          <Link href="/delete-account" className="font-bold text-[#2457A7] underline underline-offset-4">
+          <Link href="/delete-account" className="retro-link font-bold underline underline-offset-4">
             حذف الحساب
           </Link>{" "}
           بعد تسجيل الدخول. الحذف فوري ولا يمكن التراجع عنه. لو لم تستطع تسجيل الدخول، اطلب

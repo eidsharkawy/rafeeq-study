@@ -1,10 +1,22 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Award, Megaphone, Printer, Share2, Volume2 } from "lucide-react";
+import { Award, CalendarCheck, CheckCircle2, Flame, Megaphone, Printer, Share2, Sparkles, Target, TrendingUp, Volume2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
+import { ChildAvatarBadge } from "@/components/ChildAvatarBadge";
 import { WowHeader, useRafiqVoice, wowGet } from "@/components/WowShared";
+import { honorHighlightKind, type HonorHighlightKind } from "@/lib/next-ten-core";
+
+const HIGHLIGHT_META: Record<HonorHighlightKind, { Icon: typeof Award; cls: string }> = {
+  answered: { Icon: CheckCircle2, cls: "bg-[#146B5E]/12 text-[#146B5E]" },
+  accuracy: { Icon: Target, cls: "bg-[#C44A20]/12 text-[#C44A20]" },
+  growth: { Icon: TrendingUp, cls: "bg-[#146B5E]/12 text-[#146B5E]" },
+  days: { Icon: CalendarCheck, cls: "bg-[#2457A7]/12 text-[#2457A7]" },
+  badges: { Icon: Award, cls: "bg-[#E6A817]/18 text-[#9A6B16]" },
+  streak: { Icon: Flame, cls: "bg-[#C44A20]/12 text-[#C44A20]" },
+  fresh: { Icon: Sparkles, cls: "bg-[#E6A817]/18 text-[#9A6B16]" },
+};
 
 interface Board {
   weekFrom: string; weekTo: string; script: string;
@@ -58,7 +70,7 @@ function Inner() {
                 <Share2 className="w-4 h-4" aria-hidden="true" /> شارك مع العيلة
               </button>
               <button type="button" onClick={() => window.print()}
-                className="tactile-btn px-5 py-3 rounded-2xl font-extrabold inline-flex items-center gap-2 bg-[#2457A7] text-white min-h-[48px]">
+                className="tactile-btn tactile-btn-primary px-5 py-3 rounded-2xl font-extrabold inline-flex items-center gap-2 min-h-[48px] cursor-pointer">
                 <Printer className="w-4 h-4" aria-hidden="true" /> اطبع / PDF
               </button>
               <Link href="/honor" className="tactile-btn tactile-btn-soft px-5 py-3 rounded-2xl font-extrabold inline-flex items-center gap-2 min-h-[48px]">
@@ -70,11 +82,21 @@ function Inner() {
           <div className="grid sm:grid-cols-2 gap-4">
             {data.children.map((c) => (
               <section key={c.child.id} className="tactile-card rounded-3xl p-6 text-center space-y-3">
-                <div className="text-6xl">{c.child.avatar}</div>
+                <ChildAvatarBadge avatar={c.child.avatar} size="xl" label={c.child.name} className="mx-auto" />
                 <div className="font-extrabold text-2xl">{c.child.name}</div>
                 <div className="text-xs font-bold text-[#5C6370]">{c.child.grade_level} • المستوى {c.level} • من {data.weekFrom} لـ {data.weekTo}</div>
                 <ul className="space-y-2 text-right">
-                  {c.highlights.map((h, i) => <li key={i} className="rounded-2xl bg-[#F2EADB]/70 p-3 font-bold">{h}</li>)}
+                  {c.highlights.map((h, i) => {
+                    const { Icon, cls } = HIGHLIGHT_META[honorHighlightKind(h)];
+                    return (
+                      <li key={i} className="rounded-2xl bg-[#F2EADB]/70 p-3 font-bold flex items-center gap-2.5">
+                        <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${cls}`}>
+                          <Icon className="w-4 h-4" aria-hidden="true" />
+                        </span>
+                        <span className="min-w-0 flex-1 text-sm sm:text-base">{h}</span>
+                      </li>
+                    );
+                  })}
                 </ul>
                 <div className="grid grid-cols-3 gap-2 text-center font-extrabold">
                   <div className="rounded-2xl bg-[#146B5E]/10 p-2">{c.answered}<div className="text-[11px] text-[#5C6370]">سؤال</div></div>

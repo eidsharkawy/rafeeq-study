@@ -237,7 +237,12 @@ export function FloatingCompanion() {
         }}
         className="pointer-events-auto cursor-pointer rounded-full pt-3 transition-transform hover:scale-105 active:scale-95"
       >
-        <RafiqAvatar mood={mood} bob={!mini} className={mini ? "w-10 sm:w-11" : "w-12 sm:w-16 xl:w-[72px]"} />
+        <RafiqAvatar
+          mood={mood}
+          bob={!mini && !message}
+          pose={message && !mini ? "encourage" : undefined}
+          className={mini ? "w-10 sm:w-11" : "w-12 sm:w-16 xl:w-[72px]"}
+        />
       </button>
     </div>
   );

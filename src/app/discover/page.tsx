@@ -50,7 +50,7 @@ export default function DiscoverPage() {
         </span>
         <span className="ds-body ds-muted mt-0.5 block">{f.desc}</span>
       </span>
-      <ChevronLeft className="w-5 h-5 shrink-0 text-[#2457A7]" aria-hidden="true" />
+      <ChevronLeft className="w-5 h-5 shrink-0 text-[#146B5E]" aria-hidden="true" />
     </Link>
   );
 
@@ -79,7 +79,7 @@ export default function DiscoverPage() {
             placeholder="ابحث عن ميزة بالاسم..."
             aria-label="ابحث عن ميزة بالاسم"
             data-testid="discover-search"
-            className="ds-input w-full py-3.5 pe-12 ps-11 text-base font-bold"
+            className="ds-input w-full py-3.5 ps-12 pe-11 text-base font-bold"
           />
           {searching && (
             <button

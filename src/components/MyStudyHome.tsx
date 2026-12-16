@@ -30,6 +30,7 @@ import {
 import dynamic from "next/dynamic";
 import { useApp } from "./AppProvider";
 import { NewBadge } from "./NewBadge";
+import { ChildAvatarBadge } from "./ChildAvatarBadge";
 
 // Secondary cards split out of the home bundle; they load after first paint.
 const LevelsMapCard = dynamic(() => import("./LevelsMapCard").then((m) => m.LevelsMapCard));
@@ -337,7 +338,7 @@ export function MyStudyHome({
       <section className="tactile-card rounded-3xl p-4 sm:p-5 mb-4 space-y-3" data-testid="home-greeting">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <h1 className="flex items-center gap-2.5 min-w-0">
-            {activeChild?.avatar && <span className="text-3xl leading-none">{activeChild.avatar}</span>}
+            {activeChild?.avatar && <ChildAvatarBadge avatar={activeChild.avatar} size="lg" />}
             <span className="min-w-0">
               <span className={`block font-extrabold text-[#1F242B] leading-snug ${kidsMode ? "text-lg sm:text-xl" : "text-lg"}`}>
                 أهلاً يا {activeChild?.name || settings.childName}!
@@ -377,7 +378,12 @@ export function MyStudyHome({
             >
               <div className="h-full rounded-full bg-[#146B5E] transition-all" style={{ width: `${goalPct}%` }} />
             </div>
-            {gamification.goalReachedToday && <span className="text-xs font-extrabold text-[#146B5E]">🎉 خلصته</span>}
+            {gamification.goalReachedToday && (
+              <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#146B5E] shrink-0">
+                <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>خلصته</span>
+              </span>
+            )}
           </div>
         )}
 

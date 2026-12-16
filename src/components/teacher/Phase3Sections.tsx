@@ -106,7 +106,7 @@ export function Phase3Sections({
   return (
     <section className="tactile-card rounded-3xl p-5 sm:p-7 space-y-4">
       <h2 className="text-lg font-extrabold text-[#1F242B] flex items-center gap-2">
-        <Building2 className="w-5 h-5 text-[#146B5E]" /> المدرسة 🏫
+        <Building2 className="w-5 h-5 text-[#146B5E]" /> المدرسة
       </h2>
       <p className="text-xs font-bold text-[#5C6370]">
         المدرسة بتجمع فصول مدرسين مختلفين: لوحة شرف للمدرسة كلها ومقارنات مجمعة بين الفصول. منسق المدرسة
@@ -259,7 +259,7 @@ export function Phase3Sections({
         <div className="space-y-4">
           <div className="space-y-2">
             <h3 className="font-extrabold text-[#1F242B] flex items-center gap-2">
-              <Trophy className="w-5 h-5 text-[#E6A817]" /> لوحة شرف «{overview.school.name}» 🏆
+              <Trophy className="w-5 h-5 text-[#E6A817]" /> لوحة شرف «{overview.school.name}»
             </h3>
             {overview.honor.length === 0 ? (
               <p className="text-sm font-bold text-[#5C6370]">

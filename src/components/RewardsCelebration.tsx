@@ -2,9 +2,10 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import confetti from "canvas-confetti";
-import { X } from "lucide-react";
+import { X, Target, Award } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { playFeedbackSound } from "@/lib/tts";
+import { RafiqAvatar } from "./learn/RafiqAvatar";
 
 interface UnseenReward {
   id: number;
@@ -40,10 +41,24 @@ export function RewardsCelebration({ delayMs = 0, onSeen }: { delayMs?: number; 
   useEffect(() => {
     if (rewards.length === 0) return;
     playFeedbackSound("correct", !soundMuted);
-    const end = Date.now() + 900;
+    const end = Date.now() + 950;
     const frame = () => {
-      confetti({ particleCount: 6, angle: 60, spread: 70, origin: { x: 0 }, colors: ["#C44A20", "#E6A817", "#146B5E", "#2457A7"] });
-      confetti({ particleCount: 6, angle: 120, spread: 70, origin: { x: 1 }, colors: ["#C44A20", "#E6A817", "#146B5E", "#2457A7"] });
+      confetti({
+        particleCount: 6,
+        angle: 60,
+        spread: 68,
+        origin: { x: 0, y: 0.65 },
+        colors: ["#C44A20", "#E6A817", "#146B5E", "#2457A7"],
+        disableForReducedMotion: true,
+      });
+      confetti({
+        particleCount: 6,
+        angle: 120,
+        spread: 68,
+        origin: { x: 1, y: 0.65 },
+        colors: ["#C44A20", "#E6A817", "#146B5E", "#2457A7"],
+        disableForReducedMotion: true,
+      });
       if (Date.now() < end) requestAnimationFrame(frame);
     };
     frame();
@@ -77,19 +92,25 @@ export function RewardsCelebration({ delayMs = 0, onSeen }: { delayMs?: number; 
         >
           <X className="w-4 h-4" />
         </button>
-        <div className="text-5xl">🎉</div>
+        <div className="pt-4">
+          <RafiqAvatar mood="happy" pose="celebrate" className="w-24 mx-auto" />
+        </div>
         <h2 className="text-2xl font-extrabold text-[#1F242B]">مبروك يا بطل!</h2>
         <div className="space-y-3">
           {rewards.map((r) =>
             r.kind === "goal" ? (
               <div key={r.id} className="p-4 rounded-2xl bg-[#146B5E]/10 border border-[#146B5E]/30">
-                <div className="text-3xl mb-1">🎯</div>
+                <div className="w-10 h-10 mx-auto mb-1.5 rounded-2xl bg-[#146B5E]/15 text-[#146B5E] flex items-center justify-center">
+                  <Target className="w-5 h-5" aria-hidden="true" />
+                </div>
                 <div className="font-extrabold text-[#146B5E]">حققت هدف النهارده!</div>
-                <div className="text-xs text-[#5C6370] mt-0.5">كمّل بكره عشان السلسلة متقطعش 🔥</div>
+                <div className="text-xs text-[#5C6370] mt-0.5">كمّل بكره عشان السلسلة متقطعش</div>
               </div>
             ) : (
               <div key={r.id} className="p-4 rounded-2xl bg-[#E6A817]/12 border border-[#E6A817]/40">
-                <div className="text-3xl mb-1">{r.badge?.emoji || "🏅"}</div>
+                <div className="w-10 h-10 mx-auto mb-1.5 rounded-2xl bg-[#E6A817]/20 text-[#9A6B16] flex items-center justify-center">
+                  {r.badge?.emoji ? <span className="text-2xl leading-none">{r.badge.emoji}</span> : <Award className="w-5 h-5" aria-hidden="true" />}
+                </div>
                 <div className="font-extrabold text-[#9A6B16]">وسام جديد: {r.badge?.title || r.code}</div>
                 {r.badge?.desc && <div className="text-xs text-[#5C6370] mt-0.5">{r.badge.desc}</div>}
               </div>

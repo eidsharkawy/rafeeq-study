@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, BookX, Gift, Map as MapIcon, Plus, Trash2 } from "lucide-react";
+import { ChildAvatarBadge } from "../ChildAvatarBadge";
 import { MASTERY_BAND_LABEL, type MasteryBand } from "@/lib/eight-ideas-core";
 
 interface UnitView {
@@ -78,10 +79,13 @@ export function InactivityBanner() {
       className="rounded-3xl bg-[#FFF1D6] border border-[#E38B1F]/50 p-4 space-y-1.5"
     >
       {alerts.map((c) => (
-        <p key={c.id} className="font-extrabold text-[#8A4B00] text-sm inline-flex items-center gap-2">
+        <p key={c.id} className="font-extrabold text-[#8A4B00] text-sm inline-flex flex-wrap items-center gap-2">
           <AlertTriangle className="w-5 h-5 shrink-0" />
-          {c.avatar} {c.name} ما ذاكرش من {c.inactivity.missedStudyDays} أيام دراسة
-          {c.inactivity.lastActiveDay ? ` (آخر نشاط ${c.inactivity.lastActiveDay})` : ""} — الجمعة مش محسوبة.
+          <ChildAvatarBadge avatar={c.avatar} size="xs" />
+          <span>
+            {c.name} ما ذاكرش من {c.inactivity.missedStudyDays} أيام دراسة
+            {c.inactivity.lastActiveDay ? ` (آخر نشاط ${c.inactivity.lastActiveDay})` : ""} — الجمعة مش محسوبة.
+          </span>
         </p>
       ))}
     </div>

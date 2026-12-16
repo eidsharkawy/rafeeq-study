@@ -16,7 +16,7 @@ export default function TermsPage() {
         <p>
           رفيق المذاكرة أداة تعليمية لمساعدة الأطفال على المذاكرة بإشراف ولي الأمر. استخدامك
           للتطبيق يعني موافقتك على هذه الشروط وعلى{" "}
-          <a href="/privacy" className="font-bold text-[#2457A7] underline underline-offset-4">
+          <a href="/privacy" className="retro-link font-bold underline underline-offset-4">
             سياسة الخصوصية
           </a>
           .

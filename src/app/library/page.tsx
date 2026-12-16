@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BookOpen, Download, ExternalLink, FileUp, Loader2, Library, MoreVertical, NotebookPen, Pencil, Trash2, X, Save } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
+import { LibraryBookCover } from "@/components/LibraryBookCover";
 import { RetryCard } from "@/components/RetryCard";
 import { MAX_BOOK_MB, uploadBookPdf } from "@/lib/book-upload-client";
 import { SUBJECT_LABELS, type HwBook } from "@/lib/homework-client";
@@ -229,11 +230,12 @@ export default function LibraryPage() {
                   const single = list.length === 1;
                   return (
                   <div key={b.id} className={`tactile-card rounded-2xl p-[10px] sm:p-[12px] flex flex-row gap-[10px] min-w-0 h-full ${single ? "md:col-span-2" : "md:flex-col"}`}>
-                    <img
-                      src={`/api/books/${b.id}/page/1?size=thumb`}
-                      alt=""
-                      loading="lazy"
-                      className={`object-cover object-top rounded-xl border border-[#E4D9C8] bg-[#F2EADB] shrink-0 w-[84px] self-stretch min-h-[112px] ${single ? "md:w-[120px]" : "md:w-full md:h-[128px] md:min-h-0 md:self-auto"}`}
+                    <LibraryBookCover
+                      bookId={b.id}
+                      title={b.title}
+                      subjectLabel={subj === "other" ? "كتب تانية" : SUBJECT_LABELS[subj] || "كتب تانية"}
+                      color={SUBJECT_COLORS[subj] || "#5C6370"}
+                      single={single}
                     />
                     <div className="min-w-0 flex-1 flex flex-col gap-[6px]">
                       {editing?.id === b.id ? (
