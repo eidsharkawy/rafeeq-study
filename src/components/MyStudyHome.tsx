@@ -32,6 +32,7 @@ import dynamic from "next/dynamic";
 import { useApp } from "./AppProvider";
 import { NewBadge } from "./NewBadge";
 import { ChildAvatarBadge } from "./ChildAvatarBadge";
+import { SchoolWorldEntryCard } from "./SchoolWorldEntryCard";
 
 // Secondary cards split out of the home bundle; they load after first paint.
 const LevelsMapCard = dynamic(() => import("./LevelsMapCard").then((m) => m.LevelsMapCard));
@@ -453,6 +454,11 @@ export function MyStudyHome({
           </div>
         )}
       </section>
+
+      {/* School-world optional game mode entry card */}
+      <div className="mb-3">
+        <SchoolWorldEntryCard />
+      </div>
 
       {/* Discover strip: any feature by name, one tap from home. */}
       <Link

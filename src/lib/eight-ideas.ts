@@ -6,6 +6,7 @@ import { getRecoverySummary } from "./points-recovery";
 import { parseOptions, visibleFolders, type FolderRow } from "./learning";
 import { parseCompanionMode, parseRafiqCharacter, type CompanionMode, type RafiqCharacter } from "./rafiq-companion-core";
 import { parseStudentTheme, type StudentThemeId } from "./student-themes";
+import { parseGameMode, parseGameModeDb } from "./school-world";
 import {
   INACTIVITY_ALERT_DAYS,
   buildLifeExamplePrompt,
@@ -75,6 +76,7 @@ export const EIGHT_IDEAS_DDL = `
     companion TEXT NOT NULL DEFAULT 'full',
     character TEXT NOT NULL DEFAULT 'boy',
     student_theme TEXT NOT NULL DEFAULT 'retro',
+    game_mode INTEGER NOT NULL DEFAULT 0,
     updated_at TEXT NOT NULL
   );
   CREATE TABLE IF NOT EXISTS lesson_life_examples (
@@ -101,6 +103,8 @@ export function ensureEightIdeasSchema() {
       currentDb.exec("ALTER TABLE child_display_prefs ADD COLUMN character TEXT NOT NULL DEFAULT 'boy'");
     if (cols.length && !cols.some((c) => c.name === "student_theme"))
       currentDb.exec("ALTER TABLE child_display_prefs ADD COLUMN student_theme TEXT NOT NULL DEFAULT 'retro'");
+    if (cols.length && !cols.some((c) => c.name === "game_mode"))
+      currentDb.exec("ALTER TABLE child_display_prefs ADD COLUMN game_mode INTEGER NOT NULL DEFAULT 0");
   } catch { /* table not created yet — the DDL below creates it with the columns */ }
   currentDb.exec(EIGHT_IDEAS_DDL);
   schemaReadyDb = currentDb;
@@ -511,13 +515,15 @@ export interface DisplayPrefs {
   character: RafiqCharacter;
   /** Student visual & character theme: retro (default) / cartoon / anime. */
   studentTheme: StudentThemeId;
+  /** Optional School-world game mode preference, saved per child. */
+  gameMode: boolean;
 }
 
 export function getDisplayPrefs(childId: string): DisplayPrefs {
   const row = db()
-    .prepare("SELECT theme, font_scale, companion, character, student_theme FROM child_display_prefs WHERE child_id = ?")
+    .prepare("SELECT theme, font_scale, companion, character, student_theme, game_mode FROM child_display_prefs WHERE child_id = ?")
     .get(childId) as
-    | { theme: string; font_scale: string; companion: string; character: string; student_theme?: string }
+    | { theme: string; font_scale: string; companion: string; character: string; student_theme?: string; game_mode?: number }
     | undefined;
   return {
     theme: parseThemePref(row?.theme),
@@ -525,6 +531,7 @@ export function getDisplayPrefs(childId: string): DisplayPrefs {
     companion: parseCompanionMode(row?.companion),
     character: parseRafiqCharacter(row?.character),
     studentTheme: parseStudentTheme(row?.student_theme),
+    gameMode: parseGameModeDb(row?.game_mode),
   };
 }
 
@@ -536,13 +543,14 @@ export function setDisplayPrefs(childId: string, prefs: Partial<DisplayPrefs>): 
     companion: prefs.companion !== undefined ? parseCompanionMode(prefs.companion) : current.companion,
     character: prefs.character !== undefined ? parseRafiqCharacter(prefs.character) : current.character,
     studentTheme: prefs.studentTheme !== undefined ? parseStudentTheme(prefs.studentTheme) : current.studentTheme,
+    gameMode: prefs.gameMode !== undefined ? parseGameMode(prefs.gameMode) : current.gameMode,
   };
   db()
     .prepare(
-      `INSERT INTO child_display_prefs (child_id, theme, font_scale, companion, character, student_theme, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(child_id) DO UPDATE SET theme = excluded.theme, font_scale = excluded.font_scale, companion = excluded.companion, character = excluded.character, student_theme = excluded.student_theme, updated_at = excluded.updated_at`
+      `INSERT INTO child_display_prefs (child_id, theme, font_scale, companion, character, student_theme, game_mode, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(child_id) DO UPDATE SET theme = excluded.theme, font_scale = excluded.font_scale, companion = excluded.companion, character = excluded.character, student_theme = excluded.student_theme, game_mode = excluded.game_mode, updated_at = excluded.updated_at`
     )
-    .run(childId, next.theme, next.fontScale, next.companion, next.character, next.studentTheme, nowIso());
+    .run(childId, next.theme, next.fontScale, next.companion, next.character, next.studentTheme, next.gameMode ? 1 : 0, nowIso());
   return next;
 }
 

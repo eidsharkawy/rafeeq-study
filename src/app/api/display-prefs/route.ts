@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireChildAccess } from "@/lib/auth";
 import { getDisplayPrefs, setDisplayPrefs } from "@/lib/eight-ideas";
 import { parseStudentTheme } from "@/lib/student-themes";
+import { parseGameMode } from "@/lib/school-world";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,10 @@ export async function PUT(request: Request) {
     studentTheme:
       "studentTheme" in body && body.studentTheme !== undefined
         ? parseStudentTheme(body.studentTheme)
+        : undefined,
+    gameMode:
+      "gameMode" in body && body.gameMode !== undefined
+        ? parseGameMode(body.gameMode)
         : undefined,
   });
   return NextResponse.json(prefs);

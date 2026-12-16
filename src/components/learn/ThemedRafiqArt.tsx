@@ -14,6 +14,8 @@ export interface ThemedRafiqArtProps {
   className?: string;
   /** Tight square crop around the head for brand marks and circular avatars. */
   headOnly?: boolean;
+  /** Extend the character seamlessly into full-body legs & shoes (school-world courtyard). */
+  fullBody?: boolean;
 }
 
 /** Shared outfit color definitions across themes (football jersey stays strictly black + emerald green). */
@@ -56,6 +58,7 @@ function CartoonCharacterSvg({
   outfit,
   className,
   headOnly,
+  fullBody,
 }: Omit<ThemedRafiqArtProps, "theme">) {
   const isGirl = character === "girl";
   const m = normalizeMood(mood);
@@ -84,7 +87,44 @@ function CartoonCharacterSvg({
         ? OUTFIT_PALETTES["outfit-palette"].shade
         : "#1A56C4";
 
+  const showFullBody = Boolean(fullBody) && !headOnly;
   const viewBox = headOnly ? "36 32 156 156" : "0 0 240 260";
+
+  // Lower-body outfit palette (football stays black + emerald; rocket white/blue/orange)
+  const bottomBase = isBall
+    ? OUTFIT_PALETTES["outfit-ball"].base
+    : isRocket
+      ? OUTFIT_PALETTES["outfit-rocket"].base
+      : isPalette
+        ? "#374A67"
+        : isGirl
+          ? "#3B4FA3"
+          : "#1E3A8A";
+  const bottomShade = isBall
+    ? OUTFIT_PALETTES["outfit-ball"].shade
+    : isRocket
+      ? OUTFIT_PALETTES["outfit-rocket"].shade
+      : isPalette
+        ? "#26354D"
+        : isGirl
+          ? "#2A397A"
+          : "#172C6B";
+  const shoeMain = isBall
+    ? OUTFIT_PALETTES["outfit-ball"].base
+    : isRocket
+      ? "#EA580C"
+      : isPalette
+        ? "#B95826"
+        : isGirl
+          ? "#FF5C8D"
+          : "#E5484D";
+  const shoeAccent = isBall
+    ? OUTFIT_PALETTES["outfit-ball"].trim
+    : isRocket
+      ? "#2457A7"
+      : "#FFFFFF";
+  const isLongPants = isRocket || (isPalette && !isGirl);
+  const isSkirt = isGirl && !isBall && !isRocket;
 
   return (
     <svg
@@ -96,7 +136,153 @@ function CartoonCharacterSvg({
       data-character-gender={character}
       data-character-mood={m}
       data-character-outfit={outfit || "default"}
+      data-character-full-body={showFullBody ? "true" : undefined}
     >
+      {/* Full-body relaxed left arm + animated legs & shorts/skirt (rendered behind torso hem for zero seam) */}
+      {showFullBody && (
+        <g data-full-body="cartoon">
+          {/* Natural swinging left arm */}
+          <g className="rafiq-world-arm-swing" style={{ transformOrigin: "62px 206px" }}>
+            <path
+              d="M62 204 Q44 232 42 264"
+              stroke={ink}
+              strokeWidth="26"
+              strokeLinecap="round"
+              fill="none"
+            />
+            <path
+              d="M62 204 Q44 232 42 264"
+              stroke={shirtBase}
+              strokeWidth="18"
+              strokeLinecap="round"
+              fill="none"
+            />
+            <circle cx="41" cy="272" r="10.5" fill={skin} stroke={ink} strokeWidth="4" />
+          </g>
+
+          {/* Left leg + sneaker */}
+          <g className="rafiq-world-leg-left" style={{ transformOrigin: "92px 274px" }}>
+            <rect
+              x="81"
+              y="272"
+              width="22"
+              height="68"
+              rx="10"
+              fill={isLongPants ? bottomBase : skin}
+              stroke={ink}
+              strokeWidth="4.2"
+            />
+            {isRocket && (
+              <rect x="82" y="302" width="20" height="8" rx="3" fill="#2457A7" stroke={ink} strokeWidth="2.8" />
+            )}
+            {!isLongPants && (
+              <>
+                <rect x="81" y="318" width="22" height="22" rx="4" fill="#FFFFFF" stroke={ink} strokeWidth="3.8" />
+                {isBall && (
+                  <rect x="83" y="323" width="18" height="5" fill={OUTFIT_PALETTES["outfit-ball"].trim} />
+                )}
+              </>
+            )}
+            {/* Left cartoon sneaker */}
+            <path
+              d="M76 340 C76 334 106 334 111 344 C114 350 112 358 104 358 L78 358 C73 358 72 346 76 340 Z"
+              fill={shoeMain}
+              stroke={ink}
+              strokeWidth="4.2"
+              strokeLinejoin="round"
+            />
+            <path d="M76 353 L110 353" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" />
+            <path d="M97 343 L105 347" stroke={shoeAccent} strokeWidth="3.5" strokeLinecap="round" />
+          </g>
+
+          {/* Right leg + sneaker */}
+          <g className="rafiq-world-leg-right" style={{ transformOrigin: "136px 274px" }}>
+            <rect
+              x="125"
+              y="272"
+              width="22"
+              height="68"
+              rx="10"
+              fill={isLongPants ? bottomBase : skin}
+              stroke={ink}
+              strokeWidth="4.2"
+            />
+            {isRocket && (
+              <rect x="126" y="302" width="20" height="8" rx="3" fill="#2457A7" stroke={ink} strokeWidth="2.8" />
+            )}
+            {!isLongPants && (
+              <>
+                <rect x="125" y="318" width="22" height="22" rx="4" fill="#FFFFFF" stroke={ink} strokeWidth="3.8" />
+                {isBall && (
+                  <rect x="127" y="323" width="18" height="5" fill={OUTFIT_PALETTES["outfit-ball"].trim} />
+                )}
+              </>
+            )}
+            {/* Right cartoon sneaker */}
+            <path
+              d="M120 340 C120 334 150 334 155 344 C158 350 156 358 148 358 L122 358 C117 358 116 346 120 340 Z"
+              fill={shoeMain}
+              stroke={ink}
+              strokeWidth="4.2"
+              strokeLinejoin="round"
+            />
+            <path d="M120 353 L154 353" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" />
+            <path d="M141 343 L149 347" stroke={shoeAccent} strokeWidth="3.5" strokeLinecap="round" />
+          </g>
+
+          {/* Shorts / Skirt / Waist covering hips cleanly */}
+          {isSkirt ? (
+            <g>
+              <path
+                d="M66 250 L162 250 L174 298 Q114 307 54 298 Z"
+                fill={bottomBase}
+                stroke={ink}
+                strokeWidth="4.4"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M66 250 L84 250 L76 299 L54 298 Z"
+                fill={bottomShade}
+                opacity="0.55"
+              />
+              <path
+                d="M90 258 L84 298 M114 258 L114 301 M138 258 L144 298"
+                stroke={ink}
+                strokeWidth="2.8"
+                opacity="0.45"
+                strokeLinecap="round"
+              />
+              <path
+                d="M58 289 Q114 297 170 289"
+                stroke={isPalette ? "#FFF3D6" : "#FF5C8D"}
+                strokeWidth="5"
+                fill="none"
+                strokeLinecap="round"
+              />
+            </g>
+          ) : (
+            <g>
+              <path
+                d="M64 250 L164 250 L168 296 L122 296 L114 282 L106 296 L60 296 Z"
+                fill={bottomBase}
+                stroke={ink}
+                strokeWidth="4.4"
+                strokeLinejoin="round"
+              />
+              <path d="M65 252 L84 252 L82 294 L62 294 Z" fill={bottomShade} opacity="0.55" />
+              {isBall && (
+                <>
+                  <path d="M68 256 L66 292" stroke={OUTFIT_PALETTES["outfit-ball"].trim} strokeWidth="5.5" strokeLinecap="round" />
+                  <path d="M160 256 L162 292" stroke={OUTFIT_PALETTES["outfit-ball"].trim} strokeWidth="5.5" strokeLinecap="round" />
+                </>
+              )}
+              {isRocket && (
+                <rect x="64" y="250" width="100" height="12" rx="4" fill="#2457A7" stroke={ink} strokeWidth="3.5" />
+              )}
+            </g>
+          )}
+        </g>
+      )}
       {/* Happy raised waving arm (sits cleanly behind torso & girl's right braid) */}
       {!headOnly && m === "happy" && (
         <g data-pose="happy-wave">
@@ -165,7 +351,9 @@ function CartoonCharacterSvg({
             d={
               m === "sad"
                 ? "M54 256 C54 206 72 184 114 184 C156 184 174 206 174 256 Z"
-                : "M50 256 C50 202 70 180 114 180 C158 180 178 202 178 256 Z"
+                : showFullBody
+                  ? "M54 256 C54 202 72 180 114 180 C156 180 174 202 174 256 Q114 265 54 256 Z"
+                  : "M50 256 C50 202 70 180 114 180 C158 180 178 202 178 256 Z"
             }
             fill={shirtBase}
             stroke={ink}
@@ -476,6 +664,7 @@ function AnimeCharacterSvg({
   outfit,
   className,
   headOnly,
+  fullBody,
 }: Omit<ThemedRafiqArtProps, "theme">) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const isGirl = character === "girl";
@@ -515,7 +704,41 @@ function AnimeCharacterSvg({
           ? "#292359"
           : "#1D244D";
 
+  const showFullBody = Boolean(fullBody) && !headOnly;
   const viewBox = headOnly ? "38 34 152 152" : "0 0 240 260";
+
+  const bottomBase = isBall
+    ? OUTFIT_PALETTES["outfit-ball"].base
+    : isRocket
+      ? OUTFIT_PALETTES["outfit-rocket"].base
+      : isPalette
+        ? "#3B3459"
+        : isGirl
+          ? "#4C3D8F"
+          : "#334155";
+  const bottomShadow = isBall
+    ? OUTFIT_PALETTES["outfit-ball"].shade
+    : isRocket
+      ? OUTFIT_PALETTES["outfit-rocket"].shade
+      : isPalette
+        ? "#292342"
+        : isGirl
+          ? "#34286B"
+          : "#1E293B";
+  const shoeMain = isBall
+    ? OUTFIT_PALETTES["outfit-ball"].base
+    : isRocket
+      ? "#EA580C"
+      : "#261E42";
+  const shoeAccent = isBall
+    ? OUTFIT_PALETTES["outfit-ball"].trim
+    : isRocket
+      ? "#38BDF8"
+      : isGirl
+        ? "#F472B6"
+        : "#F8FAFC";
+  const isLongPants = !isBall && (!isGirl || isRocket);
+  const isSkirt = isGirl && !isBall && !isRocket;
 
   return (
     <svg
@@ -527,6 +750,7 @@ function AnimeCharacterSvg({
       data-character-gender={character}
       data-character-mood={m}
       data-character-outfit={outfit || "default"}
+      data-character-full-body={showFullBody ? "true" : undefined}
     >
       <defs>
         <linearGradient id={irisGradId} x1="0" y1="0" x2="0" y2="1">
@@ -605,6 +829,162 @@ function AnimeCharacterSvg({
         </g>
       )}
 
+      {/* Full-body anime left arm + cel-shaded trousers/skirt + legs + shoes */}
+      {showFullBody && (
+        <g data-full-body="anime">
+          {/* Sleek swinging left arm */}
+          <g className="rafiq-world-arm-swing" style={{ transformOrigin: "66px 206px" }}>
+            <path
+              d="M66 204 Q50 234 46 264"
+              stroke={ink}
+              strokeWidth="20"
+              strokeLinecap="round"
+              fill="none"
+            />
+            <path
+              d="M66 204 Q50 234 46 264"
+              stroke={jacketBase}
+              strokeWidth="15.5"
+              strokeLinecap="round"
+              fill="none"
+            />
+            <path
+              d="M42 254 L53 256"
+              stroke={isBall ? OUTFIT_PALETTES["outfit-ball"].trim : "#FFFFFF"}
+              strokeWidth="5"
+              strokeLinecap="round"
+            />
+            <ellipse cx="45" cy="271" rx="8.5" ry="9" fill={skin} stroke={ink} strokeWidth="2.4" />
+          </g>
+
+          {/* Left leg + shoe */}
+          <g className="rafiq-world-leg-left" style={{ transformOrigin: "94px 274px" }}>
+            <rect
+              x="85"
+              y="272"
+              width="19"
+              height="68"
+              rx="8"
+              fill={isLongPants ? bottomBase : skin}
+              stroke={ink}
+              strokeWidth="2.6"
+            />
+            {isLongPants && (
+              <rect x="96" y="274" width="6.5" height="64" rx="3" fill={bottomShadow} opacity="0.6" />
+            )}
+            {isRocket && (
+              <rect x="86" y="304" width="17" height="7" rx="2.5" fill="#2457A7" stroke={ink} strokeWidth="1.8" />
+            )}
+            {!isLongPants && (
+              <>
+                <rect x="85" y="314" width="19" height="26" rx="3" fill="#FFFFFF" stroke={ink} strokeWidth="2.4" />
+                {isBall ? (
+                  <rect x="86.5" y="319" width="16" height="4.5" fill={OUTFIT_PALETTES["outfit-ball"].trim} />
+                ) : (
+                  <rect x="86.5" y="318" width="16" height="3" fill="#EC4899" opacity="0.7" />
+                )}
+              </>
+            )}
+            <path
+              d="M81 341 C81 336 106 336 111 345 C113 350 112 357 104 357 L83 357 C78 357 78 346 81 341 Z"
+              fill={shoeMain}
+              stroke={ink}
+              strokeWidth="2.6"
+              strokeLinejoin="round"
+            />
+            <path d="M81 353 L109 353" stroke="#FFFFFF" strokeWidth="2.6" strokeLinecap="round" />
+            <path d="M97 344 L105 347" stroke={shoeAccent} strokeWidth="2.4" strokeLinecap="round" />
+          </g>
+
+          {/* Right leg + shoe */}
+          <g className="rafiq-world-leg-right" style={{ transformOrigin: "134px 274px" }}>
+            <rect
+              x="124"
+              y="272"
+              width="19"
+              height="68"
+              rx="8"
+              fill={isLongPants ? bottomBase : skin}
+              stroke={ink}
+              strokeWidth="2.6"
+            />
+            {isLongPants && (
+              <rect x="135" y="274" width="6.5" height="64" rx="3" fill={bottomShadow} opacity="0.6" />
+            )}
+            {isRocket && (
+              <rect x="125" y="304" width="17" height="7" rx="2.5" fill="#2457A7" stroke={ink} strokeWidth="1.8" />
+            )}
+            {!isLongPants && (
+              <>
+                <rect x="124" y="314" width="19" height="26" rx="3" fill="#FFFFFF" stroke={ink} strokeWidth="2.4" />
+                {isBall ? (
+                  <rect x="125.5" y="319" width="16" height="4.5" fill={OUTFIT_PALETTES["outfit-ball"].trim} />
+                ) : (
+                  <rect x="125.5" y="318" width="16" height="3" fill="#EC4899" opacity="0.7" />
+                )}
+              </>
+            )}
+            <path
+              d="M120 341 C120 336 145 336 150 345 C152 350 151 357 143 357 L122 357 C117 357 117 346 120 341 Z"
+              fill={shoeMain}
+              stroke={ink}
+              strokeWidth="2.6"
+              strokeLinejoin="round"
+            />
+            <path d="M120 353 L148 353" stroke="#FFFFFF" strokeWidth="2.6" strokeLinecap="round" />
+            <path d="M136 344 L144 347" stroke={shoeAccent} strokeWidth="2.4" strokeLinecap="round" />
+          </g>
+
+          {/* Pleated anime school skirt or tailored trousers/shorts */}
+          {isSkirt ? (
+            <g>
+              <path
+                d="M70 250 L158 250 L170 299 Q114 307 58 299 Z"
+                fill={bottomBase}
+                stroke={ink}
+                strokeWidth="2.6"
+                strokeLinejoin="round"
+              />
+              <path d="M136 251 L158 251 L169 298 L142 301 Z" fill={bottomShadow} opacity="0.6" />
+              <path
+                d="M84 256 L77 298 M102 256 L99 300 M126 256 L129 300 M144 256 L151 298"
+                stroke={ink}
+                strokeWidth="2"
+                opacity="0.55"
+                strokeLinecap="round"
+              />
+              <path
+                d="M61 291 Q114 298 167 291"
+                stroke={isPalette ? "#FFFDF9" : "#EC4899"}
+                strokeWidth="4"
+                fill="none"
+                strokeLinecap="round"
+              />
+            </g>
+          ) : (
+            <g>
+              <path
+                d="M68 250 L160 250 L163 294 L120 294 L114 282 L108 294 L65 294 Z"
+                fill={bottomBase}
+                stroke={ink}
+                strokeWidth="2.6"
+                strokeLinejoin="round"
+              />
+              <path d="M138 251 L159 251 L161 293 L140 293 Z" fill={bottomShadow} opacity="0.6" />
+              {isBall && (
+                <>
+                  <path d="M72 256 L70 291" stroke={OUTFIT_PALETTES["outfit-ball"].trim} strokeWidth="5" strokeLinecap="round" />
+                  <path d="M156 256 L158 291" stroke={OUTFIT_PALETTES["outfit-ball"].trim} strokeWidth="5" strokeLinecap="round" />
+                </>
+              )}
+              {isRocket && (
+                <rect x="68" y="250" width="92" height="10" rx="3" fill="#2457A7" stroke={ink} strokeWidth="2.2" />
+              )}
+            </g>
+          )}
+        </g>
+      )}
+
       {/* Anime Torso & Original School / Store Outfits (2-tone cel shaded) */}
       {!headOnly && (
         <g data-outfit={outfit || "default"}>
@@ -612,7 +992,9 @@ function AnimeCharacterSvg({
             d={
               m === "sad"
                 ? "M60 256 C62 208 78 186 114 186 C150 186 166 208 168 256 Z"
-                : "M56 256 C58 204 76 182 114 182 C152 182 170 204 172 256 Z"
+                : showFullBody
+                  ? "M58 256 C60 204 78 182 114 182 C150 182 168 204 170 256 Q114 263 58 256 Z"
+                  : "M56 256 C58 204 76 182 114 182 C152 182 170 204 172 256 Z"
             }
             fill={jacketBase}
             stroke={ink}
@@ -1014,6 +1396,7 @@ export function ThemedRafiqArt({
   outfit,
   className,
   headOnly = false,
+  fullBody = false,
 }: ThemedRafiqArtProps) {
   if (theme === "anime") {
     return (
@@ -1023,6 +1406,7 @@ export function ThemedRafiqArt({
         outfit={outfit}
         className={className}
         headOnly={headOnly}
+        fullBody={fullBody}
       />
     );
   }
@@ -1033,6 +1417,7 @@ export function ThemedRafiqArt({
       outfit={outfit}
       className={className}
       headOnly={headOnly}
+      fullBody={fullBody}
     />
   );
 }
