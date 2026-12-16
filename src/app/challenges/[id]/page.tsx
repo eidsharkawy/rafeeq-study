@@ -3,7 +3,7 @@
 import React, { use, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import confetti from "canvas-confetti";
-import { ArrowLeft, CheckCircle2, Send, Swords, XCircle, Play } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Send, Swords, XCircle, Play } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { RewardsCelebration } from "@/components/RewardsCelebration";
@@ -15,7 +15,7 @@ import { formatClock, type PublicQuestion } from "@/lib/learn-shared";
 import type { Fact } from "@/lib/times-content";
 
 type Started =
-  | { id: string; kind: "grade"; title: string; questions: PublicQuestion[]; saved_answers?: Record<string, string> }
+  | { id: string; kind: "grade"; title: string; questions: PublicQuestion[]; saved_answers?: Record<string, string>; resumed_answered?: number; active_sec?: number }
   | { id: string; kind: "times"; title: string; facts: Fact[]; seconds: number; saved_answers?: RunnerAnswer[]; seconds_left?: number };
 
 interface Result {
@@ -64,7 +64,8 @@ export default function ChallengeRunPage({ params }: { params: Promise<{ id: str
       setIndex(firstOpen === -1 ? Math.max(0, j.questions.length - 1) : firstOpen);
     }
     setReady(true);
-    startedAt.current = Date.now();
+    // Continue the active-time clock from where the earlier session left it.
+    startedAt.current = Date.now() - Math.max(0, Number(j.active_sec || 0)) * 1000;
   };
 
   useEffect(() => {
@@ -198,6 +199,11 @@ export default function ChallengeRunPage({ params }: { params: Promise<{ id: str
         <div className="h-2.5 rounded-full bg-[#F2EADB] border border-[#E4D9C8] overflow-hidden">
           <div className="h-full bg-[#9A6B16] transition-all" style={{ width: `${Math.round((answered / data.questions.length) * 100)}%` }} />
         </div>
+        {Boolean(data.resumed_answered) && (
+          <div className="rounded-2xl bg-[#2457A7]/10 border border-[#2457A7]/25 px-4 py-3 text-sm font-bold text-[#1F242B]" data-testid="challenge-resume-banner">
+            إنت بدأت التحدي ده قبل كده وجاوبت {data.resumed_answered} من {data.questions.length}، فبنكمّل من سؤال {Math.min(data.questions.length, (data.resumed_answered || 0) + 1)}. تقدر ترجع بزر «السابق» تشوف إجاباتك اللي فاتت، وهي مقفولة زي ما اخترتها.
+          </div>
+        )}
         <BattleProvider total={data.questions.length} setKey={`challenge:${data.id}`} lastResult={lastBattle} />
         {q && (
           <ChoiceQuestion
@@ -208,7 +214,19 @@ export default function ChallengeRunPage({ params }: { params: Promise<{ id: str
             onChange={(v) => setAnswers((a) => ({ ...a, [q.id]: v }))}
           />
         )}
-        <div className="rafiq-next-bar flex justify-end">
+        <div className="rafiq-next-bar flex justify-between gap-3">
+          {index > 0 ? (
+            <button
+              type="button"
+              onClick={() => setIndex((i) => Math.max(0, i - 1))}
+              data-testid="prev-challenge-question"
+              className="tactile-btn min-h-[48px] px-5 rounded-2xl font-bold inline-flex items-center gap-2 cursor-pointer"
+            >
+              <ArrowRight className="w-4 h-4" /> السابق
+            </button>
+          ) : (
+            <span />
+          )}
           {last ? (
             <button
               type="button"

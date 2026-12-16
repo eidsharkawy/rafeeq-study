@@ -102,8 +102,30 @@ export const LEARNING_DDL = `
 let schemaReady = false;
 export function ensureLearningSchema() {
   if (schemaReady) return;
-  getDb().exec(LEARNING_DDL);
+  const d = getDb();
+  d.exec(LEARNING_DDL);
+  // Active-time tracking for grade challenges: a student who leaves and
+  // resumes hours later must not have the gap counted as solving time.
+  const cols = d.prepare("PRAGMA table_info(challenge_entries)").all() as Array<{ name: string }>;
+  if (!cols.some((c) => c.name === "active_sec")) d.exec("ALTER TABLE challenge_entries ADD COLUMN active_sec INTEGER NOT NULL DEFAULT 0");
+  if (!cols.some((c) => c.name === "last_seen_at")) d.exec("ALTER TABLE challenge_entries ADD COLUMN last_seen_at TEXT");
   schemaReady = true;
+}
+
+/** Accumulate active solving time since the last recorded action. */
+function touchChallengeActivity(childId: string, challengeId: string): number {
+  const d = db();
+  const entry = d
+    .prepare("SELECT active_sec, last_seen_at FROM challenge_entries WHERE challenge_id = ? AND child_id = ? AND completed_at IS NULL")
+    .get(challengeId, childId) as { active_sec: number; last_seen_at: string | null } | undefined;
+  if (!entry) return 0;
+  const now = Date.now();
+  const last = entry.last_seen_at ? Date.parse(entry.last_seen_at) : NaN;
+  const delta = Number.isFinite(last) ? Math.min(1800, Math.max(0, Math.round((now - last) / 1000))) : 0;
+  const active = Math.max(0, Number(entry.active_sec || 0)) + delta;
+  d.prepare("UPDATE challenge_entries SET active_sec = ?, last_seen_at = ? WHERE challenge_id = ? AND child_id = ? AND completed_at IS NULL")
+    .run(active, new Date(now).toISOString(), challengeId, childId);
+  return active;
 }
 function db() {
   ensureLearningSchema();
@@ -1567,7 +1589,7 @@ export function startChallenge(childId: string, challengeId: string) {
     | { completed_at: string | null; started_at: string; answers_json: string }
     | undefined;
   if (entry?.completed_at) return { error: "خلصت تحدي النهارده، استنى تحدي بكره", status: 409 };
-  if (!entry) d.prepare("INSERT INTO challenge_entries (challenge_id, child_id, started_at) VALUES (?, ?, ?)").run(challengeId, childId, nowIso());
+  if (!entry) d.prepare("INSERT INTO challenge_entries (challenge_id, child_id, started_at, last_seen_at) VALUES (?, ?, ?, ?)").run(challengeId, childId, nowIso(), nowIso());
   const payload = JSON.parse(r.ch.payload_json);
   const startedAt = entry?.started_at || nowIso();
   if (r.ch.kind === "times") {
@@ -1600,9 +1622,21 @@ export function startChallenge(childId: string, challengeId: string) {
     });
   const saved = parseSavedAnswers(entry?.answers_json);
   const shown = new Set(questions.map((q) => q.id));
+  const savedShown = Object.fromEntries(Object.entries(saved).filter(([k]) => shown.has(k)));
+  // Resuming: the time away is not solving time, so restart the activity
+  // clock from now instead of counting the whole gap in the duration.
+  if (entry) {
+    d.prepare("UPDATE challenge_entries SET last_seen_at = ? WHERE challenge_id = ? AND child_id = ? AND completed_at IS NULL")
+      .run(nowIso(), challengeId, childId);
+  }
+  const activeRow = entry
+    ? (d.prepare("SELECT active_sec FROM challenge_entries WHERE challenge_id = ? AND child_id = ?").get(challengeId, childId) as { active_sec: number } | undefined)
+    : undefined;
   return {
     id: r.ch.id, kind: "grade" as const, title: r.ch.title, questions,
-    saved_answers: Object.fromEntries(Object.entries(saved).filter(([k]) => shown.has(k))),
+    saved_answers: savedShown,
+    resumed_answered: Object.keys(savedShown).length,
+    active_sec: Math.max(0, Number(activeRow?.active_sec || 0)),
   };
 }
 
@@ -1642,6 +1676,7 @@ export function saveChallengeAnswers(childId: string, challengeId: string, answe
     return { ok: true as const, saved_answers: prefix };
   }
   const ids: string[] = payload.question_ids || [];
+  touchChallengeActivity(childId, challengeId);
   const merged = mergeSavedAnswers(parseSavedAnswers(entry.answers_json), answersRaw, new Set(ids));
   d.prepare("UPDATE challenge_entries SET answers_json = ? WHERE challenge_id = ? AND child_id = ? AND completed_at IS NULL")
     .run(JSON.stringify(merged).slice(0, 20000), challengeId, childId);
@@ -1658,7 +1693,12 @@ export function submitChallenge(childId: string, challengeId: string, body: { an
   if (!entry) return { error: "ابدأ التحدي الأول", status: 400 };
   if (entry.completed_at) return { error: "اتسجلت نتيجتك قبل كده", status: 409 };
   const payload = JSON.parse(r.ch.payload_json);
-  const duration = Math.max(1, Math.round((Date.now() - new Date(entry.started_at).getTime()) / 1000));
+  // Grade challenges use accumulated active time (resume gaps excluded);
+  // the timed times-table challenge keeps wall-clock duration.
+  const duration =
+    r.ch.kind === "grade"
+      ? Math.max(1, touchChallengeActivity(childId, challengeId))
+      : Math.max(1, Math.round((Date.now() - new Date(entry.started_at).getTime()) / 1000));
   let score = 0;
   let total = 0;
   let points = 0;
@@ -1757,6 +1797,7 @@ export function checkChallengeAnswer(
   const saved = parseSavedAnswers(entry.answers_json);
   const locked = saved[questionId];
   if (given !== "" && !locked) {
+    touchChallengeActivity(childId, challengeId);
     saved[questionId] = given;
     d.prepare("UPDATE challenge_entries SET answers_json = ? WHERE challenge_id = ? AND child_id = ? AND completed_at IS NULL")
       .run(JSON.stringify(saved).slice(0, 20000), challengeId, childId);
