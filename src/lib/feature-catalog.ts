@@ -82,6 +82,7 @@ export const FEATURE_CATALOG: FeatureEntry[] = [
   { id: "exam-simulator", title: "امتحان محاكي كامل", desc: "محاكاة امتحان كاملة بالوقت والتصحيح", href: "/exam-simulator", group: "play", audience: "kid", keywords: "محاكي امتحان كامل وقت", newId: "exam-simulator" },
   // ---- تقدمي وجوايزي
   { id: "levels", title: "خريطة المستويات", desc: "شوف مستواك وطريقك للمستوى الجاي", href: "/levels", group: "progress", audience: "kid", keywords: "مستويات خريطة تقدم نقاط", core: true },
+  { id: "student-settings", title: "إعداداتي ومظهر رفيق", desc: "غيّر الثيم: ريترو أو كرتوني أو أنمي، وظبّط الصوت وشكل التطبيق", href: "/levels#student-settings", group: "progress", audience: "kid", keywords: "إعدادات مظهر رفيق ثيم ريترو كرتوني أنمي شكل ألوان شخصية صوت", core: true },
   { id: "journey", title: "خريطة رحلة التعلم", desc: "رحلتك في التعلم محطة محطة", href: "/journey", group: "progress", audience: "kid", keywords: "رحلة خريطة تعلم محطات", newId: "journey" },
   { id: "store", title: "متجر رفيق", desc: "لبّس رفيق واشتري إكسسوارات بنجومك", href: "/store", group: "progress", audience: "kid", keywords: "متجر لبس إكسسوارات نجوم شراء", core: true, newId: "store" },
   { id: "honor", title: "لوحة شرف العيلة", desc: "أبطال العيلة في المذاكرة", href: "/honor", group: "progress", audience: "kid", keywords: "شرف لوحة أبطال عيلة", newId: "honor" },

@@ -24,6 +24,7 @@ import {
   CalendarCheck,
   ClipboardCheck,
   Moon,
+  Settings,
   Sun,
   Type,
 } from "lucide-react";
@@ -245,13 +246,17 @@ export function AppShell({
           <div className="flex items-center gap-[5px] shrink-0">
             {!isParentShell && !authenticated && studentAuthenticated && activeChild && (
               <div className="flex items-center gap-[5px]">
-                <div
-                  title={activeChild.name}
-                  className="flex items-center gap-[6px] px-[8px] min-h-[42px] rounded-[12px] bg-[#FFFDF9] border border-[#E4D9C8] text-[13px] sm:text-[14px] font-bold text-[#1F242B]"
+                <Link
+                  href="/levels#student-settings"
+                  title="إعداداتي ومظهر رفيق"
+                  aria-label="إعداداتي ومظهر رفيق"
+                  data-testid="student-settings-link-header"
+                  className="flex items-center gap-[6px] px-[8px] min-h-[42px] rounded-[12px] bg-[#FFFDF9] border border-[#E4D9C8] hover:border-[#7A4FB5] text-[13px] sm:text-[14px] font-bold text-[#1F242B]"
                 >
                   <ChildAvatarBadge avatar={activeChild.avatar} size="sm" />
                   <span className="max-w-[52px] min-[480px]:max-w-[88px] sm:max-w-[128px] 2xl:max-w-[160px] truncate">{activeChild.name}</span>
-                </div>
+                  <Settings className="w-[16px] h-[16px] shrink-0 text-[#7A4FB5]" aria-hidden="true" />
+                </Link>
                 <button
                   type="button"
                   onClick={studentLogout}

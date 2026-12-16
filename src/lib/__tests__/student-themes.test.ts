@@ -355,6 +355,26 @@ describe("CSS dark + theme combinations and settings UI wiring", () => {
     expect(picker).not.toContain("min-h-[92px]");
   });
 
+  it("student settings/theme picker is reachable from header, progress tab, KG home, and Discover", () => {
+    const shell = readProjectFile("src/components/AppShell.tsx");
+    expect(shell).toContain('data-testid="student-settings-link-header"');
+    expect(shell).toContain('href="/levels#student-settings"');
+    const home = readProjectFile("src/components/MyStudyHome.tsx");
+    expect(home).toContain('data-testid="student-settings-link-progress"');
+    expect(home).toContain("إعداداتي ومظهر رفيق");
+    const kg = readProjectFile("src/components/KgHomeCard.tsx");
+    expect(kg).toContain('data-testid="student-settings-link-kg"');
+    const levels = readProjectFile("src/app/levels/page.tsx");
+    expect(levels).toContain('id="student-settings"');
+    expect(levels).toContain('window.location.hash === "#student-settings"');
+    // Settings/theme picker sits above the levels map so it is on the
+    // first screen, not buried below the map and gamification panel.
+    expect(levels.indexOf('id="student-settings"')).toBeLessThan(levels.indexOf("<LevelsMapCard"));
+    const catalog = readProjectFile("src/lib/feature-catalog.ts");
+    expect(catalog).toContain('id: "student-settings"');
+    expect(catalog).toContain('href: "/levels#student-settings"');
+  });
+
   it("gives cartoon a distinct pale-sky, sky-blue, coral, and yellow palette in light and dark without tangerine", () => {
     const css = readProjectFile("src/app/globals.css");
     const retroMeta = STUDENT_THEMES.find((t) => t.id === "retro")!;

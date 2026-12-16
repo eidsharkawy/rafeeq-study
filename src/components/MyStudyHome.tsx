@@ -15,6 +15,7 @@ import {
   Lock,
   Map as MapIcon,
   MoonStar,
+  Palette,
   PartyPopper,
   PlayCircle,
   ScrollText,
@@ -668,6 +669,22 @@ export function MyStudyHome({
               صفحة المستويات <ChevronLeft className="w-4 h-4" />
             </Link>
           </div>
+          <Link
+            href="/levels#student-settings"
+            data-testid="student-settings-link-progress"
+            className="tactile-card tactile-card-interactive mb-4 flex min-h-[76px] items-center gap-3 rounded-3xl p-4 text-right"
+          >
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#7A4FB5]/12 text-[#7A4FB5]">
+              <Palette className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="font-extrabold text-[#1F242B]">إعداداتي ومظهر رفيق</span>
+              <span className="mt-0.5 block text-sm font-bold text-[#5C6370]">
+                غيّر الثيم: ريترو أو كرتوني أو أنمي، وظبّط الصوت وشكل التطبيق
+              </span>
+            </span>
+            <ChevronLeft className="h-5 w-5 shrink-0 text-[#7A4FB5]" aria-hidden="true" />
+          </Link>
           <Link
             href="/my-history"
             data-testid="my-history-link-progress"
