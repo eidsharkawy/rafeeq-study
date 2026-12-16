@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { BookOpen } from "lucide-react";
 import { LegalFooter } from "./LegalFooter";
 import { BackButton } from "./BackButton";
+import { RafiqBrandMark } from "./RafiqBrandMark";
 
 export function LegalDocument({
   title,
@@ -17,10 +17,10 @@ export function LegalDocument({
         <div className="text-center space-y-2.5">
           <Link
             href="/"
-            className="w-16 h-16 rounded-3xl bg-[#C44A20] text-[#FFFDF9] flex items-center justify-center shadow-[0_5px_0_0_#8E3414] mx-auto"
+            className="inline-flex mx-auto"
             aria-label="رفيق المذاكرة"
           >
-            <BookOpen className="w-8 h-8" />
+            <RafiqBrandMark size="lg" alt="رفيق المذاكرة" />
           </Link>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B] leading-snug">
             {title}

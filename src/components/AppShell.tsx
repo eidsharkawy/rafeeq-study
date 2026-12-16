@@ -5,7 +5,6 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  BookOpen,
   Check,
   ChevronDown,
   Compass,
@@ -33,6 +32,7 @@ import { featureForPathname } from "@/lib/feature-catalog";
 import { markFeatureSeen } from "@/lib/new-features";
 import { useApp } from "./AppProvider";
 import { BackButton } from "./BackButton";
+import { RafiqBrandMark } from "./RafiqBrandMark";
 
 /**
  * Header sizing note: every size in the top bar (and the shared
@@ -211,9 +211,11 @@ export function AppShell({
         <div className="max-w-[1200px] 2xl:max-w-[1488px] mx-auto px-[16px] sm:px-[24px] h-[68px] flex items-center justify-between gap-[8px]">
           {/* Brand: name always, tagline only where there is room. */}
           <Link href="/" className="flex items-center gap-[10px] group shrink-0 min-h-[44px] min-w-[44px]">
-            <div className="w-[40px] h-[40px] shrink-0 rounded-[16px] bg-[#C44A20] text-[#FFFDF9] flex items-center justify-center shadow-[0_3px_0_0_#8E3414] group-hover:scale-105 transition-transform">
-              <BookOpen className="w-[20px] h-[20px]" />
-            </div>
+            <RafiqBrandMark
+              size="sm"
+              alt="رفيق المذاكرة"
+              className="group-hover:scale-105 transition-transform"
+            />
             <div className="leading-tight hidden sm:block">
               <div className={`font-bold text-[18px] leading-[22px] tracking-tight whitespace-nowrap ${isParentShell ? "text-[#FFFDF9]" : "text-[#1F242B]"}`}>
                 {isParentShell ? (isTeacher ? "رفيق | المدرس" : "رفيق | ولي الأمر") : "رفيق"}

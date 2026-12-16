@@ -3,9 +3,10 @@
 import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BookOpen, Eye, EyeOff, KeyRound, LogIn, User } from "lucide-react";
+import { Eye, EyeOff, KeyRound, LogIn, User } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { LegalFooter } from "./LegalFooter";
+import { RafiqBrandMark } from "./RafiqBrandMark";
 
 export function StudentLoginGate() {
   const router = useRouter();
@@ -62,14 +63,13 @@ export function StudentLoginGate() {
       <div className="w-full max-w-md space-y-5">
         <div className="text-center space-y-2.5">
           <div
-            className="w-16 h-16 rounded-3xl bg-[#C44A20] text-[#FFFDF9] flex items-center justify-center shadow-[0_5px_0_0_#8E3414] mx-auto select-none touch-none"
+            className="mx-auto w-fit select-none touch-none"
             onPointerDown={startPress}
             onPointerUp={cancelPress}
             onPointerLeave={cancelPress}
             onContextMenu={(e) => e.preventDefault()}
-            aria-hidden="true"
           >
-            <BookOpen className="w-8 h-8" />
+            <RafiqBrandMark size="lg" alt="شعار رفيق المذاكرة" />
           </div>
           <div className="text-sm font-extrabold text-[#C44A20] tracking-wide">رفيق المذاكرة</div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B]">
