@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Check,
+  ChevronLeft,
   Compass,
   Ear,
   FlaskConical,
@@ -26,7 +27,7 @@ import { ThemePairPreview } from "@/components/learn/BattleCharacters";
 const ENGLISH_ARCADE = [
   {
     href: "/play/all-words/word-catch",
-    title: "صياد الكلمات 🎈",
+    title: "صياد الكلمات",
     desc: "اصطد البالون الصح قبل ما يطير",
     Icon: Sparkles,
     color: "bg-[#C44A20]",
@@ -34,7 +35,7 @@ const ENGLISH_ARCADE = [
   },
   {
     href: "/play/all-words/memory-flip",
-    title: "لعبة الذاكرة 🃏",
+    title: "لعبة الذاكرة",
     desc: "اقلب البطاقات وطابق الكلمة بمعناها",
     Icon: Layers,
     color: "bg-[#7A4FB5]",
@@ -42,7 +43,7 @@ const ENGLISH_ARCADE = [
   },
   {
     href: "/play/all-words/sentence-hero",
-    title: "سباق البطل 🏁",
+    title: "سباق البطل",
     desc: "اسبق المنافس بشخصيتك المختارة",
     Icon: Gamepad2,
     color: "bg-[#146B5E]",
@@ -50,7 +51,7 @@ const ENGLISH_ARCADE = [
   },
   {
     href: "/play/all-words/listen-pick",
-    title: "اسمع واختار 🎧",
+    title: "اسمع واختار",
     desc: "اسمع النطق الإنجليزي واختار المعنى",
     Icon: Ear,
     color: "bg-[#2457A7]",
@@ -58,7 +59,7 @@ const ENGLISH_ARCADE = [
   },
   {
     href: "/play/all-words/match-pairs",
-    title: "توصيل الكلمات 🧩",
+    title: "توصيل الكلمات",
     desc: "وصّل كل كلمة إنجليزية بمعناها",
     Icon: Puzzle,
     color: "bg-[#9A6B16]",
@@ -66,7 +67,7 @@ const ENGLISH_ARCADE = [
   },
   {
     href: "/play/all-words/spell-builder",
-    title: "رتّب الحروف ⌨️",
+    title: "رتّب الحروف",
     desc: "ركّب حروف الكلمة الإنجليزية صح",
     Icon: Keyboard,
     color: "bg-[#B85C38]",
@@ -74,7 +75,7 @@ const ENGLISH_ARCADE = [
   },
   {
     href: "/word-sprint",
-    title: "تحدي الكلمات في دقيقة ⏱️",
+    title: "تحدي الكلمات في دقيقة",
     desc: "كام كلمة إنجليزية تقدر تحلها في 60 ثانية؟",
     Icon: Timer,
     color: "bg-[#7A4FB5]",
@@ -85,42 +86,42 @@ const ENGLISH_ARCADE = [
 const ADVENTURE_GAMES = [
   {
     href: "/adventure",
-    title: "مغامرة رفيق 🚪",
+    title: "مغامرة رفيق",
     desc: "قصة تفاعلية بأبواب تتفتح بإجاباتك",
     Icon: Compass,
     color: "bg-[#C44A20]",
   },
   {
     href: "/treasure-map",
-    title: "خريطة الكنز 🗺️",
+    title: "خريطة الكنز",
     desc: "اجمع مفاتيح الجزر وافتح صندوق الكنز",
     Icon: MapIcon,
     color: "bg-[#146B5E]",
   },
   {
     href: "/virtual-lab",
-    title: "المعمل التفاعلي 🧪",
+    title: "المعمل التفاعلي",
     desc: "اسحب الأدوات وجرّب التفاعلات العلمية بنفسك",
     Icon: FlaskConical,
     color: "bg-[#2457A7]",
   },
   {
     href: "/duel",
-    title: "تحدي أخ مباشر ⚔️",
+    title: "تحدي أخ مباشر",
     desc: "نافس أخوك في نفس الأسئلة في نفس الوقت",
     Icon: Swords,
     color: "bg-[#7A4FB5]",
   },
   {
     href: "/family-live",
-    title: "تحدي العيلة المباشر 👨‍👩‍👧‍👦",
+    title: "تحدي العيلة المباشر",
     desc: "مسابقة جماعية لبابا وماما والأولاد",
     Icon: Users,
     color: "bg-[#9A6B16]",
   },
   {
     href: "/times-tables",
-    title: "تحدي جدول الضرب ✖️",
+    title: "تحدي جدول الضرب",
     desc: "تدريب سريع ومعركة مع جدول الضرب",
     Icon: Gamepad2,
     color: "bg-[#146B5E]",
@@ -218,10 +219,16 @@ export default function GamesArcadePage() {
 
         <section className="tactile-card rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-extrabold text-[#1F242B]">🎮 ألعاب كل المواد</h2>
+            <h2 className="text-lg font-extrabold text-[#1F242B] flex items-center gap-2">
+              <Gamepad2 className="w-5 h-5 text-[#C44A20] shrink-0" aria-hidden="true" />
+              <span>ألعاب كل المواد</span>
+            </h2>
             <p className="text-sm font-bold text-[#5C6370]">العربي والرياضيات والعلوم والدراسات والدين — افتح أي درس وادخل تبويب «اختبار» هتلاقي ألعابه بمحتواه.</p>
           </div>
-          <Link href="/library" className="tactile-btn tactile-btn-primary min-h-[48px] px-5 py-2.5 rounded-2xl text-sm font-extrabold inline-flex items-center">اختار مادة والعب ▶</Link>
+          <Link href="/library" className="tactile-btn tactile-btn-primary min-h-[48px] px-5 py-2.5 rounded-2xl text-sm font-extrabold inline-flex items-center gap-1.5">
+            <span>اختار مادة والعب</span>
+            <ChevronLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+          </Link>
         </section>
 
         {/* ألعاب اللغة الإنجليزية التفاعلية */}

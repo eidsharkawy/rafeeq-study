@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { Printer, Award } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
+import { ChildAvatarBadge } from "@/components/ChildAvatarBadge";
 
 interface Board {
   weekFrom: string; weekTo: string;
@@ -33,7 +34,7 @@ function Inner() {
       <div className="grid sm:grid-cols-2 gap-4">
         {data.children.map((c) => (
           <section key={c.child.id} className="tactile-card rounded-3xl p-6 text-center space-y-3">
-            <div className="text-6xl">{c.child.avatar}</div>
+            <ChildAvatarBadge avatar={c.child.avatar} size="xl" label={c.child.name} className="mx-auto" />
             <div className="font-extrabold text-2xl">{c.child.name}</div>
             <div className="text-xs font-bold text-[#5C6370]">{c.child.grade_level} • المستوى {c.level}</div>
             <ul className="space-y-2 text-right">

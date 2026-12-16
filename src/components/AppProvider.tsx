@@ -20,6 +20,7 @@ import {
   type ThemePref,
 } from "@/lib/eight-ideas-core";
 import { parseCompanionMode, parseRafiqCharacter, type CompanionMode, type RafiqCharacter } from "@/lib/rafiq-companion-core";
+import { isPublicAuthRoute as checkPublicAuthRoute } from "@/lib/public-routes";
 import { StudentLoginGate } from "./StudentLoginGate";
 import { PageSkeleton } from "./PageSkeleton";
 
@@ -452,14 +453,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }).catch(() => {});
   }, []);
 
-  const isPublicAuthRoute = Boolean(
-    pathname?.startsWith("/parent") ||
-      pathname?.startsWith("/login") ||
-      pathname?.startsWith("/privacy") ||
-      pathname?.startsWith("/terms") ||
-      pathname?.startsWith("/delete-account") ||
-      pathname?.startsWith("/offline")
-  );
+  const isPublicAuthRoute = checkPublicAuthRoute(pathname);
   const mustShowStudentLogin =
     !isPublicAuthRoute && authLoaded && !studentAuthenticated && !authenticated;
 

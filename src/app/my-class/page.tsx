@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Award, ChevronLeft, ClipboardList, Hourglass, LogOut, Printer, School, Trophy } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { NewBadge } from "@/components/NewBadge";
+import { ChildAvatarBadge } from "@/components/ChildAvatarBadge";
 
 /**
  * «فصلي 🏫»: the student joins their teacher's class with a code, sees the
@@ -117,7 +118,7 @@ function MyClassContent() {
           <School className="w-3.5 h-3.5" /> فصل مدرستي
         </div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B] flex flex-wrap items-center gap-2">
-          فصلي 🏫 <NewBadge featureId="my-class" />
+          فصلي <NewBadge featureId="my-class" />
         </h1>
         <p className="text-sm font-bold text-[#5C6370]">
           ادخل كود الفصل اللي المدرس اداهولك، وهو هيوافق على طلبك. بعدها كويزات الفصل هتوصلك هنا وفي صفحة الاختبارات.
@@ -174,7 +175,7 @@ function MyClassContent() {
                     <h2 className="text-xl font-extrabold text-[#1F242B]">{m.class_name}</h2>
                     <p className="text-sm font-bold text-[#5C6370]">
                       {m.subject} • {m.grade_level} • مع {m.teacher_name}
-                      {m.school_name ? ` • 🏫 ${m.school_name}` : ""}
+                      {m.school_name ? ` • ${m.school_name}` : ""}
                     </p>
                   </div>
                   {m.status === "approved" ? (
@@ -201,7 +202,7 @@ function MyClassContent() {
                     {(m.competitions || []).length > 0 && (
                       <div className="space-y-2.5">
                         <h3 className="font-extrabold text-[#1F242B] flex items-center gap-2">
-                          <Trophy className="w-5 h-5 text-[#E6A817]" /> مسابقات الفصل 🏆
+                          <Trophy className="w-5 h-5 text-[#E6A817]" /> مسابقات الفصل
                         </h3>
                         {m.competitions.map((c) => (
                           <div key={c.id} className="rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] p-4 space-y-2.5">
@@ -219,7 +220,7 @@ function MyClassContent() {
                                 {c.top.map((e) => (
                                   <li key={e.rank} className="flex items-center gap-3 rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] px-3.5 py-2">
                                     <span className="font-extrabold w-8 text-center shrink-0">{e.rank === 1 ? "🥇" : e.rank === 2 ? "🥈" : "🥉"}</span>
-                                    <span className="text-xl shrink-0" aria-hidden="true">{e.avatar}</span>
+                                    <ChildAvatarBadge avatar={e.avatar} size="md" />
                                     <span className="font-extrabold text-[#1F242B] truncate">{e.first_name}</span>
                                     <span className="ms-auto text-xs font-extrabold text-[#146B5E] shrink-0">{e.best_score}/{e.total} ({e.best_pct}%)</span>
                                   </li>
@@ -245,7 +246,7 @@ function MyClassContent() {
                     {(m.certificates || []).length > 0 && (
                       <div className="space-y-2.5">
                         <h3 className="font-extrabold text-[#1F242B] flex items-center gap-2">
-                          <Award className="w-5 h-5 text-[#7A4FB5]" /> شهاداتي 🎓
+                          <Award className="w-5 h-5 text-[#7A4FB5]" /> شهاداتي
                         </h3>
                         <style>{`@media print { body * { visibility: hidden !important; } .cert-print-area, .cert-print-area * { visibility: visible !important; } .cert-print-area { position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; } }`}</style>
                         <div className="grid gap-3 sm:grid-cols-2">
@@ -278,7 +279,7 @@ function MyClassContent() {
                     {m.honor && (
                       <div className="space-y-2">
                         <h3 className="font-extrabold text-[#1F242B] flex items-center gap-2">
-                          <Award className="w-5 h-5 text-[#E6A817]" /> لوحة شرف الفصل 🏆
+                          <Award className="w-5 h-5 text-[#E6A817]" /> لوحة شرف الفصل
                         </h3>
                         <ol className="space-y-2">
                           {m.honor.top.map((h) => (
@@ -286,7 +287,7 @@ function MyClassContent() {
                               <span className="font-extrabold w-8 text-center">
                                 {h.rank === 1 ? "🥇" : h.rank === 2 ? "🥈" : "🥉"}
                               </span>
-                              <span className="text-2xl" aria-hidden="true">{h.avatar}</span>
+                              <ChildAvatarBadge avatar={h.avatar} size="md" />
                               <span className="font-extrabold text-[#1F242B]">{h.first_name}</span>
                               <span className="ms-auto text-sm font-extrabold text-[#5C6370]">⭐ {h.class_points}</span>
                             </li>
@@ -301,7 +302,7 @@ function MyClassContent() {
                     {m.school_honor && (
                       <div className="space-y-2">
                         <h3 className="font-extrabold text-[#1F242B] flex items-center gap-2">
-                          <Trophy className="w-5 h-5 text-[#146B5E]" /> لوحة شرف المدرسة «{m.school_honor.school_name}» 🏫
+                          <Trophy className="w-5 h-5 text-[#146B5E]" /> لوحة شرف المدرسة «{m.school_honor.school_name}»
                         </h3>
                         <ol className="space-y-2">
                           {m.school_honor.top.map((h) => (
@@ -309,7 +310,7 @@ function MyClassContent() {
                               <span className="font-extrabold w-8 text-center shrink-0">
                                 {h.rank === 1 ? "🥇" : h.rank === 2 ? "🥈" : "🥉"}
                               </span>
-                              <span className="text-2xl shrink-0" aria-hidden="true">{h.avatar}</span>
+                              <ChildAvatarBadge avatar={h.avatar} size="md" />
                               <span className="font-extrabold text-[#1F242B] truncate">{h.first_name}</span>
                               <span className="text-xs font-bold text-[#5C6370] truncate">{h.class_name}</span>
                               <span className="ms-auto text-sm font-extrabold text-[#5C6370] shrink-0">⭐ {h.class_points}</span>

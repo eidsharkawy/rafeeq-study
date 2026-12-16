@@ -33,6 +33,7 @@ import { markFeatureSeen } from "@/lib/new-features";
 import { useApp } from "./AppProvider";
 import { BackButton } from "./BackButton";
 import { RafiqBrandMark } from "./RafiqBrandMark";
+import { ChildAvatarBadge } from "./ChildAvatarBadge";
 
 /**
  * Header sizing note: every size in the top bar (and the shared
@@ -248,7 +249,7 @@ export function AppShell({
                   title={activeChild.name}
                   className="flex items-center gap-[6px] px-[8px] min-h-[42px] rounded-[12px] bg-[#FFFDF9] border border-[#E4D9C8] text-[13px] sm:text-[14px] font-bold text-[#1F242B]"
                 >
-                  <span className="text-[16px] leading-none shrink-0">{activeChild.avatar || "🦁"}</span>
+                  <ChildAvatarBadge avatar={activeChild.avatar} size="sm" />
                   <span className="max-w-[52px] min-[480px]:max-w-[88px] sm:max-w-[128px] 2xl:max-w-[160px] truncate">{activeChild.name}</span>
                 </div>
                 <button
@@ -258,7 +259,7 @@ export function AppShell({
                   aria-label="تسجيل الخروج"
                   className="flex items-center justify-center w-[40px] h-[40px] sm:w-[42px] sm:h-[42px] shrink-0 rounded-[12px] bg-[#FFFDF9] border border-[#E4D9C8] hover:border-[#C93B3B] text-[#C93B3B] transition-colors cursor-pointer"
                 >
-                  <LogOut className="w-[16px] h-[16px]" />
+                  <LogOut className="w-[16px] h-[16px] rtl:-scale-x-100" />
                 </button>
               </div>
             )}
@@ -273,7 +274,7 @@ export function AppShell({
                       className="flex items-center gap-[6px] px-[8px] min-h-[42px] rounded-[12px] bg-[#FFFDF9] border border-[#E4D9C8] hover:border-[#2457A7] text-[13px] sm:text-[14px] font-bold text-[#1F242B] cursor-pointer"
                       title={activeChild.name}
                     >
-                      <span className="text-[16px] leading-none shrink-0">{activeChild.avatar || "🦁"}</span>
+                      <ChildAvatarBadge avatar={activeChild.avatar} size="sm" />
                       <span className="hidden min-[480px]:block max-w-[88px] sm:max-w-[128px] 2xl:max-w-[160px] truncate">{activeChild.name}</span>
                       <ChevronDown className="w-[14px] h-[14px] shrink-0 text-[#5C6370]" />
                     </button>
@@ -302,7 +303,7 @@ export function AppShell({
                                 }`}
                               >
                                 <div className="flex items-center gap-[8px] min-w-0">
-                                  <span className="text-[20px] leading-none">{ch.avatar}</span>
+                                  <ChildAvatarBadge avatar={ch.avatar} size="md" />
                                   <div className="min-w-0">
                                     <div className="text-[13px] font-bold truncate">{ch.name}</div>
                                     {ch.grade_level && (
@@ -343,7 +344,7 @@ export function AppShell({
                       : "flex items-center justify-center w-[40px] h-[40px] sm:w-[42px] sm:h-[42px] shrink-0 rounded-[12px] bg-[#FFFDF9] border border-[#E4D9C8] hover:border-[#C93B3B] text-[#C93B3B] transition-colors cursor-pointer"
                   }
                 >
-                  <LogOut className="w-[16px] h-[16px]" />
+                  <LogOut className="w-[16px] h-[16px] rtl:-scale-x-100" />
                   {isParentShell && <span className="hidden sm:inline whitespace-nowrap">{isTeacher ? "خروج" : "خروج ولي الأمر"}</span>}
                 </button>
               </div>

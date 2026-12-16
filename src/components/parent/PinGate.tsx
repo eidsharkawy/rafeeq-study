@@ -22,6 +22,7 @@ import happyFace from "../../../assets/رفيق فرحان بالإجابة ال
 import { useApp } from "../AppProvider";
 import { LegalFooter } from "../LegalFooter";
 import { PublicShell } from "../PublicShell";
+import { shouldShowTeacherEntry } from "@/lib/public-routes";
 
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
   account_disabled: "تم تعطيل هذا الحساب مؤقتاً. تواصل مع إدارة التطبيق.",
@@ -455,7 +456,7 @@ export function PinGate({ onUnlocked }: { onUnlocked: () => void }) {
             </div>
           </div>
 
-          {teacherClassesEnabled && (
+          {shouldShowTeacherEntry(teacherClassesEnabled) && (
             <div className="flex justify-center">
               <Link
                 href="/teacher"

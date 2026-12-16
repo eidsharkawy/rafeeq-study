@@ -18,6 +18,9 @@ import {
   Users,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { PublicShell } from "@/components/PublicShell";
+import { LegalFooter } from "@/components/LegalFooter";
+import { ChildAvatarBadge } from "@/components/ChildAvatarBadge";
 import { GRADE_OPTIONS } from "@/lib/grades";
 import {
   Phase2Sections,
@@ -238,44 +241,51 @@ function TeacherContent() {
   };
 
   if (loading && !data && !gate) {
-    return <div className="max-w-3xl mx-auto h-64 rounded-3xl bg-[#F2EADB] animate-pulse" />;
+    return (
+      <div className="retro-paper-bg min-h-dvh flex items-center justify-center px-4">
+        <div className="max-w-md w-full h-64 rounded-3xl bg-[#F2EADB] animate-pulse" />
+      </div>
+    );
   }
 
   if (gate) {
     return (
-      <div className="max-w-md mx-auto space-y-4">
-        <section className="tactile-card rounded-3xl p-6 sm:p-8 text-center space-y-4">
-          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#146B5E]/12 text-[#146B5E]">
-            <GraduationCap className="h-8 w-8" aria-hidden="true" />
-          </span>
-          <h1 className="text-2xl font-extrabold text-[#1F242B]">للمدرسين 🏫</h1>
-          {pendingApproval || gate.code === "login" ? (
-            <>
-              <p className="text-sm font-bold text-[#5C6370] leading-relaxed">
-                {pendingApproval
-                  ? "طلبك وصل ولسه في انتظار اعتماد إدارة رفيق. أول ما تتقبل كمدرس هتقدر تعمل فصلك من هنا."
-                  : "سجّل دخولك بحساب جوجل، وإدارة رفيق هتعتمد حسابك كمدرس. بعد الاعتماد هتعمل فصلك وتضم طلابك بكود انضمام."}
-              </p>
-              <a
-                href="/api/auth/google/start"
-                className="tactile-btn tactile-btn-primary w-full min-h-[48px] px-4 py-3 rounded-2xl text-sm font-extrabold inline-flex items-center justify-center gap-2"
-              >
-                تسجيل الدخول بجوجل
-              </a>
-            </>
-          ) : (
-            <p className="text-sm font-bold text-[#5C6370] leading-relaxed">{gate.error}</p>
-          )}
-          <div className="flex flex-wrap justify-center gap-2 text-xs font-bold">
-            <Link href="/parent" className="text-[#2457A7] hover:underline min-h-[44px] inline-flex items-center px-2">
-              لوحة ولي الأمر
-            </Link>
-            <Link href="/login" className="text-[#2457A7] hover:underline min-h-[44px] inline-flex items-center px-2">
-              دخول الطالب
-            </Link>
-          </div>
-        </section>
-      </div>
+      <PublicShell maxWidth="reading" backHref="/login" backLabel="دخول الطالب">
+        <div className="max-w-md mx-auto w-full space-y-5">
+          <section className="tactile-card rounded-3xl p-6 sm:p-8 text-center space-y-4 bg-[#FFFDF9]">
+            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#146B5E]/12 text-[#146B5E]">
+              <GraduationCap className="h-8 w-8" aria-hidden="true" />
+            </span>
+            <h1 className="text-2xl font-extrabold text-[#1F242B]">للمدرسين</h1>
+            {pendingApproval || gate.code === "login" ? (
+              <>
+                <p className="text-sm font-bold text-[#5C6370] leading-relaxed">
+                  {pendingApproval
+                    ? "طلبك وصل ولسه في انتظار اعتماد إدارة رفيق. أول ما تتقبل كمدرس هتقدر تعمل فصلك من هنا."
+                    : "سجّل دخولك بحساب جوجل، وإدارة رفيق هتعتمد حسابك كمدرس. بعد الاعتماد هتعمل فصلك وتضم طلابك بكود انضمام."}
+                </p>
+                <a
+                  href="/api/auth/google/start"
+                  className="tactile-btn tactile-btn-primary w-full min-h-[48px] px-4 py-3 rounded-2xl text-sm font-extrabold inline-flex items-center justify-center gap-2"
+                >
+                  تسجيل الدخول بجوجل
+                </a>
+              </>
+            ) : (
+              <p className="text-sm font-bold text-[#5C6370] leading-relaxed">{gate.error}</p>
+            )}
+            <div className="flex flex-wrap justify-center gap-3 text-xs font-bold pt-1">
+              <Link href="/parent" className="retro-link hover:underline min-h-[44px] inline-flex items-center px-2">
+                لوحة ولي الأمر
+              </Link>
+              <Link href="/login" className="retro-link hover:underline min-h-[44px] inline-flex items-center px-2">
+                دخول الطالب
+              </Link>
+            </div>
+          </section>
+          <LegalFooter />
+        </div>
+      </PublicShell>
     );
   }
 
@@ -284,6 +294,7 @@ function TeacherContent() {
   const subject = subjects.find((s) => s.id === subjectId);
 
   return (
+    <AppShell variant="parent">
     <div className="max-w-4xl mx-auto space-y-5 pb-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -310,7 +321,7 @@ function TeacherContent() {
             onClick={logout}
             className="tactile-btn tactile-btn-soft px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer min-h-[44px]"
           >
-            <LogOut className="w-3.5 h-3.5" /> خروج
+            <LogOut className="w-3.5 h-3.5 rtl:-scale-x-100" /> خروج
           </button>
         </div>
       </header>
@@ -369,7 +380,7 @@ function TeacherContent() {
 
       {!cls || addingClass ? (
         <section className="tactile-card rounded-3xl p-5 sm:p-7 space-y-4">
-          <h2 className="text-lg font-extrabold text-[#1F242B]">{cls ? "اعمل فصل جديد 🏫" : "اعمل فصلك 🏫"}</h2>
+          <h2 className="text-lg font-extrabold text-[#1F242B]">{cls ? "اعمل فصل جديد" : "اعمل فصلك"}</h2>
           <p className="text-sm font-bold text-[#5C6370]">
             تقدر تعمل لحد 10 فصول، وكل فصل له كود انضمام وطلاب وكويزات لوحده. كل طلب انضمام بيعدي عليك توافق أو ترفض، وتقدر تربط الفصل بمدرستك.
           </p>
@@ -530,7 +541,7 @@ function TeacherContent() {
               data.pending.map((r) => (
                 <div key={r.member_id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] p-3.5">
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="text-3xl" aria-hidden="true">{r.avatar}</span>
+                    <ChildAvatarBadge avatar={r.avatar} size="md" />
                     <div>
                       <div className="font-extrabold text-[#1F242B]">{r.first_name}</div>
                       <div className="text-xs font-bold text-[#5C6370]">{r.grade_level}</div>
@@ -586,7 +597,7 @@ function TeacherContent() {
                 {data.students.map((s) => (
                   <div key={s.member_id} className="rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] p-4 space-y-2">
                     <div className="flex items-center gap-3">
-                      <span className="text-3xl" aria-hidden="true">{s.avatar}</span>
+                      <ChildAvatarBadge avatar={s.avatar} size="md" />
                       <div className="min-w-0">
                         <div className="font-extrabold text-[#1F242B] truncate">{s.first_name}</div>
                         <div className="text-xs font-bold text-[#5C6370]">{s.grade_level}</div>
@@ -621,7 +632,7 @@ function TeacherContent() {
           {data.honor.length > 0 && (
             <section className="tactile-card rounded-3xl p-5 sm:p-7 space-y-3">
               <h2 className="text-lg font-extrabold text-[#1F242B] flex items-center gap-2">
-                <Award className="w-5 h-5 text-[#E6A817]" /> لوحة شرف الفصل 🏆
+                <Award className="w-5 h-5 text-[#E6A817]" /> لوحة شرف الفصل
               </h2>
               <ol className="space-y-2">
                 {data.honor.map((h) => (
@@ -629,7 +640,7 @@ function TeacherContent() {
                     <span className="font-extrabold text-[#9A6B16] w-8 text-center">
                       {h.rank === 1 ? "🥇" : h.rank === 2 ? "🥈" : h.rank === 3 ? "🥉" : h.rank}
                     </span>
-                    <span className="text-2xl" aria-hidden="true">{h.avatar}</span>
+                    <ChildAvatarBadge avatar={h.avatar} size="md" />
                     <span className="font-extrabold text-[#1F242B]">{h.first_name}</span>
                     <span className="ms-auto text-sm font-extrabold text-[#5C6370]">⭐ {h.class_points}</span>
                   </li>
@@ -932,15 +943,20 @@ function TeacherContent() {
         refreshKey={`${cls?.id || ""}:${cls?.school_id || ""}:${(data.schools || []).length}`}
       />
     </div>
+    </AppShell>
   );
 }
 
 export default function TeacherPage() {
   return (
-    <AppShell variant="parent">
-      <Suspense fallback={<div className="max-w-3xl mx-auto h-64 rounded-3xl bg-[#F2EADB] animate-pulse" />}>
-        <TeacherContent />
-      </Suspense>
-    </AppShell>
+    <Suspense
+      fallback={
+        <div className="retro-paper-bg min-h-dvh flex items-center justify-center px-4">
+          <div className="max-w-md w-full h-64 rounded-3xl bg-[#F2EADB] animate-pulse" />
+        </div>
+      }
+    >
+      <TeacherContent />
+    </Suspense>
   );
 }

@@ -35,6 +35,7 @@ import { HideBookButton, ShowHiddenToggle } from "@/components/HideBookButton";
 import { useApp } from "@/components/AppProvider";
 import { SUBJECT_META } from "@/components/SubjectBadge";
 import { FolderCover } from "@/components/FolderCover";
+import { ChildAvatarBadge } from "@/components/ChildAvatarBadge";
 import { isKgGrade } from "@/lib/grades";
 import { speakEnglish } from "@/lib/tts";
 import type { FolderWithStats, StudyCard, SubjectType, VocabWord } from "@/lib/types";
@@ -176,10 +177,9 @@ export default function HomePage() {
         ? folders.find((x) => x.id === f.parent_id)?.parent_id
         : undefined;
     const grandLabel = grandName ? folderNameMap.get(grandName) : undefined;
-    const prefix = f.kind === "grade" ? "📁 " : f.kind === "subject" ? "📚 " : "📖 ";
-    if (grandLabel && parentName) return `${prefix}${grandLabel} / ${parentName} / ${f.name}`;
-    if (parentName) return `${prefix}${parentName} / ${f.name}`;
-    return `${prefix}${f.name}`;
+    if (grandLabel && parentName) return `${grandLabel} / ${parentName} / ${f.name}`;
+    if (parentName) return `${parentName} / ${f.name}`;
+    return f.name;
   };
 
   const selectedAddFolder = useMemo(
@@ -217,7 +217,7 @@ export default function HomePage() {
               <span>{activeChild?.grade_level || "KG"}</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B] flex items-center gap-2.5">
-              {activeChild?.avatar && <span className="text-3xl sm:text-4xl">{activeChild.avatar}</span>}
+              {activeChild?.avatar && <ChildAvatarBadge avatar={activeChild.avatar} size="lg" />}
               <span>أهلاً يا {activeChild?.name || settings.childName}!</span>
             </h1>
             <p className="text-sm font-bold text-[#5C6370]">
@@ -266,7 +266,7 @@ export default function HomePage() {
                           : "bg-[#FFFDF9] text-[#1F242B] border border-[#E4D9C8] hover:border-[#2457A7]"
                       }`}
                     >
-                      <span className="text-base leading-none">{ch.avatar}</span>
+                      <ChildAvatarBadge avatar={ch.avatar} size="xs" />
                       <span>{ch.name}</span>
                     </button>
                   );
@@ -351,7 +351,7 @@ export default function HomePage() {
                     </div>
                     <CameraPagesUpload
                       key={selectedAddFolder?.id || "none"}
-                      folders={addableFolders.map((f) => ({ id: f.id, label: addFolderLabel(f).replace(/^\S+\s/, "") }))}
+                      folders={addableFolders.map((f) => ({ id: f.id, label: addFolderLabel(f) }))}
                       defaultFolderId={selectedAddFolder?.id}
                       defaultOtherSources={Boolean(selectedAddFolder && selectedAddFolder.kind !== "grade")}
                       canGenerate={Boolean(authenticated || activeChild?.can_generate_ai)}

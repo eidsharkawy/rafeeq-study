@@ -2,10 +2,12 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  Award,
   CalendarDays,
   ClipboardList,
   Dumbbell,
   ScrollText,
+  Sparkles,
   Star,
   Swords,
   Trophy,
@@ -135,13 +137,13 @@ function HistoryCard({ entry }: { entry: StudentHistoryEntry }) {
       {(entry.points !== null || entry.xp !== null || (entry.stars !== null && entry.stars > 0)) && (
         <div className="mt-3 flex flex-wrap gap-2">
           {entry.points !== null && (
-            <span className="rounded-full bg-[#E6A817]/18 text-[#7A5200] px-3 py-1.5 text-sm font-extrabold">
-              🏅 {entry.points} نقطة
+            <span className="rounded-full bg-[#E6A817]/18 text-[#7A5200] px-3 py-1.5 text-sm font-extrabold inline-flex items-center gap-1">
+              <Award className="w-4 h-4 shrink-0" aria-hidden="true" /> {entry.points} نقطة
             </span>
           )}
           {entry.xp !== null && (
-            <span className="rounded-full bg-[#146B5E]/12 text-[#0E554A] px-3 py-1.5 text-sm font-extrabold">
-              ⭐ +{entry.xp} XP
+            <span className="rounded-full bg-[#146B5E]/12 text-[#0E554A] px-3 py-1.5 text-sm font-extrabold inline-flex items-center gap-1">
+              <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" /> +{entry.xp} XP
             </span>
           )}
           {entry.stars !== null && entry.stars > 0 && (
@@ -212,7 +214,7 @@ function MyHistoryInner() {
           <span className="w-11 h-11 rounded-2xl bg-[#2457A7]/12 text-[#2457A7] flex items-center justify-center shrink-0">
             <ScrollText className="w-6 h-6" aria-hidden="true" />
           </span>
-          سجلي 📜 <NewBadge featureId="student-history" />
+          سجلي <NewBadge featureId="student-history" />
         </h1>
         <p className="text-sm sm:text-base font-bold text-[#5C6370] mt-2 leading-relaxed">
           ده سجل {data.child?.name || activeChild?.name || "البطل"} نفسه: كل امتحان وتحدي وتدريب
@@ -224,7 +226,7 @@ function MyHistoryInner() {
         <div className="tactile-card rounded-3xl p-4 min-w-0">
           <Trophy className="w-6 h-6 text-[#9A6B16]" aria-hidden="true" />
           <div className="mt-2 text-2xl font-black text-[#1F242B]">{s.totalXp.toLocaleString("en-US")}</div>
-          <div className="text-sm font-extrabold text-[#5C6370]">مجموع نقاطي XP ⭐</div>
+          <div className="text-sm font-extrabold text-[#5C6370]">مجموع نقاطي XP</div>
         </div>
         <div className="tactile-card rounded-3xl p-4 min-w-0">
           <CalendarDays className="w-6 h-6 text-[#146B5E]" aria-hidden="true" />
@@ -270,7 +272,9 @@ function MyHistoryInner() {
 
       {shown.length === 0 ? (
         <section className="tactile-card rounded-3xl p-8 text-center">
-          <div className="text-5xl" aria-hidden="true">📜</div>
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-[#146B5E]/12 text-[#146B5E] flex items-center justify-center" aria-hidden="true">
+            <ScrollText className="w-7 h-7" />
+          </div>
           <h2 className="mt-3 text-xl font-extrabold text-[#1F242B]">لسه مفيش حاجة هنا</h2>
           <p className="mt-1 font-bold text-[#5C6370]">
             أول ما تخلّص {filter === "exam" ? "امتحان" : filter === "challenge" ? "تحدي" : filter === "training" ? "تدريب" : "نشاط"} هيظهر هنا بدرجته ونقطه.

@@ -8,6 +8,7 @@ import {
   EyeOff,
   FilePlus,
   KeyRound,
+  Library,
   Plus,
   Mic,
   Sparkles,
@@ -20,8 +21,9 @@ import {
 import type { ChildProfile } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { GradePicker } from "./GradePicker";
+import { ChildAvatarBadge } from "../ChildAvatarBadge";
+import { CHILD_AVATAR_OPTIONS } from "@/lib/child-avatars";
 
-const AVATARS = ["🦁", "🦊", "🐼", "🦋", "🚀", "🌟", "🐬", "🦉"];
 const COLORS = ["#C44A20", "#2457A7", "#146B5E", "#9A6B16", "#B85C38", "#7A3E9D"];
 
 export function ChildrenManagerTab({
@@ -373,18 +375,21 @@ export function ChildrenManagerTab({
                       <span className="text-sm font-bold text-[#1F242B]">يقدر يعمل توليد بالذكاء الاصطناعي</span>
                     </label>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      {AVATARS.map((av) => (
+                      {CHILD_AVATAR_OPTIONS.map((opt) => (
                         <button
-                          key={av}
+                          key={opt.value}
                           type="button"
-                          onClick={() => setEditAvatar(av)}
-                          className={`w-9 h-9 rounded-xl text-lg flex items-center justify-center cursor-pointer ${
-                            editAvatar === av
-                              ? "bg-[#1F242B] text-white"
+                          title={opt.label}
+                          aria-label={opt.label}
+                          aria-pressed={editAvatar === opt.value}
+                          onClick={() => setEditAvatar(opt.value)}
+                          className={`w-11 h-11 rounded-xl flex items-center justify-center cursor-pointer transition-all ${
+                            editAvatar === opt.value
+                              ? "bg-[#146B5E]/15 ring-2 ring-[#146B5E]"
                               : "bg-[#F2EADB] hover:bg-[#E4D9C8]"
                           }`}
                         >
-                          {av}
+                          <ChildAvatarBadge avatar={opt.value} size="md" />
                         </button>
                       ))}
                     </div>
@@ -421,10 +426,10 @@ export function ChildrenManagerTab({
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3.5">
                       <div
-                        className="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl shrink-0"
+                        className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 p-1.5"
                         style={{ backgroundColor: `${child.color || "#C44A20"}1F` }}
                       >
-                        {child.avatar || "🦁"}
+                        <ChildAvatarBadge avatar={child.avatar} size="fill" label={child.name} />
                       </div>
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
@@ -556,8 +561,9 @@ export function ChildrenManagerTab({
         <div>
           <label className="block text-xs font-bold text-[#1F242B] mb-1.5">الصف الدراسي</label>
           <GradePicker value={gradeLevel} onChange={setGradeLevel} />
-          <p className="text-[11px] text-[#146B5E] font-bold mt-1.5">
-            📚 الكتب والمحتوى مشتركين لكل طلاب نفس الصف: لو الصف ده عنده كتب جاهزة هتظهر للطالب فوراً من غير توليد جديد.
+          <p className="text-[11px] text-[#146B5E] font-bold mt-1.5 flex items-start gap-1.5">
+            <Library className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>الكتب والمحتوى مشتركين لكل طلاب نفس الصف: لو الصف ده عنده كتب جاهزة هتظهر للطالب فوراً من غير توليد جديد.</span>
           </p>
         </div>
 
@@ -605,18 +611,21 @@ export function ChildrenManagerTab({
         <div>
           <label className="block text-xs font-bold text-[#1F242B] mb-1.5">اختر شخصية الطفل</label>
           <div className="flex flex-wrap gap-2">
-            {AVATARS.map((av) => (
+            {CHILD_AVATAR_OPTIONS.map((opt) => (
               <button
-                key={av}
+                key={opt.value}
                 type="button"
-                onClick={() => setAvatar(av)}
-                className={`w-10 h-10 rounded-xl text-xl flex items-center justify-center transition-all cursor-pointer ${
-                  avatar === av
-                    ? "bg-[#1F242B] scale-105 shadow-xs"
+                title={opt.label}
+                aria-label={opt.label}
+                aria-pressed={avatar === opt.value}
+                onClick={() => setAvatar(opt.value)}
+                className={`w-11 h-11 rounded-xl flex items-center justify-center transition-all cursor-pointer ${
+                  avatar === opt.value
+                    ? "bg-[#146B5E]/15 ring-2 ring-[#146B5E] scale-105"
                     : "bg-[#F2EADB] hover:bg-[#E4D9C8]"
                 }`}
               >
-                {av}
+                <ChildAvatarBadge avatar={opt.value} size="md" />
               </button>
             ))}
           </div>

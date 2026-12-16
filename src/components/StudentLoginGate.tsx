@@ -21,6 +21,7 @@ import girlHappyFace from "../../assets/رفيقة فرحانة بالإجابة
 import { useApp } from "./AppProvider";
 import { LegalFooter } from "./LegalFooter";
 import { PublicShell } from "./PublicShell";
+import { shouldShowTeacherEntry } from "@/lib/public-routes";
 
 export function StudentLoginGate() {
   const router = useRouter();
@@ -312,7 +313,7 @@ export function StudentLoginGate() {
               <ShieldCheck className="w-4 h-4 text-[#146B5E]" aria-hidden="true" />
               <span>لأولياء الأمور</span>
             </Link>
-            {teacherClassesEnabled && (
+            {shouldShowTeacherEntry(teacherClassesEnabled) && (
               <Link
                 href="/teacher"
                 className="tactile-btn tactile-btn-soft inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold text-[#1F242B]"

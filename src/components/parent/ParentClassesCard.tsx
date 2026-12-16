@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { Award, BellRing, School } from "lucide-react";
+import { ChildAvatarBadge } from "../ChildAvatarBadge";
 
 /**
  * «فصول الأولاد» in the parent dashboard: a new-join alert («ابنك انضم لفصل
@@ -115,7 +116,7 @@ export function ParentClassesCard() {
 
       <section className="tactile-card rounded-3xl p-5 space-y-3">
         <h3 className="text-base font-extrabold text-[#1F242B] flex items-center gap-2">
-          <School className="w-5 h-5 text-[#146B5E]" aria-hidden="true" /> فصول الأولاد 🏫
+          <School className="w-5 h-5 text-[#146B5E]" aria-hidden="true" /> فصول الأولاد
         </h3>
         {error && <p className="text-xs font-bold text-[#C93B3B]">{error}</p>}
         <div className="space-y-2.5">
@@ -126,7 +127,7 @@ export function ParentClassesCard() {
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <span className="text-3xl" aria-hidden="true">{m.child_avatar}</span>
+                <ChildAvatarBadge avatar={m.child_avatar} size="md" />
                 <div className="min-w-0">
                   <div className="font-extrabold text-sm text-[#1F242B] truncate">
                     {m.child_name} — فصل «{m.class_name}»

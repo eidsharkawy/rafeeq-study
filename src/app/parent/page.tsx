@@ -4,6 +4,7 @@ import React, { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { BarChart3, CalendarCheck, CalendarDays, ClipboardList, Flag, FolderTree, NotebookPen, Plus, Settings, ShieldCheck, Sparkles, Sun, Users, Library, TrendingUp } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { ChildAvatarBadge } from "@/components/ChildAvatarBadge";
 import { useApp } from "@/components/AppProvider";
 import dynamic from "next/dynamic";
 import { PinGate } from "@/components/parent/PinGate";
@@ -240,7 +241,7 @@ function ParentContent() {
                       : "bg-[#FAF6EE] border border-[#E4D9C8] text-[#1F242B] hover:border-[#2457A7]"
                   }`}
                 >
-                  <span>{ch.avatar}</span>
+                  <ChildAvatarBadge avatar={ch.avatar} size="xs" />
                   <span>{ch.name}</span>
                 </button>
               );

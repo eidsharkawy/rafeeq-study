@@ -26,6 +26,7 @@ import girlThinkingPalette from "../../../assets/outfits/girl-thinking-outfit-pa
 import girlHappyPalette from "../../../assets/outfits/girl-happy-outfit-palette.webp";
 import girlSadPalette from "../../../assets/outfits/girl-sad-outfit-palette.webp";
 import { useApp } from "../AppProvider";
+import { ChildAvatarBadge } from "../ChildAvatarBadge";
 import {
   ACCESSORY_ART,
   THEME_COLORS,
@@ -354,20 +355,20 @@ export function RafiqAvatar({
       {layer(look.hat, 40)}
       {childAvatar ? (
         <span
-          role="img"
-          aria-label={`صورة ${activeChild?.name || "الطفل"}`}
-          className="absolute flex items-center justify-center rounded-full border-2 border-[#E4D9C8] bg-[#FFFDF9] shadow-sm select-none"
+          className="absolute flex items-center justify-center rounded-full shadow-sm select-none"
           style={{
             width: "32%",
             aspectRatio: "1",
             bottom: "-2%",
             insetInlineStart: "-4%",
-            fontSize: "17cqw",
-            lineHeight: 1,
             zIndex: 50,
           }}
         >
-          {childAvatar}
+          <ChildAvatarBadge
+            avatar={childAvatar}
+            size="fill"
+            label={`صورة ${activeChild?.name || "الطفل"}`}
+          />
         </span>
       ) : null}
       </span>

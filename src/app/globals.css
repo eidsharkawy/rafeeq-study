@@ -34,6 +34,7 @@
     overflow-x: clip;
     background-color: var(--bg-canvas);
     color: var(--ink-primary);
+    accent-color: var(--accent-terracotta);
     scroll-behavior: smooth;
   }
 
@@ -424,7 +425,7 @@
   box-shadow: 0 8px 20px rgba(31, 36, 43, 0.28);
 }
 .summary-audio-floating:focus-visible {
-  outline: 3px solid #f2b705;
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
 html[data-theme="dark"] .summary-audio-floating-face {
@@ -625,7 +626,7 @@ html[data-theme="dark"] .summary-audio-floating-face {
 .sum-answer-label { display: inline-flex; align-items: center; gap: 6px; color: #0f6b5c; font-size: 14px; font-weight: 800; }
 @keyframes sum-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
-.sum-panel :focus-visible { outline: 3px solid #2457a7; outline-offset: 2px; }
+.sum-panel :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   .sum-toc-chip, .sum-reveal { transition: none; }
   .sum-answer { animation: none; }
