@@ -14,6 +14,10 @@
   --accent-marigold: #e6a817;
   --accent-cobalt: #2457a7;
   --danger-soft: #c93b3b;
+  --focus-ring: #c44a20;
+  --link-color: #146b5e;
+  --link-hover: #c44a20;
+  color-scheme: light;
 }
 
 @layer base {
@@ -94,6 +98,44 @@
 .tactile-btn-primary:active {
   transform: translateY(3px);
   box-shadow: 0 1px 0 0 var(--accent-terracotta-dark);
+}
+
+.tactile-btn-primary:disabled {
+  opacity: 1;
+  background-color: #e7ddd0;
+  color: #4a505a;
+  border: 1.5px solid #d5c8b5;
+  box-shadow: 0 3px 0 0 #d5c8b5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.tactile-btn-primary:disabled:hover,
+.tactile-btn-primary:disabled:active {
+  background-color: #e7ddd0;
+  transform: none;
+  box-shadow: 0 3px 0 0 #d5c8b5;
+}
+
+/* Subtle warm retro paper texture (CSS-only, very light) */
+.retro-paper-bg {
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(rgba(142, 52, 20, 0.045) 0.75px, transparent 0.75px),
+    radial-gradient(at 12% 14%, rgba(196, 74, 32, 0.08) 0px, transparent 48%),
+    radial-gradient(at 88% 12%, rgba(20, 107, 94, 0.09) 0px, transparent 46%),
+    radial-gradient(at 50% 100%, rgba(230, 168, 23, 0.07) 0px, transparent 52%);
+  background-size: 20px 20px, 100% 100%, 100% 100%, 100% 100%;
+}
+
+.retro-link {
+  color: var(--link-color);
+  text-decoration-color: color-mix(in srgb, var(--link-color) 45%, transparent);
+  transition: color 0.15s ease;
+}
+
+.retro-link:hover {
+  color: var(--link-hover);
 }
 
 .tactile-btn-teal {
@@ -842,7 +884,40 @@ html[data-theme="dark"] {
   --border-warm: #3d434e;
   --ink-primary: #f2ede3;
   --ink-muted: #c6cdd8;
+  --focus-ring: #f08b67;
+  --link-color: #6fd8c6;
+  --link-hover: #ffb59d;
   color-scheme: dark;
+}
+html[data-theme="dark"] .retro-paper-bg {
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(rgba(242, 237, 227, 0.045) 0.75px, transparent 0.75px),
+    radial-gradient(at 12% 14%, rgba(224, 90, 43, 0.12) 0px, transparent 48%),
+    radial-gradient(at 88% 12%, rgba(20, 107, 94, 0.16) 0px, transparent 46%),
+    radial-gradient(at 50% 100%, rgba(230, 168, 23, 0.08) 0px, transparent 52%);
+  background-size: 20px 20px, 100% 100%, 100% 100%, 100% 100%;
+}
+html[data-theme="dark"] .tactile-btn-primary:disabled,
+html[data-theme="dark"] .tactile-btn-primary:disabled:hover,
+html[data-theme="dark"] .tactile-btn-primary:disabled:active {
+  background-color: #2b3038;
+  color: #b8c0cc;
+  border-color: #3d434e;
+  box-shadow: 0 3px 0 0 #101216;
+}
+html[data-theme="dark"] .dark-arch-fill {
+  fill: #2b3038;
+}
+html[data-theme="dark"] .retro-google-btn {
+  border-color: #4a515d;
+  box-shadow: 0 4px 0 0 #101216;
+}
+html[data-theme="dark"] .retro-google-btn:hover {
+  box-shadow: 0 3px 0 0 #101216;
+}
+html[data-theme="dark"] .retro-google-btn:active {
+  box-shadow: none;
 }
 html[data-theme="dark"] body {
   background-image:
@@ -1644,7 +1719,7 @@ body:has(.rafiq-battle-strip) .rafiq-floating-companion { display: none; }
   color: var(--ink-primary);
   outline: none;
 }
-.ds-input:focus { border-color: var(--accent-cobalt); }
+.ds-input:focus { border-color: var(--accent-teal); }
 .ds-input::placeholder { color: #8b8172; }
 
 .ds-chip {
@@ -1707,9 +1782,9 @@ body:has(.rafiq-battle-strip) .rafiq-floating-companion { display: none; }
   .ds-state .ds-btn { margin-inline: auto; }
 }
 
-/* Visible keyboard focus everywhere, one colour. */
+/* Visible keyboard focus everywhere, from warm palette (no default blue). */
 :focus-visible {
-  outline: 3px solid var(--accent-cobalt);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
   border-radius: 8px;
 }

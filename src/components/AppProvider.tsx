@@ -159,6 +159,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [soundMuted, setSoundMuted] = useState(false);
   const [displayOverride, setDisplayOverride] = useState<DisplayMode | null>(null);
   const [theme, setTheme] = useState<ThemePref>("light");
+  const [hasManualPublicTheme, setHasManualPublicTheme] = useState(false);
   const [fontScale, setFontScale] = useState<FontScalePref>("normal");
   const [companionMode, setCompanionModeState] = useState<CompanionMode>("full");
   const [character, setCharacterState] = useState<RafiqCharacter>("boy");
@@ -348,7 +349,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [displayMode, activeChildId]);
 
   // الوضع الليلي والخط الأكبر: تفضيلات لكل طفل محفوظة على السيرفر،
-  // وتتطبق على البرنامج كله من خلال data-theme / data-font-scale.
+  // وفي الصفحات العامة (قبل الدخول) نتبع تفضيل النظام prefers-color-scheme
+  // أو الاختيار اليدوي المحفوظ محلياً.
+  useEffect(() => {
+    if (activeChildId) return;
+    if (typeof window === "undefined") return;
+    let stored: string | null = null;
+    try {
+      stored = window.localStorage.getItem("rafiq-public-theme");
+    } catch {
+      stored = null;
+    }
+    if (stored === "dark" || stored === "light") {
+      setHasManualPublicTheme(true);
+      setTheme(stored);
+      return;
+    }
+    setHasManualPublicTheme(false);
+    const mq = window.matchMedia?.("(prefers-color-scheme: dark)");
+    if (!mq) return;
+    setTheme(mq.matches ? "dark" : "light");
+    const onChange = (e: MediaQueryListEvent) => {
+      setTheme(e.matches ? "dark" : "light");
+    };
+    mq.addEventListener?.("change", onChange);
+    return () => {
+      mq.removeEventListener?.("change", onChange);
+    };
+  }, [activeChildId, hasManualPublicTheme]);
+
   useEffect(() => {
     if (!activeChildId) return;
     let alive = true;
@@ -383,10 +412,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const toggleTheme = useCallback(() => {
     setTheme((prev) => {
       const next: ThemePref = prev === "dark" ? "light" : "dark";
-      saveDisplayPrefs({ theme: next, fontScale });
+      if (activeChildId) {
+        saveDisplayPrefs({ theme: next, fontScale });
+      } else {
+        setHasManualPublicTheme(true);
+        try {
+          window.localStorage.setItem("rafiq-public-theme", next);
+        } catch {
+          // ignore storage unavailability
+        }
+      }
       return next;
     });
-  }, [fontScale, saveDisplayPrefs]);
+  }, [activeChildId, fontScale, saveDisplayPrefs]);
 
   const cycleFontScale = useCallback(() => {
     setFontScale((prev) => {

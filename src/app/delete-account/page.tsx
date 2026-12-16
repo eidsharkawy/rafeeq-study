@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Trash2 } from "lucide-react";
 import { LegalFooter } from "@/components/LegalFooter";
-import { RafiqBrandMark } from "@/components/RafiqBrandMark";
+import { PublicShell } from "@/components/PublicShell";
 
 const CONFIRM_TEXT = "حذف حسابي";
 
@@ -57,22 +57,13 @@ export default function DeleteAccountPage() {
   }
 
   return (
-    <div className="min-h-dvh px-4 py-10 bg-[#FAF6EE]">
-      <div className="w-full max-w-2xl mx-auto space-y-5">
-        <div className="text-center space-y-2.5">
-          <Link
-            href="/"
-            className="inline-flex mx-auto"
-            aria-label="رفيق المذاكرة"
-          >
-            <RafiqBrandMark size="lg" alt="رفيق المذاكرة" />
-          </Link>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B] leading-snug">
-            حذف حساب رفيق المذاكرة
-          </h1>
-        </div>
+    <PublicShell maxWidth="reading" backHref="/login" backLabel="دخول الطالب">
+      <div className="w-full space-y-5">
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F242B] leading-snug">
+          حذف حساب رفيق المذاكرة
+        </h1>
 
-        <article className="tactile-card rounded-3xl p-6 sm:p-8 bg-[#FFFDF9] space-y-4 text-sm leading-7 text-[#1F242B]">
+        <article className="tactile-card rounded-3xl p-5 sm:p-8 bg-[#FFFDF9] space-y-4 text-sm leading-7 text-[#1F242B]">
           <p>
             حذف الحساب يمسح نهائياً حساب ولي الأمر وملفات الأبناء المرتبطة به وكل بيانات
             المذاكرة الخاصة بهم (التقدم، الكلمات، البطاقات، الصور والملفات المرفوعة). لا
@@ -85,8 +76,8 @@ export default function DeleteAccountPage() {
             <div className="space-y-3">
               <p>سجّل دخول ولي الأمر أولاً، وبعدها ارجع لهذه الصفحة لإتمام الحذف.</p>
               <Link
-                href="/login"
-                className="inline-flex items-center px-4 py-2 rounded-xl bg-[#C44A20] text-[#FFFDF9] text-sm font-bold"
+                href="/parent"
+                className="tactile-btn tactile-btn-primary inline-flex items-center min-h-[44px] px-5 py-2.5 rounded-2xl text-sm font-extrabold"
               >
                 تسجيل دخول ولي الأمر
               </Link>
@@ -110,7 +101,7 @@ export default function DeleteAccountPage() {
                 <input
                   value={confirm}
                   onChange={(e) => setConfirm(e.target.value)}
-                  className="w-full rounded-xl border border-[#E4D9C8] bg-[#FFFDF9] px-3 py-2.5 text-sm font-bold outline-none focus:border-[#C44A20]"
+                  className="w-full rounded-xl border border-[#E4D9C8] bg-[#FAF6EE] px-3 py-2.5 text-sm font-bold outline-none focus:border-[#146B5E]"
                   autoComplete="off"
                 />
               </label>
@@ -119,25 +110,23 @@ export default function DeleteAccountPage() {
                 type="button"
                 disabled={busy || confirm.trim() !== CONFIRM_TEXT}
                 onClick={onDelete}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#B3261E] text-white text-sm font-bold disabled:opacity-40"
+                className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#B3261E] text-white text-sm font-bold disabled:opacity-45 cursor-pointer"
               >
-                <Trash2 className="w-4 h-4" />
+                <Trash2 className="w-4 h-4" aria-hidden="true" />
                 حذف الحساب وكل البيانات نهائياً
               </button>
             </div>
           )}
 
           {state === "done" && (
-            <p className="font-bold text-[#1E7A34]">
+            <p className="font-bold text-[#146B5E]">
               تم حذف حسابك وبيانات أبنائك نهائياً. شكراً لاستخدامك رفيق المذاكرة.
             </p>
           )}
         </article>
 
-        <div className="text-center">
-          <LegalFooter />
-        </div>
+        <LegalFooter />
       </div>
-    </div>
+    </PublicShell>
   );
 }
