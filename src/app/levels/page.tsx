@@ -1,21 +1,34 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Baby, ChevronLeft, ScrollText, Volume2, VolumeX, Map as MapIcon, Palette } from "lucide-react";
+import { Baby, ChevronLeft, School, ScrollText, Volume2, VolumeX, Map as MapIcon, Palette } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { LevelsMapCard } from "@/components/LevelsMapCard";
 import { GamificationPanel } from "@/components/GamificationPanel";
 import { useApp } from "@/components/AppProvider";
 import { NewBadge } from "@/components/NewBadge";
 import { StudentThemePicker } from "@/components/StudentThemePicker";
+import { SCHOOL_WORLD_ROUTE } from "@/lib/school-world";
 
 /**
  * خريطة المستويات كاملة (phase 4): the whole station path, plus the
  * «وضع الصغيرين» and sound toggles in one clear place for the child/parent.
  */
 export default function LevelsPage() {
-  const { activeChild, kidsMode, toggleKidsMode, soundMuted, toggleMute } = useApp();
+  const { activeChild, kidsMode, toggleKidsMode, soundMuted, toggleMute, gameMode, setGameMode } = useApp();
+  const [gameModeError, setGameModeError] = useState("");
+  const [savingGameMode, setSavingGameMode] = useState(false);
+
+  const handleToggleGameMode = async () => {
+    setGameModeError("");
+    setSavingGameMode(true);
+    const res = await setGameMode(!gameMode);
+    setSavingGameMode(false);
+    if (!res.ok) {
+      setGameModeError(res.error || "معرفناش نحفظ وضع اللعب دلوقتي. جرّب تاني.");
+    }
+  };
 
   // «إعداداتي ومظهر رفيق» links land here: bring the settings section
   // (theme picker first) to the top of the screen instead of leaving
@@ -87,7 +100,35 @@ export default function LevelsPage() {
             {soundMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
             <span>صوت رفيق: {soundMuted ? "مكتوم" : "شغّال"}</span>
           </button>
+          <button
+            type="button"
+            onClick={() => void handleToggleGameMode()}
+            disabled={savingGameMode}
+            aria-pressed={gameMode}
+            data-testid="settings-game-mode-toggle"
+            className={`tactile-btn min-h-[52px] px-5 py-3 rounded-2xl font-bold inline-flex items-center gap-2 cursor-pointer ${
+              gameMode ? "tactile-btn-teal" : "tactile-btn-soft"
+            }`}
+          >
+            <School className="w-5 h-5 shrink-0" aria-hidden="true" />
+            <span>وضع عالم المدرسة: {gameMode ? "شغّال" : "مقفول"}</span>
+          </button>
+          {gameMode && (
+            <Link
+              href={SCHOOL_WORLD_ROUTE}
+              data-testid="settings-school-world-link"
+              className="tactile-btn tactile-btn-primary min-h-[52px] px-5 py-3 rounded-2xl font-extrabold inline-flex items-center gap-2"
+            >
+              <span>ادخل عالم المدرسة</span>
+              <ChevronLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </Link>
+          )}
         </div>
+        {gameModeError && (
+          <p role="alert" className="text-xs sm:text-sm font-extrabold text-[#C93B3B]">
+            {gameModeError}
+          </p>
+        )}
         <p className="text-xs sm:text-sm font-bold text-[#5C6370]">
           وضع الصغيرين بيشتغل لوحده لKG وابتدائي، والخط الأصغر للإعدادي وطالع — وتقدر تبدّل بنفسك
           في أي وقت، واختيارك بيتحفظ لكل طفل. صوت رفيق بيطلع على الإجابة الصح والغلط، وزر الكتم

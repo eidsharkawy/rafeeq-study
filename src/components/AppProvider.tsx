@@ -28,6 +28,13 @@ import {
   studentThemeCacheKey,
   type StudentThemeId,
 } from "@/lib/student-themes";
+import {
+  DEFAULT_GAME_MODE,
+  applyGameModeSelection,
+  gameModeCacheKey,
+  parseGameMode,
+  parseGameModeCache,
+} from "@/lib/school-world";
 import { isPublicAuthRoute as checkPublicAuthRoute } from "@/lib/public-routes";
 import { StudentLoginGate } from "./StudentLoginGate";
 import { PageSkeleton } from "./PageSkeleton";
@@ -86,6 +93,10 @@ interface AppContextValue {
   studentTheme: StudentThemeId;
   /** Switch student visual theme immediately, persist per child, and revert on save failure. */
   setStudentTheme: (theme: StudentThemeId) => Promise<{ ok: boolean; error?: string }>;
+  /** Optional School-world game mode preference, saved per child (false when no active child). */
+  gameMode: boolean;
+  /** Toggle School-world game mode optimistically, persist per child, and revert on save failure. */
+  setGameMode: (enabled: boolean) => Promise<{ ok: boolean; error?: string }>;
   refreshState: () => Promise<void>;
 }
 
@@ -150,6 +161,8 @@ const AppContext = createContext<AppContextValue>({
   setCharacter: () => {},
   studentTheme: DEFAULT_STUDENT_THEME,
   setStudentTheme: async () => ({ ok: true }),
+  gameMode: DEFAULT_GAME_MODE,
+  setGameMode: async () => ({ ok: true }),
   refreshState: async () => {},
 });
 
@@ -184,6 +197,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     savedStudentThemeRef.current = savedStudentTheme;
   }, [savedStudentTheme]);
+
+  const [savedGameMode, setSavedGameMode] = useState<boolean>(DEFAULT_GAME_MODE);
+  const savedGameModeRef = useRef<boolean>(DEFAULT_GAME_MODE);
+  const gameModeSaveSeqRef = useRef(0);
+  useEffect(() => {
+    savedGameModeRef.current = savedGameMode;
+  }, [savedGameMode]);
 
   const refreshState = useCallback(async () => {
     try {
@@ -297,6 +317,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setChildrenList([]);
       setActiveChildId("");
       setSavedStudentTheme(DEFAULT_STUDENT_THEME);
+      setSavedGameMode(DEFAULT_GAME_MODE);
+      savedGameModeRef.current = DEFAULT_GAME_MODE;
       setStats(DEFAULT_STATS);
       await refreshState();
     }
@@ -321,6 +343,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setChildrenList([]);
       setActiveChildId("");
       setSavedStudentTheme(DEFAULT_STUDENT_THEME);
+      setSavedGameMode(DEFAULT_GAME_MODE);
+      savedGameModeRef.current = DEFAULT_GAME_MODE;
       setStats(DEFAULT_STATS);
       await refreshState();
     }
@@ -404,19 +428,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!activeChildId) {
       setSavedStudentTheme(DEFAULT_STUDENT_THEME);
+      setSavedGameMode(DEFAULT_GAME_MODE);
+      savedGameModeRef.current = DEFAULT_GAME_MODE;
       return;
     }
     // Same-student localStorage cache only: prevents flash on reload without
     // ever letting one student's cached theme override a different student.
     let cachedTheme: StudentThemeId = DEFAULT_STUDENT_THEME;
+    let cachedGameMode: boolean = DEFAULT_GAME_MODE;
     try {
       const raw = window.localStorage.getItem(studentThemeCacheKey(activeChildId));
       cachedTheme = raw ? parseStudentTheme(raw) : DEFAULT_STUDENT_THEME;
+      const rawGame = window.localStorage.getItem(gameModeCacheKey(activeChildId));
+      cachedGameMode = parseGameModeCache(rawGame);
     } catch {
       cachedTheme = DEFAULT_STUDENT_THEME;
+      cachedGameMode = DEFAULT_GAME_MODE;
     }
     setSavedStudentTheme(cachedTheme);
     savedStudentThemeRef.current = cachedTheme;
+    // Reset to per-child cache (defaults to false for another child) until server responds.
+    setSavedGameMode(cachedGameMode);
+    savedGameModeRef.current = cachedGameMode;
 
     let alive = true;
     fetch("/api/display-prefs", { cache: "no-store" })
@@ -430,8 +463,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const serverStudentTheme = parseStudentTheme(j.studentTheme);
         setSavedStudentTheme(serverStudentTheme);
         savedStudentThemeRef.current = serverStudentTheme;
+        const serverGameMode = parseGameMode(j.gameMode);
+        setSavedGameMode(serverGameMode);
+        savedGameModeRef.current = serverGameMode;
         try {
           window.localStorage.setItem(studentThemeCacheKey(activeChildId), serverStudentTheme);
+          window.localStorage.setItem(gameModeCacheKey(activeChildId), String(serverGameMode));
         } catch {
           // ignore storage unavailability
         }
@@ -540,6 +577,43 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [activeChildId]
   );
 
+  const setGameMode = useCallback(
+    async (next: boolean): Promise<{ ok: boolean; error?: string }> => {
+      const reqId = ++gameModeSaveSeqRef.current;
+      const applyLocally = (value: boolean) => {
+        setSavedGameMode(value);
+        savedGameModeRef.current = value;
+        if (activeChildId) {
+          try {
+            window.localStorage.setItem(gameModeCacheKey(activeChildId), String(value));
+          } catch {
+            // ignore storage unavailability
+          }
+        }
+      };
+      const result = await applyGameModeSelection({
+        previous: savedGameModeRef.current,
+        next,
+        apply: applyLocally,
+        isLatest: () => reqId === gameModeSaveSeqRef.current,
+        save: async (modeToSave) => {
+          const res = await fetch("/api/display-prefs", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ gameMode: modeToSave }),
+          });
+          if (!res.ok) return { ok: false };
+          const j = await res.json().catch(() => null);
+          return { ok: true, confirmed: j?.gameMode ?? modeToSave };
+        },
+      });
+      return result.ok ? { ok: true } : { ok: false, error: result.error };
+    },
+    [activeChildId]
+  );
+
+  const gameMode = activeChildId ? savedGameMode : DEFAULT_GAME_MODE;
+
   const isPublicAuthRoute = checkPublicAuthRoute(pathname);
   const mustShowStudentLogin =
     !isPublicAuthRoute && authLoaded && !studentAuthenticated && !authenticated;
@@ -582,6 +656,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setCharacter,
         studentTheme,
         setStudentTheme,
+        gameMode,
+        setGameMode,
         refreshState,
       }}
     >
