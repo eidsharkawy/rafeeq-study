@@ -4,10 +4,11 @@ import { buildClassResultsCsv } from "@/lib/teacher-classes";
 export const dynamic = "force-dynamic";
 
 /** Class results CSV download (UTF-8 BOM so Arabic opens right in Excel). */
-export async function GET() {
+export async function GET(request: Request) {
   const { teacher, error } = await requireTeacherSession();
   if (error || !teacher) return error!;
-  const csv = buildClassResultsCsv(teacher.id);
+  const classId = new URL(request.url).searchParams.get("class_id");
+  const csv = buildClassResultsCsv(teacher.id, classId);
   if (csv === null) {
     return new Response(JSON.stringify({ error: "معندكش فصل لسه" }), {
       status: 400,

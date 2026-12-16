@@ -16,6 +16,7 @@ interface Membership {
   child_avatar: string;
   class_id: string;
   class_name: string;
+  school_name?: string | null;
   subject: string;
   teacher_name: string;
   status: "pending" | "approved" | "rejected" | "removed";
@@ -131,7 +132,7 @@ export function ParentClassesCard() {
                     {m.child_name} — فصل «{m.class_name}»
                   </div>
                   <div className="text-xs font-bold text-[#5C6370]">
-                    {m.subject} • مع {m.teacher_name} • {STATUS_LABEL[m.status]}
+                    {m.subject} • مع {m.teacher_name}{m.school_name ? ` • 🏫 ${m.school_name}` : ""} • {STATUS_LABEL[m.status]}
                     {m.parent_blocked ? " • الانضمام موقوف منك" : ""}
                   </div>
                 </div>

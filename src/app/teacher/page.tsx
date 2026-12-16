@@ -26,6 +26,7 @@ import {
   type ScheduleRow,
   type WeeklyReport,
 } from "@/components/teacher/Phase2Sections";
+import { Phase3Sections, type SchoolRow } from "@/components/teacher/Phase3Sections";
 
 /**
  * «للمدرسين»: the teacher's class — join code, join requests, class-only
@@ -36,6 +37,8 @@ import {
 
 interface PublicClass {
   id: string;
+  school_id: string | null;
+  school_name: string | null;
   name: string;
   subject: string;
   grade_level: string;
@@ -85,9 +88,15 @@ interface QuizRow {
   created_at: string;
   children: QuizChild[];
 }
+interface ClassSummary extends PublicClass {
+  students_count: number;
+  pending_count: number;
+}
 interface Dashboard {
   teacher: { id: string; name: string };
   class: PublicClass | null;
+  classes: ClassSummary[];
+  schools: SchoolRow[];
   pending: PendingRequest[];
   students: StudentRow[];
   honor: HonorRow[];
@@ -123,6 +132,10 @@ function TeacherContent() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
+  const [selectedClassId, setSelectedClassId] = useState("");
+  const [addingClass, setAddingClass] = useState(false);
+  const [classSchoolId, setClassSchoolId] = useState("");
+
   // create-class form
   const [className, setClassName] = useState("");
   const [classSubject, setClassSubject] = useState("");
@@ -142,10 +155,14 @@ function TeacherContent() {
   const [selectedMembers, setSelectedMembers] = useState<Set<string> | null>(null);
   const [openQuiz, setOpenQuiz] = useState<QuizRow | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (classIdOverride?: string) => {
     setLoading(true);
     try {
-      const res = await fetch("/api/teacher/class", { cache: "no-store" });
+      const wanted = classIdOverride ?? selectedClassId;
+      const res = await fetch(
+        `/api/teacher/class${wanted ? `?class_id=${encodeURIComponent(wanted)}` : ""}`,
+        { cache: "no-store" }
+      );
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         setGate({ code: String(json.code || ""), error: String(json.error || "تعذر التحميل") });
@@ -154,8 +171,14 @@ function TeacherContent() {
       }
       setGate(null);
       setData(json as Dashboard);
-      if ((json as Dashboard).class) {
-        const optRes = await fetch("/api/teacher/quiz", { cache: "no-store" });
+      setSelectedMembers(null);
+      setOpenQuiz(null);
+      const loadedClass = (json as Dashboard).class;
+      if (loadedClass) setSelectedClassId(loadedClass.id);
+      if (loadedClass) {
+        const optRes = await fetch(`/api/teacher/quiz?class_id=${encodeURIComponent(loadedClass.id)}`, {
+          cache: "no-store",
+        });
         if (optRes.ok) {
           const opt = await optRes.json();
           setSubjects(Array.isArray(opt.subjects) ? opt.subjects : []);
@@ -168,7 +191,7 @@ function TeacherContent() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [selectedClassId]);
 
   useEffect(() => {
     load();
@@ -180,7 +203,12 @@ function TeacherContent() {
     }
   }, [data, selectedMembers]);
 
-  const act = async (key: string, fn: () => Promise<Response>, okMsg?: string) => {
+  const act = async (
+    key: string,
+    fn: () => Promise<Response>,
+    okMsg?: string,
+    selectFrom?: (json: Record<string, unknown>) => string | undefined
+  ) => {
     setBusy(key);
     setError("");
     setNotice("");
@@ -190,7 +218,7 @@ function TeacherContent() {
       if (!res.ok) throw new Error(json.error || "حصلت مشكلة، حاول تاني");
       if (okMsg) setNotice(okMsg);
       setSelectedMembers(null);
-      await load();
+      await load(selectFrom?.(json as Record<string, unknown>));
       return json;
     } catch (err) {
       setError(err instanceof Error ? err.message : "خطأ");
@@ -263,16 +291,16 @@ function TeacherContent() {
             <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#146B5E]/12 text-[#146B5E]">
               <GraduationCap className="h-6 w-6" aria-hidden="true" />
             </span>
-            فصل المدرس
+            فصول المدرس
           </h1>
           <p className="text-sm font-bold text-[#5C6370] mt-1">
-            أهلاً {data.teacher.name} — هنا فصلك وطلابك وكويزات الفصل بس.
+            أهلاً {data.teacher.name} — هنا فصولك وطلابك وكويزات كل فصل ومدرستك.
           </p>
         </div>
         <div className="flex gap-2">
           <button
             type="button"
-            onClick={load}
+            onClick={() => load()}
             className="tactile-btn tactile-btn-soft px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer min-h-[44px]"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> تحديث
@@ -294,11 +322,56 @@ function TeacherContent() {
         <div className="p-3.5 rounded-2xl bg-[#146B5E]/10 border border-[#146B5E]/30 text-sm font-bold text-[#146B5E]">{notice}</div>
       )}
 
-      {!cls ? (
+      {(data.classes || []).length > 0 && (
+        <section className="tactile-card rounded-3xl p-4 sm:p-5 space-y-3" aria-label="مبدّل الفصول">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-extrabold text-[#1F242B]">فصولي ({(data.classes || []).length} من 10)</h2>
+            <button
+              type="button"
+              onClick={() => setAddingClass(!addingClass)}
+              aria-expanded={addingClass}
+              className="tactile-btn tactile-btn-soft px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer min-h-[44px]"
+            >
+              <Plus className="w-3.5 h-3.5" /> {addingClass ? "اقفل نموذج الفصل الجديد" : "فصل جديد"}
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {(data.classes || []).map((c) => {
+              const active = cls?.id === c.id && !addingClass;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setAddingClass(false);
+                    setSelectedClassId(c.id);
+                    load(c.id);
+                  }}
+                  className={`px-3.5 py-2.5 rounded-2xl text-xs font-extrabold cursor-pointer min-h-[44px] text-start min-w-0 ${
+                    active
+                      ? "bg-[#146B5E] text-[#FFFDF9]"
+                      : "bg-[#FAF6EE] border border-[#E4D9C8] text-[#1F242B]"
+                  }`}
+                >
+                  <span className="block truncate max-w-[220px]">{c.name}</span>
+                  <span className={`block text-[10px] ${active ? "text-[#FFFDF9]/85" : "text-[#5C6370]"}`}>
+                    {c.subject} • {c.students_count} طالب
+                    {c.pending_count > 0 ? ` • ${c.pending_count} طلب مستني` : ""}
+                    {c.school_name ? ` • ${c.school_name}` : ""}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {!cls || addingClass ? (
         <section className="tactile-card rounded-3xl p-5 sm:p-7 space-y-4">
-          <h2 className="text-lg font-extrabold text-[#1F242B]">اعمل فصلك 🏫</h2>
+          <h2 className="text-lg font-extrabold text-[#1F242B]">{cls ? "اعمل فصل جديد 🏫" : "اعمل فصلك 🏫"}</h2>
           <p className="text-sm font-bold text-[#5C6370]">
-            فصل واحد لكل مدرس في المرحلة دي. بعد ما تعمله هتاخد كود انضمام تديه لطلابك، وكل طلب انضمام بيعدي عليك توافق أو ترفض.
+            تقدر تعمل لحد 10 فصول، وكل فصل له كود انضمام وطلاب وكويزات لوحده. كل طلب انضمام بيعدي عليك توافق أو ترفض، وتقدر تربط الفصل بمدرستك.
           </p>
           <div className="grid sm:grid-cols-3 gap-3">
             <div>
@@ -318,6 +391,17 @@ function TeacherContent() {
               </select>
             </div>
           </div>
+          {(data.schools || []).length > 0 && (
+            <div>
+              <label className={labelCls} htmlFor="class-school">المدرسة (اختياري)</label>
+              <select id="class-school" className={inputCls} value={classSchoolId} onChange={(e) => setClassSchoolId(e.target.value)}>
+                <option value="">من غير مدرسة</option>
+                {(data.schools || []).map((sc) => (
+                  <option key={sc.id} value={sc.id}>{sc.name}</option>
+                ))}
+              </select>
+            </div>
+          )}
           <button
             type="button"
             disabled={busy === "create" || !className.trim() || !classSubject.trim()}
@@ -328,10 +412,23 @@ function TeacherContent() {
                   fetch("/api/teacher/class", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ name: className, subject: classSubject, grade_level: classGrade }),
+                    body: JSON.stringify({
+                      name: className,
+                      subject: classSubject,
+                      grade_level: classGrade,
+                      school_id: classSchoolId || null,
+                    }),
                   }),
-                "اتعمل فصلك 🎉 ادي كود الانضمام لطلابك"
-              )
+                "اتعمل فصلك 🎉 ادي كود الانضمام لطلابك",
+                (json) => (json.class as { id?: string } | undefined)?.id
+              ).then((json) => {
+                if (json) {
+                  setAddingClass(false);
+                  setClassName("");
+                  setClassSubject("");
+                  setClassSchoolId("");
+                }
+              })
             }
             className="tactile-btn tactile-btn-primary px-5 py-3 rounded-2xl text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50 min-h-[48px]"
           >
@@ -345,7 +442,10 @@ function TeacherContent() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="text-xl font-extrabold text-[#1F242B]">{cls.name}</h2>
-                <p className="text-sm font-bold text-[#5C6370]">{cls.subject} • {cls.grade_level} • {data.students.length} طالب معتمد</p>
+                <p className="text-sm font-bold text-[#5C6370]">
+                  {cls.subject} • {cls.grade_level} • {data.students.length} طالب معتمد
+                  {cls.school_name ? ` • 🏫 ${cls.school_name}` : ""}
+                </p>
               </div>
               <span className={`px-2.5 py-1 rounded-full text-xs font-extrabold ${cls.code_active ? "bg-[#146B5E]/12 text-[#146B5E]" : "bg-[#C93B3B]/12 text-[#C93B3B]"}`}>
                 {cls.code_active ? "كود الانضمام شغال" : "كود الانضمام ملغي"}
@@ -373,7 +473,7 @@ function TeacherContent() {
                         fetch("/api/teacher/class", {
                           method: "PATCH",
                           headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({ action: "deactivate" }),
+                          body: JSON.stringify({ action: "deactivate", class_id: cls.id }),
                         }), "اتلغى الكود. محدش هيقدر يطلب انضمام بيه")
                     }
                     className="px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer min-h-[44px] bg-[#C93B3B]/10 text-[#C93B3B] disabled:opacity-50"
@@ -389,7 +489,7 @@ function TeacherContent() {
                         fetch("/api/teacher/class", {
                           method: "PATCH",
                           headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({ action: "activate" }),
+                          body: JSON.stringify({ action: "activate", class_id: cls.id }),
                         }), "الكود اشتغل تاني")
                     }
                     className="px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer min-h-[44px] bg-[#146B5E] text-[#FFFDF9] disabled:opacity-50"
@@ -405,7 +505,7 @@ function TeacherContent() {
                       fetch("/api/teacher/class", {
                         method: "PATCH",
                         headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ action: "rotate" }),
+                        body: JSON.stringify({ action: "rotate", class_id: cls.id }),
                       }), "اتعمل كود جديد والقديم بطل يشتغل")
                   }
                   className="tactile-btn tactile-btn-soft px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer min-h-[44px] disabled:opacity-50"
@@ -445,7 +545,7 @@ function TeacherContent() {
                           fetch(`/api/teacher/members/${r.member_id}`, {
                             method: "POST",
                             headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({ action: "approve" }),
+                            body: JSON.stringify({ action: "approve", class_id: cls.id }),
                           }), `اتقبل ${r.first_name} في الفصل 🎉`)
                       }
                       className="px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer min-h-[44px] bg-[#146B5E] text-[#FFFDF9] disabled:opacity-50"
@@ -460,7 +560,7 @@ function TeacherContent() {
                           fetch(`/api/teacher/members/${r.member_id}`, {
                             method: "POST",
                             headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({ action: "reject" }),
+                            body: JSON.stringify({ action: "reject", class_id: cls.id }),
                           }), "اترفض الطلب")
                       }
                       className="px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer min-h-[44px] bg-[#C93B3B]/10 text-[#C93B3B] disabled:opacity-50"
@@ -704,6 +804,7 @@ function TeacherContent() {
                           method: "POST",
                           headers: { "Content-Type": "application/json" },
                           body: JSON.stringify({
+                            class_id: cls.id,
                             title: quizTitle,
                             subject_id: subjectId,
                             unit_ids: unitIds,
@@ -758,7 +859,7 @@ function TeacherContent() {
                         type="button"
                         onClick={async () => {
                           if (open) return setOpenQuiz(null);
-                          const res = await fetch(`/api/teacher/quiz/${q.id}`, { cache: "no-store" });
+                          const res = await fetch(`/api/teacher/quiz/${q.id}?class_id=${encodeURIComponent(cls.id)}`, { cache: "no-store" });
                           if (res.ok) setOpenQuiz((await res.json()).quiz as QuizRow);
                         }}
                         className="tactile-btn tactile-btn-soft px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer min-h-[44px]"
@@ -809,6 +910,7 @@ function TeacherContent() {
           </section>
 
           <Phase2Sections
+            classId={cls.id}
             schedules={data.schedules || []}
             competitions={data.competitions || []}
             certificates={data.certificates || []}
@@ -821,6 +923,14 @@ function TeacherContent() {
           />
         </>
       )}
+
+      <Phase3Sections
+        schools={data.schools || []}
+        selectedClass={cls}
+        busy={busy}
+        act={act}
+        refreshKey={`${cls?.id || ""}:${cls?.school_id || ""}:${(data.schools || []).length}`}
+      />
     </div>
   );
 }

@@ -5,10 +5,11 @@ import { createClassQuiz, getTeacherQuizOptions } from "@/lib/teacher-classes";
 export const dynamic = "force-dynamic";
 
 /** Question-bank options for the class grade. */
-export async function GET() {
+export async function GET(request: Request) {
   const { teacher, error } = await requireTeacherSession();
   if (error || !teacher) return error!;
-  return NextResponse.json(getTeacherQuizOptions(teacher.id));
+  const classId = new URL(request.url).searchParams.get("class_id");
+  return NextResponse.json(getTeacherQuizOptions(teacher.id, classId));
 }
 
 /** Create a class quiz for approved students only. */
@@ -18,6 +19,7 @@ export async function POST(request: Request) {
   try {
     const b = (await request.json()) as Record<string, unknown>;
     const result = createClassQuiz(teacher, {
+      classId: typeof b.class_id === "string" && b.class_id ? b.class_id : null,
       title: String(b.title || "").trim(),
       subjectId: String(b.subject_id || ""),
       unitIds: Array.isArray(b.unit_ids) ? b.unit_ids.map(String).slice(0, 80) : [],

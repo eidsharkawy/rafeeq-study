@@ -25,6 +25,13 @@ interface Membership {
     my_rank: number | null;
     my_points: number;
   } | null;
+  school_name: string | null;
+  school_honor: {
+    school_name: string;
+    top: Array<{ rank: number; first_name: string; avatar: string; class_name: string; class_points: number }>;
+    my_rank: number | null;
+    my_points: number;
+  } | null;
   competitions: Array<{
     id: string;
     title: string;
@@ -167,6 +174,7 @@ function MyClassContent() {
                     <h2 className="text-xl font-extrabold text-[#1F242B]">{m.class_name}</h2>
                     <p className="text-sm font-bold text-[#5C6370]">
                       {m.subject} • {m.grade_level} • مع {m.teacher_name}
+                      {m.school_name ? ` • 🏫 ${m.school_name}` : ""}
                     </p>
                   </div>
                   {m.status === "approved" ? (
@@ -286,6 +294,30 @@ function MyClassContent() {
                         </ol>
                         <p className="text-sm font-extrabold text-[#2457A7]">
                           ترتيبك: {m.honor.my_rank ?? "—"} • نقاط الفصل بتاعتك: ⭐ {m.honor.my_points}
+                        </p>
+                      </div>
+                    )}
+
+                    {m.school_honor && (
+                      <div className="space-y-2">
+                        <h3 className="font-extrabold text-[#1F242B] flex items-center gap-2">
+                          <Trophy className="w-5 h-5 text-[#146B5E]" /> لوحة شرف المدرسة «{m.school_honor.school_name}» 🏫
+                        </h3>
+                        <ol className="space-y-2">
+                          {m.school_honor.top.map((h) => (
+                            <li key={h.rank} className="flex items-center gap-3 rounded-2xl bg-[#146B5E]/8 border border-[#146B5E]/25 px-4 py-2.5 min-w-0">
+                              <span className="font-extrabold w-8 text-center shrink-0">
+                                {h.rank === 1 ? "🥇" : h.rank === 2 ? "🥈" : "🥉"}
+                              </span>
+                              <span className="text-2xl shrink-0" aria-hidden="true">{h.avatar}</span>
+                              <span className="font-extrabold text-[#1F242B] truncate">{h.first_name}</span>
+                              <span className="text-xs font-bold text-[#5C6370] truncate">{h.class_name}</span>
+                              <span className="ms-auto text-sm font-extrabold text-[#5C6370] shrink-0">⭐ {h.class_points}</span>
+                            </li>
+                          ))}
+                        </ol>
+                        <p className="text-sm font-extrabold text-[#146B5E]">
+                          ترتيبك في المدرسة: {m.school_honor.my_rank ?? "—"} • نقاطك: ⭐ {m.school_honor.my_points}
                         </p>
                       </div>
                     )}

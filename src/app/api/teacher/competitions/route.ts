@@ -6,10 +6,11 @@ import { quizTemplateFromBody } from "../template";
 export const dynamic = "force-dynamic";
 
 /** The teacher's class competitions with full leaderboards (first names). */
-export async function GET() {
+export async function GET(request: Request) {
   const { teacher, error } = await requireTeacherSession();
   if (error || !teacher) return error!;
-  return NextResponse.json({ competitions: listTeacherCompetitions(teacher.id) });
+  const classId = new URL(request.url).searchParams.get("class_id");
+  return NextResponse.json({ competitions: listTeacherCompetitions(teacher.id, new Date(), classId) });
 }
 
 export async function POST(request: Request) {
@@ -19,6 +20,7 @@ export async function POST(request: Request) {
     const b = (await request.json()) as Record<string, unknown>;
     const result = createCompetition(teacher, {
       ...quizTemplateFromBody(b),
+      classId: typeof b.class_id === "string" && b.class_id ? b.class_id : null,
       title: String(b.title || ""),
       startsAt: String(b.starts_at || ""),
       endsAt: String(b.ends_at || ""),
