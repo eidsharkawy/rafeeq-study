@@ -33,6 +33,7 @@ export async function POST(request: Request) {
       score?: number;
       total?: number;
       duration_sec?: number;
+      set_key?: string;
     };
 
     if (body.folder_id) {
@@ -58,19 +59,16 @@ export async function POST(request: Request) {
     const activeChildId = access.childId!;
     const total = Math.min(500, Math.max(0, Math.round(Number(body.total || 0))));
     const score = Math.min(total, Math.max(0, Math.round(Number(body.score || 0))));
-    const ratio = total > 0 ? score / total : 1;
+    // Empty finish: no session, no XP, no stars.
+    if (total === 0) {
+      return NextResponse.json({ session: null, stars_earned: 0, xp_earned: 0 }, { status: 201 });
+    }
+    const ratio = score / total;
     const stars_earned =
-      total === 0
-        ? 5
-        : ratio >= 0.9
-          ? 15
-          : ratio >= 0.7
-            ? 10
-            : ratio >= 0.4
-              ? 6
-              : 3;
+      score <= 0 ? 0 : ratio >= 0.9 ? 15 : ratio >= 0.7 ? 10 : ratio >= 0.4 ? 6 : 3;
 
     const sessionChildId = access.isParent ? body.child_id || activeChildId : activeChildId;
+    const mode = String(body.mode || "practice").replace(/[^a-z-]/g, "").slice(0, 30) || "practice";
     const session = recordPracticeSession({
       folder_id: body.folder_id || null,
       child_id: sessionChildId,
@@ -78,9 +76,16 @@ export async function POST(request: Request) {
       total,
       stars_earned,
       duration_sec: Math.min(4 * 3600, Math.max(0, Math.round(Number(body.duration_sec || 0)))),
-      mode: String(body.mode || "practice").replace(/[^a-z-]/g, "").slice(0, 30) || "practice",
+      mode,
     });
-    const xp_earned = awardSessionXp(sessionChildId, String(session.id), score, total);
+    // Same set repeated today only pays the improvement (see awardSessionXp).
+    const rawSetKey = String(body.set_key || "").slice(0, 2000);
+    let setHash = 0;
+    for (let i = 0; i < rawSetKey.length; i++) setHash = (setHash * 31 + rawSetKey.charCodeAt(i)) >>> 0;
+    const setKey = rawSetKey
+      ? `set:${mode}:${body.folder_id || ""}:${setHash.toString(36)}`
+      : `set:${mode}:${body.folder_id || ""}:${total}`;
+    const xp_earned = awardSessionXp(sessionChildId, String(session.id), score, total, setKey);
 
     return NextResponse.json({ session, stars_earned, xp_earned }, { status: 201 });
   } catch {

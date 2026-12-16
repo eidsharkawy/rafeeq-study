@@ -57,6 +57,7 @@ export function FlashcardsGame({
         mode: "flashcards",
         score: finalKnown,
         total: totalCards,
+        set_key: deck.map((c) => c.id).join(","),
         duration_sec: duration,
       }),
     });

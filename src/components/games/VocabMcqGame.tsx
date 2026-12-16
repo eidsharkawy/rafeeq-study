@@ -98,6 +98,7 @@ export function VocabMcqGame({
           mode: "vocab-mcq",
           score,
           total: rounds.length,
+          set_key: rounds.map((r) => r.word.id).join(","),
           duration_sec: Math.round((Date.now() - startedAt) / 1000),
         }),
       });

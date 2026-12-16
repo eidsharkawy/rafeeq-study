@@ -10,7 +10,11 @@ import {
 
 export const DEFAULT_DAILY_GOAL_XP = 40;
 const WORD_XP_DAILY_CAP = 300;
-const SESSION_XP_DAILY_CAP = 300;
+/** Per-word daily cap: repeating the same word all day cannot farm XP. */
+const WORD_XP_PER_WORD_DAILY_CAP = 6;
+const SESSION_XP_DAILY_CAP = 200;
+/** Per-session cap so one huge set cannot swallow the day. */
+const SESSION_XP_PER_SESSION_CAP = 50;
 
 export interface BadgeDef {
   code: string;
@@ -109,12 +113,29 @@ export function setDailyGoalConfig(
  */
 export function questionsToday(childId: string): number {
   const startIso = new Date(`${dayKey()}T00:00:00+03:00`).toISOString();
-  const row = getDb()
-    .prepare(
+  const db = getDb();
+  const sum = (sql: string): number => {
+    try {
+      const row = db.prepare(sql).get(childId, startIso) as { n: number } | undefined;
+      return Number(row?.n || 0);
+    } catch {
+      return 0; // source table not created yet
+    }
+  };
+  return Math.round(
+    sum(
       "SELECT COALESCE(SUM(total), 0) AS n FROM practice_sessions WHERE child_id = ? AND created_at >= ?"
-    )
-    .get(childId, startIso) as { n: number };
-  return Number(row.n || 0);
+    ) +
+      sum(
+        "SELECT COALESCE(SUM(total), 0) AS n FROM homework_sessions WHERE child_id = ? AND status = 'done' AND COALESCE(finished_at, updated_at) >= ?"
+      ) +
+      sum(
+        "SELECT COALESCE(SUM(answered), 0) AS n FROM word_sprint_sessions WHERE child_id = ? AND finished_at >= ?"
+      ) +
+      sum(
+        "SELECT COALESCE(SUM(answered), 0) AS n FROM competition_activity_log WHERE child_id = ? AND created_at >= ?"
+      )
+  );
 }
 
 function insertXp(childId: string, kind: string, xp: number, ref: string) {
@@ -127,26 +148,74 @@ function insertXp(childId: string, kind: string, xp: number, ref: string) {
 
 /** XP for a single word answer. Daily-capped so repeated tapping can't farm points. */
 export function awardWordXp(childId: string, wordId: string, correct: boolean, mode: string) {
+  if (!correct) return;
   const today = dayKey();
   const earned = sumXp(childId, "AND day = ? AND kind = 'word'", today);
   if (earned >= WORD_XP_DAILY_CAP) return;
+  const earnedForWord = sumXp(childId, "AND day = ? AND kind = 'word' AND ref = ?", today, wordId.slice(0, 80));
+  if (earnedForWord >= WORD_XP_PER_WORD_DAILY_CAP) return;
   const strongMode = mode === "dictation" || mode === "pronunciation";
-  const xp = correct ? (strongMode ? 3 : 2) : 0;
-  insertXp(childId, "word", Math.min(xp, WORD_XP_DAILY_CAP - earned), wordId);
+  const xp = strongMode ? 3 : 2;
+  insertXp(
+    childId,
+    "word",
+    Math.min(xp, WORD_XP_DAILY_CAP - earned, WORD_XP_PER_WORD_DAILY_CAP - earnedForWord),
+    wordId
+  );
   evaluateRewards(childId);
 }
 
-/** XP for finishing a practice session; returns how much was granted. */
-export function awardSessionXp(childId: string, sessionId: string, score: number, total: number): number {
+/**
+ * XP for finishing a practice session; returns how much was granted.
+ * Proportional to correct answers (1 XP each, +5 for a 90%+ run of 10+),
+ * so splitting one set into many tiny sessions gains nothing and an
+ * all-wrong session earns 0. Repeating the same set (setKey) on the same
+ * day only pays the improvement over what that set already earned today.
+ */
+export function awardSessionXp(
+  childId: string,
+  sessionId: string,
+  score: number,
+  total: number,
+  setKey?: string
+): number {
   const today = dayKey();
+  const correct = Math.max(0, Math.min(Math.round(score) || 0, Math.round(total) || 0));
+  let xp = correct;
+  if (total >= 10 && correct / total >= 0.9) xp += 5;
+  xp = Math.min(xp, SESSION_XP_PER_SESSION_CAP);
+  const ref = (setKey || sessionId).slice(0, 80);
+  if (setKey) {
+    const alreadyForSet = sumXp(childId, "AND day = ? AND kind = 'session' AND ref = ?", today, ref);
+    xp = Math.max(0, xp - alreadyForSet);
+  }
   const earned = sumXp(childId, "AND day = ? AND kind = 'session'", today);
-  let xp = total > 0 ? 10 : 0;
-  if (total > 0 && score / total >= 0.9) xp += 5;
   xp = Math.min(xp, Math.max(0, SESSION_XP_DAILY_CAP - earned));
-  insertXp(childId, "session", xp, sessionId);
-  if (total >= 5 && score >= total) grant(childId, "badge", "perfect_quiz", "");
+  insertXp(childId, "session", xp, ref);
+  if (total >= 5 && score >= total && total > 0) grant(childId, "badge", "perfect_quiz", "");
   evaluateRewards(childId);
   return xp;
+}
+
+/**
+ * XP for a finished homework, by its result: 2 XP per correct-equivalent
+ * question (partial credit counts half), capped at 60/day, once per
+ * homework. Returns how much was granted.
+ */
+export function awardHomeworkXp(
+  childId: string,
+  homeworkId: string,
+  scorePct: number,
+  total: number
+): number {
+  if (!childId || !homeworkId || total <= 0) return 0;
+  const ref = homeworkId.slice(0, 80);
+  const existing = getDb()
+    .prepare("SELECT id FROM xp_events WHERE child_id = ? AND kind = 'homework' AND ref = ? LIMIT 1")
+    .get(childId, ref) as { id: number } | undefined;
+  if (existing) return 0;
+  const correctEquiv = (Math.max(0, Math.min(100, scorePct || 0)) / 100) * total;
+  return awardActivityXp(childId, "homework", Math.round(correctEquiv * 2), ref, 60);
 }
 
 /**

@@ -126,6 +126,7 @@ export function SentenceHeroGame({
           mode: "sentence-hero",
           score,
           total: steps.length,
+          set_key: steps.map((x) => x.key).join(","),
           duration_sec: Math.max(1, Math.round((Date.now() - (startedAtRef.current || Date.now())) / 1000)),
         }),
       }).catch(() => null);

@@ -8,10 +8,13 @@ import { parseGrade } from "./grades";
  * never against the sibling's raw volume, so the younger child can genuinely
  * win with fewer raw answers.
  *
- *   daily target (answered items): KG 15 · primary 25 · prep 40 ·
- *                                  secondary/university 50 · unknown 30
- *   daily points (0..100) = 100 × min(1, answered / target)
- *                               × (0.6 + 0.4 × accuracy)
+ *   daily target (answered items): the child's own configured daily
+ *   questions goal (children.daily_goal_questions, default 20), so a
+ *   parent can tune it per child; the grade table below is only the
+ *   fallback when no goal is stored.
+ *   daily points (0..100) = 100 × min(1, answered / target) × accuracy
+ *   (accuracy carries full weight: zero correct answers = zero points,
+ *   there is no guaranteed floor for showing up)
  *   weekly score (0..100) = mean of the elapsed scoring days so far
  *                           (Saturday..today; all 6 once Thursday ends,
  *                           so future days never drag the live score down
@@ -25,8 +28,9 @@ import { parseGrade } from "./grades";
  * results/rest day before the next Saturday week.
  *
  * Activity is real recorded work only (practice sessions incl. mock exams
- * and daily review, completed daily challenges, times-tables tests) —
- * no invented points and no raw-XP comparison.
+ * and daily review, completed daily challenges, times-tables tests,
+ * finished homework, word sprint, KG activities and 3D-game answers) —
+ * answered items only, no invented points and no raw-XP comparison.
  */
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
@@ -51,6 +55,20 @@ export function dailyTargetForGrade(gradeLevel: string | null | undefined): numb
     default:
       return 30;
   }
+}
+
+/**
+ * Competition target for one child: their configured daily questions goal
+ * (clamped to the same 5..200 range as the daily-goal editor), falling
+ * back to the grade table only when no goal is stored.
+ */
+export function competitionTargetForChild(
+  gradeLevel: string | null | undefined,
+  dailyGoalQuestions: number | null | undefined
+): number {
+  const goal = Number(dailyGoalQuestions);
+  if (Number.isFinite(goal) && goal > 0) return Math.min(200, Math.max(5, Math.round(goal)));
+  return dailyTargetForGrade(gradeLevel);
 }
 
 function dowOf(day: string): number {
@@ -140,7 +158,7 @@ export function scoreDay(activity: DayActivity, target: number): DayScore {
   const correct = Math.min(answered, Math.max(0, activity.correct));
   const accuracy = answered > 0 ? correct / answered : 0;
   const effort = target > 0 ? Math.min(1, answered / target) : 0;
-  const points = Math.round(1000 * effort * (0.6 + 0.4 * accuracy)) / 10;
+  const points = Math.round(1000 * effort * accuracy) / 10;
   return { ...activity, answered, correct, target, accuracy, points };
 }
 
@@ -167,9 +185,10 @@ export function scoreChildWeek(
   gradeLevel: string | null | undefined,
   weekKey: string,
   activity: DayActivity[],
-  elapsedDays: number = COMPETITION_DAYS
+  elapsedDays: number = COMPETITION_DAYS,
+  dailyGoalQuestions?: number | null
 ): ChildWeekScore {
-  const target = dailyTargetForGrade(gradeLevel);
+  const target = competitionTargetForChild(gradeLevel, dailyGoalQuestions);
   const byDay = new Map<string, DayActivity>();
   for (const a of activity) {
     const cur = byDay.get(a.day) || { day: a.day, answered: 0, correct: 0, sets: 0 };

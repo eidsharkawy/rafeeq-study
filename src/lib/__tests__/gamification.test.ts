@@ -11,6 +11,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { getDb, closeDb } from "../db";
 import {
   awardActivityXp,
+  awardHomeworkXp,
   awardSessionXp,
   awardWordXp,
   BADGES,
@@ -91,15 +92,32 @@ describe("awardWordXp", () => {
     }
     expect(xpTotal(childId, "word")).toBe(300);
   });
+
+  it("caps XP per word per day so repeating 6 words cannot farm ~300", () => {
+    const childId = "cap-per-word";
+    for (let round = 0; round < 24; round++) {
+      for (let w = 0; w < 6; w++) awardWordXp(childId, `farm-${w}`, true, "normal");
+    }
+    expect(xpTotal(childId, "word")).toBe(6 * 6); // 6 XP cap x 6 words
+  });
 });
 
 describe("awardSessionXp", () => {
-  it("awards 10 XP for a finished session and 15 for a 90%+ score", () => {
+  it("awards XP proportional to correct answers, 0 for all-wrong", () => {
     const childId = "session-xp";
-    expect(awardSessionXp(childId, "s1", 8, 10)).toBe(10);
-    expect(awardSessionXp(childId, "s2", 9, 10)).toBe(15);
-    expect(awardSessionXp(childId, "s3", 10, 10)).toBe(15);
-    expect(xpTotal(childId, "session")).toBe(40);
+    expect(awardSessionXp(childId, "s1", 8, 10)).toBe(8);
+    expect(awardSessionXp(childId, "s2", 9, 10)).toBe(14); // 9 + 5 bonus (90%+ of 10+)
+    expect(awardSessionXp(childId, "s3", 0, 30)).toBe(0);
+    expect(awardSessionXp(childId, "s4", 3, 30)).toBe(3);
+    expect(xpTotal(childId, "session")).toBe(25);
+  });
+
+  it("repeating the same set today only pays the improvement", () => {
+    const childId = "session-repeat";
+    expect(awardSessionXp(childId, "a", 8, 10, "set:quiz:f1:abc")).toBe(8);
+    expect(awardSessionXp(childId, "b", 8, 10, "set:quiz:f1:abc")).toBe(0);
+    expect(awardSessionXp(childId, "c", 10, 10, "set:quiz:f1:abc")).toBe(7); // 15 - 8
+    expect(awardSessionXp(childId, "d", 10, 10, "set:quiz:f1:xyz")).toBe(15);
   });
 
   it("awards 0 XP when there are no questions (no division by zero)", () => {
@@ -108,17 +126,17 @@ describe("awardSessionXp", () => {
     expect(xpTotal(childId, "session")).toBe(0);
   });
 
-  it("caps session XP at 300 per day and grants 0 afterwards", () => {
+  it("caps session XP at 200 per day and grants 0 afterwards", () => {
     const childId = "cap-session";
     let granted = 0;
     let last = -1;
     for (let i = 0; i < 35; i++) {
-      last = awardSessionXp(childId, `s${i}`, 0, 10);
+      last = awardSessionXp(childId, `s${i}`, 10, 10);
       granted += last;
     }
-    expect(granted).toBe(300);
+    expect(granted).toBe(200);
     expect(last).toBe(0);
-    expect(xpTotal(childId, "session")).toBe(300);
+    expect(xpTotal(childId, "session")).toBe(200);
   });
 
   it("grants the perfect_quiz badge only for a perfect score on 5+ questions", () => {
@@ -277,5 +295,16 @@ describe("daily goal as a question count (phase 5)", () => {
     expect(s.goalTarget).toBe(10);
     expect(s.goalPct).toBe(100);
     expect(s.goalReachedToday).toBe(true);
+  });
+});
+
+describe("awardHomeworkXp", () => {
+  it("pays by result once per homework", () => {
+    const childId = "homework-xp";
+    expect(awardHomeworkXp(childId, "hw-1", 91, 11)).toBe(20); // ~10 correct x2
+    expect(awardHomeworkXp(childId, "hw-1", 91, 11)).toBe(0); // no double pay
+    expect(awardHomeworkXp(childId, "hw-2", 50, 5)).toBe(5); // 2.5 x2
+    expect(awardHomeworkXp(childId, "hw-3", 0, 10)).toBe(0);
+    expect(xpTotal(childId, "homework")).toBe(25);
   });
 });

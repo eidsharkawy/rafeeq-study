@@ -86,7 +86,7 @@ export function MatchPairsGame({
           } else {
             setFinished(true);
             playFeedbackSound("complete", !soundMuted);
-            const score = Math.max(0, words.length - mistakes);
+            const score = words.length;
             const res = await fetch("/api/practice", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -94,7 +94,8 @@ export function MatchPairsGame({
                 folder_id: folderId,
                 mode: "match-pairs",
                 score,
-                total: words.length,
+                total: words.length + mistakes,
+                set_key: words.map((w) => w.id).join(","),
                 duration_sec: Math.round((Date.now() - startedAt) / 1000),
               }),
             });

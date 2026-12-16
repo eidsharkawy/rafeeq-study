@@ -754,13 +754,16 @@ export function recordDailyAnswer(
 }
 
 export function finishDailyReview(childId: string, score: number, total: number, durationSec: number) {
+  // Empty finish: no session, no XP, no stars.
+  if (!(total > 0)) return { xp: 0, stars: 0 };
   const session = recordPracticeSession({
     folder_id: null,
     child_id: childId,
     mode: "daily-review",
     score,
     total,
-    stars_earned: total > 0 && score / total >= 0.9 ? 15 : total > 0 && score / total >= 0.7 ? 10 : 6,
+    stars_earned:
+      score <= 0 ? 0 : score / total >= 0.9 ? 15 : score / total >= 0.7 ? 10 : 6,
     duration_sec: durationSec,
   });
   const xp = awardSessionXp(childId, String(session.id), score, total);
@@ -1128,15 +1131,20 @@ export function submitMockExam(childId: string, examId: string, answersRaw: unkn
       console.warn(`[learning] skipping corrupt question ${q.id} at grading`);
       continue;
     }
-    total++;
     const given = answers[o.id] || "";
-    const ok = given !== "" && normalizeAnswer(given) === normalizeAnswer(q.correct_answer);
+    const answered = given.trim() !== "";
+    const ok = answered && normalizeAnswer(given) === normalizeAnswer(q.correct_answer);
+    review.push({ id: q.id, prompt: q.prompt, given, correct_answer: q.correct_answer, explanation_ar: q.explanation_ar, unit_name: unitName.get(o.unit) || "", correct: ok });
+    // Only answers actually given count: an unanswered question is not a
+    // wrong answer, never enters the mistake notebook, and an empty
+    // submit creates no session / XP / stars at all.
+    if (!answered) continue;
+    total++;
     if (ok) score++;
     const u = perUnit.get(o.unit) || { correct: 0, total: 0 };
     u.total++;
     if (ok) u.correct++;
     perUnit.set(o.unit, u);
-    review.push({ id: q.id, prompt: q.prompt, given, correct_answer: q.correct_answer, explanation_ar: q.explanation_ar, unit_name: unitName.get(o.unit) || "", correct: ok });
     if (!ok) wrong.push({ id: q.id, prompt: q.prompt, given, correct_answer: q.correct_answer, explanation_ar: q.explanation_ar, unit_name: unitName.get(o.unit) || "" });
     recordItemReview(childId, "question", q.id, ok, "exam");
   }
@@ -1148,17 +1156,22 @@ export function submitMockExam(childId: string, examId: string, answersRaw: unkn
       return { id: u.id, name: u.name, correct: s.correct, total: s.total, pct, weak: pct < 70 };
     });
   const duration = Math.max(1, Math.round((Date.now() - new Date(exam.started_at).getTime()) / 1000));
-  const pct = Math.round((score / Math.max(1, total)) * 100);
-  const session = recordPracticeSession({
-    folder_id: exam.subject_folder_id,
-    child_id: childId,
-    mode: "mock-exam",
-    score,
-    total,
-    stars_earned: pct >= 90 ? 15 : pct >= 70 ? 10 : pct >= 40 ? 6 : 3,
-    duration_sec: Math.min(duration, exam.time_limit_sec + 120),
-  });
-  const xp = awardSessionXp(childId, String(session.id), score, total) + awardActivityXp(childId, "exam", Math.round(score * 2), exam.id, 120);
+  const pct = total > 0 ? Math.round((score / total) * 100) : 0;
+  let xp = 0;
+  if (total > 0) {
+    const session = recordPracticeSession({
+      folder_id: exam.subject_folder_id,
+      child_id: childId,
+      mode: "mock-exam",
+      score,
+      total,
+      stars_earned: score <= 0 ? 0 : pct >= 90 ? 15 : pct >= 70 ? 10 : pct >= 40 ? 6 : 3,
+      duration_sec: Math.min(duration, exam.time_limit_sec + 120),
+    });
+    xp =
+      awardSessionXp(childId, String(session.id), score, total, `exam:${exam.id}`) +
+      awardActivityXp(childId, "exam", Math.round(score * 2), exam.id, 120);
+  }
   if (total >= 10 && pct >= 90) grantBadge(childId, "exam_ace");
   const report: ExamReport = {
     units: unitRows,
@@ -1662,15 +1675,16 @@ export function submitChallenge(childId: string, challengeId: string, body: { an
       if (sv && Number(sv.a) === f.a && Number(sv.b) === f.b && sv.given !== null && sv.given !== undefined && sv.given !== "") return sv;
       return payloadGiven[i];
     });
-    total = facts.length;
-    // Overtime never zeroes correct answers: score counts every correct
-    // answer; only the >=25 speed/achievement bonus needs finishing inside
-    // the limit (+10s grace). Base points (5 per correct) always count.
+    // Answered facts only: unanswered facts never inflate the total.
     const inTime = duration <= TIMES_CHALLENGE_SECONDS + 10;
     given.forEach((g, i) => {
       const f = facts[i];
-      const ok = Boolean(g) && Number(g?.a) === f.a && Number(g?.b) === f.b && Number(g?.given) === factAnswer(f);
-      if (ok) score++;
+      const answered =
+        Boolean(g) && Number(g?.a) === f.a && Number(g?.b) === f.b &&
+        g?.given !== null && g?.given !== undefined && g?.given !== "";
+      if (!answered) return;
+      total++;
+      if (Number(g?.given) === factAnswer(f)) score++;
     });
     details = given.map((g, i) => ({ a: facts[i].a, b: facts[i].b, given: g?.given ?? null, answer: factAnswer(facts[i]) }));
     points = score * 5 + (inTime && score >= 25 ? 15 : 0);
@@ -1684,24 +1698,31 @@ export function submitChallenge(childId: string, challengeId: string, body: { an
       : [];
     const out: Array<{ id: string; prompt: string; given: string; correct_answer: string; ok: boolean; explanation_ar: string }> = [];
     for (const q of rows) {
-      total++;
       const given = typeof answers[q.id] === "string" ? String(answers[q.id]).slice(0, 300) : "";
-      const ok = given !== "" && normalizeAnswer(given) === normalizeAnswer(q.correct_answer);
-      if (ok) score++;
+      const answered = given.trim() !== "";
+      const ok = answered && normalizeAnswer(given) === normalizeAnswer(q.correct_answer);
       out.push({ id: q.id, prompt: q.prompt, given, correct_answer: q.correct_answer, ok, explanation_ar: q.explanation_ar });
+      // Unanswered: not counted, not a mistake-notebook entry.
+      if (!answered) continue;
+      total++;
+      if (ok) score++;
       recordItemReview(childId, "question", q.id, ok, "challenge");
     }
     details = out;
-    // 10 points per right answer, +20 for a perfect run, + up to 10 for speed (under 20s per question).
-    const speed = score >= Math.ceil(total * 0.7) ? Math.max(0, Math.min(10, Math.round((total * 20 - duration) / (total * 2)))) : 0;
-    points = score * 10 + (total > 0 && score === total ? 20 : 0) + speed;
+    // 10 points per right answer, +20 for a perfect run of the full set,
+    // + up to 10 for speed (under 20s per answered question).
+    const speed =
+      total > 0 && score >= Math.ceil(total * 0.7)
+        ? Math.max(0, Math.min(10, Math.round((total * 20 - duration) / (total * 2))))
+        : 0;
+    points = score * 10 + (total > 0 && total === rows.length && score === total ? 20 : 0) + speed;
   }
   const upd = d.prepare(
     "UPDATE challenge_entries SET completed_at = ?, score = ?, total = ?, duration_sec = ?, points = ?, answers_json = ? WHERE challenge_id = ? AND child_id = ? AND completed_at IS NULL"
   ).run(nowIso(), score, total, duration, points, JSON.stringify(details).slice(0, 20000), challengeId, childId);
   if (Number(upd.changes) === 0) return { error: "اتسجلت نتيجتك قبل كده", status: 409 };
-  grantBadge(childId, "challenger");
-  const xp = awardActivityXp(childId, "challenge", Math.round(points / 5), challengeId, 60);
+  if (total > 0) grantBadge(childId, "challenger");
+  const xp = total > 0 ? awardActivityXp(childId, "challenge", Math.round(points / 5), challengeId, 60) : 0;
   return { score, total, points, duration_sec: duration, xp, details };
 }
 

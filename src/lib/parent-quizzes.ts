@@ -1103,11 +1103,14 @@ export function submitChildAssignment(childId: string, aid: string, answersRaw: 
     if (corrupt) console.warn(`[parent-quizzes] skipping corrupt question ${q.id} at grading`);
     return !corrupt;
   });
+  // Answered questions only: unanswered ones never inflate the total,
+  // enter the mistake notebook, or earn session/XP/stars.
+  const answeredQs = gradeable.filter((q) => String(answers[q.id] || "").trim() !== "");
   let score = 0;
-  for (const q of gradeable) {
+  for (const q of answeredQs) {
     if (isRight(answers[q.id] || "", q.correct_answer)) score++;
   }
-  const total = gradeable.length;
+  const total = answeredQs.length;
   const finished = new Date();
   const elapsed = Math.max(1, Math.round((finished.getTime() - Date.parse(a.started_at || finished.toISOString())) / 1000));
   const limit = quiz.time_limit_sec;
@@ -1180,26 +1183,30 @@ export function submitChildAssignment(childId: string, aid: string, answersRaw: 
     return { assignment: getChildAssignment(childId, aid) };
   }
 
-  for (const q of gradeable) {
+  for (const q of answeredQs) {
     const ok = isRight(answers[q.id] || "", q.correct_answer);
     if (q.bank_question_id) recordItemReview(childId, "question", q.bank_question_id, ok, "parent-quiz");
   }
 
-  const session = recordPracticeSession({
-    folder_id: quiz.subject_folder_id || null,
-    child_id: childId,
-    mode: "parent-quiz",
-    score,
-    total,
-    stars_earned: isRetake ? (score > prevBest ? 5 : 2) : pct >= 90 ? 15 : pct >= 70 ? 10 : pct >= 40 ? 6 : 3,
-    duration_sec: duration,
-  });
-
-  const xp = !isRetake
-    ? awardSessionXp(childId, String(session.id), score, total) + awardActivityXp(childId, "parent-quiz", 10 + score * 2, aid, 200)
-    : score > prevBest
-      ? awardActivityXp(childId, "parent-quiz-retake", (score - prevBest) * 2, `${aid}:a${attemptNo}`, 100)
-      : 0;
+  let xp = 0;
+  if (total > 0) {
+    const session = recordPracticeSession({
+      folder_id: quiz.subject_folder_id || null,
+      child_id: childId,
+      mode: "parent-quiz",
+      score,
+      total,
+      stars_earned:
+        score <= 0 ? 0 : isRetake ? (score > prevBest ? 5 : 2) : pct >= 90 ? 15 : pct >= 70 ? 10 : pct >= 40 ? 6 : 3,
+      duration_sec: duration,
+    });
+    xp = !isRetake
+      ? awardSessionXp(childId, String(session.id), score, total, `parent-quiz:${aid}`) +
+        awardActivityXp(childId, "parent-quiz", score * 2, aid, 200)
+      : score > prevBest
+        ? awardActivityXp(childId, "parent-quiz-retake", (score - prevBest) * 2, `${aid}:a${attemptNo}`, 100)
+        : 0;
+  }
 
   if (xp > 0) {
     d.exec("BEGIN IMMEDIATE");

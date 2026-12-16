@@ -103,6 +103,7 @@ export function SubjectQuizGame({
           mode: "subject-quiz",
           score,
           total: activeQs.length,
+          set_key: activeQs.map((q) => q.id).join(","),
           duration_sec: Math.round((Date.now() - startedAt) / 1000),
         }),
       });

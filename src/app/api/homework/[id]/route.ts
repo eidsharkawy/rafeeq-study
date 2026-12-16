@@ -2,6 +2,7 @@ import { MAX_ANNOTATION_BYTES, sanitizeAnnotations } from "@/lib/annotations";
 import { deleteMediaFiles } from "@/lib/media-storage";
 import {
   deleteHomeworkSession,
+  finishHomeworkSession,
   saveHomeworkAnnotations,
   saveHomeworkSession,
   scoreFromItems,
@@ -178,8 +179,8 @@ export async function POST(request: Request, ctx: Ctx) {
       session.score = score;
       session.total = session.questions.length;
       session.status = "done";
-      saveHomeworkSession(session);
-      return respond();
+      const xp_earned = finishHomeworkSession(session);
+      return respond({ xp_earned });
     }
 
     default:

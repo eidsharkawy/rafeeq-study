@@ -1,5 +1,6 @@
 import { dayKey } from "@/lib/dates";
 import { getDb, getFoldersWithStats } from "@/lib/db";
+import { recordCompetitionActivity } from "@/lib/competition-activity";
 import { awardActivityXp } from "@/lib/gamification";
 import { selectWorldSubjects } from "@/lib/school-world";
 import type { QuizQuestion } from "@/lib/types";
@@ -180,9 +181,11 @@ export function awardGame3dXp(
   questionId: string,
   correct: boolean
 ): number {
-  if (!correct) return 0;
   const ref = String(questionId ?? "").trim().slice(0, 80);
   if (!ref) return 0;
+  // Every answered 3D-game question counts in the family competition.
+  recordCompetitionActivity(childId, "game3d", 1, correct ? 1 : 0, ref);
+  if (!correct) return 0;
   const today = dayKey();
   const existing = getDb()
     .prepare(

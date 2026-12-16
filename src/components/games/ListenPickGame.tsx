@@ -90,6 +90,7 @@ export function ListenPickGame({
           mode: "listen-pick",
           score,
           total: rounds.length,
+          set_key: rounds.map((r) => r.target.id).join(","),
           duration_sec: Math.round((Date.now() - startedAt) / 1000),
         }),
       });

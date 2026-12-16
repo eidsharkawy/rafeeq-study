@@ -1,5 +1,7 @@
 import crypto from "node:crypto";
+import { ensureCompetitionActivitySchema } from "./competition-activity";
 import { getDb } from "./db";
+import { awardHomeworkXp } from "./gamification";
 import type { HomeworkAnnotations } from "./annotations";
 
 export type HomeworkMode = "guided" | "solo";
@@ -283,4 +285,19 @@ export function scoreFromItems(items: HomeworkResultItem[], total: number): { sc
     }
   }
   return { score: Math.round((points / total) * 100), correct };
+}
+
+/**
+ * Mark a homework finished: stamp finished_at once (competition day),
+ * save, and grant XP by result (once per homework). Returns XP granted.
+ */
+export function finishHomeworkSession(s: HomeworkSession): number {
+  ensureCompetitionActivitySchema(); // adds finished_at column if needed
+  saveHomeworkSession(s);
+  getDb()
+    .prepare(
+      "UPDATE homework_sessions SET finished_at = COALESCE(finished_at, ?) WHERE id = ?"
+    )
+    .run(new Date().toISOString(), s.id);
+  return awardHomeworkXp(s.child_id, s.id, s.score ?? 0, s.total ?? 0);
 }
