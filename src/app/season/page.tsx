@@ -21,9 +21,9 @@ function Inner() {
       <section className="tactile-card rounded-3xl p-6 text-center space-y-2">
         <Trophy className="w-10 h-10 text-[#E6A817] mx-auto" />
         <h1 className="text-2xl sm:text-3xl font-extrabold">{data.name}</h1>
-        <p className="text-sm font-bold text-[#5C6370]">بطولة شهر {data.seasonKey} — النقاط بتتحسب على هدفك اليومي حسب عمرك، فالمنافسة عادلة. الجمعة إجازة ومش بتتحسب 🌴</p>
+        <p className="text-sm font-bold text-[#5C6370]">بطولة شهر {data.seasonKey} — نقاط الشهر بتتحسب على هدفك اليومي حسب عمرك، فالمنافسة عادلة، ودي غير «نتيجة الأسبوع من ١٠٠». الجمعة إجازة ومش بتتحسب 🌴</p>
         {data.isFriday && <div className="font-extrabold text-[#146B5E]">النهارده الجمعة — إجازة! ارجع بكره 💚</div>}
-        <div className="text-3xl font-extrabold text-[#9A6B16]">{data.points} نقطة</div>
+        <div className="text-3xl font-extrabold text-[#9A6B16]">{data.points} نقطة بطولة الشهر</div>
         {data.badgeEarned && <div className="font-extrabold text-[#146B5E]">شارة الموسم في جيبك 🏅</div>}
       </section>
       <section className="tactile-card rounded-3xl p-5 space-y-3">
@@ -47,8 +47,8 @@ function Inner() {
             <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${i === 0 ? "bg-[#E6A817]/20 text-[#9A6B16]" : i === 1 ? "bg-[#5C6370]/12 text-[#5C6370]" : "bg-[#C44A20]/12 text-[#C44A20]"}`}>{i < 2 ? <Medal className="w-5 h-5" aria-hidden="true" /> : <Star className="w-5 h-5" aria-hidden="true" />}</span>
             <span className="text-2xl">{s.child.avatar}</span>
             <span className="flex-1 min-w-[90px]">{s.child.name}{s.isMe ? " (إنت)" : ""}</span>
-            <span className="text-sm text-[#5C6370]">{s.answered} سؤال • {s.activeDays} يوم</span>
-            <span className="shrink-0">{s.points} نقطة</span>
+            <span className="text-sm text-[#5C6370]">{s.answered} سؤال الشهر ده • {s.activeDays} يوم نشاط</span>
+            <span className="shrink-0">{s.points} نقطة شهر</span>
           </div>
         ))}
       </section>

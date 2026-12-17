@@ -275,5 +275,19 @@ export function competitionActivityFor(childId: string, fromDay: string, toDay: 
     add(r.created_at, r.answered, r.correct);
   }
 
+  // Listening XP per day (bonus only; xp_events.day is the Riyadh day).
+  if (tableExists("xp_events")) {
+    for (const r of d
+      .prepare(
+        "SELECT day, COALESCE(SUM(xp), 0) AS xp FROM xp_events WHERE child_id = ? AND kind = 'summary-audio' AND day >= ? AND day <= ? GROUP BY day"
+      )
+      .all(childId, fromDay, toDay) as Array<{ day: string; xp: number }>) {
+      if (!(r.xp > 0)) continue;
+      const cur = buckets.get(r.day) || { day: r.day, answered: 0, correct: 0, sets: 0, listeningXp: 0 };
+      cur.listeningXp = (cur.listeningXp || 0) + Number(r.xp);
+      buckets.set(r.day, cur);
+    }
+  }
+
   return [...buckets.values()];
 }

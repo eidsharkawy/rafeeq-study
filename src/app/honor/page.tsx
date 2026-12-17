@@ -62,9 +62,9 @@ function Inner() {
               })}
             </ul>
             <div className="grid grid-cols-3 gap-2 text-center font-extrabold">
-              <div className="rounded-2xl bg-[#146B5E]/10 p-2">{c.answered}<div className="text-[11px] text-[#5C6370]">سؤال</div></div>
-              <div className="rounded-2xl bg-[#2457A7]/10 p-2">{c.accuracy}%<div className="text-[11px] text-[#5C6370]">دقة</div></div>
-              <div className="rounded-2xl bg-[#E6A817]/15 p-2">{c.badges}<div className="text-[11px] text-[#5C6370]">شارة</div></div>
+              <div className="rounded-2xl bg-[#146B5E]/10 p-2">{c.answered}<div className="text-[11px] text-[#5C6370]">سؤال الأسبوع ده</div></div>
+              <div className="rounded-2xl bg-[#2457A7]/10 p-2">{c.accuracy}%<div className="text-[11px] text-[#5C6370]">دقة الأسبوع ده</div></div>
+              <div className="rounded-2xl bg-[#E6A817]/15 p-2">{c.badges}<div className="text-[11px] text-[#5C6370]">شارة الأسبوع ده</div></div>
             </div>
           </section>
         ))}

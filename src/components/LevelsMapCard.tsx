@@ -81,7 +81,7 @@ export function LevelsMapCard({ variant = "home" }: { variant?: "home" | "full" 
           <span>خريطة المستويات</span>
         </h2>
         <div className="text-xs sm:text-sm font-bold text-[#5C6370]">
-          المستوى {level} • {xpTotal} نقطة • باقي {toNextLevel} نقطة للمستوى الجاي
+          المستوى {level} • إجمالي XP {xpTotal} • باقي {toNextLevel} XP للمستوى الجاي
         </div>
       </div>
 

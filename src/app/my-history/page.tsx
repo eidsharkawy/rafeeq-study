@@ -226,17 +226,17 @@ function MyHistoryInner() {
         <div className="tactile-card rounded-3xl p-4 min-w-0">
           <Trophy className="w-6 h-6 text-[#9A6B16]" aria-hidden="true" />
           <div className="mt-2 text-2xl font-black text-[#1F242B]">{s.totalXp.toLocaleString("en-US")}</div>
-          <div className="text-sm font-extrabold text-[#5C6370]">مجموع نقاطي XP</div>
+          <div className="text-sm font-extrabold text-[#5C6370]">إجمالي XP من الأول</div>
         </div>
         <div className="tactile-card rounded-3xl p-4 min-w-0">
           <CalendarDays className="w-6 h-6 text-[#146B5E]" aria-hidden="true" />
           <div className="mt-2 text-2xl font-black text-[#1F242B]">{s.todayActivities}</div>
-          <div className="text-sm font-extrabold text-[#5C6370]">نشاط النهارده · +{s.todayXp} XP</div>
+          <div className="text-sm font-extrabold text-[#5C6370]">نشاط النهارده · XP النهارده +{s.todayXp}</div>
         </div>
         <div className="tactile-card rounded-3xl p-4 min-w-0">
           <Swords className="w-6 h-6 text-[#C44A20]" aria-hidden="true" />
           <div className="mt-2 text-2xl font-black text-[#1F242B]">{s.weekActivities}</div>
-          <div className="text-sm font-extrabold text-[#5C6370]">نشاط الأسبوع · +{s.weekXp} XP</div>
+          <div className="text-sm font-extrabold text-[#5C6370]">نشاط الأسبوع · XP الأسبوع +{s.weekXp}</div>
         </div>
         <div className="tactile-card rounded-3xl p-4 min-w-0">
           <Star className="w-6 h-6 text-[#E6A817] fill-[#E6A817]" aria-hidden="true" />

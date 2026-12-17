@@ -49,6 +49,14 @@ export function SummaryAudioPlayer({
   const [speed, setSpeed] = useState(1);
   const [failed, setFailed] = useState(false);
   const [rebuilding, setRebuilding] = useState(false);
+  // Listening XP: server-tracked covered playback (see summary-audio-listen).
+  const [listenXp, setListenXp] = useState(0);
+  const [listenCap, setListenCap] = useState(0);
+  const [listenPct, setListenPct] = useState(0);
+  const [listenToast, setListenToast] = useState("");
+  const listenSessionRef = useRef<string | null>(null);
+  const listenTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const seekSyncRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const state = audio?.state || "none";
 
   // Keep checking until the spoken version is ready. Polling must not stop
@@ -78,7 +86,76 @@ export function SummaryAudioPlayer({
     setTime(0);
     setFailed(false);
     setDuration(audio?.durationSec || 0);
+    setListenXp(0);
+    setListenCap(0);
+    setListenPct(0);
+    setListenToast("");
+    listenSessionRef.current = null;
   }, [folderId, audio?.updatedAt, audio?.durationSec]);
+
+  // Heartbeat the real playhead to the server while playing; it credits
+  // only wall-clock-plausible covered intervals and grants XP as coverage
+  // grows. Seeking re-anchors (the skipped span earns nothing).
+  const sendListen = async (action: "start" | "heartbeat" | "finish") => {
+    const el = ref.current;
+    if (!el) return;
+    try {
+      const r = await fetch(`/api/folders/${encodeURIComponent(folderId)}/summary/audio/listen`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        keepalive: action === "finish",
+        body: JSON.stringify({
+          action,
+          sessionId: listenSessionRef.current,
+          positionSec: el.currentTime,
+          durationSec: Number.isFinite(el.duration) ? el.duration : duration,
+          rate: el.playbackRate,
+          muted: el.muted,
+          volume: el.volume,
+        }),
+      });
+      const j = (await r.json().catch(() => null)) as {
+        sessionId?: string;
+        xpGranted?: number;
+        xpTodayLesson?: number;
+        xpCapToday?: number;
+        coveragePct?: number;
+        completed?: boolean;
+        expired?: boolean;
+      } | null;
+      if (!r.ok || !j) {
+        if (j?.expired) {
+          listenSessionRef.current = null;
+          if (action === "heartbeat" && !el.paused) void sendListen("start");
+        }
+        return;
+      }
+      if (j.sessionId) listenSessionRef.current = j.sessionId;
+      setListenXp(j.xpTodayLesson || 0);
+      setListenCap(j.xpCapToday || 0);
+      setListenPct(j.coveragePct || 0);
+      if ((j.xpGranted || 0) > 0) {
+        setListenToast(
+          j.completed
+            ? `🎧 برافو يا بطل! سمعت الدرس وخدت +${j.xpGranted} XP (مجموع سماع الدرس النهارده ${j.xpTodayLesson} من ${j.xpCapToday} XP) ونقط سماع في المسابقة`
+            : `🎧 برافو! خدت +${j.xpGranted} XP على سماع الدرس (مجموع النهارده ${j.xpTodayLesson} من ${j.xpCapToday} XP) — كمّل السماع عشان تاخد الباقي`
+        );
+      }
+    } catch {
+      /* listening XP must never break playback */
+    }
+  };
+  const sendListenRef = useRef(sendListen);
+  sendListenRef.current = sendListen;
+
+  useEffect(() => {
+    return () => {
+      if (listenTimerRef.current) clearInterval(listenTimerRef.current);
+      if (seekSyncRef.current) clearTimeout(seekSyncRef.current);
+      if (listenSessionRef.current) void sendListenRef.current("finish");
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const triggerRebuild = async () => {
     if (!onRebuild || rebuilding) return;
@@ -156,13 +233,26 @@ export function SummaryAudioPlayer({
           setStarted(true);
           setEnded(false);
           setFailed(false);
+          if (!listenSessionRef.current) void sendListenRef.current("start");
+          if (listenTimerRef.current) clearInterval(listenTimerRef.current);
+          listenTimerRef.current = setInterval(() => void sendListenRef.current("heartbeat"), 8000);
         }}
-        onPause={() => setPlaying(false)}
+        onPause={() => {
+          setPlaying(false);
+          if (listenTimerRef.current) clearInterval(listenTimerRef.current);
+          if (listenSessionRef.current) void sendListenRef.current("heartbeat");
+        }}
         onEnded={() => {
           setPlaying(false);
           setStarted(false);
           setEnded(true);
           setTime(0);
+          if (listenTimerRef.current) clearInterval(listenTimerRef.current);
+          if (listenSessionRef.current) {
+            void sendListenRef.current("finish").then(() => {
+              listenSessionRef.current = null;
+            });
+          }
         }}
         onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
         onLoadedMetadata={(e) => {
@@ -196,6 +286,12 @@ export function SummaryAudioPlayer({
             if (ref.current) ref.current.currentTime = v;
             setTime(v);
             if (v > 0 && duration > 0 && v < duration) setEnded(false);
+            // Re-anchor listening tracking at the seek target (skipped
+            // span earns nothing; listening from here counts).
+            if (listenSessionRef.current) {
+              if (seekSyncRef.current) clearTimeout(seekSyncRef.current);
+              seekSyncRef.current = setTimeout(() => void sendListenRef.current("heartbeat"), 600);
+            }
           }}
           aria-label="موضع التشغيل"
           className="flex-1 accent-[#2457A7] cursor-pointer"
@@ -233,6 +329,20 @@ export function SummaryAudioPlayer({
           {audio.regenerating
             ? "الصوت الطبيعي بيتجهّز دلوقتي، والصوت الحالي شغال لحد ما الجديد يخلص…"
             : `${audio.fallbackReason || "ده صوت عادي مؤقت"} — اضغط «تجديد بالصوت الطبيعي» بعد تجديد الرصيد، أو هيتجدد تلقائياً.`}
+        </span>
+      )}
+      <span className="listen-xp-hint w-full text-sm font-bold" data-testid="summary-audio-listen-hint">
+        🎧 اسمع الملخص للآخر وخد XP ونقط سماع في المسابقة (بونص سماع لحد ١٠ نقاط في اليوم)
+        {listenPct > 0 && (
+          <>
+            {" "}— سمعت {listenPct}٪ من الدرس النهارده
+            {listenCap > 0 ? ` وخدت ${listenXp} من ${listenCap} XP` : ""}
+          </>
+        )}
+      </span>
+      {listenToast && (
+        <span role="status" className="listen-xp-toast w-full text-sm font-extrabold" data-testid="summary-audio-listen-xp">
+          {listenToast}
         </span>
       )}
       {failed && (

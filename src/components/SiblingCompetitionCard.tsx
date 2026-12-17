@@ -19,7 +19,7 @@ interface Player {
   correct: number;
   sets: number;
   active_days: number;
-  days: Array<{ day: string; answered: number; correct: number; sets: number; accuracy: number; points: number }>;
+  days: Array<{ day: string; answered: number; correct: number; sets: number; accuracy: number; listening_bonus?: number; points: number }>;
 }
 interface Week {
   week_key: string;
@@ -73,7 +73,7 @@ function PlayerBar({ p, me, crown }: { p: Player; me: string | null; crown: bool
           <div className="text-[10px] font-bold text-[#5C6370]">نتيجة الأسبوع من ١٠٠</div>
           {p.today_points != null && (
             <div className="mt-1 inline-block rounded-lg bg-[#146B5E]/10 px-2 py-0.5 text-[11px] font-extrabold text-[#146B5E]" data-testid={`sibling-today-points-${p.id}`}>
-              نقاط اليوم {p.today_points}
+              نقاط اليوم {p.today_points} من ١٠٠
             </div>
           )}
         </div>
@@ -88,8 +88,8 @@ function PlayerBar({ p, me, crown }: { p: Player; me: string | null; crown: bool
         {p.days.map((d, i) => (
           <span
             key={d.day}
-            title={`${DAY_NAMES[i]}: ${d.points} نقطة (${d.answered} سؤال، دقة ${d.accuracy}٪)`}
-            className={`flex-1 text-center text-[10px] font-bold rounded-lg py-1 ${d.answered > 0 ? "bg-[#146B5E]/10 text-[#146B5E]" : "bg-[#F2EADB] text-[#9AA0AA]"}`}
+            title={`${DAY_NAMES[i]}: ${d.points} نقطة (${d.answered} سؤال، دقة ${d.accuracy}٪${d.listening_bonus ? `، بونص سماع +${d.listening_bonus}` : ""})`}
+            className={`flex-1 text-center text-[10px] font-bold rounded-lg py-1 ${d.answered > 0 || (d.listening_bonus || 0) > 0 ? "bg-[#146B5E]/10 text-[#146B5E]" : "bg-[#F2EADB] text-[#9AA0AA]"}`}
           >
             {DAY_NAMES[i].slice(0, 3)} {d.points > 0 ? d.points : "—"}
           </span>
@@ -183,7 +183,7 @@ export function SiblingCompetitionCard({ variant = "child" }: { variant?: "child
                 <span className="font-bold text-[#5C6370]">{weekLabel(w.week_key)}</span>
                 {w.players.map((p) => (
                   <span key={p.id} className="font-bold text-[#1F242B]">
-                    {p.avatar} {p.name}: {p.score}
+                    {p.avatar} {p.name}: {p.score} من ١٠٠
                   </span>
                 ))}
                 <span className="font-extrabold text-[#9A6B16]">

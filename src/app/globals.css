@@ -1059,6 +1059,10 @@ html[data-theme="dark"] .sum-head-sub,
 html[data-theme="dark"] .sum-hint,
 html[data-theme="dark"] .sum-vocab-example { color: #c6cdd8; }
 html[data-theme="dark"] .sum-audio { background: #2b3038; color: #f2ede3; }
+.sum-audio .listen-xp-hint { color: #5c6370; }
+.sum-audio .listen-xp-toast { color: #146b5e; }
+html[data-theme="dark"] .sum-audio .listen-xp-hint { color: #b9c0cb; }
+html[data-theme="dark"] .sum-audio .listen-xp-toast { color: #5fd3ba; }
 html[data-theme="dark"] .sum-toc-chip { border-color: color-mix(in srgb, var(--bar) 50%, #22262e); }
 html[data-theme="dark"] .sum-toc-chip[aria-selected="true"] { background: var(--bar); color: #171a1f; border-color: var(--bar); }
 html[data-theme="dark"] .sum-step-nav { border-top-color: #3d434e; }

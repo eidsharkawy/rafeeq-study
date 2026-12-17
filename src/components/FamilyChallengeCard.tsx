@@ -131,7 +131,7 @@ export function FamilyChallengeCard({ variant = "child" }: { variant?: "child" |
                 {s.is_leader && <Crown className="w-4 h-4 text-[#9A6B16]" />}
               </div>
               <div className="text-[11px] font-bold text-[#5C6370]">
-                {s.grade_level} • هدفه {s.target} سؤال/يوم • جاوب {s.answered} في {s.active_days} أيام
+                {s.grade_level} • هدفه {s.target} سؤال/يوم • جاوب {s.answered} سؤال الأسبوع ده في {s.active_days} أيام
               </div>
               <div className="mt-1.5 h-2.5 rounded-full bg-[#EDE3D2] overflow-hidden" role="progressbar" aria-valuenow={s.score} aria-valuemin={0} aria-valuemax={100}>
                 <div className="h-full rounded-full" style={{ width: `${Math.min(100, s.score)}%`, background: s.color }} />
@@ -142,7 +142,7 @@ export function FamilyChallengeCard({ variant = "child" }: { variant?: "child" |
               <div className="text-[10px] font-bold text-[#5C6370]">نتيجة الأسبوع من ١٠٠</div>
               {s.today_points != null && (
                 <div className="mt-1 inline-block rounded-lg bg-[#146B5E]/10 px-2 py-0.5 text-[11px] font-extrabold text-[#146B5E]" data-testid={`family-today-points-${s.id}`}>
-                  نقاط اليوم {s.today_points}
+                  نقاط اليوم {s.today_points} من ١٠٠
                 </div>
               )}
             </div>

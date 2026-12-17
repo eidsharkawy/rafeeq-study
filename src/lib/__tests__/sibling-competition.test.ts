@@ -212,7 +212,7 @@ describe("elapsed-days weekly average (future days never count as zero)", () => 
       path.join(process.cwd(), "src/components/SiblingCompetitionCard.tsx"),
       "utf8"
     );
-    expect(card).toContain("نقاط اليوم {p.today_points}");
+    expect(card).toContain("نقاط اليوم {p.today_points} من ١٠٠");
     expect(card).toContain("sibling-today-points-");
     expect(card).toContain("نتيجة الأسبوع من ١٠٠");
   });

@@ -101,7 +101,7 @@ export function GamificationPanel({ childId, compact = false, celebrate = true, 
             <div className="text-2xl font-extrabold text-[#1F242B]">
               {summary.xpTotal} <span className="text-sm">XP</span>
             </div>
-            <div className="text-xs font-bold text-[#5C6370]">المستوى {summary.level}</div>
+            <div className="text-xs font-bold text-[#5C6370]">إجمالي XP من الأول • المستوى {summary.level}</div>
             <div className="h-1.5 rounded-full bg-[#E4D9C8] overflow-hidden mt-1">
               <div className="h-full bg-[#2457A7]" style={{ width: `${summary.levelProgress}%` }} />
             </div>

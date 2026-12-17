@@ -73,6 +73,7 @@ const XP_LABELS: Record<string, { title: string; category: StudentHistoryCategor
   "family-live": { title: "تحدي العيلة المباشر", category: "challenge", subject: "تحديات العيلة" },
   "challenge-plus": { title: "تحدي إضافي", category: "challenge", subject: "أسئلة" },
   focus: { title: "جلسة تركيز", category: "training", subject: "مذاكرة" },
+  "summary-audio": { title: "سماع ملخص الدرس الصوتي 🎧", category: "training", subject: "سماع الدرس" },
   bedtime: { title: "مراجعة قبل النوم", category: "training", subject: "مراجعة" },
   "bedtime-flashcards": { title: "بطاقات قبل النوم", category: "training", subject: "مراجعة" },
   "daily-math": { title: "مسألة رياضيات اليوم", category: "training", subject: "الرياضيات" },
