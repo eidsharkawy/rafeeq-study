@@ -102,34 +102,43 @@ export interface WorldSubjectsResult {
 }
 
 /**
- * Select subjects for the school world using the exact same rules as HomePage:
- * - active grade = first top-level folder with kind==="grade", fallback first top-level folder
- * - subjects = direct children of activeGrade (fallback [activeGrade] when no children)
- * - hidden subjects excluded
- * - capped at MAX_WORLD_DOORS (8) with overflowCount reported
+ * Select subjects for the school world: EVERY visible subject the student
+ * has gets a classroom door — children of every top-level grade folder plus
+ * top-level subject folders (foundation, duplicate-book subjects like
+ * «العلوم — الامتحان» and «العلوم — الأضواء», KG and secondary alike).
+ * Hidden (unselected-book) subjects stay out, matching book selection.
+ * The scene pages doors in wings of MAX_WORLD_DOORS; nothing is dropped.
  */
 export function selectWorldSubjects(folders: FolderWithStats[]): WorldSubjectsResult {
   const topLevel = folders.filter((f) => f.parent_id === null);
-  const activeGrade =
-    topLevel.find((f) => f.kind === "grade") || topLevel[0] || null;
-
-  let rawSubjects: FolderWithStats[];
-  if (!activeGrade) {
-    rawSubjects = topLevel;
-  } else {
-    const children = folders.filter((f) => f.parent_id === activeGrade.id);
-    rawSubjects = children.length > 0 ? children : [activeGrade];
-  }
-
-  const visible = rawSubjects
-    .filter((f) => !f.hidden)
+  const grades = topLevel
+    .filter((f) => f.kind === "grade")
     .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+  const activeGrade = grades[0] || topLevel[0] || null;
 
+  const seen = new Set<string>();
+  const rawSubjects: FolderWithStats[] = [];
+  const push = (f: FolderWithStats) => {
+    if (!seen.has(f.id)) { seen.add(f.id); rawSubjects.push(f); }
+  };
+  for (const grade of grades) {
+    folders
+      .filter((f) => f.parent_id === grade.id && f.kind === "subject")
+      .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+      .forEach(push);
+  }
+  topLevel
+    .filter((f) => f.kind === "subject")
+    .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+    .forEach(push);
+  if (rawSubjects.length === 0 && activeGrade) push(activeGrade);
+
+  const visible = rawSubjects.filter((f) => !f.hidden);
   return {
     activeGrade,
-    subjects: visible.slice(0, MAX_WORLD_DOORS),
+    subjects: visible,
     totalSubjects: visible.length,
-    overflowCount: Math.max(0, visible.length - MAX_WORLD_DOORS),
+    overflowCount: 0,
   };
 }
 
