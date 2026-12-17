@@ -453,7 +453,7 @@ export function BattleProvider({
   const villain = villainForTotal(initialTotal.current);
   const [state, setState] = useState<BattleState>(() => initialBattle(initialTotal.current));
   const [anim, setAnim] = useState<{ key: number; kind: "rafiq-hit" | "villain-hit" } | null>(null);
-  const [reward, setReward] = useState<{ xp: number; already: boolean } | null>(null);
+  const [reward, setReward] = useState<{ xp: number; already: boolean; capped?: boolean; dailyCap?: number } | null>(null);
   const [fallen, setFallen] = useState(false);
   const answeredRef = useRef<Set<string>>(new Set());
   const claimedRef = useRef(false);
@@ -490,7 +490,7 @@ export function BattleProvider({
             })
               .then((r) => (r.ok ? r.json() : null))
               .then((j) => {
-                if (j) setReward({ xp: Number(j.xp || 0), already: Boolean(j.already) });
+                if (j) setReward({ xp: Number(j.xp || 0), already: Boolean(j.already), capped: Boolean(j.capped), dailyCap: Number(j.dailyCap || 90) });
               })
               .catch(() => undefined);
           }
@@ -936,6 +936,13 @@ export function BattleProvider({
               {reward && reward.xp > 0 ? (
                 <span className="inline-flex items-center gap-0.5">
                   +{reward.xp} <Star className="h-3.5 w-3.5 text-[#F2B705]" fill="#F2B705" /> XP
+                  {reward.capped ? (
+                    <span className="text-[11px]">(سقف مكافآت المعركة النهاردة اكتمل)</span>
+                  ) : null}
+                </span>
+              ) : reward?.capped ? (
+                <span className="text-[11px]">
+                  (سقف مكافآت المعركة النهاردة اكتمل {reward.dailyCap || 90} XP — المكافأة ترجع بكره)
                 </span>
               ) : reward?.already ? (
                 <span className="text-[11px]">(مكافأة المجموعة دي اتاخدت قبل كده)</span>

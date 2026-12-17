@@ -11,6 +11,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { getDb, closeDb } from "../db";
 import {
   awardActivityXp,
+  awardBattleXp,
   awardHomeworkXp,
   awardSessionXp,
   awardWordXp,
@@ -175,6 +176,20 @@ describe("awardActivityXp", () => {
     expect(awardActivityXp(childId, "exam", 0, "e2")).toBe(0);
     expect(awardActivityXp(childId, "exam", -5, "e3")).toBe(0);
     expect(xpTotal(childId, "exam")).toBe(50);
+  });
+});
+
+describe("awardBattleXp", () => {
+  it("reports capped (not already) when the 90 XP daily battle cap stops the reward", () => {
+    const childId = "battle-cap";
+    expect(awardBattleXp(childId, "set-a", 80)).toEqual({ xp: 80, already: false, capped: false, dailyCap: 90 });
+    // Partial grant: only 10 of the 20 XP fit under today's cap.
+    expect(awardBattleXp(childId, "set-b", 20)).toEqual({ xp: 10, already: false, capped: true, dailyCap: 90 });
+    // Cap full: a brand-new set grants 0 because of the cap, not a repeat.
+    expect(awardBattleXp(childId, "set-c", 20)).toEqual({ xp: 0, already: false, capped: true, dailyCap: 90 });
+    // Repeating the same set is the only "already" case.
+    expect(awardBattleXp(childId, "set-a", 20)).toEqual({ xp: 0, already: true, capped: false, dailyCap: 90 });
+    expect(xpTotal(childId, "battle")).toBe(90);
   });
 });
 
