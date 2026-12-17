@@ -23,6 +23,9 @@ export async function PATCH(
       can_upload_lectures?: boolean;
       can_add_sources?: boolean;
       can_generate_ai?: boolean;
+      gender?: "boy" | "girl" | null;
+      birth_date?: string | null;
+      appearance?: Record<string, string>;
     };
     const child = updateChild(id, body);
     if (!child) {

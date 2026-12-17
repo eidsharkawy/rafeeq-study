@@ -1,3 +1,7 @@
+import type { ChildAppearance, ChildGender } from "./child-profile-core";
+
+export type { ChildAppearance, ChildGender };
+
 export type FolderKind = "grade" | "subject" | "unit";
 export type SubjectType = "english" | "arabic" | "science" | "social" | "math" | "other";
 export type QuestionType = "mcq" | "true_false" | "fill_blank";
@@ -44,6 +48,14 @@ export interface ChildProfile {
   folders_count?: number;
   words_count?: number;
   total_stars?: number;
+  /** Real student data, entered by parent/student; null until filled once. */
+  gender?: ChildGender | null;
+  /** YYYY-MM-DD, optional; age is computed from it, never stored. */
+  birth_date?: string | null;
+  /** Computed whole years from birth_date (null without one). */
+  age_years?: number | null;
+  /** Saved appearance choices (editor in phase 3). */
+  appearance?: ChildAppearance;
 }
 
 export interface Folder {

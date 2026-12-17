@@ -55,6 +55,9 @@ export async function POST(request: Request) {
       username?: string;
       password?: string;
       createStarterFolders?: boolean;
+      gender?: "boy" | "girl" | null;
+      birth_date?: string | null;
+      appearance?: Record<string, string>;
     };
 
     if (!body.name?.trim()) {
@@ -70,6 +73,9 @@ export async function POST(request: Request) {
       username: body.username,
       password: body.password,
       createStarterFolders: body.createStarterFolders !== false,
+      gender: body.gender ?? null,
+      birth_date: body.birth_date ?? null,
+      appearance: body.appearance,
     });
 
     return NextResponse.json({ child }, { status: 201 });

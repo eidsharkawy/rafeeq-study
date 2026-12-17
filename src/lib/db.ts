@@ -16,6 +16,15 @@ import { ensureFoundationSeed } from "./foundation-seed";
 import { createTtlCache, type TtlCache } from "./perf-core";
 import { CONTENT_REPORTS_DDL } from "./content-reports-core";
 import { LESSON_SUMMARIES_DDL, type LessonSummaryContent } from "./lesson-summary-core";
+import {
+  ageYearsFromBirthDate,
+  normalizeAppearance,
+  normalizeBirthDate,
+  parseAppearanceJson,
+  parseChildGender,
+  type ChildAppearance,
+  type ChildGender,
+} from "./child-profile-core";
 import type {
   ChildProfile,
   Folder,
@@ -199,6 +208,9 @@ function createSchema(db: DatabaseSync) {
       username TEXT,
       password_salt TEXT,
       password_hash TEXT,
+      gender TEXT CHECK(gender IS NULL OR gender IN ('boy','girl')),
+      birth_date TEXT,
+      appearance_json TEXT NOT NULL DEFAULT '{}',
       created_at TEXT NOT NULL
     );
 
@@ -511,6 +523,19 @@ function createSchema(db: DatabaseSync) {
     for (const kid of uniKids) {
       if (isUniversityGrade(kid.grade_level)) markUni.run(kid.id);
     }
+  }
+
+  // Phase 1 (student profile): gender / birth_date / appearance_json.
+  // Additive only; existing students stay NULL/empty until the parent fills
+  // them once — nothing is inferred from names or grades here.
+  if (!childrenCols.some((c) => c.name === "gender")) {
+    db.exec("ALTER TABLE children ADD COLUMN gender TEXT CHECK(gender IS NULL OR gender IN ('boy','girl'))");
+  }
+  if (!childrenCols.some((c) => c.name === "birth_date")) {
+    db.exec("ALTER TABLE children ADD COLUMN birth_date TEXT");
+  }
+  if (!childrenCols.some((c) => c.name === "appearance_json")) {
+    db.exec("ALTER TABLE children ADD COLUMN appearance_json TEXT NOT NULL DEFAULT '{}'");
   }
 
   const sourceCols = db.prepare("PRAGMA table_info(lesson_sources)").all() as Array<{ name: string }>;
@@ -1231,7 +1256,39 @@ function toPublicChildProfile(row: Record<string, unknown>): ChildProfile {
     can_upload_lectures: Number(row.can_upload_lectures || 0) === 1,
     can_add_sources: Number(row.can_add_sources ?? 1) === 1,
     can_generate_ai: Number(row.can_generate_ai || 0) === 1,
+    gender: parseChildGender(row.gender),
+    birth_date: typeof row.birth_date === "string" && row.birth_date ? row.birth_date : null,
+    age_years: ageYearsFromBirthDate(
+      typeof row.birth_date === "string" ? row.birth_date : null
+    ),
+    appearance: parseAppearanceJson(row.appearance_json),
   };
+}
+
+/**
+ * Derive the companion character (رفيق/رفيقة) from a newly set/changed gender.
+ * A later manual character change (store/settings) stays until gender itself
+ * changes again. Creates the prefs table/column if this DB predates them.
+ */
+function syncCharacterFromGender(db: DatabaseSync, childId: string, gender: ChildGender) {
+  db.exec(`CREATE TABLE IF NOT EXISTS child_display_prefs (
+    child_id TEXT PRIMARY KEY,
+    theme TEXT NOT NULL DEFAULT 'light',
+    font_scale TEXT NOT NULL DEFAULT 'normal',
+    companion TEXT NOT NULL DEFAULT 'full',
+    character TEXT NOT NULL DEFAULT 'boy',
+    student_theme TEXT NOT NULL DEFAULT 'retro',
+    game_mode INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL
+  )`);
+  const cols = db.prepare("PRAGMA table_info(child_display_prefs)").all() as Array<{ name: string }>;
+  if (!cols.some((c) => c.name === "character")) {
+    db.exec("ALTER TABLE child_display_prefs ADD COLUMN character TEXT NOT NULL DEFAULT 'boy'");
+  }
+  db.prepare(
+    `INSERT INTO child_display_prefs (child_id, character, updated_at) VALUES (?, ?, ?)
+     ON CONFLICT(child_id) DO UPDATE SET character = excluded.character, updated_at = excluded.updated_at`
+  ).run(childId, gender, new Date().toISOString());
 }
 
 function normalizeStudentUsername(raw?: string | null): string | null {
@@ -1735,6 +1792,9 @@ export function createChild(input: {
   username?: string;
   password?: string;
   createStarterFolders?: boolean;
+  gender?: ChildGender | null;
+  birth_date?: string | null;
+  appearance?: ChildAppearance;
 }): ChildProfile {
   const db = getDb();
   const id = `ch-${crypto.randomUUID().slice(0, 8)}`;
@@ -1767,9 +1827,16 @@ export function createChild(input: {
     pwdHash = hashed.hash;
   }
 
+  const gender = input.gender === undefined ? null : parseChildGender(input.gender);
+  if (input.gender !== undefined && input.gender !== null && !gender) {
+    throw new Error("الجنس لازم يكون ولد أو بنت");
+  }
+  const birthDate = normalizeBirthDate(input.birth_date ?? null);
+  const appearanceJson = JSON.stringify(normalizeAppearance(input.appearance ?? {}));
+
   db.prepare(
-    `INSERT INTO children (id, parent_id, name, grade_level, avatar, color, sort_order, username, password_salt, password_hash, can_generate_ai, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO children (id, parent_id, name, grade_level, avatar, color, sort_order, username, password_salt, password_hash, can_generate_ai, gender, birth_date, appearance_json, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     id,
     parentId,
@@ -1782,8 +1849,12 @@ export function createChild(input: {
     pwdSalt,
     pwdHash,
     isUniversityGrade(grade) ? 1 : 0,
+    gender,
+    birthDate,
+    appearanceJson,
     now
   );
+  if (gender) syncCharacterFromGender(db, id, gender);
 
   const libraryId = gradeLibraryId(grade);
   const libraryHasContent = Boolean(
@@ -1881,6 +1952,9 @@ export function updateChild(
     can_upload_lectures?: boolean;
     can_add_sources?: boolean;
     can_generate_ai?: boolean;
+    gender?: ChildGender | null;
+    birth_date?: string | null;
+    appearance?: ChildAppearance;
   }
 ): ChildProfile | null {
   const db = getDb();
@@ -1919,6 +1993,22 @@ export function updateChild(
   if (typeof input.can_generate_ai === "boolean") {
     fields.push("can_generate_ai = ?");
     values.push(input.can_generate_ai ? "1" : "0");
+  }
+  let genderChangedTo: ChildGender | null = null;
+  if (input.gender !== undefined) {
+    const gender = input.gender === null ? null : parseChildGender(input.gender);
+    if (input.gender !== null && !gender) throw new Error("الجنس لازم يكون ولد أو بنت");
+    fields.push("gender = ?");
+    values.push(gender);
+    if (gender && gender !== parseChildGender(existingRow.gender)) genderChangedTo = gender;
+  }
+  if (input.birth_date !== undefined) {
+    fields.push("birth_date = ?");
+    values.push(normalizeBirthDate(input.birth_date));
+  }
+  if (input.appearance !== undefined) {
+    fields.push("appearance_json = ?");
+    values.push(JSON.stringify(normalizeAppearance(input.appearance)));
   }
 
   if (input.clearCredentials) {
@@ -1964,6 +2054,7 @@ export function updateChild(
   if (fields.length > 0) {
     values.push(id);
     db.prepare(`UPDATE children SET ${fields.join(", ")} WHERE id = ?`).run(...values);
+    if (genderChangedTo) syncCharacterFromGender(db, id, genderChangedTo);
 
     const first = db
       .prepare(
