@@ -123,7 +123,23 @@ describe("bedtime story + honor announcer", () => {
     ], "2026-12-05", "2026-12-09");
     expect(script).toContain("42");
     expect(script).toContain("88");
-    expect(script).toContain("لم يبدأ حذيفة هذا الأسبوع بعد");
+    expect(script).toContain("حذيفة: لم يبدأ هذا الأسبوع بعد");
+  });
+  it("announcer starts with the week champion and uses feminine forms for girls", () => {
+    const script = honorAnnouncerScript([
+      { name: "حذيفة", answered: 1173, accuracy: 69, activeDays: 5, badges: 6, streak: 9, level: 41, rank: 3, weekScore: 61.8 },
+      { name: "Reem", answered: 932, accuracy: 90, activeDays: 5, badges: 10, streak: 8, level: 27, rank: 1, weekScore: 93 },
+      { name: "حازم", answered: 1184, accuracy: 78, activeDays: 4, badges: 4, streak: 15, level: 61, rank: 2, weekScore: 88 },
+      { name: "jana", answered: 0, accuracy: 0, activeDays: 0, badges: 0, streak: 0, level: 1, rank: 4, weekScore: 0 },
+    ], "2026-12-12", "2026-12-17");
+    expect(script).toContain("بطلة الأسبوع في المركز الأول: Reem");
+    expect(script.indexOf("Reem")).toBeLessThan(script.indexOf("حازم"));
+    expect(script.indexOf("حازم")).toBeLessThan(script.indexOf("حذيفة"));
+    expect(script).toContain("البطلة Reem، نتيجتها 93 من مئة. أجابت عن 932 سؤال");
+    expect(script).toContain("سلسلة مذاكرتها");
+    expect(script).toContain("أحسنتِ يا Reem");
+    expect(script).not.toContain("البطل Reem");
+    expect(script).toContain("jana: لم تبدأ هذا الأسبوع بعد، وما زالت الفرصة أمامها لتلمع");
   });
 });
 
