@@ -18,8 +18,8 @@ var _native_cookies: String = ""
 var _demo_index: Dictionary = { "demo-sci": 0, "demo-math": 0 }
 
 const DEMO_SUBJECTS := [
-	{ "id": "demo-sci", "name": "العلوم" },
-	{ "id": "demo-math", "name": "الرياضيات" },
+	{ "id": "demo-sci", "name": "العلوم", "color": "#0F766E", "icon": "flask", "subjectType": "science", "gradeLevel": "" },
+	{ "id": "demo-math", "name": "الرياضيات", "color": "#2563EB", "icon": "calculator", "subjectType": "math", "gradeLevel": "" },
 ]
 
 const DEMO_QUESTIONS := {
@@ -234,13 +234,26 @@ func fetch_question(folder_id: String, callback: Callable) -> void:
 	_request("GET", path, {}, callback)
 
 
+func _demo_subject_name(folder_id: String) -> String:
+	for s in DEMO_SUBJECTS:
+		if str(s.get("id", "")) == folder_id:
+			return str(s.get("name", ""))
+	return ""
+
+
 func _emit_demo_question(folder_id: String, callback: Callable) -> void:
-	var key := folder_id if DEMO_QUESTIONS.has(folder_id) else "demo-sci"
+	var key := folder_id.strip_edges()
+	if key == "" or not DEMO_QUESTIONS.has(key):
+		callback.call(404, { "error": "لا توجد أسئلة متاحة في هذه المادة بعد", "demo": true })
+		return
 	var list: Array = DEMO_QUESTIONS[key]
+	if list.is_empty():
+		callback.call(404, { "error": "لا توجد أسئلة متاحة في هذه المادة بعد", "demo": true })
+		return
 	var idx := int(_demo_index.get(key, 0)) % list.size()
 	_demo_index[key] = idx + 1
 	var q: Dictionary = list[idx]
-	var subj_name := "العلوم" if key == "demo-sci" else "الرياضيات"
+	var subj_name := _demo_subject_name(key)
 	callback.call(200, {
 		"question": {
 			"questionId": q["questionId"],

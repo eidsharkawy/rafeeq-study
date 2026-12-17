@@ -39,7 +39,11 @@ var _dragging_mouse: bool = false
 var _attract_mode: bool = true
 var _is_portrait: bool = false
 var _in_yard: bool = false
+var _camera_zone: String = "" # "" = legacy Main.tscn mode; "courtyard" | "corridor" | "classroom"
 var _target_spring_len: float = 4.35
+var _target_pivot_y: float = 1.48
+var _cur_pivot_y: float = 1.48
+var _target_fov: float = 60.0
 
 # Aim Mode state
 var _aim_mode: bool = false
@@ -86,9 +90,18 @@ func set_facing_yaw(yaw_rad: float) -> void:
 
 
 func set_in_yard(in_yard: bool) -> void:
-	if _in_yard == in_yard:
+	if _in_yard == in_yard and _camera_zone == "":
 		return
 	_in_yard = in_yard
+	if _camera_zone == "":
+		_recompute_camera_targets()
+
+
+func set_camera_zone(zone: String) -> void:
+	if _camera_zone == zone:
+		return
+	_camera_zone = zone
+	_in_yard = (zone == "courtyard")
 	_recompute_camera_targets()
 
 
@@ -96,7 +109,8 @@ func add_orbit_delta(dx: float, dy: float) -> void:
 	if _aim_mode:
 		return
 	orbit_yaw -= dx * 0.0065
-	orbit_pitch = clampf(orbit_pitch - dy * 0.0055, deg_to_rad(-48.0), deg_to_rad(-4.0))
+	var max_pitch := deg_to_rad(-6.0) if (_camera_zone == "corridor" or _camera_zone == "classroom") else deg_to_rad(-4.0)
+	orbit_pitch = clampf(orbit_pitch - dy * 0.0055, deg_to_rad(-46.0), max_pitch)
 
 
 func enter_aim_mode(anchor: Dictionary) -> void:
@@ -393,13 +407,17 @@ func _update_camera(delta: float) -> void:
 	if _attract_mode:
 		orbit_yaw = sin(_idle_time * 0.35) * 0.22
 		orbit_pitch = -0.20
+	_cur_pivot_y = lerpf(_cur_pivot_y, _target_pivot_y, minf(1.0, delta * 8.0))
 	_cam_pivot.global_position = _cam_pivot.global_position.lerp(
-		global_position + Vector3(0.0, 1.48, 0.0),
-		minf(1.0, delta * 10.0)
+		global_position + Vector3(0.0, _cur_pivot_y, 0.0),
+		minf(1.0, delta * 12.0)
 	)
 	_cam_pivot.rotation.y = lerp_angle(_cam_pivot.rotation.y, orbit_yaw, minf(1.0, delta * 12.0))
 	_spring_arm.rotation.x = lerpf(_spring_arm.rotation.x, orbit_pitch, minf(1.0, delta * 12.0))
-	_spring_arm.spring_length = lerpf(_spring_arm.spring_length, _target_spring_len, minf(1.0, delta * 5.0))
+	var spring_rate := 9.0 if _target_spring_len < _spring_arm.spring_length else 5.5
+	_spring_arm.spring_length = lerpf(_spring_arm.spring_length, _target_spring_len, minf(1.0, delta * spring_rate))
+	if _camera:
+		_camera.fov = lerpf(_camera.fov, _target_fov, minf(1.0, delta * 6.5))
 
 
 func _build_collider() -> void:
@@ -418,15 +436,19 @@ func _build_camera_rig() -> void:
 	add_child(_cam_pivot)
 
 	_spring_arm = SpringArm3D.new()
+	var cam_sphere := SphereShape3D.new()
+	cam_sphere.radius = 0.34
+	_spring_arm.shape = cam_sphere
 	_spring_arm.spring_length = _target_spring_len
-	_spring_arm.margin = 0.26
+	_spring_arm.margin = 0.16
 	_spring_arm.collision_mask = 1
+	_spring_arm.add_excluded_object(get_rid())
 	_spring_arm.rotation.x = orbit_pitch
 	_cam_pivot.add_child(_spring_arm)
 
 	_camera = Camera3D.new()
 	_camera.fov = 60.0
-	_camera.near = 0.1
+	_camera.near = 0.12
 	_camera.far = 150.0
 	_camera.current = true
 	_spring_arm.add_child(_camera)
@@ -453,23 +475,43 @@ func update_camera_for_viewport(vp_size: Vector2) -> void:
 func _recompute_camera_targets() -> void:
 	if not _camera or not _spring_arm:
 		return
+	if _camera_zone != "":
+		match _camera_zone:
+			"corridor":
+				_target_fov = 74.0 if _is_portrait else 68.0
+				_target_spring_len = 3.55 if _is_portrait else 3.25
+				_target_pivot_y = 1.88 if _is_portrait else 1.84
+			"classroom":
+				_target_fov = 72.0 if _is_portrait else 64.0
+				_target_spring_len = 3.20 if _is_portrait else 2.85
+				_target_pivot_y = 1.74 if _is_portrait else 1.70
+			_:
+				_target_fov = 68.0 if _is_portrait else 58.0
+				_target_spring_len = 5.35 if _is_portrait else 4.90
+				_target_pivot_y = 1.58 if _is_portrait else 1.54
+		return
+	_target_pivot_y = 1.48
 	if _is_portrait:
-		_camera.fov = 74.0 if _in_yard else 72.0
+		_target_fov = 74.0 if _in_yard else 72.0
 		_target_spring_len = 5.65 if _in_yard else 4.95
 	else:
-		_camera.fov = 62.0 if _in_yard else 58.0
+		_target_fov = 62.0 if _in_yard else 58.0
 		_target_spring_len = 5.15 if _in_yard else 4.35
+	_camera.fov = _target_fov
 
 
 func snap_camera() -> void:
 	if _aim_mode:
 		return
+	_cur_pivot_y = _target_pivot_y
 	if _cam_pivot:
-		_cam_pivot.global_position = global_position + Vector3(0.0, 1.48, 0.0)
+		_cam_pivot.global_position = global_position + Vector3(0.0, _cur_pivot_y, 0.0)
 		_cam_pivot.rotation.y = orbit_yaw
 	if _spring_arm:
 		_spring_arm.rotation.x = orbit_pitch
 		_spring_arm.spring_length = _target_spring_len
+	if _camera:
+		_camera.fov = _target_fov
 
 
 func _build_character_mesh() -> void:

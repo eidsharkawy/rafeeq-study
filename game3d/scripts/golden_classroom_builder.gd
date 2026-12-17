@@ -12,30 +12,31 @@ class_name GoldenClassroomBuilder
 ##   optional quality-gated light shafts, warm interior lights, and subject-themed 3D/wall decor
 ##   (science, math, arabic, english, social/history/geography, kg, default).
 
-const TEAL := Color(0.075, 0.42, 0.37)
-const TEAL_DARK := Color(0.045, 0.28, 0.25)
-const GOLD := Color(0.95, 0.72, 0.08)
-const CREAM := Color(0.96, 0.89, 0.76)
-const CREAM_INNER := Color(0.97, 0.94, 0.87)
-const SAND := Color(0.82, 0.68, 0.48)
-const TERRA := Color(0.84, 0.41, 0.27)
-const WOOD := Color(0.64, 0.44, 0.25)
-const WOOD_LIGHT := Color(0.82, 0.66, 0.44)
-const WOOD_DARK := Color(0.42, 0.28, 0.16)
-const CHALKBOARD := Color(0.08, 0.27, 0.22)
-const METAL_DARK := Color(0.20, 0.24, 0.28)
+const TEAL := Color(0.06, 0.39, 0.34)
+const TEAL_DARK := Color(0.035, 0.24, 0.22)
+const GOLD := Color(0.95, 0.70, 0.06)
+const CREAM := Color(0.87, 0.77, 0.60)
+const CREAM_TRIM := Color(0.93, 0.87, 0.75)
+const CREAM_INNER := Color(0.90, 0.85, 0.76)
+const SAND := Color(0.76, 0.63, 0.45)
+const TERRA := Color(0.78, 0.36, 0.22)
+const WOOD := Color(0.58, 0.38, 0.21)
+const WOOD_LIGHT := Color(0.78, 0.61, 0.40)
+const WOOD_DARK := Color(0.36, 0.23, 0.13)
+const CHALKBOARD := Color(0.07, 0.26, 0.21)
+const METAL_DARK := Color(0.18, 0.22, 0.26)
 
 const FACADE_Z := -5.6
-const CORRIDOR_NORTH_Z := -11.8
-const ROOM_DEPTH := 9.0
-const ROOM_NORTH_Z := CORRIDOR_NORTH_Z - ROOM_DEPTH # -20.8
+const CORRIDOR_NORTH_Z := -12.4
+const ROOM_DEPTH := 9.2
+const ROOM_NORTH_Z := CORRIDOR_NORTH_Z - ROOM_DEPTH # -21.6
 const ROOM_WIDTH := 9.6
 const ROOM_PITCH := 10.0
-const ROOM_HEIGHT := 4.6
-const DOOR_WIDTH := 2.2
-const DOOR_HEIGHT := 3.1
-const ENTRANCE_WIDTH := 3.6
-const ENTRANCE_HEIGHT := 3.3
+const ROOM_HEIGHT := 4.8
+const DOOR_WIDTH := 2.3
+const DOOR_HEIGHT := 3.00
+const ENTRANCE_WIDTH := 3.8
+const ENTRANCE_HEIGHT := 3.35
 
 const DOOR_PALETTE: Array[Color] = [
 	Color(0.07, 0.50, 0.44), # Emerald teal
@@ -88,6 +89,7 @@ var _plaster_tex: ImageTexture
 var _floor_tex: ImageTexture
 var _sunbeam_mat: StandardMaterial3D
 var _sunbeam_nodes: Array[Node3D] = []
+var _corridor_lights: Array[OmniLight3D] = []
 var _quality: int = 1
 var _cull_timer: float = 0.0
 
@@ -154,6 +156,7 @@ func build_wing(subjects: Array) -> void:
 			"room_root": room_root,
 			"interior_root": null,
 			"light": null,
+			"light_board": null,
 			"teacher": null,
 			"door_hinge": door_data["hinge"],
 			"door_open": 0.0,
@@ -194,9 +197,22 @@ func get_built_classroom_count() -> int:
 	return n
 
 
-func find_classroom_for_subject(subject_name: String) -> int:
+func find_classroom_by_subject_id(subject_id: String) -> int:
+	var needle := subject_id.strip_edges()
+	if needle == "":
+		return -1
+	for i in range(classrooms.size()):
+		if str(classrooms[i]["id"]).strip_edges() == needle:
+			return i
+	return -1
+
+
+func find_classroom_for_subject(subject_name: String, subject_id: String = "") -> int:
 	if classrooms.is_empty():
 		return -1
+	var by_id := find_classroom_by_subject_id(subject_id)
+	if by_id >= 0:
+		return by_id
 	var needle := subject_name.strip_edges().to_lower()
 	if needle != "":
 		for i in range(classrooms.size()):
@@ -230,6 +246,18 @@ func get_classroom_name(idx: int) -> String:
 	return ""
 
 
+func get_classroom_subject_id(idx: int) -> String:
+	if idx >= 0 and idx < classrooms.size():
+		return str(classrooms[idx]["id"])
+	return ""
+
+
+func get_classroom_info(idx: int) -> Dictionary:
+	if idx >= 0 and idx < classrooms.size():
+		return classrooms[idx]
+	return {}
+
+
 func get_classroom_aim_anchor(idx: int) -> Dictionary:
 	var safe_idx := clampi(idx, 0, maxi(0, classrooms.size() - 1))
 	var cx := float(classrooms[safe_idx]["cx"]) if not classrooms.is_empty() else 0.0
@@ -257,10 +285,16 @@ func apply_quality(quality: int) -> void:
 	for sb in _sunbeam_nodes:
 		if is_instance_valid(sb):
 			sb.visible = show_fx
+	for cl in _corridor_lights:
+		if is_instance_valid(cl):
+			cl.light_energy = 1.65 if quality == 2 else (1.50 if quality == 1 else 1.60)
 	for c in classrooms:
 		var l: OmniLight3D = c["light"]
 		if is_instance_valid(l):
-			l.light_energy = 1.25 if quality == 2 else (1.05 if quality == 1 else 0.85)
+			l.light_energy = 1.38 if quality == 2 else (1.28 if quality == 1 else 1.55)
+		var lb: OmniLight3D = c["light_board"]
+		if is_instance_valid(lb):
+			lb.light_energy = 0.65 if quality == 2 else (0.55 if quality == 1 else 0.0)
 
 
 func update_wing(player_pos: Vector3, delta: float, sfx_allowed: bool) -> void:
@@ -322,7 +356,12 @@ func update_wing(player_pos: Vector3, delta: float, sfx_allowed: bool) -> void:
 
 
 func _update_visibility_and_lights(player_pos: Vector3) -> void:
-	var in_courtyard := player_pos.z > FACADE_Z + 1.2
+	var far_in_courtyard := player_pos.z > FACADE_Z + 5.5
+	var in_courtyard := player_pos.z > FACADE_Z + 1.5
+	for cl in _corridor_lights:
+		if is_instance_valid(cl):
+			var dist_cx := absf(player_pos.x - cl.position.x)
+			cl.visible = (not far_in_courtyard) and dist_cx < 22.0
 	for c in classrooms:
 		if not bool(c["built"]):
 			continue
@@ -332,21 +371,52 @@ func _update_visibility_and_lights(player_pos: Vector3) -> void:
 		var iroot: Node3D = c["interior_root"]
 		if is_instance_valid(iroot):
 			iroot.visible = show_room
+		var light_on := show_room and (not in_courtyard) and dist_x < 15.5
 		var light: OmniLight3D = c["light"]
 		if is_instance_valid(light):
-			light.visible = show_room and not in_courtyard and dist_x < 14.5
+			light.visible = light_on
+		var light_b: OmniLight3D = c["light_board"]
+		if is_instance_valid(light_b):
+			light_b.visible = light_on and _quality > 0
+
+
+func set_room_lights_forced(idx: int, forced: bool) -> void:
+	if idx < 0 or idx >= classrooms.size():
+		return
+	var c: Dictionary = classrooms[idx]
+	var iroot: Node3D = c["interior_root"]
+	if is_instance_valid(iroot) and forced:
+		iroot.visible = true
+	var light: OmniLight3D = c["light"]
+	if is_instance_valid(light) and forced:
+		light.visible = true
+	var light_b: OmniLight3D = c["light_board"]
+	if is_instance_valid(light_b) and forced:
+		light_b.visible = _quality > 0
 
 
 func find_nearest_teacher(player_pos: Vector3, max_dist: float) -> TeacherNPC:
-	var best: TeacherNPC = null
+	var info := find_nearest_teacher_info(player_pos, max_dist)
+	return info.get("teacher", null)
+
+
+func find_nearest_teacher_info(player_pos: Vector3, max_dist: float) -> Dictionary:
+	var best: Dictionary = {}
 	var best_d := max_dist
-	for t in teachers:
+	for i in range(classrooms.size()):
+		var c: Dictionary = classrooms[i]
+		var t: TeacherNPC = c["teacher"]
 		if not is_instance_valid(t):
 			continue
 		var d := Vector2(t.global_position.x - player_pos.x, t.global_position.z - player_pos.z).length()
 		if d < best_d:
 			best_d = d
-			best = t
+			best = {
+				"teacher": t,
+				"room_idx": i,
+				"subject_id": str(c["id"]),
+				"subject_name": str(c["name"]),
+			}
 	return best
 
 
@@ -357,6 +427,7 @@ func _clear_wing() -> void:
 	classrooms.clear()
 	teachers.clear()
 	_sunbeam_nodes.clear()
+	_corridor_lights.clear()
 	_entrance_hinge_l = null
 	_entrance_hinge_r = null
 	_entrance_open = 0.0
@@ -371,14 +442,17 @@ func _classroom_center_x(idx: int, total: int) -> float:
 
 func _build_facade(wing_left: float, wing_right: float, wing_mid_x: float, wing_width: float) -> void:
 	var half_ent := ENTRANCE_WIDTH * 0.5
-	var wall_mat := _mat(CREAM, 0.82, 0.0, 0.0, _plaster_tex)
-	var trim_mat := _mat(TEAL, 0.62, 0.0, 0.08)
+	var wall_mat := _mat(CREAM, 0.84, 0.0, 0.0, _plaster_tex)
+	var pilaster_mat := _mat(CREAM_TRIM, 0.78, 0.0, 0.0, _plaster_tex)
+	var trim_mat := _mat(TEAL, 0.56, 0.0, 0.08)
+	var teal_dark_mat := _mat(TEAL_DARK, 0.52, 0.0, 0.10)
 	var terra_mat := _mat(TERRA, 0.72)
-	var terra_dark := _mat(TERRA.darkened(0.14), 0.78)
-	var gold_mat := _mat(GOLD, 0.35, 0.18, 0.45)
+	var terra_dark := _mat(TERRA.darkened(0.16), 0.78)
+	var gold_mat := _mat(GOLD, 0.34, 0.22, 0.45)
 	var wood_dark := _mat(WOOD_DARK, 0.62)
-	var glass_mat := _mat(Color(0.54, 0.80, 0.96), 0.18, 0.42, 0.15)
-	var lamp_mat := _mat(Color(1.0, 0.90, 0.58), 0.20, 1.8)
+	var glass_mat := _mat(Color(0.24, 0.54, 0.74), 0.14, 0.58, 0.24)
+	var warm_glow_mat := _mat(Color(0.98, 0.86, 0.58), 0.20, 0.55)
+	var lamp_mat := _mat(Color(1.0, 0.90, 0.56), 0.18, 2.2)
 
 	# Front facade left and right of wide central entrance
 	var left_w := maxf(2.0, -half_ent - wing_left)
@@ -396,48 +470,55 @@ func _build_facade(wing_left: float, wing_right: float, wing_mid_x: float, wing_
 	_add_box(_wing_root, Vector3(0.0, ENTRANCE_HEIGHT + lintel_h * 0.5, FACADE_Z), Vector3(ENTRANCE_WIDTH, lintel_h, 0.65), wall_mat)
 	_add_collider(_wing_root, Vector3(0.0, ENTRANCE_HEIGHT + lintel_h * 0.5, FACADE_Z), Vector3(ENTRANCE_WIDTH, lintel_h, 0.72))
 
-	# Plinth bands (split cleanly around entrance)
-	_add_box(_wing_root, Vector3(left_cx, 0.38, FACADE_Z + 0.04), Vector3(left_w + 0.1, 0.76, 0.75), trim_mat)
-	_add_box(_wing_root, Vector3(right_cx, 0.38, FACADE_Z + 0.04), Vector3(right_w + 0.1, 0.76, 0.75), trim_mat)
+	# Rich teal plinth bands + terracotta mid-story stringcourse belt + top frieze band
+	_add_box(_wing_root, Vector3(left_cx, 0.42, FACADE_Z + 0.06), Vector3(left_w + 0.1, 0.84, 0.78), trim_mat)
+	_add_box(_wing_root, Vector3(right_cx, 0.42, FACADE_Z + 0.06), Vector3(right_w + 0.1, 0.84, 0.78), trim_mat)
+	_add_box(_wing_root, Vector3(left_cx, 0.88, FACADE_Z + 0.09), Vector3(left_w + 0.1, 0.12, 0.82), gold_mat)
+	_add_box(_wing_root, Vector3(right_cx, 0.88, FACADE_Z + 0.09), Vector3(right_w + 0.1, 0.12, 0.82), gold_mat)
+	_add_box(_wing_root, Vector3(left_cx, 2.08, FACADE_Z + 0.06), Vector3(left_w + 0.06, 0.16, 0.78), terra_mat)
+	_add_box(_wing_root, Vector3(right_cx, 2.08, FACADE_Z + 0.06), Vector3(right_w + 0.06, 0.16, 0.78), terra_mat)
+	_add_box(_wing_root, Vector3(wing_mid_x, 6.50, FACADE_Z + 0.07), Vector3(wing_width + 0.2, 0.28, 0.80), teal_dark_mat)
 
 	# Cornice & terracotta eaves across entire wing
-	_add_box(_wing_root, Vector3(wing_mid_x, 6.95, FACADE_Z + 0.05), Vector3(wing_width + 0.6, 0.46, 1.1), terra_mat)
+	_add_box(_wing_root, Vector3(wing_mid_x, 6.95, FACADE_Z + 0.08), Vector3(wing_width + 0.6, 0.46, 1.15), terra_mat)
 	_add_box(_wing_root, Vector3(wing_mid_x, 7.42, FACADE_Z - 1.1), Vector3(wing_width + 1.2, 0.52, 3.4), terra_dark)
 
-	# Grand school name plaque
-	_add_box(_wing_root, Vector3(0.0, 5.78, FACADE_Z + 0.38), Vector3(8.4, 1.25, 0.20), _mat(TEAL_DARK, 0.45))
-	_add_box(_wing_root, Vector3(0.0, 5.78, FACADE_Z + 0.35), Vector3(8.62, 1.44, 0.12), gold_mat)
-	_add_label3d(_wing_root, "مدرسة رفيق", Vector3(0.0, 5.90, FACADE_Z + 0.52), 92, Color(1.0, 0.94, 0.66), 0.0076, false)
-	_add_label3d(_wing_root, "جناح الفصول الذهبية", Vector3(0.0, 4.92, FACADE_Z + 0.52), 54, GOLD, 0.006, false)
+	# Grand school name plaque (both title and subtitle inside crisp dark emerald plaque with gold border)
+	_add_box(_wing_root, Vector3(0.0, 5.42, FACADE_Z + 0.40), Vector3(8.5, 1.78, 0.20), teal_dark_mat)
+	_add_box(_wing_root, Vector3(0.0, 5.42, FACADE_Z + 0.36), Vector3(8.78, 2.00, 0.12), gold_mat)
+	_add_label3d(_wing_root, "مدرسة رفيق", Vector3(0.0, 5.76, FACADE_Z + 0.54), 90, Color(1.0, 0.96, 0.72), 0.0074, false)
+	_add_label3d(_wing_root, "جناح الفصول الذهبية", Vector3(0.0, 4.94, FACADE_Z + 0.54), 48, Color(1.0, 0.86, 0.30), 0.0056, false)
 
-	# Rhythmic facade windows along left and right wings
-	var wx := -4.8
+	# Rhythmic facade windows + architectural pilasters along left and right wings
+	var wx := -4.9
 	while wx > wing_left + 1.6:
-		_build_facade_window(wx, trim_mat, glass_mat, wall_mat, terra_mat)
-		wx -= 3.6
-	wx = 4.8
+		_build_facade_window(wx, teal_dark_mat, glass_mat, warm_glow_mat, pilaster_mat, terra_mat)
+		_add_box(_wing_root, Vector3(wx + 1.85, 3.65, FACADE_Z + 0.36), Vector3(0.36, 5.55, 0.18), pilaster_mat)
+		wx -= 3.7
+	wx = 4.9
 	while wx < wing_right - 1.6:
-		_build_facade_window(wx, trim_mat, glass_mat, wall_mat, terra_mat)
-		wx += 3.6
+		_build_facade_window(wx, teal_dark_mat, glass_mat, warm_glow_mat, pilaster_mat, terra_mat)
+		_add_box(_wing_root, Vector3(wx - 1.85, 3.65, FACADE_Z + 0.36), Vector3(0.36, 5.55, 0.18), pilaster_mat)
+		wx += 3.7
 
 	# Entrance portico columns, terracotta awning, stone steps & glowing sconces
-	var portico_aw := _add_box(_wing_root, Vector3(0.0, 3.92, FACADE_Z + 1.05), Vector3(5.4, 0.18, 2.2), terra_mat)
+	var portico_aw := _add_box(_wing_root, Vector3(0.0, 3.96, FACADE_Z + 1.05), Vector3(5.6, 0.20, 2.25), terra_mat)
 	portico_aw.rotation.x = deg_to_rad(11.0)
-	_add_box(_wing_root, Vector3(0.0, 3.74, FACADE_Z + 2.08), Vector3(5.5, 0.14, 0.16), gold_mat)
+	_add_box(_wing_root, Vector3(0.0, 3.78, FACADE_Z + 2.10), Vector3(5.7, 0.15, 0.18), gold_mat)
 
-	for cx in [-2.35, 2.35]:
-		_add_cyl(_wing_root, Vector3(cx, 1.85, FACADE_Z + 1.85), 0.20, 3.7, wall_mat)
-		_add_box(_wing_root, Vector3(cx, 3.75, FACADE_Z + 1.85), Vector3(0.58, 0.18, 0.58), gold_mat)
-		_add_box(_wing_root, Vector3(cx, 0.16, FACADE_Z + 1.85), Vector3(0.58, 0.32, 0.58), trim_mat)
-		_add_collider(_wing_root, Vector3(cx, 1.85, FACADE_Z + 1.85), Vector3(0.48, 3.7, 0.48))
+	for cx in [-2.45, 2.45]:
+		_add_cyl(_wing_root, Vector3(cx, 1.88, FACADE_Z + 1.85), 0.21, 3.76, pilaster_mat)
+		_add_box(_wing_root, Vector3(cx, 3.78, FACADE_Z + 1.85), Vector3(0.60, 0.20, 0.60), gold_mat)
+		_add_box(_wing_root, Vector3(cx, 0.18, FACADE_Z + 1.85), Vector3(0.60, 0.36, 0.60), trim_mat)
+		_add_collider(_wing_root, Vector3(cx, 1.88, FACADE_Z + 1.85), Vector3(0.48, 3.76, 0.48))
 		# Glowing entrance wall sconce
 		_add_box(_wing_root, Vector3(cx * 0.92, 2.65, FACADE_Z + 0.42), Vector3(0.18, 0.32, 0.20), _mat(METAL_DARK, 0.4, 0.0, 0.4))
 		var bulb := _add_sph(_wing_root, Vector3(cx * 0.92, 2.86, FACADE_Z + 0.46), 0.15, lamp_mat)
 		bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	# Wide stone entrance threshold (gentle visual steps, walkable)
-	_add_box(_wing_root, Vector3(0.0, 0.04, FACADE_Z + 0.95), Vector3(5.0, 0.08, 2.0), _mat(SAND.darkened(0.06), 0.82))
-	_add_box(_wing_root, Vector3(0.0, 0.02, FACADE_Z + 2.05), Vector3(5.6, 0.04, 0.8), _mat(SAND.darkened(0.12), 0.85))
+	_add_box(_wing_root, Vector3(0.0, 0.04, FACADE_Z + 0.95), Vector3(5.2, 0.08, 2.0), _mat(SAND.darkened(0.06), 0.82))
+	_add_box(_wing_root, Vector3(0.0, 0.02, FACADE_Z + 2.05), Vector3(5.8, 0.04, 0.8), _mat(SAND.darkened(0.12), 0.85))
 
 	# Entrance frame + double-leaf swinging doors (visual only so player/camera never snags)
 	_add_box(_wing_root, Vector3(-half_ent - 0.11, ENTRANCE_HEIGHT * 0.5, FACADE_Z + 0.25), Vector3(0.22, ENTRANCE_HEIGHT, 0.42), wood_dark)
@@ -459,28 +540,34 @@ func _build_facade(wing_left: float, wing_right: float, wing_mid_x: float, wing_
 	_build_door_leaf_visual(_entrance_hinge_r, leaf_w, ENTRANCE_HEIGHT - 0.06, -1.0, leaf_mat, leaf_trim, glass_mat, gold_mat)
 
 
-func _build_facade_window(wx: float, trim_mat: Material, glass_mat: Material, cream_mat: Material, terra_mat: Material) -> void:
-	_add_box(_wing_root, Vector3(wx, 3.65, FACADE_Z + 0.34), Vector3(1.95, 2.55, 0.14), trim_mat)
-	var gl := _add_box(_wing_root, Vector3(wx, 3.65, FACADE_Z + 0.42), Vector3(1.66, 2.26, 0.08), glass_mat)
+func _build_facade_window(wx: float, trim_mat: Material, glass_mat: Material, warm_glow_mat: Material, cream_mat: Material, terra_mat: Material) -> void:
+	# Outer decorative stone surround + deep teal window frame + tinted emissive glass + warm lower reflection
+	_add_box(_wing_root, Vector3(wx, 3.68, FACADE_Z + 0.34), Vector3(2.16, 2.74, 0.12), cream_mat)
+	_add_box(_wing_root, Vector3(wx, 3.68, FACADE_Z + 0.38), Vector3(1.94, 2.52, 0.14), trim_mat)
+	var gl := _add_box(_wing_root, Vector3(wx, 3.80, FACADE_Z + 0.44), Vector3(1.66, 1.80, 0.06), glass_mat)
 	gl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_add_box(_wing_root, Vector3(wx, 3.65, FACADE_Z + 0.47), Vector3(0.08, 2.26, 0.05), cream_mat)
-	_add_box(_wing_root, Vector3(wx, 3.65, FACADE_Z + 0.47), Vector3(1.66, 0.08, 0.05), cream_mat)
-	_add_box(_wing_root, Vector3(wx, 2.26, FACADE_Z + 0.49), Vector3(2.15, 0.16, 0.36), terra_mat)
+	var warm_pane := _add_box(_wing_root, Vector3(wx, 2.86, FACADE_Z + 0.44), Vector3(1.66, 0.48, 0.06), warm_glow_mat)
+	warm_pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_add_box(_wing_root, Vector3(wx, 3.68, FACADE_Z + 0.49), Vector3(0.08, 2.26, 0.05), cream_mat)
+	_add_box(_wing_root, Vector3(wx, 3.42, FACADE_Z + 0.49), Vector3(1.66, 0.08, 0.05), cream_mat)
+	_add_box(_wing_root, Vector3(wx, 2.28, FACADE_Z + 0.50), Vector3(2.20, 0.18, 0.38), terra_mat)
+	_add_box(_wing_root, Vector3(wx, 5.10, FACADE_Z + 0.46), Vector3(2.24, 0.16, 0.28), terra_mat)
 
 
 func _build_corridor(wing_left: float, wing_right: float, wing_mid_x: float, wing_width: float, subject_count: int) -> void:
-	var corr_depth := absf(CORRIDOR_NORTH_Z - FACADE_Z) # 6.2
-	var corr_mid_z := (FACADE_Z + CORRIDOR_NORTH_Z) * 0.5 # -8.7
+	var corr_depth := absf(CORRIDOR_NORTH_Z - FACADE_Z) # 6.8
+	var corr_mid_z := (FACADE_Z + CORRIDOR_NORTH_Z) * 0.5 # -9.0
+	var corr_ceil_y := 5.18
 
-	var floor_mat := _mat(Color(0.93, 0.89, 0.80), 0.72, 0.0, 0.04, _floor_tex)
+	var floor_mat := _mat(Color(0.92, 0.88, 0.79), 0.72, 0.0, 0.04, _floor_tex)
 	var runner_mat := _mat(TEAL.lightened(0.08), 0.80)
-	var gold_line := _mat(GOLD, 0.45, 0.22, 0.35)
-	var wall_mat := _mat(CREAM_INNER, 0.85, 0.0, 0.0, _plaster_tex)
-	var beam_mat := _mat(WOOD, 0.65, 0.0, 0.0, _wood_tex)
-	var ceil_mat := _mat(Color(0.98, 0.96, 0.92), 0.90)
-	var skylight_mat := _mat(Color(0.86, 0.95, 1.0), 0.20, 1.15)
-	var lamp_mat := _mat(Color(1.0, 0.93, 0.72), 0.22, 1.55)
-	var wainscot_mat := _mat(TEAL.lightened(0.18), 0.72)
+	var gold_line := _mat(GOLD, 0.42, 0.25, 0.35)
+	var wall_mat := _mat(CREAM_INNER, 0.84, 0.0, 0.0, _plaster_tex)
+	var beam_mat := _mat(WOOD, 0.64, 0.0, 0.0, _wood_tex)
+	var ceil_mat := _mat(Color(0.97, 0.95, 0.90), 0.90)
+	var skylight_mat := _mat(Color(0.88, 0.96, 1.0), 0.18, 1.45)
+	var lamp_mat := _mat(Color(1.0, 0.93, 0.72), 0.18, 1.85)
+	var wainscot_mat := _mat(TEAL.lightened(0.16), 0.72)
 
 	# Continuous corridor floor + collider
 	var fl := _add_box(_wing_root, Vector3(wing_mid_x, -0.05, corr_mid_z), Vector3(wing_width + 0.6, 0.10, corr_depth + 0.6), floor_mat)
@@ -488,46 +575,61 @@ func _build_corridor(wing_left: float, wing_right: float, wing_mid_x: float, win
 	_add_collider(_wing_root, Vector3(wing_mid_x, -0.30, corr_mid_z), Vector3(wing_width + 2.0, 0.60, corr_depth + 1.2))
 
 	# Carpet/terrazzo runner band guiding student left & right down the corridor
-	var runner := _add_box(_wing_root, Vector3(wing_mid_x, 0.008, corr_mid_z), Vector3(wing_width - 2.4, 0.016, 2.0), runner_mat)
+	var runner := _add_box(_wing_root, Vector3(wing_mid_x, 0.008, corr_mid_z), Vector3(wing_width - 2.4, 0.016, 2.2), runner_mat)
 	runner.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var trim_n := _add_box(_wing_root, Vector3(wing_mid_x, 0.012, corr_mid_z - 1.02), Vector3(wing_width - 2.4, 0.014, 0.08), gold_line)
+	var trim_n := _add_box(_wing_root, Vector3(wing_mid_x, 0.012, corr_mid_z - 1.12), Vector3(wing_width - 2.4, 0.014, 0.08), gold_line)
 	trim_n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var trim_s := _add_box(_wing_root, Vector3(wing_mid_x, 0.012, corr_mid_z + 1.02), Vector3(wing_width - 2.4, 0.014, 0.08), gold_line)
+	var trim_s := _add_box(_wing_root, Vector3(wing_mid_x, 0.012, corr_mid_z + 1.12), Vector3(wing_width - 2.4, 0.014, 0.08), gold_line)
 	trim_s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-	# Corridor ceiling (high at Y=4.85 so camera never collides; no ceiling collider) + exposed timber beams + skylights
-	var ceil_slab := _add_box(_wing_root, Vector3(wing_mid_x, 4.92, corr_mid_z), Vector3(wing_width + 0.4, 0.18, corr_depth + 0.4), ceil_mat)
-	ceil_slab.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# High airy corridor ceiling (casts clean shadow so sun never creates sawtooth edge inside corridor) + exposed timber beams + glowing skylights + real warm OmniLight3Ds
+	var ceil_slab := _add_box(_wing_root, Vector3(wing_mid_x, corr_ceil_y, corr_mid_z), Vector3(wing_width + 1.6, 0.28, corr_depth + 1.6), ceil_mat)
+	ceil_slab.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 
 	var bx := wing_left + 2.5
 	var b_idx := 0
 	while bx < wing_right - 1.5:
-		var beam := _add_box(_wing_root, Vector3(bx, 4.68, corr_mid_z), Vector3(0.24, 0.30, corr_depth), beam_mat)
+		var beam := _add_box(_wing_root, Vector3(bx, corr_ceil_y - 0.24, corr_mid_z), Vector3(0.24, 0.30, corr_depth), beam_mat)
 		beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if b_idx % 2 == 0:
-			var sky_panel := _add_box(_wing_root, Vector3(bx + 2.4, 4.82, corr_mid_z), Vector3(2.8, 0.08, 2.2), skylight_mat)
+			var sky_panel := _add_box(_wing_root, Vector3(bx + 2.4, corr_ceil_y - 0.08, corr_mid_z), Vector3(3.0, 0.08, 2.6), skylight_mat)
 			sky_panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		else:
-			var pend := _add_cyl(_wing_root, Vector3(bx + 2.4, 4.45, corr_mid_z), 0.24, 0.14, lamp_mat)
+			var pend := _add_cyl(_wing_root, Vector3(bx + 2.4, corr_ceil_y - 0.48, corr_mid_z), 0.28, 0.15, lamp_mat)
 			pend.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		bx += 5.0
 		b_idx += 1
 
+	# Real warm-daylight corridor OmniLight3Ds (spaced along wing, distance-culled so zero dark corridor!)
+	var lx := wing_left + 5.0
+	while lx <= wing_right - 3.0:
+		var cl := OmniLight3D.new()
+		cl.position = Vector3(lx, corr_ceil_y - 0.85, corr_mid_z)
+		cl.light_color = Color(1.0, 0.96, 0.88)
+		cl.light_energy = 1.95
+		cl.omni_range = 15.0
+		cl.omni_attenuation = 0.76
+		cl.shadow_enabled = false
+		_wing_root.add_child(cl)
+		_corridor_lights.append(cl)
+		lx += 9.5
+
 	# West & East corridor end walls with big panoramic sunlit windows
 	for side_x in [wing_left, wing_right]:
-		_add_box(_wing_root, Vector3(side_x, 2.5, corr_mid_z), Vector3(0.45, 5.0, corr_depth + 0.4), wall_mat)
-		_add_collider(_wing_root, Vector3(side_x, 2.5, corr_mid_z), Vector3(0.6, 5.0, corr_depth + 0.6))
+		_add_box(_wing_root, Vector3(side_x, 2.65, corr_mid_z), Vector3(0.45, 5.3, corr_depth + 0.4), wall_mat)
+		_add_collider(_wing_root, Vector3(side_x, 2.65, corr_mid_z), Vector3(0.6, 5.3, corr_depth + 0.6))
 		var inward := 0.26 if side_x < 0.0 else -0.26
-		var end_glass := _add_box(_wing_root, Vector3(side_x + inward, 2.75, corr_mid_z), Vector3(0.08, 2.6, 3.6), skylight_mat)
+		var end_glass := _add_box(_wing_root, Vector3(side_x + inward, 2.85, corr_mid_z), Vector3(0.08, 2.8, 4.0), skylight_mat)
 		end_glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	# Corridor interior wayfinding sign facing the arriving student
-	_add_box(_wing_root, Vector3(0.0, 4.05, FACADE_Z - 0.40), Vector3(4.8, 0.72, 0.14), _mat(TEAL_DARK, 0.5))
+	_add_box(_wing_root, Vector3(0.0, 4.25, FACADE_Z - 0.40), Vector3(5.2, 0.78, 0.14), _mat(TEAL_DARK, 0.5))
 	var wing_title := "جناح الفصول (%d فصول)" % subject_count if subject_count != 1 else "جناح الفصول"
-	_add_label3d(_wing_root, wing_title, Vector3(0.0, 4.05, FACADE_Z - 0.50), 46, Color(1.0, 0.94, 0.70), 0.0052, false, PI)
+	_add_label3d(_wing_root, wing_title, Vector3(0.0, 4.25, FACADE_Z - 0.50), 50, Color(1.0, 0.95, 0.72), 0.0054, false, PI)
 
-	# North corridor wall segments between classroom doorways (cut cleanly around every doorway!)
-	var wall_y := ROOM_HEIGHT * 0.5
+	# North corridor wall segments between classroom doorways (cut cleanly around every doorway up to corridor ceiling!)
+	var wall_h := corr_ceil_y
+	var wall_y := wall_h * 0.5
 	var segments: Array = []
 	var cursor := wing_left
 	for i in range(subject_count):
@@ -537,8 +639,9 @@ func _build_corridor(wing_left: float, wing_right: float, wing_mid_x: float, win
 		if gap_l > cursor + 0.05:
 			segments.append([cursor, gap_l])
 		# Lintel above this doorway
-		var top_h := ROOM_HEIGHT - DOOR_HEIGHT
-		_add_box(_wing_root, Vector3(cx, DOOR_HEIGHT + top_h * 0.5, CORRIDOR_NORTH_Z), Vector3(DOOR_WIDTH + 0.04, top_h, 0.42), wall_mat)
+		var top_h := wall_h - DOOR_HEIGHT
+		var lintel := _add_box(_wing_root, Vector3(cx, DOOR_HEIGHT + top_h * 0.5, CORRIDOR_NORTH_Z), Vector3(DOOR_WIDTH + 0.04, top_h, 0.42), wall_mat)
+		lintel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_add_collider(_wing_root, Vector3(cx, DOOR_HEIGHT + top_h * 0.5, CORRIDOR_NORTH_Z), Vector3(DOOR_WIDTH, top_h, 0.50))
 		cursor = gap_r
 	if wing_right > cursor + 0.05:
@@ -549,50 +652,52 @@ func _build_corridor(wing_left: float, wing_right: float, wing_mid_x: float, win
 		var sx1: float = seg[1]
 		var sw := sx1 - sx0
 		var smid := (sx0 + sx1) * 0.5
-		_add_box(_wing_root, Vector3(smid, wall_y, CORRIDOR_NORTH_Z), Vector3(sw, ROOM_HEIGHT, 0.42), wall_mat)
-		_add_box(_wing_root, Vector3(smid, 0.55, CORRIDOR_NORTH_Z + 0.23), Vector3(sw, 1.1, 0.04), wainscot_mat)
-		_add_collider(_wing_root, Vector3(smid, wall_y, CORRIDOR_NORTH_Z), Vector3(sw, ROOM_HEIGHT, 0.50))
-		# Decorative corridor lockers & potted plants on wide wall segments
+		var seg_wall := _add_box(_wing_root, Vector3(smid, wall_y, CORRIDOR_NORTH_Z), Vector3(sw, wall_h, 0.42), wall_mat)
+		seg_wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var seg_wain := _add_box(_wing_root, Vector3(smid, 0.55, CORRIDOR_NORTH_Z + 0.23), Vector3(sw, 1.1, 0.04), wainscot_mat)
+		seg_wain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_add_collider(_wing_root, Vector3(smid, wall_y, CORRIDOR_NORTH_Z), Vector3(sw, wall_h, 0.50))
+		# Decorative corridor lockers on wide wall segments
 		if sw >= 4.2:
-			_build_corridor_locker(smid, CORRIDOR_NORTH_Z + 0.48)
+			_build_corridor_locker(smid, CORRIDOR_NORTH_Z + 0.46)
 
 	# Decorative potted plants flanking the main entrance inside the corridor
-	for px in [-3.1, 3.1]:
+	for px in [-3.3, 3.3]:
 		_build_potted_plant(_wing_root, Vector3(px, 0.0, FACADE_Z - 0.85), 1.05)
 
 
 func _build_corridor_locker(x: float, z: float) -> void:
-	var locker_mat := _mat(Color(0.22, 0.52, 0.62), 0.48, 0.0, 0.22)
-	var trim_mat := _mat(Color(0.16, 0.38, 0.46), 0.52, 0.0, 0.25)
-	_add_box(_wing_root, Vector3(x, 0.92, z), Vector3(1.65, 1.84, 0.46), locker_mat)
+	var locker_mat := _mat(Color(0.20, 0.50, 0.60), 0.48, 0.0, 0.22)
+	var trim_mat := _mat(Color(0.14, 0.36, 0.44), 0.52, 0.0, 0.25)
+	_add_box(_wing_root, Vector3(x, 0.92, z), Vector3(1.65, 1.84, 0.44), locker_mat)
 	for dx in [-0.52, 0.0, 0.52]:
-		_add_box(_wing_root, Vector3(x + dx, 0.94, z + 0.24), Vector3(0.46, 1.66, 0.03), trim_mat)
-	_add_collider(_wing_root, Vector3(x, 0.92, z), Vector3(1.70, 1.84, 0.52))
+		_add_box(_wing_root, Vector3(x + dx, 0.94, z + 0.23), Vector3(0.46, 1.66, 0.03), trim_mat)
+	_add_collider(_wing_root, Vector3(x, 0.92, z), Vector3(1.70, 1.84, 0.50))
 
 
 func _build_classroom_doorway(cx: float, idx: int, subj_name: String, door_col: Color) -> Dictionary:
 	var frame_mat := _mat(WOOD_DARK, 0.58)
 	var door_mat := _mat(door_col, 0.44, 0.0, 0.06)
 	var trim_mat := _mat(door_col.lightened(0.22), 0.40)
-	var plaque_mat := _mat(door_col.darkened(0.16), 0.42)
-	var gold_mat := _mat(GOLD, 0.30, 0.20, 0.55)
-	var glass_mat := _mat(Color(0.76, 0.92, 1.0), 0.14, 0.32, 0.18)
+	var plaque_mat := _mat(door_col.darkened(0.26), 0.38)
+	var gold_mat := _mat(GOLD, 0.30, 0.24, 0.55)
+	var glass_mat := _mat(Color(0.76, 0.92, 1.0), 0.14, 0.45, 0.18)
 
 	var half_w := DOOR_WIDTH * 0.5
-	# Door jambs & header
-	_add_box(_wing_root, Vector3(cx - half_w - 0.09, DOOR_HEIGHT * 0.5, CORRIDOR_NORTH_Z + 0.05), Vector3(0.18, DOOR_HEIGHT, 0.52), frame_mat)
-	_add_box(_wing_root, Vector3(cx + half_w + 0.09, DOOR_HEIGHT * 0.5, CORRIDOR_NORTH_Z + 0.05), Vector3(0.18, DOOR_HEIGHT, 0.52), frame_mat)
-	_add_box(_wing_root, Vector3(cx, DOOR_HEIGHT + 0.10, CORRIDOR_NORTH_Z + 0.05), Vector3(DOOR_WIDTH + 0.36, 0.22, 0.54), frame_mat)
+	# Door jambs & header (proud in Z and offset cleanly off wall edges to prevent any z-fighting)
+	_add_box(_wing_root, Vector3(cx - half_w - 0.10, DOOR_HEIGHT * 0.5, CORRIDOR_NORTH_Z + 0.06), Vector3(0.18, DOOR_HEIGHT, 0.58), frame_mat)
+	_add_box(_wing_root, Vector3(cx + half_w + 0.10, DOOR_HEIGHT * 0.5, CORRIDOR_NORTH_Z + 0.06), Vector3(0.18, DOOR_HEIGHT, 0.58), frame_mat)
+	_add_box(_wing_root, Vector3(cx, DOOR_HEIGHT + 0.11, CORRIDOR_NORTH_Z + 0.06), Vector3(DOOR_WIDTH + 0.38, 0.22, 0.60), frame_mat)
 
-	# Distinct colored subject plaque above door + Cairo Bold Arabic Label3D
-	_add_box(_wing_root, Vector3(cx, DOOR_HEIGHT + 0.62, CORRIDOR_NORTH_Z + 0.28), Vector3(3.15, 0.72, 0.12), plaque_mat)
-	_add_box(_wing_root, Vector3(cx, DOOR_HEIGHT + 0.62, CORRIDOR_NORTH_Z + 0.24), Vector3(3.28, 0.84, 0.08), gold_mat)
-	var sign_size := 50 if subj_name.length() <= 14 else (40 if subj_name.length() <= 22 else 32)
-	_add_label3d(_wing_root, subj_name, Vector3(cx, DOOR_HEIGHT + 0.63, CORRIDOR_NORTH_Z + 0.38), sign_size, Color(1.0, 0.99, 0.95), 0.0050, false)
+	# Large high-contrast colored subject plaque above door at clean sightline height + crisp Cairo Bold Arabic Label3D
+	_add_box(_wing_root, Vector3(cx, DOOR_HEIGHT + 0.60, CORRIDOR_NORTH_Z + 0.30), Vector3(3.55, 0.82, 0.12), plaque_mat)
+	_add_box(_wing_root, Vector3(cx, DOOR_HEIGHT + 0.60, CORRIDOR_NORTH_Z + 0.25), Vector3(3.70, 0.94, 0.08), gold_mat)
+	var sign_size := 62 if subj_name.length() <= 12 else (50 if subj_name.length() <= 18 else 38)
+	_add_label3d(_wing_root, subj_name, Vector3(cx, DOOR_HEIGHT + 0.61, CORRIDOR_NORTH_Z + 0.42), sign_size, Color(1.0, 0.99, 0.96), 0.0056, false)
 
 	# Room number badge beside door
-	_add_box(_wing_root, Vector3(cx + half_w + 0.52, 2.15, CORRIDOR_NORTH_Z + 0.24), Vector3(0.56, 0.42, 0.06), plaque_mat)
-	_add_label3d(_wing_root, "%d" % (idx + 1), Vector3(cx + half_w + 0.52, 2.15, CORRIDOR_NORTH_Z + 0.29), 42, GOLD, 0.0046, false)
+	_add_box(_wing_root, Vector3(cx + half_w + 0.54, 2.20, CORRIDOR_NORTH_Z + 0.24), Vector3(0.60, 0.46, 0.06), plaque_mat)
+	_add_label3d(_wing_root, "%d" % (idx + 1), Vector3(cx + half_w + 0.54, 2.20, CORRIDOR_NORTH_Z + 0.30), 46, GOLD, 0.0048, false)
 
 	# Hinged door leaf (swings smoothly inward into classroom on approach; no collision trap)
 	var hinge := Node3D.new()
@@ -674,17 +779,23 @@ func _populate_classroom(entry: Dictionary) -> void:
 	var rug := _add_box(iroot, Vector3(cx, 0.008, ROOM_NORTH_Z + 2.2), Vector3(4.8, 0.015, 2.2), _mat(accent.lerp(Color.WHITE, 0.45), 0.92))
 	rug.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-	# North, West, East walls + subject-colored wainscot + wood chair-rail
-	_add_box(iroot, Vector3(cx, ROOM_HEIGHT * 0.5, ROOM_NORTH_Z), Vector3(ROOM_WIDTH, ROOM_HEIGHT, 0.32), wall_mat)
-	_add_box(iroot, Vector3(cx, 0.55, ROOM_NORTH_Z + 0.18), Vector3(ROOM_WIDTH - 0.1, 1.10, 0.04), wainscot_mat)
-	_add_box(iroot, Vector3(cx, 1.12, ROOM_NORTH_Z + 0.19), Vector3(ROOM_WIDTH - 0.1, 0.08, 0.06), rail_mat)
+	# North, West, East walls + subject-colored wainscot + wood chair-rail (shadow-cast off for fast bright interiors)
+	var nw := _add_box(iroot, Vector3(cx, ROOM_HEIGHT * 0.5, ROOM_NORTH_Z), Vector3(ROOM_WIDTH, ROOM_HEIGHT, 0.32), wall_mat)
+	nw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var nw_w := _add_box(iroot, Vector3(cx, 0.55, ROOM_NORTH_Z + 0.18), Vector3(ROOM_WIDTH - 0.1, 1.10, 0.04), wainscot_mat)
+	nw_w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var nw_r := _add_box(iroot, Vector3(cx, 1.12, ROOM_NORTH_Z + 0.19), Vector3(ROOM_WIDTH - 0.1, 0.08, 0.06), rail_mat)
+	nw_r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	for sx: float in [-1.0, 1.0]:
 		var wx: float = cx + sx * half_w
 		var in_off: float = -sx * 0.17
-		_add_box(iroot, Vector3(wx, ROOM_HEIGHT * 0.5, mid_z), Vector3(0.32, ROOM_HEIGHT, ROOM_DEPTH), wall_mat)
-		_add_box(iroot, Vector3(wx + in_off, 0.55, mid_z), Vector3(0.04, 1.10, ROOM_DEPTH - 0.1), wainscot_mat)
-		_add_box(iroot, Vector3(wx + in_off, 1.12, mid_z), Vector3(0.06, 0.08, ROOM_DEPTH - 0.1), rail_mat)
+		var sw_b := _add_box(iroot, Vector3(wx, ROOM_HEIGHT * 0.5, mid_z), Vector3(0.32, ROOM_HEIGHT, ROOM_DEPTH), wall_mat)
+		sw_b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var sw_w := _add_box(iroot, Vector3(wx + in_off, 0.55, mid_z), Vector3(0.04, 1.10, ROOM_DEPTH - 0.1), wainscot_mat)
+		sw_w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var sw_r := _add_box(iroot, Vector3(wx + in_off, 1.12, mid_z), Vector3(0.06, 0.08, ROOM_DEPTH - 0.1), rail_mat)
+		sw_r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	# Ceiling slab + exposed timber open beams + hanging warm pendant lamps
 	var ceil_mesh := _add_box(iroot, Vector3(cx, ROOM_HEIGHT + 0.08, mid_z), Vector3(ROOM_WIDTH + 0.2, 0.16, ROOM_DEPTH + 0.2), ceil_mat)
@@ -698,15 +809,26 @@ func _populate_classroom(entry: Dictionary) -> void:
 		var shade := _add_cyl(iroot, Vector3(cx, ROOM_HEIGHT - 0.60, lz), 0.34, 0.16, lamp_mat)
 		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-	# Warm interior OmniLight3D (culled automatically when far)
+	# Warm primary ceiling OmniLight3D + gentle front daylight fill (balanced warm exposure, zero blown-out white walls)
 	var warm := OmniLight3D.new()
-	warm.position = Vector3(cx, ROOM_HEIGHT - 0.85, mid_z - 0.4)
-	warm.light_color = Color(1.0, 0.91, 0.76)
-	warm.light_energy = 1.05
-	warm.omni_range = 10.8
-	warm.omni_attenuation = 1.35
+	warm.position = Vector3(cx, ROOM_HEIGHT - 0.80, mid_z + 1.0)
+	warm.light_color = Color(1.0, 0.94, 0.82)
+	warm.light_energy = 1.28
+	warm.omni_range = 13.5
+	warm.omni_attenuation = 0.86
+	warm.shadow_enabled = false
 	room_root.add_child(warm)
 	entry["light"] = warm
+
+	var board_fill := OmniLight3D.new()
+	board_fill.position = Vector3(cx, 3.45, ROOM_NORTH_Z + 2.8)
+	board_fill.light_color = Color(0.92, 0.96, 1.0)
+	board_fill.light_energy = 0.55
+	board_fill.omni_range = 11.0
+	board_fill.omni_attenuation = 0.92
+	board_fill.shadow_enabled = false
+	room_root.add_child(board_fill)
+	entry["light_board"] = board_fill
 
 	# Big Classroom Board (سبورة) on North wall with subject name
 	_build_board(iroot, cx, subj_name, accent)
@@ -725,6 +847,8 @@ func _populate_classroom(entry: Dictionary) -> void:
 	iroot.add_child(teacher)
 	teacher.build(str(prof[0]), idx, str(prof[1]), accent.darkened(0.08), GOLD, _bold)
 	teacher.set_subject(str(entry["id"]), subj_name)
+	teacher.set_marker_visible(true)
+	teacher.set_label_fade_range(9.5, 13.5)
 	entry["teacher"] = teacher
 	teachers.append(teacher)
 
@@ -759,10 +883,10 @@ func _build_board(parent: Node3D, cx: float, subj_name: String, accent: Color) -
 		_add_box(parent, Vector3(cx + 0.5 + float(ci) * 0.24, 1.37, bz + 0.14), Vector3(0.14, 0.035, 0.035), _mat(Color(0.98, 0.98, 0.94), 0.85))
 
 	# Crisp Cairo Bold Arabic Subject Title written on the board
-	var title_px := 78 if subj_name.length() <= 14 else (62 if subj_name.length() <= 22 else 48)
-	_add_label3d(parent, subj_name, Vector3(cx, 2.74, bz + 0.09), title_px, Color(0.98, 0.99, 0.95), 0.0068, false)
-	_add_label3d(parent, "أهلاً بك في فصل " + subj_name, Vector3(cx, 2.08, bz + 0.09), 42, GOLD, 0.0056, false)
-	_add_label3d(parent, "تحدث مع المعلم لبدء التحدي ببلاستر النجوم", Vector3(cx, 1.66, bz + 0.09), 32, Color(0.82, 0.95, 0.90), 0.0048, false)
+	var title_px := 82 if subj_name.length() <= 14 else (64 if subj_name.length() <= 22 else 48)
+	_add_label3d(parent, subj_name, Vector3(cx, 2.74, bz + 0.09), title_px, Color(0.99, 0.99, 0.96), 0.0070, false)
+	_add_label3d(parent, "أهلاً بك في فصل " + subj_name, Vector3(cx, 2.08, bz + 0.09), 44, GOLD, 0.0056, false)
+	_add_label3d(parent, "تحدث مع المعلم لسؤال من مادة الفصل", Vector3(cx, 1.66, bz + 0.09), 34, Color(0.86, 0.97, 0.92), 0.0048, false)
 
 
 func _build_classroom_windows(parent: Node3D, cx: float) -> void:
@@ -938,7 +1062,7 @@ func _build_themed_decor(col_root: Node3D, parent: Node3D, cx: float, mid_z: flo
 
 		_:
 			# Default: stars + books
-			_add_poster(parent, Vector3(west_x, 2.45, mid_z - 1.4), PI * 0.5, accent.darkened(0.10), "نجوم التميز", "★  تعلّم كل يوم  ★")
+			_add_poster(parent, Vector3(west_x, 2.45, mid_z - 1.4), PI * 0.5, accent.darkened(0.10), "نجوم التميز", "تعلّم كل يوم")
 			_add_poster(parent, Vector3(west_x, 2.45, mid_z + 1.6), PI * 0.5, TEAL, "مكتبة الفصل", "اقرأ • فكّر • أبدع")
 			_build_wall_star_badge(parent, Vector3(east_x - 0.10, 2.55, mid_z - 1.4), -PI * 0.5, GOLD)
 			_build_bookshelf(col_root, parent, east_x - 0.32, mid_z + 1.5, accent)
