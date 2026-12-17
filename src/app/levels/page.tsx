@@ -9,6 +9,7 @@ import { GamificationPanel } from "@/components/GamificationPanel";
 import { useApp } from "@/components/AppProvider";
 import { NewBadge } from "@/components/NewBadge";
 import { StudentThemePicker } from "@/components/StudentThemePicker";
+import { StudentProfileSettings } from "@/components/StudentProfileSettings";
 import { SCHOOL_WORLD_ROUTE } from "@/lib/school-world";
 
 /**
@@ -57,6 +58,7 @@ export default function LevelsPage() {
 
       <section id="student-settings" data-testid="student-settings" className="mb-7 scroll-mt-24 tactile-card rounded-3xl p-5 sm:p-6 space-y-5">
         <h2 className="text-base sm:text-lg font-extrabold text-[#1F242B] flex items-center gap-2"><Palette className="w-5 h-5 text-[#7A4FB5]" aria-hidden="true" /> إعداداتي وشكل التطبيق والصوت</h2>
+        <StudentProfileSettings />
         <StudentThemePicker />
         <div className="border-t border-[#E4D9C8] pt-4 space-y-4">
         <Link

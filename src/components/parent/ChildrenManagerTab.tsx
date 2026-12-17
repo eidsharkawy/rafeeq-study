@@ -23,6 +23,8 @@ import { useApp } from "../AppProvider";
 import { GradePicker } from "./GradePicker";
 import { ChildAvatarBadge } from "../ChildAvatarBadge";
 import { CHILD_AVATAR_OPTIONS } from "@/lib/child-avatars";
+import { ChildProfileFields } from "../ChildProfileFields";
+import { ageLabelAr, genderLabelAr, type ChildGender } from "@/lib/child-profile-core";
 
 const COLORS = ["#C44A20", "#2457A7", "#146B5E", "#9A6B16", "#B85C38", "#7A3E9D"];
 
@@ -42,6 +44,8 @@ export function ChildrenManagerTab({
   const [password, setPassword] = useState("");
   const [showAddPassword, setShowAddPassword] = useState(false);
   const [createStarterFolders, setCreateStarterFolders] = useState(true);
+  const [gender, setGender] = useState<ChildGender | null>(null);
+  const [birthDate, setBirthDate] = useState("");
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState("");
 
@@ -56,6 +60,8 @@ export function ChildrenManagerTab({
   const [editCanUploadLectures, setEditCanUploadLectures] = useState(false);
   const [editCanAddSources, setEditCanAddSources] = useState(true);
   const [editCanGenerateAi, setEditCanGenerateAi] = useState(false);
+  const [editGender, setEditGender] = useState<ChildGender | null>(null);
+  const [editBirthDate, setEditBirthDate] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
   const [togglingUploadId, setTogglingUploadId] = useState<string | null>(null);
   const [togglingSourcesId, setTogglingSourcesId] = useState<string | null>(null);
@@ -78,11 +84,15 @@ export function ChildrenManagerTab({
           username: username.trim() || undefined,
           password: password || undefined,
           createStarterFolders,
+          gender,
+          birth_date: birthDate || null,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "تعذر إضافة الطفل");
       setName("");
+      setGender(null);
+      setBirthDate("");
       setUsername("");
       setPassword("");
       await refreshState();
@@ -109,6 +119,8 @@ export function ChildrenManagerTab({
     setEditCanUploadLectures(Boolean(child.can_upload_lectures));
     setEditCanAddSources(child.can_add_sources !== false);
     setEditCanGenerateAi(Boolean(child.can_generate_ai));
+    setEditGender(child.gender ?? null);
+    setEditBirthDate(child.birth_date || "");
   };
 
   const handleSaveEdit = async (id: string) => {
@@ -127,6 +139,8 @@ export function ChildrenManagerTab({
           can_upload_lectures: editCanUploadLectures,
           can_add_sources: editCanAddSources,
           can_generate_ai: editCanGenerateAi,
+          gender: editGender,
+          birth_date: editBirthDate || null,
         }),
       });
       const data = await res.json();
@@ -272,6 +286,14 @@ export function ChildrenManagerTab({
           </span>
         </div>
 
+        {childrenList.some((c) => !c.gender || !c.birth_date) && (
+          <div className="p-3.5 rounded-2xl bg-[#9A6B16]/10 border border-[#9A6B16]/30 text-xs text-[#1F242B] leading-relaxed" data-testid="children-profile-missing-banner">
+            <strong>تعبئة مرة واحدة:</strong> فيه طلاب لسه من غير جنس أو تاريخ ميلاد.
+            دوس <strong>تعديل</strong> (القلم) عند كل طالب واملأ «ولد ولا بنت» وتاريخ
+            الميلاد، وبعدها رفيق/رفيقة والعمر هيتظبطوا لوحدهم.
+          </div>
+        )}
+
         {error && (
           <div className="p-3 rounded-2xl bg-[#C93B3B]/10 border border-[#C93B3B]/30 text-xs font-bold text-[#C93B3B]">
             {error}
@@ -302,6 +324,14 @@ export function ChildrenManagerTab({
                       />
                       <GradePicker value={editGrade} onChange={setEditGrade} compact />
                     </div>
+                    <ChildProfileFields
+                      idPrefix="edit-child"
+                      name={editName}
+                      gender={editGender}
+                      birthDate={editBirthDate}
+                      onGenderChange={setEditGender}
+                      onBirthDateChange={setEditBirthDate}
+                    />
                     <div className="p-3 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] space-y-2">
                       <div className="text-[11px] font-bold text-[#5C6370] flex items-center gap-1.5">
                         <KeyRound className="w-3.5 h-3.5 text-[#2457A7]" />
@@ -456,6 +486,25 @@ export function ChildrenManagerTab({
                         <div className="text-xs text-[#5C6370] font-semibold">
                           {child.grade_level || "بدون صف محدد"}
                         </div>
+                        <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                          {child.gender ? (
+                            <span className="px-2 py-0.5 rounded-full bg-[#7A4FB5]/12 text-[#7A4FB5] text-[11px] font-extrabold">
+                              {genderLabelAr(child.gender)}
+                              {child.birth_date && ageLabelAr(child.birth_date)
+                                ? ` • العمر ${ageLabelAr(child.birth_date)}`
+                                : ""}
+                            </span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded-full bg-[#9A6B16]/15 text-[#9A6B16] text-[11px] font-extrabold">
+                              الجنس والعمر لسه ما اتعبّوش — دوس تعديل
+                            </span>
+                          )}
+                          {child.gender && !child.birth_date && (
+                            <span className="px-2 py-0.5 rounded-full bg-[#9A6B16]/15 text-[#9A6B16] text-[11px] font-extrabold">
+                              تاريخ الميلاد لسه ما اتعبّاش
+                            </span>
+                          )}
+                        </div>
                         <div className="flex flex-wrap items-center gap-2 mt-1 text-[11px] font-bold text-[#5C6370]">
                           <span>{child.folders_count || 0} مجلد</span>
                           <span>•</span>
@@ -566,6 +615,15 @@ export function ChildrenManagerTab({
             <span>الكتب والمحتوى مشتركين لكل طلاب نفس الصف: لو الصف ده عنده كتب جاهزة هتظهر للطالب فوراً من غير توليد جديد.</span>
           </p>
         </div>
+
+        <ChildProfileFields
+          idPrefix="add-child"
+          name={name}
+          gender={gender}
+          birthDate={birthDate}
+          onGenderChange={setGender}
+          onBirthDateChange={setBirthDate}
+        />
 
         <div className="p-3.5 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] space-y-2.5">
           <div className="text-xs font-extrabold text-[#1F242B] flex items-center gap-1.5">

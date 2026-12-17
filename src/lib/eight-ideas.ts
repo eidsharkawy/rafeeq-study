@@ -523,11 +523,22 @@ export function getDisplayPrefs(childId: string): DisplayPrefs {
     .get(childId) as
     | { theme: string; font_scale: string; companion: string; character: string; student_theme?: string; game_mode?: number }
     | undefined;
+  // No prefs row yet: derive رفيق/رفيقة from the student's gender (phase 1).
+  // An existing row (incl. a manual character change) always wins.
+  let derivedCharacter: string | undefined;
+  if (!row) {
+    try {
+      const kid = db().prepare("SELECT gender FROM children WHERE id = ?").get(childId) as
+        | { gender?: string | null }
+        | undefined;
+      if (kid?.gender === "boy" || kid?.gender === "girl") derivedCharacter = kid.gender;
+    } catch { /* older DB without gender column */ }
+  }
   return {
     theme: parseThemePref(row?.theme),
     fontScale: parseFontScalePref(row?.font_scale),
     companion: parseCompanionMode(row?.companion),
-    character: parseRafiqCharacter(row?.character),
+    character: parseRafiqCharacter(row?.character ?? derivedCharacter),
     studentTheme: parseStudentTheme(row?.student_theme),
     gameMode: parseGameModeDb(row?.game_mode),
   };
