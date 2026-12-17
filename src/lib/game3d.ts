@@ -14,6 +14,15 @@ export interface GameSubject {
   name: string;
 }
 
+export interface GoldenSubject {
+  id: string;
+  name: string;
+  color: string;
+  icon: string;
+  subjectType: string;
+  gradeLevel: string;
+}
+
 export interface PublicGameQuestion {
   questionId: string;
   prompt: string;
@@ -162,13 +171,31 @@ export function pickGameQuestion<T extends GameQuestionInput>(
   return usable[idx];
 }
 
-/** Return up to 8 visible subject folders for the child using the school-world selector. */
+/** Return ALL visible subject folders for the child using the school-world selector (no cap). */
 export function gameSubjectsForChild(childId: string): GameSubject[] {
   const folders = getFoldersWithStats(childId);
   const { subjects } = selectWorldSubjects(folders);
   return subjects.map((s) => ({
     id: s.id,
     name: s.name,
+  }));
+}
+
+/**
+ * Return ALL visible subject folders for the golden 3D school wing (no cap),
+ * including color, icon, subjectType, and gradeLevel for themed classrooms.
+ * Never includes questions or correct answers.
+ */
+export function goldenSubjectsForChild(childId: string): GoldenSubject[] {
+  const folders = getFoldersWithStats(childId);
+  const { subjects } = selectWorldSubjects(folders);
+  return subjects.map((s) => ({
+    id: s.id,
+    name: s.name,
+    color: s.color || "",
+    icon: s.icon || "",
+    subjectType: s.subject_type || "other",
+    gradeLevel: s.grade_level || "",
   }));
 }
 

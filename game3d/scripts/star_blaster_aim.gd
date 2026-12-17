@@ -437,7 +437,7 @@ func fire_shot(muzzle_pos: Vector3, camera: Camera3D, crosshair_screen: Vector2)
 		dest = t_root.global_position + Vector3(0.0, 0.0, 0.12)
 	else:
 		dest = get_aim_world_point(camera, crosshair_screen)
-		dest.z = clampf(dest.z, -12.65, -10.8)
+		dest.z = clampf(dest.z, _target_plane_z - 1.3, _target_plane_z + 0.55)
 
 	# Muzzle golden star flash burst
 	_spawn_burst(muzzle_pos, [Color(1.0, 0.90, 0.26), Color(0.42, 0.94, 1.0), Color(1.0, 1.0, 0.92)], 7, 1.8, 0.26, 0.05)
