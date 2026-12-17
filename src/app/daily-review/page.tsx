@@ -57,7 +57,8 @@ function DailyReviewInner() {
   const [revealed, setRevealed] = useState(false);
   const [flipped, setFlipped] = useState(false);
   const [results, setResults] = useState<Array<{ item: ReviewItem; ok: boolean }>>([]);
-  const [finished, setFinished] = useState<{ xp: number } | null>(null);
+  const [finished, setFinished] = useState<{ xp: number; xpWouldBe?: number; xpCapped?: number; sessionXp?: { earnedToday: number; cap: number; remaining: number } } | null>(null);
+  const [sessionXp, setSessionXp] = useState<{ earnedToday: number; cap: number; remaining: number } | null>(null);
   const startedAt = useRef(Date.now());
 
   useEffect(() => {
@@ -67,6 +68,7 @@ function DailyReviewInner() {
       .then((j) => {
         setItems(j.items || []);
         setSummary(j.summary || null);
+        setSessionXp(j.sessionXp || null);
       })
       .catch(() => setItems([]));
   }, [activeChild?.id, examId]);
@@ -94,7 +96,7 @@ function DailyReviewInner() {
         body: JSON.stringify({ score, total: results.length, duration_sec: Math.round((Date.now() - startedAt.current) / 1000) }),
       }).catch(() => null);
       const j = res && res.ok ? await res.json() : { xp: 0 };
-      setFinished({ xp: Number(j.xp || 0) });
+      setFinished({ xp: Number(j.xp || 0), xpWouldBe: Number(j.xpWouldBe || 0), xpCapped: Number(j.xpCapped || 0), sessionXp: j.sessionXp || null });
       playFeedbackSound("complete", !soundMuted);
       if (score / Math.max(1, results.length) >= 0.6) confetti({ particleCount: 70, spread: 65, origin: { y: 0.65 } });
       refreshState();
@@ -146,6 +148,13 @@ function DailyReviewInner() {
           <p className="text-sm text-[#5C6370]">
             {wrong.length > 0 ? "اللي غلطت فيه هيرجعلك بكره علشان يثبت." : "كل اللي راجعته اتأجل لمعاد أبعد، برافو!"}
           </p>
+          {(finished.xpCapped || 0) > 0 && (
+            <p className="text-sm font-bold text-[#9A6B16]" data-testid="xp-cap-note">
+              سقف XP الجلسات النهاردة اكتمل ({finished.sessionXp?.cap ?? 200} XP)، فالمراجعة دي
+              {finished.xp > 0 ? ` خدت +${finished.xp} بس من +${finished.xpWouldBe}` : ` ما زودتش XP (كانت هتبقى +${finished.xpWouldBe})`}
+              {" "}— XP الجلسات يرجع بكره، ومراجعتك اتحسبت في تثبيت معلوماتك.
+            </p>
+          )}
           <div className="flex flex-wrap justify-center gap-2 pt-1">
             <Link href="/" className="tactile-btn tactile-btn-primary inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-sm font-bold">
               <Home className="w-4 h-4" /> مذاكرتي
@@ -184,6 +193,16 @@ function DailyReviewInner() {
   return (
     <div className="rafiq-qfit max-w-2xl mx-auto">
       {!examId && <DueSummary summary={summary} />}
+      {sessionXp && sessionXp.remaining <= 0 && (
+        <div className="rounded-2xl bg-[#9A6B16]/10 border border-[#9A6B16]/30 px-4 py-3 text-sm font-bold text-[#9A6B16]" data-testid="xp-cap-warning">
+          سقف XP الجلسات النهاردة اكتمل ({sessionXp.cap} XP) — المراجعة هتثبّت معلوماتك، بس XP الجلسة يرجع بكره.
+        </div>
+      )}
+      {sessionXp && sessionXp.remaining > 0 && sessionXp.remaining < 20 && (
+        <div className="rounded-2xl bg-[#9A6B16]/10 border border-[#9A6B16]/30 px-4 py-3 text-sm font-bold text-[#9A6B16]" data-testid="xp-cap-warning">
+          فاضل {sessionXp.remaining} XP بس من سقف XP الجلسات النهاردة ({sessionXp.cap} XP).
+        </div>
+      )}
       <div className="flex items-center justify-between text-xs font-bold text-[#5C6370]">
         <span>{index + 1} من {items.length}</span>
         <span>صح: {correctCount}</span>

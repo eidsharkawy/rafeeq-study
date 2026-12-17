@@ -165,6 +165,30 @@ export function awardWordXp(childId: string, wordId: string, correct: boolean, m
   evaluateRewards(childId);
 }
 
+export interface SessionXpStatus {
+  earnedToday: number;
+  cap: number;
+  remaining: number;
+}
+
+/** Today's session-XP cap state, so the UI can warn before a session starts. */
+export function sessionXpStatus(childId: string): SessionXpStatus {
+  const earnedToday = sumXp(childId, "AND day = ? AND kind = 'session'", dayKey());
+  return {
+    earnedToday,
+    cap: SESSION_XP_DAILY_CAP,
+    remaining: Math.max(0, SESSION_XP_DAILY_CAP - earnedToday),
+  };
+}
+
+/** Session XP a score would earn before the daily cap (1/correct, +5 at 90%+ of 10+). */
+export function sessionXpWouldBe(score: number, total: number): number {
+  const correct = Math.max(0, Math.min(Math.round(score) || 0, Math.round(total) || 0));
+  let xp = correct;
+  if (total >= 10 && correct / total >= 0.9) xp += 5;
+  return Math.min(xp, SESSION_XP_PER_SESSION_CAP);
+}
+
 /**
  * XP for finishing a practice session; returns how much was granted.
  * Proportional to correct answers (1 XP each, +5 for a 90%+ run of 10+),
@@ -180,10 +204,7 @@ export function awardSessionXp(
   setKey?: string
 ): number {
   const today = dayKey();
-  const correct = Math.max(0, Math.min(Math.round(score) || 0, Math.round(total) || 0));
-  let xp = correct;
-  if (total >= 10 && correct / total >= 0.9) xp += 5;
-  xp = Math.min(xp, SESSION_XP_PER_SESSION_CAP);
+  let xp = sessionXpWouldBe(score, total);
   const ref = (setKey || sessionId).slice(0, 80);
   if (setKey) {
     const alreadyForSet = sumXp(childId, "AND day = ? AND kind = 'session' AND ref = ?", today, ref);

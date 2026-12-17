@@ -11,7 +11,7 @@ import {
   wordsWithProgressSql,
 } from "./db";
 import { dayKey, endOfTodayIso } from "./dates";
-import { awardActivityXp, awardSessionXp, awardWordXp, grantBadge } from "./gamification";
+import { awardActivityXp, awardSessionXp, awardWordXp, grantBadge, sessionXpStatus, sessionXpWouldBe } from "./gamification";
 import { isTimesTablesGrade } from "./grades";
 import { clampSecondsPerQuestion, mockExamDefaultsForGrade, mockExamSecondsLeft, type MockExamDefaults } from "./mock-exam-core";
 import { factAnswer } from "./times-content";
@@ -777,7 +777,7 @@ export function recordDailyAnswer(
 
 export function finishDailyReview(childId: string, score: number, total: number, durationSec: number) {
   // Empty finish: no session, no XP, no stars.
-  if (!(total > 0)) return { xp: 0, stars: 0 };
+  if (!(total > 0)) return { xp: 0, stars: 0, xpWouldBe: 0, xpCapped: 0, sessionXp: sessionXpStatus(childId) };
   const session = recordPracticeSession({
     folder_id: null,
     child_id: childId,
@@ -788,12 +788,15 @@ export function finishDailyReview(childId: string, score: number, total: number,
       score <= 0 ? 0 : score / total >= 0.9 ? 15 : score / total >= 0.7 ? 10 : 6,
     duration_sec: durationSec,
   });
+  const xpWouldBe = sessionXpWouldBe(score, total);
   const xp = awardSessionXp(childId, String(session.id), score, total);
   const days = db()
     .prepare("SELECT COUNT(DISTINCT substr(created_at,1,10)) AS n FROM practice_sessions WHERE child_id = ? AND mode = 'daily-review'")
     .get(childId) as { n: number };
   if (Number(days.n || 0) >= 7) grantBadge(childId, "daily_review_7");
-  return { xp, stars: session.stars_earned };
+  // xpCapped > 0 means the daily session-XP cap ate part/all of this
+  // review's XP; the UI must say so instead of showing a silent +0.
+  return { xp, stars: session.stars_earned, xpWouldBe, xpCapped: Math.max(0, xpWouldBe - xp), sessionXp: sessionXpStatus(childId) };
 }
 
 // ============================================================================ 2. mock exam

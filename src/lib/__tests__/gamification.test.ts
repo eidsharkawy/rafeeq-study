@@ -25,6 +25,8 @@ import {
   getUnseenRewards,
   markRewardsSeen,
   setDailyGoal,
+  sessionXpStatus,
+  sessionXpWouldBe,
 } from "../gamification";
 
 afterAll(() => {
@@ -138,6 +140,10 @@ describe("awardSessionXp", () => {
     expect(granted).toBe(200);
     expect(last).toBe(0);
     expect(xpTotal(childId, "session")).toBe(200);
+    // The UI warns from this status instead of showing a silent +0.
+    expect(sessionXpStatus(childId)).toEqual({ earnedToday: 200, cap: 200, remaining: 0 });
+    expect(sessionXpWouldBe(15, 15)).toBe(20);
+    expect(sessionXpWouldBe(13, 15)).toBe(13);
   });
 
   it("grants the perfect_quiz badge only for a perfect score on 5+ questions", () => {

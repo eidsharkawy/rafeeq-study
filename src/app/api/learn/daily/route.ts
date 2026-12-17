@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireChildAccess } from "@/lib/auth";
 import { buildDailyReview, buildExamReview, childCanSeeItem, getDailyReviewSummary, recordDailyAnswer } from "@/lib/learning";
+import { sessionXpStatus } from "@/lib/gamification";
 
 /** Today's mixed spaced-repetition session (words, times facts, cards, questions). ?exam=<id> = that exam's wrong answers. */
 export async function GET(request: Request) {
@@ -11,7 +12,7 @@ export async function GET(request: Request) {
   const examId = searchParams.get("exam");
   if (searchParams.get("summary") === "1") return NextResponse.json({ summary: getDailyReviewSummary(childId) });
   const items = examId ? buildExamReview(childId, examId) : buildDailyReview(childId);
-  return NextResponse.json({ items, summary: getDailyReviewSummary(childId), source: examId ? "exam" : "daily" });
+  return NextResponse.json({ items, summary: getDailyReviewSummary(childId), source: examId ? "exam" : "daily", sessionXp: sessionXpStatus(childId) });
 }
 
 export async function POST(request: Request) {
