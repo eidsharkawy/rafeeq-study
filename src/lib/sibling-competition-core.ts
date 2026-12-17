@@ -20,10 +20,13 @@ import { listeningCompetitionBonus } from "./summary-audio-listen-core";
  *   lesson summary adds a SEPARATE bonus of min(10, listeningXp / 2) —
  *   never counted as answered/correct, so accuracy is untouched and
  *   listening alone tops out at 10/100: it cannot beat solving.)
- *   weekly score (0..100) = mean of the elapsed scoring days so far
- *                           (Saturday..today; all 6 once Thursday ends,
- *                           so future days never drag the live score down
- *                           and the final Friday result is still / 6)
+ *   weekly score (0..100) = mean of the finished scoring days so far,
+ *                           plus today ONLY once the child has real
+ *                           activity today (an unfinished today with no
+ *                           activity yet never enters the denominator as
+ *                           a zero and drags the score down in the
+ *                           morning; finished days with no activity stay
+ *                           zero; all 6 once Thursday ends)
  *
  * The daily cap is the target itself: answering beyond it adds nothing
  * (only better accuracy still helps), so grinding cannot buy the week.
@@ -195,7 +198,8 @@ export function scoreChildWeek(
   weekKey: string,
   activity: DayActivity[],
   elapsedDays: number = COMPETITION_DAYS,
-  dailyGoalQuestions?: number | null
+  dailyGoalQuestions?: number | null,
+  todayDay: string = dayKey()
 ): ChildWeekScore {
   const target = competitionTargetForChild(gradeLevel, dailyGoalQuestions);
   const byDay = new Map<string, DayActivity>();
@@ -210,7 +214,16 @@ export function scoreChildWeek(
   const days = competitionDays(weekKey).map((day) =>
     scoreDay(byDay.get(day) || { day, answered: 0, correct: 0, sets: 0 }, target)
   );
-  const elapsed = Math.min(COMPETITION_DAYS, Math.max(0, Math.trunc(elapsedDays)));
+  let elapsed = Math.min(COMPETITION_DAYS, Math.max(0, Math.trunc(elapsedDays)));
+  // Today is still unfinished: it joins the denominator only when the
+  // child already has counted activity today. Otherwise yesterday's
+  // score stands all morning instead of dropping by a phantom zero.
+  if (elapsed > 0) {
+    const last = days[elapsed - 1];
+    if (last.day === todayDay && last.answered <= 0 && (last.listeningXp || 0) <= 0) {
+      elapsed -= 1;
+    }
+  }
   const score =
     elapsed > 0
       ? Math.round((days.slice(0, elapsed).reduce((s, d) => s + d.points, 0) / elapsed) * 10) / 10

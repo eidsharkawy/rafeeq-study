@@ -633,7 +633,7 @@ export function honorBoard(parentId: string, today = dayKey()) {
     score: scoreChildWeek(
       k.id, k.grade_level, saturday,
       competitionActivityFor(k.id, days[0], days[5]),
-      elapsed, k.daily_goal_questions
+      elapsed, k.daily_goal_questions, today
     ),
   })));
   return {

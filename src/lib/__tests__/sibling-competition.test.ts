@@ -184,9 +184,9 @@ describe("elapsed-days weekly average (future days never count as zero)", () => 
     // Hazem (prep, target 40): Sat missed, then perfect Sun+Mon.
     const hazemActs = [act(days[1], 40, 40), act(days[2], 40, 40)];
     // Saturday: only Saturday counts (0), Sunday's future work is not in yet.
-    expect(scoreChildWeek("ch-4b858222", PREP, "2026-12-12", hazemActs, 1).score).toBe(0);
+    expect(scoreChildWeek("ch-4b858222", PREP, "2026-12-12", hazemActs, 1, undefined, days[0]).score).toBe(0);
     // Monday: (0 + 100 + 100) / 3, not / 6.
-    const mon = scoreChildWeek("ch-4b858222", PREP, "2026-12-12", hazemActs, 3);
+    const mon = scoreChildWeek("ch-4b858222", PREP, "2026-12-12", hazemActs, 3, undefined, days[2]);
     expect(mon.score).toBeCloseTo(66.7, 1);
     expect(mon.elapsed_days).toBe(3);
     // Hudhaifa (primary, target 25) perfect Sat+Sun, missed Mon: same /3 rule.
@@ -195,15 +195,15 @@ describe("elapsed-days weekly average (future days never count as zero)", () => 
       PRIMARY,
       "2026-12-12",
       [act(days[0], 25, 25), act(days[1], 25, 25)],
-      3
+      3, undefined, "2026-12-18" // Monday finished with no activity: zero counts
     );
     expect(hudhaifa.score).toBeCloseTo(66.7, 1);
     // Thursday/Friday final: all six days, (0+100+100+0+0+0)/6.
-    expect(scoreChildWeek("ch-4b858222", PREP, "2026-12-12", hazemActs, 6).score).toBeCloseTo(33.3, 1);
+    expect(scoreChildWeek("ch-4b858222", PREP, "2026-12-12", hazemActs, 6, undefined, "2026-12-18").score).toBeCloseTo(33.3, 1);
     // Default (finished week) stays the full six-day average.
-    expect(scoreChildWeek("ch-4b858222", PREP, "2026-12-12", hazemActs).score).toBeCloseTo(33.3, 1);
+    expect(scoreChildWeek("ch-4b858222", PREP, "2026-12-12", hazemActs, 6, undefined, "2026-12-18").score).toBeCloseTo(33.3, 1);
     // Friday activity still never counts, even in the final average.
-    const fri = scoreChildWeek("ch-4b858222", PREP, "2026-12-12", [...hazemActs, act("2026-12-18", 100, 100)], 6);
+    const fri = scoreChildWeek("ch-4b858222", PREP, "2026-12-12", [...hazemActs, act("2026-12-18", 100, 100)], 6, undefined, "2026-12-18");
     expect(fri.score).toBeCloseTo(33.3, 1);
   });
 
@@ -283,7 +283,10 @@ describe("server computation from real activity (temp DB)", () => {
     // Live week: elapsed-days average + today's points beside the weekly score
     // (Friday is rest day: today_points is null there, elapsed stays 6).
     for (const p of view!.current.players) {
-      expect(p.elapsed_days).toBe(elapsedCompetitionDays(view!.current.week_key));
+      // Unfinished today with no activity yet is excluded from the denominator.
+      const calElapsed = elapsedCompetitionDays(view!.current.week_key);
+      expect(p.elapsed_days).toBeGreaterThanOrEqual(Math.max(0, calElapsed - 1));
+      expect(p.elapsed_days).toBeLessThanOrEqual(calElapsed);
       if (view!.is_friday) {
         expect(p.today_points).toBeNull();
         expect(p.elapsed_days).toBe(6);

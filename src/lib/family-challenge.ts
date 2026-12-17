@@ -134,7 +134,7 @@ function standingsWeek(parentId: string, kids: Kid[], weekKey: string, ms: numbe
   const ranked = rankFamily(
     kids.map((kid) => ({
       child: kid,
-      score: scoreChildWeek(kid.id, kid.grade_level, weekKey, competitionActivityFor(kid.id, days[0], days[5]), elapsedCompetitionDays(weekKey, ms), kid.daily_goal_questions),
+      score: scoreChildWeek(kid.id, kid.grade_level, weekKey, competitionActivityFor(kid.id, days[0], days[5]), elapsedCompetitionDays(weekKey, ms), kid.daily_goal_questions, dayKey(ms)),
     }))
   );
   const winners = winnerIds(ranked, weekKey, ms);
@@ -196,7 +196,7 @@ function buildFamilyChallenge(parentId: string, meId: string | null, ms = Date.n
     days_left: status.days_left,
     next_week_key: status.next_week_key,
     formula_text:
-      "كل واحد بيتنافس مع هدفه اليومي المضبوط في حسابه (عدد الأسئلة، ولي الأمر يقدر يعدّله من الهدف اليومي)، مش بعدد الأسئلة الخام: نقاط اليوم = ١٠٠ × (الأسئلة اللي جاوبها فعلًا ÷ هدفه، بحد أقصى الهدف) × الدقة. مفيش نقاط من غير إجابات صح، والتسليم الفاضي مش بيتحسب، وكل الشغل الحقيقي بيتحسب (تدريبات وامتحانات وتحديات وواجبات وWord Sprint وKG ولعبة الـ3D). نتيجة الأسبوع متوسط نقاط الأيام اللي عدت من السبت لحد النهارده (وفي آخر الأسبوع متوسط السبت للخميس كله). الجمعة إجازة. بطل الأسبوع يختار مكافأة صغيرة من اختيارات ولي الأمر، ولو تعادل كل واحد فيهم يختار مكافأته.",
+      "كل واحد بيتنافس مع هدفه اليومي المضبوط في حسابه (عدد الأسئلة، ولي الأمر يقدر يعدّله من الهدف اليومي)، مش بعدد الأسئلة الخام: نقاط اليوم = ١٠٠ × (الأسئلة اللي جاوبها فعلًا ÷ هدفه، بحد أقصى الهدف) × الدقة. مفيش نقاط من غير إجابات صح، والتسليم الفاضي مش بيتحسب، وكل الشغل الحقيقي بيتحسب (تدريبات وامتحانات وتحديات وواجبات وWord Sprint وKG ولعبة الـ3D). نتيجة الأسبوع متوسط نقاط الأيام اللي خلصت، والنهارده بيتحسب بس لو الطالب ذاكر فيه فعلًا عشان نتيجته ما تنزلش من الصبح قبل ما يذاكر (وفي آخر الأسبوع متوسط السبت للخميس كله). الجمعة إجازة. بطل الأسبوع يختار مكافأة صغيرة من اختيارات ولي الأمر، ولو تعادل كل واحد فيهم يختار مكافأته.",
     current: standingsWeek(parentId, kids, status.week_key, ms),
     // Last finished week is where the prize choice happens (also on Friday,
     // when it IS the current week — then previous is the week before it).
