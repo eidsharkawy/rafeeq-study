@@ -18,7 +18,6 @@ import { RafiqAvatar } from "./learn/RafiqAvatar";
 import { FolderIcon, SUBJECT_META } from "./SubjectBadge";
 import type { FolderWithStats } from "@/lib/types";
 import {
-  ALL_SUBJECTS_ROUTE,
   DEFAULT_CHARACTER_POS,
   NORMAL_HOME_ROUTE,
   clampToCourtyard,
@@ -26,6 +25,7 @@ import {
   computeWalkPlan,
   getClassroomActions,
   getClassroomLessonLinks,
+  MAX_WORLD_DOORS,
   selectWorldSubjects,
   stepPositionByKey,
   type FacingDir,
@@ -121,13 +121,22 @@ export function SchoolWorldScene() {
     };
   }, [activeChild?.id]);
 
-  const { activeGrade, subjects, totalSubjects, overflowCount } = useMemo(
+  const { activeGrade, subjects, totalSubjects } = useMemo(
     () => selectWorldSubjects(folders),
     [folders]
   );
 
-  const doorSlots = useMemo(() => computeDoorLayout(subjects.length), [subjects.length]);
-  const isTwoRowFacade = subjects.length > 4;
+  // Every subject gets a door: wings of MAX_WORLD_DOORS, paged in the HUD.
+  const [wing, setWing] = useState(0);
+  const wingCount = Math.max(1, Math.ceil(subjects.length / MAX_WORLD_DOORS));
+  const safeWing = Math.min(wing, wingCount - 1);
+  const wingSubjects = subjects.slice(
+    safeWing * MAX_WORLD_DOORS,
+    safeWing * MAX_WORLD_DOORS + MAX_WORLD_DOORS
+  );
+
+  const doorSlots = useMemo(() => computeDoorLayout(wingSubjects.length), [wingSubjects.length]);
+  const isTwoRowFacade = wingSubjects.length > 4;
 
   const openSubject = useMemo(
     () => subjects.find((s) => s.id === openSubjectId) || null,
@@ -313,10 +322,10 @@ export function SchoolWorldScene() {
   }
 
   const topRowSubjects = isTwoRowFacade
-    ? subjects.slice(0, Math.ceil(subjects.length / 2))
-    : subjects;
+    ? wingSubjects.slice(0, Math.ceil(wingSubjects.length / 2))
+    : wingSubjects;
   const bottomRowSubjects = isTwoRowFacade
-    ? subjects.slice(Math.ceil(subjects.length / 2))
+    ? wingSubjects.slice(Math.ceil(wingSubjects.length / 2))
     : [];
 
   const renderDoor = (subject: FolderWithStats, idx: number) => {
@@ -429,14 +438,31 @@ export function SchoolWorldScene() {
               {activeGrade.name}
             </span>
           )}
-          {overflowCount > 0 && (
-            <Link
-              href={ALL_SUBJECTS_ROUTE}
-              data-testid="school-world-all-subjects"
-              className="inline-flex items-center gap-[4px] px-[10px] h-[36px] rounded-[12px] bg-[#F2EADB] border border-[#E4D9C8] text-[12px] font-extrabold text-[#2457A7] hover:underline shrink-0"
-            >
-              <span>كل موادي ({totalSubjects})</span>
-            </Link>
+          {wingCount > 1 && (
+            <span className="inline-flex items-center gap-[4px] shrink-0" data-testid="school-world-wings">
+              <button
+                type="button"
+                disabled={safeWing === 0}
+                onClick={() => setWing(Math.max(0, safeWing - 1))}
+                aria-label="الجناح اللي قبله"
+                className="inline-flex items-center justify-center w-[36px] h-[36px] rounded-[12px] bg-[#F2EADB] border border-[#E4D9C8] text-[14px] font-extrabold text-[#2457A7] disabled:opacity-40 cursor-pointer"
+              >
+                ›
+              </button>
+              <span className="px-[8px] h-[36px] inline-flex items-center rounded-[12px] bg-[#F2EADB] border border-[#E4D9C8] text-[12px] font-extrabold text-[#5C6370]">
+                جناح {safeWing + 1}/{wingCount} · {totalSubjects} مادة
+              </span>
+              <button
+                type="button"
+                disabled={safeWing >= wingCount - 1}
+                onClick={() => setWing(Math.min(wingCount - 1, safeWing + 1))}
+                aria-label="الجناح اللي بعده"
+                data-testid="school-world-next-wing"
+                className="inline-flex items-center justify-center w-[36px] h-[36px] rounded-[12px] bg-[#F2EADB] border border-[#E4D9C8] text-[14px] font-extrabold text-[#2457A7] disabled:opacity-40 cursor-pointer"
+              >
+                ‹
+              </button>
+            </span>
           )}
         </div>
 

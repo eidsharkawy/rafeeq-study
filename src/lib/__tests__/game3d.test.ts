@@ -192,7 +192,7 @@ describe("game3d server helpers (XP + subjects)", () => {
     expect(summary.xpTotal).toBe(13 * GAME3D_XP_PER_CORRECT);
   });
 
-  it("gameSubjectsForChild returns up to 8 visible subject summaries", () => {
+  it("gameSubjectsForChild returns ALL visible subjects, no cap", () => {
     const db = getDb();
     const childId = "child-game3d-subjects";
     const now = new Date().toISOString();
@@ -212,8 +212,9 @@ describe("game3d server helpers (XP + subjects)", () => {
     }
 
     const subjects = gameSubjectsForChild(childId);
-    expect(subjects).toHaveLength(8);
-    expect(subjects[0]).toEqual({ id: "subj-game3d-1", name: "مادة 1" });
-    expect(subjects[7]).toEqual({ id: "subj-game3d-8", name: "مادة 8" });
+    // All 10 grade subjects (plus any foundation subjects) — nothing capped.
+    expect(subjects.length).toBeGreaterThanOrEqual(10);
+    expect(subjects).toContainEqual({ id: "subj-game3d-1", name: "مادة 1" });
+    expect(subjects).toContainEqual({ id: "subj-game3d-10", name: "مادة 10" });
   });
 });

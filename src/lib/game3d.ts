@@ -6,7 +6,8 @@ import { selectWorldSubjects } from "@/lib/school-world";
 import type { QuizQuestion } from "@/lib/types";
 
 export const GAME3D_XP_PER_CORRECT = 5;
-export const GAME3D_MAX_SUBJECTS = 8;
+/** All of the student's subjects get a classroom; no cap. */
+export const GAME3D_MAX_SUBJECTS = Number.POSITIVE_INFINITY;
 
 export interface GameSubject {
   id: string;
@@ -165,7 +166,7 @@ export function pickGameQuestion<T extends GameQuestionInput>(
 export function gameSubjectsForChild(childId: string): GameSubject[] {
   const folders = getFoldersWithStats(childId);
   const { subjects } = selectWorldSubjects(folders);
-  return subjects.slice(0, GAME3D_MAX_SUBJECTS).map((s) => ({
+  return subjects.map((s) => ({
     id: s.id,
     name: s.name,
   }));

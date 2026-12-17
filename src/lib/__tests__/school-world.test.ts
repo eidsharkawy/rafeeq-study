@@ -203,7 +203,7 @@ describe("display-prefs gameMode DB persistence & legacy migration", () => {
 });
 
 describe("subject selection from folders payload", () => {
-  it("picks active grade children, excludes hidden subjects, and caps at 8 with overflowCount", () => {
+  it("returns every visible subject (no door cap) and excludes hidden subjects", () => {
     const grade = makeFolder({ id: "g4", name: "الصف الرابع", kind: "grade", parent_id: null });
     const subjects = Array.from({ length: 10 }, (_, i) =>
       makeFolder({
@@ -225,8 +225,8 @@ describe("subject selection from folders payload", () => {
     const result = selectWorldSubjects([grade, ...subjects, lesson]);
     expect(result.activeGrade?.id).toBe("g4");
     expect(result.totalSubjects).toBe(9); // 10 - 1 hidden
-    expect(result.subjects).toHaveLength(MAX_WORLD_DOORS);
-    expect(result.overflowCount).toBe(1);
+    expect(result.subjects).toHaveLength(9);
+    expect(result.overflowCount).toBe(0);
     expect(result.subjects.some((s) => s.id === "sub-3")).toBe(false);
     expect(result.subjects.some((s) => s.id === "les-1")).toBe(false);
   });
