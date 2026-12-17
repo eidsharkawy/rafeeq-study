@@ -123,7 +123,7 @@ function speechForFolder(folderId: string): {
   const naturalBlocks = buildNaturalSummaryBlocks({ title, content: record.content });
   const payload = {
     v: NATURAL_SPEECH_VERSION,
-    provider: "phonon-only-v2",
+    provider: "phonon", // same fingerprint as existing Phonon summaries: no mass regeneration
     sig: getPhononConfigSignature(),
     naturalBlocks,
   };
