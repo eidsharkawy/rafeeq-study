@@ -1,7 +1,13 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { getDb, libraryIdForChild, parentMayAccessOwner } from "./db";
+import {
+  effectiveHiddenFolderIds,
+  getDb,
+  getHiddenBookIds,
+  libraryIdForChild,
+  parentMayAccessOwner,
+} from "./db";
 import { getMediaDir, resolveMediaFilePath } from "./media-storage";
 import { clearCoverForBook, coverUrlForBook } from "./book-covers";
 
@@ -139,17 +145,39 @@ export function bookLibraryId(book: Pick<HomeworkBook, "library_id" | "child_id"
   return book.library_id || libraryIdForChild(book.child_id);
 }
 
-/** Textbooks live in the per-grade library: a child sees every book in their grade's library. */
-export function listBooks(childId: string): HomeworkBook[] {
+/**
+ * Textbooks live in the per-grade library: a child sees every book in their
+ * grade's library except the ones they unchecked in «اختيار كتبي» — either
+ * the PDF itself or the subject book whose cover it is. Parents managing the
+ * library pass includeHidden to see everything.
+ */
+export function listBooks(
+  childId: string,
+  options?: { includeHidden?: boolean }
+): HomeworkBook[] {
   ensureLibraryBackfill();
   const lib = libraryIdForChild(childId);
-  return getDb()
+  const rows = getDb()
     .prepare(
       `SELECT * FROM homework_books
        WHERE (library_id <> '' AND library_id = ?) OR (library_id = '' AND child_id = ?)
        ORDER BY created_at DESC`
     )
     .all(lib || "", childId) as unknown as HomeworkBook[];
+  if (options?.includeHidden) return rows;
+  const hiddenBooks = new Set(getHiddenBookIds(childId));
+  const hiddenFolders = effectiveHiddenFolderIds(childId);
+  const coverHidden = new Set<string>();
+  if (hiddenFolders.size > 0) {
+    const linked = getDb()
+      .prepare(
+        `SELECT cover_book_id FROM folders
+         WHERE cover_book_id <> '' AND id IN (${[...hiddenFolders].map(() => "?").join(",")})`
+      )
+      .all(...hiddenFolders) as Array<{ cover_book_id: string }>;
+    for (const r of linked) coverHidden.add(r.cover_book_id);
+  }
+  return rows.filter((b) => !hiddenBooks.has(b.id) && !coverHidden.has(b.id));
 }
 
 export function findBookByHash(libraryId: string, sha256: string): HomeworkBook | null {
@@ -163,6 +191,19 @@ export function findBookByHash(libraryId: string, sha256: string): HomeworkBook 
 /** Same-grade check for a book (the book's library equals the child's grade library). */
 export function bookVisibleToChild(book: HomeworkBook, childId: string | null | undefined): boolean {
   if (!childId) return false;
+  // Unchecked in «اختيار كتبي» (the PDF itself, or its subject book) = not
+  // visible to this student, even by direct link. Progress is untouched.
+  if (getHiddenBookIds(childId).includes(book.id)) return false;
+  const hiddenFolders = effectiveHiddenFolderIds(childId);
+  if (hiddenFolders.size > 0) {
+    const linked = getDb()
+      .prepare(
+        `SELECT id FROM folders WHERE cover_book_id = ?
+         AND id IN (${[...hiddenFolders].map(() => "?").join(",")}) LIMIT 1`
+      )
+      .get(book.id, ...hiddenFolders);
+    if (linked) return false;
+  }
   if (book.child_id === childId) return true;
   const lib = libraryIdForChild(childId);
   return Boolean(lib && bookLibraryId(book) === lib);

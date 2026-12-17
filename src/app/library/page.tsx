@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { BookOpen, Download, ExternalLink, FileUp, Loader2, Library, MoreVertical, NotebookPen, Pencil, Trash2, X, Save } from "lucide-react";
+import { BookOpen, BookOpenCheck, Download, ExternalLink, FileUp, Loader2, Library, MoreVertical, NotebookPen, Pencil, Trash2, X, Save } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { LibraryBookCover } from "@/components/LibraryBookCover";
@@ -126,9 +126,18 @@ export default function LibraryPage() {
               كتب {activeChild?.grade_level ? activeChild.grade_level : "الصف"}
             </h1>
             <p className="text-[13px] sm:text-sm text-[#5C6370] leading-relaxed mt-1.5">
-              كل كتاب PDF بيترفع بيتحفظ هنا مرة واحدة، ويظهر لكل طلاب نفس الصف. تقدر تفتحه أو تنزّله، أو تحل واجب من صفحاته على طول.
+              كل كتاب PDF بيترفع بيتحفظ هنا مرة واحدة لطلاب نفس الصف، وكل طالب يختار من «اختيار كتبي» الكتب اللي تظهر عنده. تقدر تفتح كتابك أو تنزّله، أو تحل واجب من صفحاته على طول.
             </p>
           </div>
+          <div className="flex flex-wrap gap-2 shrink-0">
+          <Link
+            href="/my-books"
+            data-testid="my-books-link-library"
+            className="tactile-btn tactile-btn-teal min-h-[48px] px-4 sm:px-5 rounded-2xl text-sm font-extrabold inline-flex items-center gap-2"
+          >
+            <BookOpenCheck className="w-4 h-4" aria-hidden="true" />
+            <span>اختيار كتبي</span>
+          </Link>
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
@@ -138,6 +147,7 @@ export default function LibraryPage() {
             {pct !== null ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileUp className="w-4 h-4" />}
             <span>{pct !== null ? `بيرفع ${pct}%` : "ضيف كتاب PDF"}</span>
           </button>
+          </div>
         </div>
         <input
           ref={fileRef}

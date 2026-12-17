@@ -5,11 +5,13 @@ import {
   getChildOwnerParentId,
   getFolderOwnerChildId,
   getFoldersWithStats,
+  libraryIdForChild,
   parentMayAccessOwner,
   resolveChildId,
 } from "@/lib/db";
 import type { FolderKind, SubjectType } from "@/lib/types";
 import { ensureFolderCoverBackfill } from "@/lib/book-covers";
+import { duplicateSubjectBookNames } from "@/lib/book-selection";
 
 export async function GET(request: Request) {
   const access = await resolveChildAccess(request);
@@ -69,6 +71,30 @@ export async function POST(request: Request) {
       ["english", "arabic", "science", "social", "math", "other"].includes(body.subject_type)
         ? body.subject_type
         : "english";
+
+    // A second book for the same subject must be its own book with a
+    // distinct name («العلوم — الأضواء»), never a same-named twin that
+    // students cannot tell apart in «اختيار كتبي». Nothing is merged.
+    if (kind === "subject") {
+      const ownerId =
+        (body.parent_id ? getFolderOwnerChildId(body.parent_id) : null) ||
+        libraryIdForChild(targetChildId) ||
+        targetChildId;
+      const dupes = duplicateSubjectBookNames({
+        parentId: body.parent_id || null,
+        ownerId,
+        name: body.name,
+      });
+      if (dupes.length > 0) {
+        return NextResponse.json(
+          {
+            error: `فيه كتاب موجود بنفس الاسم «${dupes[0]}». الكتاب الجديد هيتحفظ لوحده، بس اديله اسم مميز زي «${body.name.trim()} — اسم السلسلة» عشان الطالب يميزه في اختيار كتبي.`,
+            duplicateBookName: dupes[0],
+          },
+          { status: 409 }
+        );
+      }
+    }
 
     const folder = createFolder({
       parent_id: body.parent_id || null,

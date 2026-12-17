@@ -1416,6 +1416,12 @@ export const SHARED_LIBRARY_DDL = `
     hidden_at TEXT NOT NULL,
     PRIMARY KEY (child_id, folder_id)
   );
+  CREATE TABLE IF NOT EXISTS child_hidden_books (
+    child_id TEXT NOT NULL,
+    book_id TEXT NOT NULL REFERENCES homework_books(id) ON DELETE CASCADE,
+    hidden_at TEXT NOT NULL,
+    PRIMARY KEY (child_id, book_id)
+  );
 `;
 
 export function libraryIdForChild(childId: string | null | undefined): string | null {
@@ -1477,6 +1483,64 @@ export function setFolderHidden(childId: string, folderId: string, hidden: boole
   } else {
     db.prepare("DELETE FROM child_hidden_folders WHERE child_id = ? AND folder_id = ?").run(childId, folderId);
   }
+}
+
+/** Library PDF books this child unchecked in «اختيار كتبي» (per-child only). */
+export function getHiddenBookIds(childId: string): string[] {
+  return (
+    getDb().prepare("SELECT book_id FROM child_hidden_books WHERE child_id = ?").all(childId) as Array<{
+      book_id: string;
+    }>
+  ).map((r) => r.book_id);
+}
+
+export function setBookHidden(childId: string, bookId: string, hidden: boolean) {
+  const db = getDb();
+  if (hidden) {
+    db.prepare(
+      "INSERT OR IGNORE INTO child_hidden_books (child_id, book_id, hidden_at) VALUES (?, ?, ?)"
+    ).run(childId, bookId, new Date().toISOString());
+  } else {
+    db.prepare("DELETE FROM child_hidden_books WHERE child_id = ? AND book_id = ?").run(childId, bookId);
+  }
+}
+
+/**
+ * Folder ids effectively hidden for a child: directly hidden folders plus
+ * every descendant below them. Single source for search / weak words / due
+ * words / library filtering so an unchecked book never leaks through a unit.
+ */
+export function effectiveHiddenFolderIds(childId: string): Set<string> {
+  const direct = new Set(getHiddenFolderIds(childId));
+  if (direct.size === 0) return direct;
+  const all = getAllFoldersRaw(childId);
+  const byParent = new Map<string, string[]>();
+  for (const f of all) {
+    if (!f.parent_id) continue;
+    const list = byParent.get(f.parent_id) || [];
+    list.push(f.id);
+    byParent.set(f.parent_id, list);
+  }
+  const out = new Set<string>();
+  const queue = [...direct];
+  while (queue.length) {
+    const id = queue.shift()!;
+    if (out.has(id)) continue;
+    out.add(id);
+    for (const c of byParent.get(id) || []) queue.push(c);
+  }
+  return out;
+}
+
+/** SQL fragment excluding effectively-hidden folders on `column` ('' when none). */
+export function hiddenFolderExclusion(
+  childId: string | null | undefined,
+  column: string
+): { clause: string; params: string[] } {
+  if (!childId) return { clause: "", params: [] };
+  const ids = [...effectiveHiddenFolderIds(childId)];
+  if (ids.length === 0) return { clause: "", params: [] };
+  return { clause: ` AND ${column} NOT IN (${ids.map(() => "?").join(",")})`, params: ids };
 }
 
 const WORD_CONTENT_COLS = [
@@ -1940,6 +2004,7 @@ export function deleteChild(
   db.prepare("DELETE FROM word_progress WHERE child_id = ?").run(id);
   db.prepare("DELETE FROM card_progress WHERE child_id = ?").run(id);
   db.prepare("DELETE FROM child_hidden_folders WHERE child_id = ?").run(id);
+  db.prepare("DELETE FROM child_hidden_books WHERE child_id = ?").run(id);
   const hwRows = db
     .prepare("SELECT images_json FROM homework_sessions WHERE child_id = ?")
     .all(id) as Array<{ images_json: string }>;
@@ -2067,7 +2132,8 @@ export function getFoldersWithStats(childId?: string): FolderWithStats[] {
     }
   }
 
-  const hiddenSet = new Set(childId ? getHiddenFolderIds(childId) : []);
+  const hiddenDirect = new Set(childId ? getHiddenFolderIds(childId) : []);
+  const hiddenSet = childId ? effectiveHiddenFolderIds(childId) : new Set<string>();
   // Descendants from the in-memory children map — previously this reloaded
   // the whole folders table once per folder (315 full scans per request).
   const descendantsOf = (rootId: string): string[] => {
@@ -2108,6 +2174,7 @@ export function getFoldersWithStats(childId?: string): FolderWithStats[] {
         ? `/api/books/${encodeURIComponent(folder.cover_book_id)}/page/1?size=cover`
         : null,
       hidden: hiddenSet.has(folder.id),
+      hidden_direct: hiddenDirect.has(folder.id),
       shared: isLibraryOwnerId(folder.child_id),
       words_count,
       mastered_words_count,
@@ -2179,16 +2246,17 @@ export function getWeakWords(limit = 50, childId?: string): VocabWord[] {
   const db = getDb();
   if (childId) {
     const owners = contentOwnerIdsForChild(childId);
+    const hidden = hiddenFolderExclusion(childId, "w.folder_id");
     return db
       .prepare(
         `SELECT w.* FROM ${wordsWithProgressSql()} w
          JOIN folders f ON w.folder_id = f.id
-         WHERE f.child_id IN (${owners.map(() => "?").join(",")})
+         WHERE f.child_id IN (${owners.map(() => "?").join(",")})${hidden.clause}
            AND (w.wrong_count > w.correct_count OR w.mastery_level < 3)
          ORDER BY (w.wrong_count - w.correct_count) DESC, w.mastery_level ASC, w.created_at ASC
          LIMIT ?`
       )
-      .all(childId, ...owners, limit) as unknown as VocabWord[];
+      .all(childId, ...owners, ...hidden.params, limit) as unknown as VocabWord[];
   }
   return db
     .prepare(
@@ -3020,10 +3088,14 @@ export function searchStudyContent(
   const likeLowerPrefix = `${lower}%`;
   const numPage = /^\d+$/.test(q) ? Number(q) : null;
 
-  const childFilter = resolvedChildId ? "f.child_id IN (?, ?) AND " : "";
-  const childParams = resolvedChildId
-    ? [resolvedChildId, libraryIdForChild(resolvedChildId) || resolvedChildId]
-    : [];
+  const owners = resolvedChildId ? contentOwnerIdsForChild(resolvedChildId) : [];
+  const childFilter = resolvedChildId
+    ? `f.child_id IN (${owners.map(() => "?").join(",")}) AND `
+    : "";
+  const childParams = owners;
+  // Unchecked books («اختيار كتبي») never surface in search, units included.
+  const hidden = hiddenFolderExclusion(resolvedChildId, "f.id");
+  const hiddenFilter = hidden.clause ? `${hidden.clause.slice(5)} AND ` : "";
   const pageCondWord = numPage !== null ? " OR w.source_page = ?" : "";
   const pageCondCard = numPage !== null ? " OR c.source_page = ?" : "";
   const pageParams = numPage !== null ? [numPage] : [];
@@ -3050,7 +3122,7 @@ export function searchStudyContent(
        FROM ${wordsWithProgressSql()} w
        JOIN folders f ON w.folder_id = f.id
        LEFT JOIN folders pf ON f.parent_id = pf.id
-       WHERE ${childFilter}(${wordCond}${pageCondWord})
+       WHERE ${childFilter}${hiddenFilter}(${wordCond}${pageCondWord})
        ORDER BY
          CASE
            WHEN LOWER(w.word) = ? THEN 0
@@ -3065,6 +3137,7 @@ export function searchStudyContent(
     .all(
       resolvedChildId || "",
       ...childParams,
+      ...hidden.params,
       ...wordCondParams,
       ...pageParams,
       lower,
@@ -3082,13 +3155,14 @@ export function searchStudyContent(
        FROM ${cardsWithProgressSql()} c
        JOIN folders f ON c.folder_id = f.id
        LEFT JOIN folders pf ON f.parent_id = pf.id
-       WHERE ${childFilter}(${cardCond}${pageCondCard})
+       WHERE ${childFilter}${hiddenFilter}(${cardCond}${pageCondCard})
        ORDER BY COALESCE(c.source_page, 999999) ASC, c.created_at DESC
        LIMIT ?`
     )
     .all(
       resolvedChildId || "",
       ...childParams,
+      ...hidden.params,
       ...cardCondParams,
       ...pageParams,
       Math.min(15, limit)
@@ -3303,47 +3377,48 @@ export function consumeAiCall(parentId: string, dailyLimit: number): { ok: boole
 /** Words due for review today (Leitner schedule) plus a few never-reviewed words. */
 export function getDueWords(childId: string, limit = 20, newLimit = 5): VocabWord[] {
   const db = getDb();
+  const hidden = hiddenFolderExclusion(childId, "w.folder_id");
   const due = db
     .prepare(
       `SELECT w.* FROM ${wordsWithProgressSql()} w
        JOIN folders f ON w.folder_id = f.id
-       WHERE f.child_id IN (?, ?) AND w.next_review_at IS NOT NULL AND w.next_review_at <= ?
+       WHERE f.child_id IN (?, ?) AND w.next_review_at IS NOT NULL AND w.next_review_at <= ?${hidden.clause}
        ORDER BY w.next_review_at ASC, w.mastery_level ASC
        LIMIT ?`
     )
-    .all(childId, childId, libraryIdForChild(childId) || childId, endOfTodayIso(), limit) as unknown as VocabWord[];
+    .all(childId, childId, libraryIdForChild(childId) || childId, endOfTodayIso(), ...hidden.params, limit) as unknown as VocabWord[];
   const room = Math.min(newLimit, Math.max(0, limit - due.length));
   if (room === 0) return due;
   const fresh = db
     .prepare(
       `SELECT w.* FROM ${wordsWithProgressSql()} w
        JOIN folders f ON w.folder_id = f.id
-       WHERE f.child_id IN (?, ?) AND w.next_review_at IS NULL
-         AND w.folder_id NOT IN (SELECT folder_id FROM child_hidden_folders WHERE child_id = ?)
+       WHERE f.child_id IN (?, ?) AND w.next_review_at IS NULL${hidden.clause}
        ORDER BY w.created_at ASC
        LIMIT ?`
     )
-    .all(childId, childId, libraryIdForChild(childId) || childId, childId, room) as unknown as VocabWord[];
+    .all(childId, childId, libraryIdForChild(childId) || childId, ...hidden.params, room) as unknown as VocabWord[];
   return [...due, ...fresh];
 }
 
 export function getReviewSummary(childId: string) {
   const db = getDb();
+  const hidden = hiddenFolderExclusion(childId, "w.folder_id");
   const dueRow = db
     .prepare(
       `SELECT COUNT(*) AS n FROM ${wordsWithProgressSql()} w
        JOIN folders f ON w.folder_id = f.id
-       WHERE f.child_id IN (?, ?) AND w.next_review_at IS NOT NULL AND w.next_review_at <= ?`
+       WHERE f.child_id IN (?, ?) AND w.next_review_at IS NOT NULL AND w.next_review_at <= ?${hidden.clause}`
     )
-    .get(childId, childId, libraryIdForChild(childId) || childId, endOfTodayIso()) as { n: number };
+    .get(childId, childId, libraryIdForChild(childId) || childId, endOfTodayIso(), ...hidden.params) as { n: number };
   const newRow = db
     .prepare(
       `SELECT COUNT(*) AS n FROM ${wordsWithProgressSql()} w
        JOIN folders f ON w.folder_id = f.id
        WHERE f.child_id IN (?, ?) AND w.next_review_at IS NULL
-         AND w.folder_id NOT IN (SELECT folder_id FROM child_hidden_folders WHERE child_id = ?)`
+         ${hidden.clause}`
     )
-    .get(childId, childId, libraryIdForChild(childId) || childId, childId) as { n: number };
+    .get(childId, childId, libraryIdForChild(childId) || childId, ...hidden.params) as { n: number };
   const todayRow = db
     .prepare(
       `SELECT COUNT(DISTINCT word_id) AS words, COALESCE(SUM(correct), 0) AS correct, COUNT(*) AS attempts

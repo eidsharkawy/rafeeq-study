@@ -51,6 +51,7 @@ export const FEATURE_CATALOG: FeatureEntry[] = [
   { id: "midyear-break", title: "خطة إجازة نص السنة", desc: "مذاكرة خفيفة في الإجازة من غير ضغط", href: "/midyear-break", group: "today", audience: "kid", keywords: "إجازة نص السنة خطة" },
   // ---- أدوات المذاكرة
   { id: "library", title: "المكتبة", desc: "كتبك وموادك كلها في مكان واحد", href: "/library", group: "study", audience: "kid", keywords: "كتب مواد مكتبة دروس", core: true },
+  { id: "my-books", title: "اختيار كتبي", desc: "علّم على الكتب اللي تظهر عندك في كل مادة وشيل اللي مش بتذاكر منه", href: "/my-books", group: "study", audience: "kid", keywords: "اختيار كتبي كتب إخفاء إظهار الأضواء الامتحان selection", core: true },
   { id: "lectures", title: "المحاضرات", desc: "اسمع محاضراتك وذاكر منها", href: "/lectures", group: "study", audience: "kid", keywords: "محاضرة صوت درس" },
   { id: "weak-words", title: "الكلمات الصعبة", desc: "الكلمات اللي بتغلط فيها لحد ما تتقنها", href: "/weak-words", group: "study", audience: "kid", keywords: "كلمات إنجليزي صعبة حفظ مفردات", core: true },
   { id: "times-tables", title: "جدول الضرب", desc: "تدريب جدول الضرب لحد الإتقان", href: "/times-tables", group: "study", audience: "kid", keywords: "ضرب حساب رياضيات جداول", core: true },

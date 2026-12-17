@@ -16,6 +16,8 @@ import {
   warmBookCover,
 } from "@/lib/homework-books";
 import { linkBookCoverToFolder } from "@/lib/book-covers";
+import { normalizeBookName } from "@/lib/book-selection-core";
+import { getDb } from "@/lib/db";
 import { requireMayAddSources } from "@/lib/source-access";
 import type { ParentAccount } from "@/lib/types";
 import { json, ownerParentForChild } from "@/lib/homework-server";
@@ -26,7 +28,7 @@ import { allowRequest } from "@/lib/rate-limit";
 export async function GET(request: Request) {
   const { access, error } = await requireChildAccess(request);
   if (error) return error;
-  return json({ books: listBooks(access.childId!).map((b) => toPublicBook(b, canManageBook(b, access))) });
+  return json({ books: listBooks(access.childId!, { includeHidden: access.isParent }).map((b) => toPublicBook(b, canManageBook(b, access))) });
 }
 
 /** Upload a whole textbook PDF (raw body, streamed to disk). Query: title, offset. */
@@ -54,6 +56,24 @@ export async function POST(request: Request) {
     return json({ error: "رفعت كتب كتير، استنى شوية" }, 429);
   }
   const title = (url.searchParams.get("title") || "").trim().slice(0, 120) || "كتاب";
+  // Direct library upload: a second book for the same subject is saved as
+  // its own book, but needs a distinct title so students can tell books
+  // apart in «اختيار كتبي». (Source imports with folderId keep the original
+  // file name and follow their subject book's checkbox instead.)
+  if (!folderId) {
+    const siblings = getDb()
+      .prepare("SELECT title FROM homework_books WHERE library_id = ? AND subject_type = ?")
+      .all(libraryId, subject || guessBookSubject(title)) as Array<{ title: string }>;
+    const dupe = siblings.find((b) => normalizeBookName(b.title) === normalizeBookName(title));
+    if (dupe) {
+      return json(
+        {
+          error: `فيه كتاب موجود بنفس الاسم «${dupe.title}». الكتاب الجديد هيتحفظ لوحده، بس اديله اسم مميز زي «${title} — اسم السلسلة» عشان الطالب يميزه في اختيار كتبي.`,
+        },
+        409
+      );
+    }
+  }
   const offset = Math.max(-50, Math.min(500, Math.round(Number(url.searchParams.get("offset") || 0)) || 0));
   const declared = Number(request.headers.get("content-length") || 0);
   if (declared > MAX_BOOK_BYTES) return json({ error: "الكتاب أكبر من 120 ميجابايت" }, 413);
