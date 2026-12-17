@@ -7,6 +7,7 @@ process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
 
 import { afterAll, describe, expect, it } from "vitest";
 import { closeDb, getDb } from "../db";
+import { goldenSubjectsForChild } from "../game3d";
 import { listGoldenTrees, pickGoldenMission, submitGoldenAnswer } from "../golden-slice";
 import { recordItemReview } from "../learning";
 
@@ -105,5 +106,62 @@ describe("golden slice (mistake mission + persistent tree)", () => {
     const foreign = submitGoldenAnswer(childId, "q-golden-child-golden-1", "ثاني أكسيد الكربون");
     expect(foreign.ok).toBe(false);
     expect(listGoldenTrees(childId)).toEqual([]);
+  });
+
+  it("returns all visible subjects with color/icon/subjectType for the golden wing (no cap, no answers)", () => {
+    const db = getDb();
+    const childId = "child-golden-subjects";
+    const now = new Date().toISOString();
+    db.prepare(
+      "INSERT OR IGNORE INTO children (id, name, grade_level, avatar, color, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+    ).run(childId, "سلمى الذهبية", "الصف السادس", "owl", "#146B5E", 3, now);
+
+    const gradeId = `grade-${childId}`;
+    db.prepare(
+      "INSERT OR IGNORE INTO folders (id, parent_id, child_id, name, kind, subject_type, grade_level, color, icon, description, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    ).run(gradeId, null, childId, "الصف السادس", "grade", "other", "الصف السادس", "#146B5E", "book", "", 0, now);
+
+    const specs: Array<[string, string, string, string, string]> = [
+      ["gsubj-1", "العلوم", "science", "#0F766E", "flask"],
+      ["gsubj-2", "الرياضيات", "math", "#2563EB", "calculator"],
+      ["gsubj-3", "اللغة العربية", "arabic", "#B45309", "book-open"],
+      ["gsubj-4", "اللغة الإنجليزية", "english", "#7C3AED", "globe"],
+      ["gsubj-5", "الدراسات الاجتماعية", "social", "#C2410C", "map"],
+      ["gsubj-6", "تكنولوجيا المعلومات", "other", "#0284C7", "cpu"],
+      ["gsubj-7", "المهارات المهنية", "other", "#059669", "star"],
+      ["gsubj-8", "التربية الدينية", "arabic", "#15803D", "moon"],
+      ["gsubj-9", "التربية الفنية", "other", "#DB2777", "palette"],
+      ["gsubj-10", "المراجعة النهائية", "other", "#4F46E5", "award"],
+    ];
+    for (let i = 0; i < specs.length; i++) {
+      const [id, name, stype, color, icon] = specs[i];
+      db.prepare(
+        "INSERT INTO folders (id, parent_id, child_id, name, kind, subject_type, grade_level, color, icon, description, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+      ).run(id, gradeId, childId, name, "subject", stype, "الصف السادس", color, icon, "", i + 1, now);
+    }
+
+    const subjects = goldenSubjectsForChild(childId);
+    expect(subjects.length).toBeGreaterThanOrEqual(10);
+    expect(subjects).toContainEqual({
+      id: "gsubj-1",
+      name: "العلوم",
+      color: "#0F766E",
+      icon: "flask",
+      subjectType: "science",
+      gradeLevel: "الصف السادس",
+    });
+    expect(subjects).toContainEqual({
+      id: "gsubj-10",
+      name: "المراجعة النهائية",
+      color: "#4F46E5",
+      icon: "award",
+      subjectType: "other",
+      gradeLevel: "الصف السادس",
+    });
+
+    const json = JSON.stringify(subjects);
+    expect(json).not.toContain("correct_answer");
+    expect(json).not.toContain("correctAnswer");
+    expect(json).not.toContain("explanation");
   });
 });

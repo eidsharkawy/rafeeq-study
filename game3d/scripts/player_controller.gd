@@ -157,16 +157,21 @@ func _recompute_aim_camera(anchor: Dictionary) -> void:
 	var center_x: float = float(anchor["center_x"])
 	var side_sign: float = float(anchor["side_sign"])
 	var target_center: Vector3 = anchor["target_center"]
+	var look_z: float = target_center.z
 
 	if _is_portrait:
 		# Portrait mobile: all 4 targets in upper-middle band, student + raised Star Blaster in lower-left above fire button
-		_aim_cam_pos = Vector3(target_center.x - 0.08 * side_sign, 2.28, -4.35)
-		_aim_look_target = Vector3(target_center.x - 0.08 * side_sign, 1.92, -11.35)
+		var cam_z_p: float = float(anchor.get("cam_z_portrait", -4.35))
+		var cam_y_p: float = float(anchor.get("cam_y_portrait", 2.28))
+		_aim_cam_pos = Vector3(target_center.x - 0.08 * side_sign, cam_y_p, cam_z_p)
+		_aim_look_target = Vector3(target_center.x - 0.08 * side_sign, 1.92, look_z)
 		_aim_cam_fov = 66.0
 	else:
 		# Desktop 16:9: student with toy Star Blaster framed cleanly in lower-left foreground, teacher left, 4 targets center-right
-		_aim_cam_pos = Vector3(center_x + 0.12 * side_sign, 2.02, -4.05)
-		_aim_look_target = Vector3(target_center.x - 0.35 * side_sign, 2.08, -11.35)
+		var cam_z_d: float = float(anchor.get("cam_z", -4.05))
+		var cam_y_d: float = float(anchor.get("cam_y", 2.02))
+		_aim_cam_pos = Vector3(center_x + 0.12 * side_sign, cam_y_d, cam_z_d)
+		_aim_look_target = Vector3(target_center.x - 0.35 * side_sign, 2.08, look_z)
 		_aim_cam_fov = 55.0
 
 

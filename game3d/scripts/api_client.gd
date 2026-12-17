@@ -302,6 +302,7 @@ func _emit_demo_golden(callback: Callable) -> void:
 		"student": { "name": "طالب تجريبي" },
 		"xpTotal": 0,
 		"xpToday": 0,
+		"subjects": DEMO_SUBJECTS.duplicate(true),
 		"trees": [],
 		"mission": {
 			"question": {
@@ -310,7 +311,7 @@ func _emit_demo_golden(callback: Callable) -> void:
 				"options": ["النيتروجين", "ثاني أكسيد الكربون", "الهيليوم", "الأرجون"],
 			},
 			"subjectName": "العلوم",
-			"pendingPoints": 3,
+			"pendingPoints": 0,
 		},
 		"demo": true,
 	})
@@ -326,8 +327,9 @@ func submit_golden_answer(question_id: String, choice: String, callback: Callabl
 	}, callback)
 
 
-func _emit_demo_golden_answer(question_id: String, choice: String, callback: Callable) -> void:
+func _emit_demo_golden_answer(_question_id: String, choice: String, callback: Callable) -> void:
 	var correct := choice.strip_edges() == "ثاني أكسيد الكربون"
+	# Demo mode NEVER claims XP, recovered points, or persistent trees.
 	callback.call(200, {
 		"correct": correct,
 		"correctAnswer": "ثاني أكسيد الكربون",
@@ -336,10 +338,10 @@ func _emit_demo_golden_answer(question_id: String, choice: String, callback: Cal
 		"xpTotal": 0,
 		"xpToday": 0,
 		"recoveredPoints": 0,
-		"pendingPoints": 0 if correct else 3,
-		"tree": { "questionId": question_id, "plantedAt": "" } if correct else null,
-		"treeCreated": correct,
-		"trees": [{ "questionId": question_id, "plantedAt": "" }] if correct else [],
+		"pendingPoints": 0,
+		"tree": null,
+		"treeCreated": false,
+		"trees": [],
 		"nextMission": null,
 		"demo": true,
 	})
