@@ -35,6 +35,9 @@ describe("KG picture addition and subtraction", () => {
       expect(new Set(r.options.map((o) => o.label)).size).toBe(3);
       expect(r.options.some((o) => o.id === r.answerId)).toBe(true);
       expect(r.speakText).toMatch(/زائد|ناقص/);
+      // Spoken form: question word كم, number words, vocalized commands.
+      expect(r.speakText).toMatch(/^كم يساوي .+ (زائد|ناقص) .+؟ عُدَّ الصور .+ ثم اِخْتَرْ الإجابة\.$/);
+      expect(r.speakText).not.toMatch(/\d|[٠-٩]|كيلومتر/);
     }
   });
 

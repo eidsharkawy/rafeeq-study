@@ -33,6 +33,15 @@ describe("spoken Fusha layer (Phonon)", () => {
     expect(toSpokenFusha("الوزن 2 كجم والطول ١٢ سم", "summary")).toBe(
       "الوزن اثنان كيلوجرام والطول اثنا عشر سنتيمتر"
     );
+    expect(toSpokenFusha("المسافة ٥ كم", "summary")).toBe("المسافة خمسة كيلومتر");
+    // Bare «كم» is the question word, never the kilometre abbreviation:
+    // KG arithmetic must not be read as «كيلومتر يساوي ثلاثة زائد اثنين؟».
+    expect(
+      toSpokenFusha("كم يساوي ثلاثة زائد اثنين؟ عُدَّ الصور كلها ثم اِخْتَرْ الإجابة.", "instruction")
+    ).toBe("كم يساوي ثلاثة زائد اثنين؟ عُدَّ الصور كلها ثم اِخْتَرْ الإجابة.");
+    expect(
+      toSpokenFusha("كم يساوي تسعة ناقص خمسة؟ عُدَّ الصور المتبقية ثم اِخْتَرْ الإجابة.", "instruction")
+    ).toBe("كم يساوي تسعة ناقص خمسة؟ عُدَّ الصور المتبقية ثم اِخْتَرْ الإجابة.");
     // Egyptian number words already produced by summary-speech convert too.
     expect(toSpokenFusha("تلتاشر وستمية وعشرين", "summary")).toBe(
       "ثلاثة عشر وستمئة وعشرون"

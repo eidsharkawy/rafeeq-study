@@ -420,6 +420,15 @@ function convertContent(raw: string): string {
       `${fushaNumberToWords(n)} ${LATIN_UNITS[unit.toLowerCase()] || unit}`
   );
 
+  // Number + Arabic unit abbreviation: "٥ كم" → "خمسة كيلومتر". Only right
+  // after a number — a bare «كم» is the question word "how much" (KG asks
+  // «كم يساوي ثلاثة زائد اثنين؟») and must never become «كيلومتر».
+  text = text.replace(
+    /(\d+(?:[.,٫]\d+)?)\s*(كجم|ملجم|ملم|دسم|جم|سم|كم|مل)(?![\u0621-\u064A])/g,
+    (_m, n: string, unit: string) =>
+      `${fushaNumberToWords(n)} ${ARABIC_UNIT_ABBR[unit] || unit}`
+  );
+
   // Remaining bare numbers → Fusha words.
   text = text.replace(/\d+(?:[.,٫]\d+)?/g, (n) => fushaNumberToWords(n));
 
@@ -433,9 +442,7 @@ function convertContent(raw: string): string {
   // Whole-word Egyptian → Fusha; glued conjunction و (والميه، وعشرين) and
   // definite ال (الحاجة) are kept and the rest of the word is converted.
   const lookup = (w: string): string | undefined =>
-    WORD_MAP[w] ||
-    WORD_MAP[w.replace(/[\u064B-\u0652\u0670]/g, "")] ||
-    ARABIC_UNIT_ABBR[w];
+    WORD_MAP[w] || WORD_MAP[w.replace(/[\u064B-\u0652\u0670]/g, "")];
   text = text.replace(/[\u0621-\u064A\u064B-\u0652\u066E-\u06D3\u0670]+/g, (w) => {
     const direct = lookup(w);
     if (direct) return direct;
