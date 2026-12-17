@@ -8,7 +8,6 @@ process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
 import { afterAll, describe, expect, it } from "vitest";
 import { closeDb, getDb } from "../db";
 import {
-  GAME3D_DAILY_XP_CAP,
   GAME3D_XP_PER_CORRECT,
   awardGame3dXp,
   gameSubjectsForChild,
@@ -169,7 +168,7 @@ describe("game3d pure helpers", () => {
 });
 
 describe("game3d server helpers (XP + subjects)", () => {
-  it("awards 5 XP once per question per day, 0 on wrong, and enforces daily cap of 60", () => {
+  it("awards 5 XP once per question per day, 0 on wrong, with no daily cap", () => {
     const db = getDb();
     const childId = "child-game3d-xp";
     db.prepare(
@@ -185,17 +184,12 @@ describe("game3d server helpers (XP + subjects)", () => {
     // Repeating same question on the same day awards 0 XP
     expect(awardGame3dXp(childId, "q-1", true)).toBe(0);
 
-    // 11 more distinct questions reach 12 * 5 = 60 XP cap
-    for (let i = 2; i <= 12; i++) {
+    for (let i = 2; i <= 13; i++) {
       expect(awardGame3dXp(childId, `q-${i}`, true)).toBe(GAME3D_XP_PER_CORRECT);
     }
-
-    // 13th distinct question today is capped at 0
-    expect(awardGame3dXp(childId, "q-13", true)).toBe(0);
-
     const summary = getGamificationSummary(childId);
-    expect(summary.xpToday).toBe(GAME3D_DAILY_XP_CAP);
-    expect(summary.xpTotal).toBe(GAME3D_DAILY_XP_CAP);
+    expect(summary.xpToday).toBe(13 * GAME3D_XP_PER_CORRECT);
+    expect(summary.xpTotal).toBe(13 * GAME3D_XP_PER_CORRECT);
   });
 
   it("gameSubjectsForChild returns up to 8 visible subject summaries", () => {

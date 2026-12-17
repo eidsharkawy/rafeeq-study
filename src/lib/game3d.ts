@@ -6,7 +6,6 @@ import { selectWorldSubjects } from "@/lib/school-world";
 import type { QuizQuestion } from "@/lib/types";
 
 export const GAME3D_XP_PER_CORRECT = 5;
-export const GAME3D_DAILY_XP_CAP = 60;
 export const GAME3D_MAX_SUBJECTS = 8;
 
 export interface GameSubject {
@@ -173,8 +172,8 @@ export function gameSubjectsForChild(childId: string): GameSubject[] {
 }
 
 /**
- * Award 5 XP for a correct 3D game answer, at most once per question per Riyadh day,
- * capped at 60 XP/day via awardActivityXp. Wrong answers always grant 0 XP.
+ * Award 5 XP for a correct 3D game answer, at most once per question per Riyadh day.
+ * No daily XP cap. Wrong answers always grant 0 XP.
  */
 export function awardGame3dXp(
   childId: string,
@@ -193,11 +192,5 @@ export function awardGame3dXp(
     )
     .get(childId, ref, today) as { id: number } | undefined;
   if (existing) return 0;
-  return awardActivityXp(
-    childId,
-    "game3d",
-    GAME3D_XP_PER_CORRECT,
-    ref,
-    GAME3D_DAILY_XP_CAP
-  );
+  return awardActivityXp(childId, "game3d", GAME3D_XP_PER_CORRECT, ref);
 }

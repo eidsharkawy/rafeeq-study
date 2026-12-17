@@ -11,7 +11,7 @@ import {
   wordsWithProgressSql,
 } from "./db";
 import { dayKey, endOfTodayIso } from "./dates";
-import { awardActivityXp, awardSessionXp, awardWordXp, grantBadge, sessionXpStatus, sessionXpWouldBe } from "./gamification";
+import { awardActivityXp, awardSessionXp, awardWordXp, grantBadge, sessionXpStatus } from "./gamification";
 import { isTimesTablesGrade } from "./grades";
 import { clampSecondsPerQuestion, mockExamDefaultsForGrade, mockExamSecondsLeft, type MockExamDefaults } from "./mock-exam-core";
 import { factAnswer } from "./times-content";
@@ -21,6 +21,8 @@ import { ensureTimesSchema, getTimesFocus, gradeAnswers, recordAnswers } from ".
 import { CHOICE_ONLY_SQL, ensureChoiceQuestion, isChoiceQuestionRow, isCorruptChoiceQuestion } from "./quiz-choice-helper";
 import { MISTAKE_NOTEBOOK_DDL, nextMistakeState, type MistakeState } from "./eight-ideas-core";
 import { recordRecoveryAnswer, type RecoveryAnswerResult } from "./points-recovery";
+import { competitionActivityFor } from "./competition-activity";
+import { competitionDays, elapsedCompetitionDays, scoreChildWeek } from "./sibling-competition-core";
 
 export { normalizeAnswer };
 
@@ -777,7 +779,7 @@ export function recordDailyAnswer(
 
 export function finishDailyReview(childId: string, score: number, total: number, durationSec: number) {
   // Empty finish: no session, no XP, no stars.
-  if (!(total > 0)) return { xp: 0, stars: 0, xpWouldBe: 0, xpCapped: 0, sessionXp: sessionXpStatus(childId) };
+  if (!(total > 0)) return { xp: 0, stars: 0, sessionXp: sessionXpStatus(childId) };
   const session = recordPracticeSession({
     folder_id: null,
     child_id: childId,
@@ -788,15 +790,13 @@ export function finishDailyReview(childId: string, score: number, total: number,
       score <= 0 ? 0 : score / total >= 0.9 ? 15 : score / total >= 0.7 ? 10 : 6,
     duration_sec: durationSec,
   });
-  const xpWouldBe = sessionXpWouldBe(score, total);
   const xp = awardSessionXp(childId, String(session.id), score, total);
   const days = db()
     .prepare("SELECT COUNT(DISTINCT substr(created_at,1,10)) AS n FROM practice_sessions WHERE child_id = ? AND mode = 'daily-review'")
     .get(childId) as { n: number };
   if (Number(days.n || 0) >= 7) grantBadge(childId, "daily_review_7");
-  // xpCapped > 0 means the daily session-XP cap ate part/all of this
-  // review's XP; the UI must say so instead of showing a silent +0.
-  return { xp, stars: session.stars_earned, xpWouldBe, xpCapped: Math.max(0, xpWouldBe - xp), sessionXp: sessionXpStatus(childId) };
+  // No daily XP cap: a finished review always pays its full session XP.
+  return { xp, stars: session.stars_earned, sessionXp: sessionXpStatus(childId) };
 }
 
 // ============================================================================ 2. mock exam
@@ -1405,6 +1405,7 @@ interface FamilyKid {
   avatar: string;
   color: string;
   grade_level: string;
+  daily_goal_questions: number | null;
   lib: string | null;
 }
 
@@ -1412,7 +1413,7 @@ function familyOf(childId: string): { parentId: string; kids: FamilyKid[] } | nu
   const child = getChildById(childId);
   if (!child?.parent_id) return null;
   const kids = (db()
-    .prepare("SELECT id, name, avatar, color, grade_level FROM children WHERE parent_id = ? ORDER BY sort_order ASC, created_at ASC")
+    .prepare("SELECT id, name, avatar, color, grade_level, daily_goal_questions FROM children WHERE parent_id = ? ORDER BY sort_order ASC, created_at ASC")
     .all(child.parent_id) as Array<Omit<FamilyKid, "lib">>).map((k) => ({ ...k, lib: libraryIdForChild(k.id) }));
   return { parentId: child.parent_id, kids };
 }
@@ -1542,11 +1543,19 @@ export function getChallengesHub(childId: string) {
   const wins = new Map<string, number>();
   for (const r of allRows) for (const w of JSON.parse(r.winner_ids_json || "[]") as string[]) wins.set(w, (wins.get(w) || 0) + 1);
   const players = fam.kids.filter((k) => rows.some((ch) => eligible(ch, k)) || entries.some((e) => e.child_id === k.id));
+  const compDays = competitionDays(week);
   const leaderboard = players
     .map((k) => {
       const mine = entries.filter((e) => e.child_id === k.id);
       return {
         ...pub(k),
+        // نتيجة الأسبوع من ١٠٠ — same shared score as family/sibling/honor,
+        // shown beside (never confused with) daily-challenge points.
+        week_result: scoreChildWeek(
+          k.id, k.grade_level, week,
+          competitionActivityFor(k.id, compDays[0], compDays[5]),
+          elapsedCompetitionDays(week), k.daily_goal_questions ?? undefined, today
+        ).score,
         week_points: mine
           .filter((e) => {
             const k = weekOf.get(e.challenge_id) || "";

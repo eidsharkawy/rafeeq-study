@@ -3,7 +3,6 @@ import { getDb } from "./db";
 import { dayKey } from "./dates";
 import { awardActivityXp } from "./gamification";
 import {
-  LISTEN_XP_DAILY_CAP,
   creditableListenInterval,
   listenCoveredSec,
   listenEntitledXp,
@@ -20,7 +19,7 @@ import {
  * clock allows (see creditableListenInterval), unions them per
  * child/lesson/day, and grants XP incrementally as coverage grows —
  * subject to the per-lesson cap (full first day, half on review days)
- * and the 30 XP/day listening cap. XP lands in xp_events as
+ * with no daily XP cap across lessons. XP lands in xp_events as
  * kind='summary-audio', ref=folderId, so it shows in «سجلي» and feeds
  * the separate competition listening bonus.
  */
@@ -67,7 +66,7 @@ export interface ListenProgress {
   xpTodayLesson: number;
   /** This lesson's cap today (full first day, half on review days). */
   xpCapToday: number;
-  /** Listening XP across all lessons today (daily cap 30). */
+  /** Listening XP across all lessons today (no daily cap). */
   xpTodayTotal: number;
   completed: boolean;
 }
@@ -233,14 +232,7 @@ export function heartbeatListenSession(
 
   let granted = 0;
   if (entitled > alreadyAwarded) {
-    // awardActivityXp enforces the per-kind daily cap (30 listening XP).
-    granted = awardActivityXp(
-      childId,
-      "summary-audio",
-      entitled - alreadyAwarded,
-      folderId,
-      LISTEN_XP_DAILY_CAP
-    );
+    granted = awardActivityXp(childId, "summary-audio", entitled - alreadyAwarded, folderId);
   }
   db.prepare(
     `INSERT INTO summary_audio_listen_days (child_id, folder_id, day, intervals_json, covered_sec, xp_awarded, updated_at)

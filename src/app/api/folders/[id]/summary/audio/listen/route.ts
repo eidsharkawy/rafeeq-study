@@ -9,7 +9,7 @@ export const runtime = "nodejs";
  * Listening XP for the spoken lesson summary. The player opens a session
  * on play and heartbeats the real playhead position while playing; the
  * server credits only wall-clock-plausible covered intervals and grants
- * XP proportionally (per-lesson + daily caps in summary-audio-listen).
+ * XP proportionally (per-lesson repeat protection, no daily XP cap).
  * The child is always the session's child — never a client-supplied id.
  */
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {

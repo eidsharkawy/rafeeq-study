@@ -11,7 +11,6 @@ import { ensureLearningSchema, recordItemReview } from "../learning";
 import { getRecoverySummary } from "../points-recovery";
 import {
   POINTS_PER_MISTAKE,
-  RECOVERY_DAILY_CAP,
   nextRecoveryState,
   recoveryFeedback,
 } from "../points-recovery-core";
@@ -116,17 +115,14 @@ describe("استرجاع النقط من دفتر الأخطاء (تكامل)", 
     expect(fixed.recoveredPoints).toBe(POINTS_PER_MISTAKE);
   });
 
-  it("daily cap bounds total recovery XP", () => {
-    // Already recovered 2 * POINTS_PER_MISTAKE today; add many mistakes.
+  it("no daily cap bounds total recovery XP", () => {
     for (let i = 3; i <= 12; i++) recordItemReview("c-rec", "question", `q-rec-${i}`, false, "quiz");
     let granted = 0;
     for (let i = 3; i <= 12; i++) {
       granted += recordItemReview("c-rec", "question", `q-rec-${i}`, true, "mistakes").recoveredPoints;
     }
-    expect(getRecoverySummary("c-rec").recoveredToday).toBeLessThanOrEqual(RECOVERY_DAILY_CAP);
-    expect(granted).toBe(RECOVERY_DAILY_CAP - 2 * POINTS_PER_MISTAKE);
-    // The capped remainder stays pending instead of vanishing.
-    expect(getRecoverySummary("c-rec").pendingPoints).toBeGreaterThan(0);
+    expect(granted).toBe(10 * POINTS_PER_MISTAKE);
+    expect(getRecoverySummary("c-rec").pendingPoints).toBe(0);
   });
 });
 
@@ -149,7 +145,7 @@ describe("إصلاح تعليق النقط على أسئلة متقنة (2026-12
       )
       .run(qid, `f-${childId}`, `سؤال ${qid}`, now);
 
-  it("mastering after the daily cap is spent still pays the full points (any path)", async () => {
+  it("mastering pays the full points (any path), with no daily recovery cap", async () => {
     const { getMistakeNotebook } = await import("../eight-ideas");
     mkChild("c-fix1");
     for (let i = 1; i <= 12; i++) mkQ("c-fix1", `q-fix1-${i}`);
@@ -157,18 +153,11 @@ describe("إصلاح تعليق النقط على أسئلة متقنة (2026-12
     let granted = 0;
     for (let i = 1; i <= 12; i++)
       granted += recordItemReview("c-fix1", "question", `q-fix1-${i}`, true, "mistakes").recoveredPoints;
-    // Cap spent on the first 10; questions 11-12 are streak-1 with points waiting.
-    expect(granted).toBe(RECOVERY_DAILY_CAP);
-    expect(getRecoverySummary("c-fix1").pendingPoints).toBe(2 * POINTS_PER_MISTAKE);
-    expect(getRecoverySummary("c-fix1").capRemainingToday).toBe(0);
-    // Second correct in a row via an ordinary quiz masters it: full pay despite cap.
-    const mastered = recordItemReview("c-fix1", "question", "q-fix1-11", true, "quiz");
-    expect(mastered.recoveredPoints).toBe(POINTS_PER_MISTAKE);
-    expect(mastered.pendingPoints).toBe(0);
+    expect(granted).toBe(12 * POINTS_PER_MISTAKE);
+    expect(getRecoverySummary("c-fix1").pendingPoints).toBe(0);
     const nb = getMistakeNotebook("c-fix1");
-    expect(nb.recovery.pendingPoints).toBe(POINTS_PER_MISTAKE);
-    expect(nb.recoveryQueue.map((i) => i.question_id)).toEqual(["q-fix1-12"]);
-    expect(nb.openCount).toBe(11); // streak-1 questions stay open until mastered
+    expect(nb.recovery.pendingPoints).toBe(0);
+    expect(nb.recoveryQueue).toEqual([]);
   });
 
   it("legacy pending on a mastered question is settled once, in full", () => {

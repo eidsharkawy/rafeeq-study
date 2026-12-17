@@ -12,7 +12,7 @@
  *   todayCap        = full XP the first day this lesson is ever heard,
  *                     half (ceil) on later days — reviewing is still
  *                     rewarded, but farming the same lesson is not.
- *   daily cap       = 30 listening XP/day across all lessons.
+ *   no daily XP cap across lessons; per-lesson repeat protection stays.
  *
  * Competition: listening is a SEPARATE bonus, never answered/correct, so
  * accuracy is untouched: bonus = min(10, floor(listeningXpToday / 2))
@@ -20,7 +20,6 @@
  * 10/100 — it can break a tie, it cannot beat actually solving.
  */
 
-export const LISTEN_XP_DAILY_CAP = 30;
 export const LISTEN_COMPETITION_BONUS_CAP = 10;
 /** Coverage fraction of the lesson that pays the full amount. */
 export const LISTEN_FULL_COVERAGE = 0.85;

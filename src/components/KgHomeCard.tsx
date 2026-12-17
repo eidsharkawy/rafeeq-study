@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Sparkles, Star, Backpack, Gamepad2, NotebookPen, Palette, Rocket, Settings } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { kgArithmeticHref } from "@/lib/kg-engine";
+import { isKgGrade } from "@/lib/grades";
 
 interface KgHomeSummary {
   library_id: "lib:kg1" | "lib:kg2";
@@ -20,8 +21,12 @@ export function KgHomeCard() {
   const { authLoaded, authenticated, studentAuthenticated, activeChild } = useApp();
   const [data, setData] = useState<KgHomeSummary | null>(null);
 
+  // KG card is for KG students only. A parent previewing a non-KG child
+  // (e.g. Hazem, 2nd preparatory) must not see KG arithmetic on his home.
+  const kgVisible = isKgGrade(activeChild?.grade_level);
+
   useEffect(() => {
-    if (!authLoaded || (!authenticated && !studentAuthenticated)) {
+    if (!authLoaded || !kgVisible || (!authenticated && !studentAuthenticated)) {
       setData(null);
       return;
     }
@@ -42,9 +47,9 @@ export function KgHomeCard() {
     return () => {
       alive = false;
     };
-  }, [authLoaded, authenticated, studentAuthenticated, activeChild?.id]);
+  }, [authLoaded, authenticated, studentAuthenticated, activeChild?.id, kgVisible]);
 
-  if (!data) return null;
+  if (!kgVisible || !data) return null;
   if (!data.isPreview && data.total_units === 0) return null;
 
   const pct =
