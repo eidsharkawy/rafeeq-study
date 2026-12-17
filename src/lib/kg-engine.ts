@@ -1814,6 +1814,10 @@ const KG_NUMBER_WORDS_AR = [
   "أحد عشر", "اثنا عشر", "ثلاثة عشر", "أربعة عشر", "خمسة عشر", "ستة عشر", "سبعة عشر",
   "ثمانية عشر", "تسعة عشر", "عشرون",
 ] as const;
+// Same words after «زائد/ناقص» (oblique): اثنين، اثني عشر، عشرين.
+const KG_NUMBER_WORDS_AR_AFTER_OP = KG_NUMBER_WORDS_AR.map((w, n) =>
+  n === 2 ? "اثنين" : n === 12 ? "اثني عشر" : n === 20 ? "عشرين" : w
+);
 
 function kgArithmeticChoices(answer: number, count: number, rand: () => number): string[] {
   const values = new Set<number>([answer]);
@@ -1872,9 +1876,11 @@ export function makeKgArithmeticRounds(
     const prompt = add
       ? `اجمع الصور: ${toArabicIndic(left)} + ${toArabicIndic(right)} = ؟`
       : `اطرح الصور: ${toArabicIndic(left)} − ${toArabicIndic(right)} = ؟ كم يتبقى؟`;
+    // Vocalized imperatives (عُدَّ / اِخْتَرْ) so the voice reads them as
+    // commands, not past-tense verbs.
     const speakText = add
-      ? `كم يساوي ${KG_NUMBER_WORDS_AR[left]} زائد ${KG_NUMBER_WORDS_AR[right]}؟ عد الصور كلها ثم اختر الإجابة.`
-      : `كم يساوي ${KG_NUMBER_WORDS_AR[left]} ناقص ${KG_NUMBER_WORDS_AR[right]}؟ عد الصور المتبقية ثم اختر الإجابة.`;
+      ? `كم يساوي ${KG_NUMBER_WORDS_AR[left]} زائد ${KG_NUMBER_WORDS_AR_AFTER_OP[right]}؟ عُدَّ الصور كلها ثم اِخْتَرْ الإجابة.`
+      : `كم يساوي ${KG_NUMBER_WORDS_AR[left]} ناقص ${KG_NUMBER_WORDS_AR_AFTER_OP[right]}؟ عُدَّ الصور المتبقية ثم اِخْتَرْ الإجابة.`;
     const item: KgMathBookItem = {
       id: `arith-${libraryId}-${i}-${add ? "add" : "sub"}-${left}-${right}`,
       mode,
