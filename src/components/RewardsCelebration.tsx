@@ -83,7 +83,7 @@ export function RewardsCelebration({ delayMs = 0, onSeen }: { delayMs?: number; 
       role="dialog"
       aria-modal="true"
     >
-      <div className="relative w-full max-w-md tactile-card rounded-3xl p-6 sm:p-8 text-center space-y-5 bg-[#FFFDF9]">
+      <div className="relative w-full max-w-md max-h-[calc(100dvh-32px)] overflow-y-auto tactile-card rounded-3xl p-5 sm:p-8 text-center space-y-4 sm:space-y-5 bg-[#FFFDF9]">
         <button
           type="button"
           onClick={close}
@@ -93,7 +93,7 @@ export function RewardsCelebration({ delayMs = 0, onSeen }: { delayMs?: number; 
           <X className="w-4 h-4" />
         </button>
         <div className="pt-4">
-          <RafiqAvatar mood="happy" pose="celebrate" className="w-24 mx-auto" />
+          <RafiqAvatar mood="happy" pose="celebrate" className="w-20 sm:w-24 mx-auto" />
         </div>
         <h2 className="text-2xl font-extrabold text-[#1F242B]">مبروك يا بطل!</h2>
         <div className="space-y-3">

@@ -685,7 +685,9 @@ function FolderDetailInner() {
               onToggle={() => setShowHiddenKids((v) => !v)}
             />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {/* lg: عمودين بس — 3 أعمدة عند 1024 كانت بتزنق عنوان الوحدة
+              في 59px فينزل كلمة كلمة (فحص التصميم 2026-12-17) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
             {children
               .filter((c) => showHiddenKids || !(hiddenOverride[c.id] ?? c.hidden))
               .map((child) => {
