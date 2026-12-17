@@ -11,6 +11,10 @@ import {
   type AssistantAnswer, type ScheduleBlock, type SeasonStats,
 } from "./next-ten-core";
 import { getOrCreateVapidKeys, sendWebPush } from "./push-server";
+import { competitionActivityFor } from "./competition-activity";
+import { competitionDays, scoreChildWeek } from "./sibling-competition-core";
+import { rankFamily } from "./family-challenge-core";
+import { isFemaleHonorChild } from "./wow-core";
 
 /**
  * Ten new features — server side. Additive lazy tables only; existing data,
@@ -73,10 +77,10 @@ function db() { ensureNextTenSchema(); return getDb(); }
 const nowIso = () => new Date().toISOString();
 const uid = () => crypto.randomUUID();
 
-interface Kid { id: string; name: string; avatar: string; color: string; grade_level: string }
+interface Kid { id: string; name: string; avatar: string; color: string; grade_level: string; daily_goal_questions?: number | null }
 function kidsOf(parentId: string): Kid[] {
   return db().prepare(
-    "SELECT id, name, avatar, color, grade_level FROM children WHERE parent_id = ? ORDER BY sort_order ASC, created_at ASC"
+    "SELECT id, name, avatar, color, grade_level, daily_goal_questions FROM children WHERE parent_id = ? ORDER BY sort_order ASC, created_at ASC"
   ).all(parentId) as unknown as Kid[];
 }
 export function parentOwnsChild(parentId: string, childId: string): boolean {
@@ -611,19 +615,42 @@ export function honorBoard(parentId: string, today = dayKey()) {
   const d = new Date(`${today}T12:00:00+03:00`);
   const back = (d.getUTCDay() + 1) % 7; // Sat=6 → 0
   const saturday = new Date(d.getTime() - back * 86400000).toISOString().slice(0, 10);
+  const days = competitionDays(saturday);
+  const elapsed = Math.max(1, days.filter((day) => day <= today).length);
+  const kids = kidsOf(parentId);
+  // Girl-character choice (رفيقة) marks feminine phrasing; name list is the fallback.
+  const girlCharacter = new Set<string>();
+  try {
+    for (const r of db().prepare(
+      "SELECT child_id FROM child_display_prefs WHERE character = 'girl'"
+    ).all() as Array<{ child_id: string }>) girlCharacter.add(r.child_id);
+  } catch { /* prefs table may not exist yet */ }
+  // Same source + scoring as the family competition (sessions, challenges,
+  // homework, Word Sprint, KG, 3D game, listening bonus): cards are ranked
+  // by week result /100, champion first — never in family-list order.
+  const ranked = rankFamily(kids.map((k) => ({
+    child: k,
+    score: scoreChildWeek(
+      k.id, k.grade_level, saturday,
+      competitionActivityFor(k.id, days[0], days[5]),
+      elapsed, k.daily_goal_questions
+    ),
+  })));
   return {
     weekFrom: saturday, weekTo: today,
-    children: kidsOf(parentId).map((k) => {
-      const stats = activityBetween(k.id, saturday, today);
-      const accuracy = stats.answered > 0 ? Math.round((stats.correct / stats.answered) * 100) : 0;
+    children: ranked.map(({ child: k, score, rank, isLeader }) => {
+      const answered = Math.round(score.answered);
+      const accuracy = score.answered > 0 ? Math.round((score.correct / score.answered) * 100) : 0;
       const badges = db().prepare(
         "SELECT COUNT(*) AS n FROM child_rewards WHERE child_id = ? AND earned_at >= ?"
       ).get(k.id, new Date(`${saturday}T00:00:00+03:00`).toISOString()) as { n: number };
       const gam = getGamificationSummary(k.id);
+      const female = girlCharacter.has(k.id) || isFemaleHonorChild({ name: k.name });
       return {
-        child: k, answered: stats.answered, accuracy, activeDays: stats.activeDays,
+        child: k, rank, isLeader, weekScore: score.score, female,
+        answered, accuracy, activeDays: score.active_days,
         badges: Number(badges.n), streak: gam.streak, level: gam.level,
-        highlights: honorHighlights({ answered: stats.answered, accuracy, activeDays: stats.activeDays, badges: Number(badges.n), streak: gam.streak }),
+        highlights: honorHighlights({ answered, accuracy, activeDays: score.active_days, badges: Number(badges.n), streak: gam.streak, female }),
       };
     }),
   };

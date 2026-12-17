@@ -301,29 +301,75 @@ export function buildBedtimeStory(childName: string, words: BedtimeWord[], seed:
 // ------------------------------------------- 10 voice honor announcer
 export interface HonorChildStat {
   name: string; answered: number; accuracy: number; activeDays: number; badges: number; streak: number; level: number;
+  /** 1-based place by week score /100 (same ranking as the family competition). */
+  rank?: number;
+  /** Week result out of 100. */
+  weekScore?: number;
+  /** True for girls, so the announcer uses feminine Fusha forms. */
+  female?: boolean;
 }
+
+const FEMALE_FIRST_NAMES = new Set([
+  "ريم", "reem", "مريم", "mariam", "maryam", "جانا", "jana", "فاطمة", "نور", "سارة", "هالة",
+  "ليان", "جنى", "ملك", "حلا", "رنا", "دينا", "منى", "هدى", "آية", "سلمى", "فرح", "لينا",
+  "جوري", "دانة", "شهد", "رهف", "لجين", "جود", "حنين", "رغد", "أمل", "هيا", "نورة", "وتين",
+]);
+
+/** Feminine phrasing for girls (ريم/مريم/جانا…); explicit flag wins over the name list. */
+export function isFemaleHonorChild(c: { name: string; female?: boolean }): boolean {
+  if (typeof c.female === "boolean") return c.female;
+  const first = String(c.name || "").trim().toLowerCase().split(/\s+/)[0] || "";
+  return FEMALE_FIRST_NAMES.has(first);
+}
+
+const RANK_WORDS_M = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر"];
+const RANK_WORDS_F = ["الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة", "السابعة", "الثامنة", "التاسعة", "العاشرة"];
+export function honorRankWord(rank: number, female = false): string {
+  const words = female ? RANK_WORDS_F : RANK_WORDS_M;
+  return words[rank - 1] || `رقم ${rank}`;
+}
+
 export function honorAnnouncerScript(children: HonorChildStat[], weekFrom: string, weekTo: string): string {
+  // Announce in week-score order, champion first — never in family-list order.
+  const ordered = [...children].sort((a, b) =>
+    (a.rank ?? Number.MAX_SAFE_INTEGER) - (b.rank ?? Number.MAX_SAFE_INTEGER) ||
+    (b.weekScore ?? 0) - (a.weekScore ?? 0));
   const lines: string[] = [
-    `أهلًا وسهلًا بكم في لوحة شرف العائلة! معكم رفيق، وهذه إنجازات الأسبوع من ${weekFrom} حتى ${weekTo}.`,
+    `أهلًا وسهلًا بكم في لوحة شرف العائلة! معكم رفيق، وهذه إنجازات الأسبوع من ${weekFrom} حتى ${weekTo}، مرتبة بنتيجة الأسبوع من مئة.`,
   ];
-  const active = children.filter((c) => c.answered > 0);
+  const active = ordered.filter((c) => c.answered > 0 || (c.weekScore ?? 0) > 0);
   if (!active.length) {
-    lines.push("ما زال هذا الأسبوع في أوله، وننتظر أبطالنا ليبدؤوا حتى نحتفل بهم. هيا يا أبطال!");
-  }
-  for (const c of children) {
-    if (c.answered <= 0) {
-      lines.push(`لم يبدأ ${c.name} هذا الأسبوع بعد، وما زالت الفرصة أمامه ليلمع.`);
-      continue;
-    }
+    lines.push("ما زال هذا الأسبوع في أوله، وننتظر أبطالنا وبطلاتنا ليبدؤوا حتى نحتفل بهم. هيا يا أبطال!");
+  } else {
+    const champ = active[0];
+    const f = isFemaleHonorChild(champ);
     lines.push(
-      `ونبدأ مع البطل ${c.name}: أجاب عن ${c.answered} سؤال، بدقة ${c.accuracy} بالمئة، ` +
-      `وذاكر في ${c.activeDays} ${c.activeDays === 1 ? "يوم" : "أيام"}، ` +
-      (c.badges > 0 ? `وكسب ${c.badges} ${c.badges === 1 ? "شارة" : "شارات"}، ` : "") +
-      (c.streak > 1 ? `ووصلت سلسلة مذاكرته إلى ${c.streak} أيام متتالية، ` : "") +
-      `وهو الآن في المستوى ${c.level}. أحسنت يا ${c.name}!`
+      `ونبدأ ب${f ? "بطلة" : "بطل"} الأسبوع في المركز الأول: ${champ.name}` +
+      (champ.weekScore !== undefined ? `، بنتيجة ${champ.weekScore} من مئة` : "") + "!"
     );
   }
-  lines.push("هذه كانت إنجازات عائلتنا الجميلة هذا الأسبوع. لكل بطل لحظته، والأسبوع القادم أجمل بإذن الله!");
+  ordered.forEach((c, i) => {
+    const f = isFemaleHonorChild(c);
+    const rank = c.rank ?? i + 1;
+    if (c.answered <= 0 && (c.weekScore ?? 0) <= 0) {
+      lines.push(
+        `وفي المركز ${honorRankWord(rank)} ${c.name}: ` +
+        (f ? "لم تبدأ هذا الأسبوع بعد، وما زالت الفرصة أمامها لتلمع." : "لم يبدأ هذا الأسبوع بعد، وما زالت الفرصة أمامه ليلمع.") +
+        (c.badges > 0 ? (f ? ` وقد كسبت ${c.badges} ${c.badges === 1 ? "شارة" : "شارات"}.` : ` وقد كسب ${c.badges} ${c.badges === 1 ? "شارة" : "شارات"}.`) : "")
+      );
+      return;
+    }
+    lines.push(
+      `المركز ${honorRankWord(rank)}: ${f ? "البطلة" : "البطل"} ${c.name}` +
+      (c.weekScore !== undefined ? `، ${f ? "نتيجتها" : "نتيجته"} ${c.weekScore} من مئة` : "") + ". " +
+      `${f ? "أجابت" : "أجاب"} عن ${c.answered} سؤال، بدقة ${c.accuracy} بالمئة، ` +
+      `${f ? "وذاكرت" : "وذاكر"} في ${c.activeDays} ${c.activeDays === 1 ? "يوم" : "أيام"}، ` +
+      (c.badges > 0 ? `${f ? "وكسبت" : "وكسب"} ${c.badges} ${c.badges === 1 ? "شارة" : "شارات"}، ` : "") +
+      (c.streak > 1 ? `ووصلت سلسلة ${f ? "مذاكرتها" : "مذاكرته"} إلى ${c.streak} أيام متتالية، ` : "") +
+      `${f ? "وهي" : "وهو"} الآن في المستوى ${c.level}. ${f ? "أحسنتِ" : "أحسنت"} يا ${c.name}!`
+    );
+  });
+  lines.push("هذه كانت إنجازات عائلتنا الجميلة هذا الأسبوع. لكل بطل وبطلة لحظتهما، والأسبوع القادم أجمل بإذن الله!");
   return lines.join(" ");
 }
 

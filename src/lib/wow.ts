@@ -636,6 +636,7 @@ export function honorVoiceBoard(childId: string) {
     board.children.map((c) => ({
       name: c.child.name, answered: c.answered, accuracy: c.accuracy,
       activeDays: c.activeDays, badges: c.badges, streak: c.streak, level: c.level,
+      rank: c.rank, weekScore: c.weekScore, female: c.female,
     })),
     board.weekFrom, board.weekTo
   );
