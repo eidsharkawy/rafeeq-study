@@ -33,7 +33,7 @@ describe("Phonon everywhere (Arabic)", () => {
       expect(src, f).not.toMatch(/synthesizeWithEdgeTts|synthesizeBlocksWithOpenAiTts|synthesizeWithOpenAiTts|synthesizeBlocksWithElevenLabs|synthesizeWithElevenLabs|synthesizeEgyptianSpeechWithGemini/);
       expect(src, f).toContain("Phonon");
     }
-    expect(read("src/lib/summary-audio.ts")).toContain("phonon-only-v2");
+    expect(read("src/lib/summary-audio.ts")).toContain("isPhononVoice(row.voice)");
     expect(read("src/lib/voice-report-core.ts")).toContain(":phonon:");
   });
 
