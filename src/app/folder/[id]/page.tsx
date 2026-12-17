@@ -566,7 +566,7 @@ function FolderDetailInner() {
             {idx === breadcrumbs.length - 1 ? (
               <span className="text-[#1F242B] font-bold">{crumb.name}</span>
             ) : (
-              <Link href={`/folder/${crumb.id}`} className="hover:text-[#1F242B]">
+              <Link href={`/folder/${crumb.id}`} className="inline-flex items-center min-h-[36px] hover:text-[#1F242B]">
                 {crumb.name}
               </Link>
             )}

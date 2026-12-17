@@ -37,7 +37,7 @@ function Inner() {
           <div className="relative">
             <div className="absolute top-6 right-6 left-6 h-2 rounded-full bg-[#F2EADB] border border-[#E4D9C8]" />
             <div className="absolute top-6 right-6 h-2 rounded-full bg-[#146B5E]" style={{ width: `calc((100% - 3rem) * ${j.pct / 100})` }} />
-            <div className="relative flex justify-between gap-1 overflow-x-auto pb-1">
+            <div className="relative flex justify-start gap-1 overflow-x-auto pb-1">
               {j.stations.map((s) => (
                 <div key={s.id} className="flex flex-col items-center min-w-[76px] text-center space-y-1">
                   <div className={`relative w-12 h-12 rounded-full flex items-center justify-center text-xl border-4 ${

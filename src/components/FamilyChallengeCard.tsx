@@ -115,7 +115,7 @@ export function FamilyChallengeCard({ variant = "child" }: { variant?: "child" |
         {data.current.standings.map((s) => (
           <li
             key={s.id}
-            className={`flex items-center gap-3 p-3 rounded-2xl border ${
+            className={`flex flex-wrap items-center gap-3 p-3 rounded-2xl border ${
               s.id === data.me ? "border-[#2457A7]/40 bg-[#2457A7]/5" : "border-[#E4D9C8] bg-[#FAF6EE]"
             }`}
           >
@@ -125,7 +125,7 @@ export function FamilyChallengeCard({ variant = "child" }: { variant?: "child" |
             <span className="w-10 h-10 rounded-2xl flex items-center justify-center text-xl shrink-0" style={{ background: `${s.color}22` }}>
               {s.avatar}
             </span>
-            <div className="flex-1 min-w-0">
+            <div className="flex-1 min-w-[170px]">
               <div className="font-extrabold text-[#1F242B] truncate inline-flex items-center gap-1.5">
                 {s.name}
                 {s.is_leader && <Crown className="w-4 h-4 text-[#9A6B16]" />}

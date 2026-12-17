@@ -210,7 +210,7 @@ export function AppShell({
           isParentShell ? "bg-[#1F242B] border-[#1F242B]" : "bg-[#FAF6EE]/92 border-[#E4D9C8]"
         }`}
       >
-        <div className="max-w-[1200px] 2xl:max-w-[1488px] mx-auto px-[16px] sm:px-[24px] h-[68px] flex items-center justify-between gap-[8px]">
+        <div className="max-w-[1200px] 2xl:max-w-[1488px] mx-auto px-[12px] sm:px-[24px] h-[68px] flex items-center justify-between gap-[8px]">
           {/* Brand: name always, tagline only where there is room. */}
           <Link href="/" className="flex items-center gap-[10px] group shrink-0 min-h-[44px] min-w-[44px]">
             <RafiqBrandMark
@@ -254,7 +254,7 @@ export function AppShell({
                   className="flex items-center gap-[6px] px-[8px] min-h-[42px] rounded-[12px] bg-[#FFFDF9] border border-[#E4D9C8] hover:border-[#7A4FB5] text-[13px] sm:text-[14px] font-bold text-[#1F242B]"
                 >
                   <ChildAvatarBadge avatar={activeChild.avatar} size="sm" />
-                  <span className="max-w-[52px] min-[480px]:max-w-[88px] sm:max-w-[128px] 2xl:max-w-[160px] truncate">{activeChild.name}</span>
+                  <span className="max-w-[44px] min-[480px]:max-w-[88px] sm:max-w-[128px] 2xl:max-w-[160px] truncate">{activeChild.name}</span>
                   <Settings className="w-[16px] h-[16px] shrink-0 text-[#7A4FB5]" aria-hidden="true" />
                 </Link>
                 <button
@@ -262,7 +262,7 @@ export function AppShell({
                   onClick={studentLogout}
                   title="تسجيل الخروج"
                   aria-label="تسجيل الخروج"
-                  className="flex items-center justify-center w-[40px] h-[40px] sm:w-[42px] sm:h-[42px] shrink-0 rounded-[12px] bg-[#FFFDF9] border border-[#E4D9C8] hover:border-[#C93B3B] text-[#C93B3B] transition-colors cursor-pointer"
+                  className="flex items-center justify-center w-[38px] h-[38px] sm:w-[42px] sm:h-[42px] shrink-0 rounded-[12px] bg-[#FFFDF9] border border-[#E4D9C8] hover:border-[#C93B3B] text-[#C93B3B] transition-colors cursor-pointer"
                 >
                   <LogOut className="w-[16px] h-[16px] rtl:-scale-x-100" />
                 </button>
@@ -346,7 +346,7 @@ export function AppShell({
                   className={
                     isParentShell
                       ? "flex items-center justify-center gap-[6px] px-[12px] min-h-[42px] shrink-0 rounded-[12px] bg-[#FFFDF9] border border-[#E4D9C8] hover:border-[#C93B3B] text-[13px] font-bold text-[#C93B3B] transition-colors cursor-pointer"
-                      : "flex items-center justify-center w-[40px] h-[40px] sm:w-[42px] sm:h-[42px] shrink-0 rounded-[12px] bg-[#FFFDF9] border border-[#E4D9C8] hover:border-[#C93B3B] text-[#C93B3B] transition-colors cursor-pointer"
+                      : "flex items-center justify-center w-[38px] h-[38px] sm:w-[42px] sm:h-[42px] shrink-0 rounded-[12px] bg-[#FFFDF9] border border-[#E4D9C8] hover:border-[#C93B3B] text-[#C93B3B] transition-colors cursor-pointer"
                   }
                 >
                   <LogOut className="w-[16px] h-[16px] rtl:-scale-x-100" />
@@ -380,7 +380,7 @@ export function AppShell({
               title={kidsMode ? "وضع الصغيرين شغّال — دوس للخط الأصغر" : "تشغيل وضع الصغيرين (خط وأزرار أكبر)"}
               aria-pressed={kidsMode}
               aria-label="وضع الصغيرين"
-              className={`w-[40px] h-[40px] sm:w-[42px] sm:h-[42px] shrink-0 rounded-[12px] border flex items-center justify-center transition-colors cursor-pointer ${
+              className={`hidden min-[480px]:flex w-[38px] h-[38px] sm:w-[42px] sm:h-[42px] shrink-0 rounded-[12px] border items-center justify-center transition-colors cursor-pointer ${
                 kidsMode
                   ? "bg-[#146B5E]/12 border-[#146B5E]/40 text-[#146B5E]"
                   : "bg-[#FFFDF9] border-[#E4D9C8] text-[#5C6370] hover:text-[#1F242B]"
@@ -396,7 +396,7 @@ export function AppShell({
               aria-pressed={theme === "dark"}
               aria-label="الوضع الليلي"
               data-testid="theme-toggle"
-              className={`w-[40px] h-[40px] sm:w-[42px] sm:h-[42px] shrink-0 rounded-[12px] border flex items-center justify-center transition-colors cursor-pointer ${
+              className={`w-[38px] h-[38px] sm:w-[42px] sm:h-[42px] shrink-0 rounded-[12px] border flex items-center justify-center transition-colors cursor-pointer ${
                 theme === "dark"
                   ? "bg-[#146B5E]/12 border-[#146B5E]/40 text-[#146B5E]"
                   : "bg-[#FFFDF9] border-[#E4D9C8] text-[#5C6370] hover:text-[#1F242B]"
@@ -436,7 +436,7 @@ export function AppShell({
               href="/parent"
               title="لأولياء الأمور"
               aria-label="لأولياء الأمور"
-              className="flex w-[40px] h-[40px] sm:w-[42px] sm:h-[42px] shrink-0 rounded-[12px] bg-[#F2EADB] border border-[#E4D9C8] items-center justify-center text-[#5C6370] hover:text-[#1F242B] transition-colors"
+              className="flex w-[38px] h-[38px] sm:w-[42px] sm:h-[42px] shrink-0 rounded-[12px] bg-[#F2EADB] border border-[#E4D9C8] items-center justify-center text-[#5C6370] hover:text-[#1F242B] transition-colors"
             >
               {authenticated ? <ShieldCheck className="w-[16px] h-[16px]" /> : <Lock className="w-[16px] h-[16px]" />}
             </Link>

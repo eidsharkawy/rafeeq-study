@@ -201,7 +201,7 @@ export default function MyBooksPage() {
           ))}
           <p className="text-center text-xs font-bold text-[#5C6370] pb-2">
             خلصت؟{" "}
-            <Link href="/?tab=subjects" className="text-[#2457A7] hover:underline">
+            <Link href="/?tab=subjects" className="inline-flex items-center min-h-[36px] px-2 text-[#2457A7] hover:underline">
               ارجع لموادي
             </Link>{" "}
             وشوف كتبك المختارة.
