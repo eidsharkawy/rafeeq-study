@@ -129,22 +129,16 @@ async function synthesize(
   text: string,
   slow: boolean
 ): Promise<SynthOutcome | null> {
-  // Tier 0 (Arabic only): Phonon local service, primary voice.
-  // Short timeout + permanent disk cache; null falls through immediately.
-  const phononAr = accent === "ar-EG" && hasPhononConfig();
-  if (phononAr) {
-    const phRes = await synthesizeWithPhonon({
-      text,
-      timeoutMs: 15_000,
-    });
-    if (phRes) {
-      return { buffer: phRes.buffer, cacheOnDisk: true, source: "phonon" };
-    }
+  // Arabic is Phonon-only (natural voice, simple Fusha): if Phonon is down
+  // the request stays pending for retry — never a robot/Edge/Google voice.
+  if (accent === "ar-EG") {
+    if (!hasPhononConfig()) return null;
+    const phRes = await synthesizeWithPhonon({ text, timeoutMs: 60_000 });
+    return phRes ? { buffer: phRes.buffer, cacheOnDisk: true, source: "phonon" } : null;
   }
 
-  // Primary (all accents): OpenAI `gpt-4o-mini-tts` natural human-like audio.
-  // A fallback result is not disk cached under the Phonon namespace, so
-  // Phonon is retried next time (its 60s cooldown bounds added latency).
+  // English exception: Phonon is an Arabic model, so real English
+  // pronunciation keeps the English providers below.
   if (hasOpenAiTtsKeys()) {
     const oaRes = await synthesizeWithOpenAiTts({
       text,
@@ -153,57 +147,24 @@ async function synthesize(
       timeoutMs: 12_000,
     });
     if (oaRes) {
-      return {
-        buffer: oaRes.buffer,
-        cacheOnDisk: !phononAr,
-        source: `openai:${oaRes.model}`,
-      };
+      return { buffer: oaRes.buffer, cacheOnDisk: true, source: `openai:${oaRes.model}` };
     }
   }
-
-  // Tier 2: ElevenLabs Flash v2.5 natural human-like audio
   if (hasElevenLabsKeys()) {
     const elRes = await synthesizeWithElevenLabs({
       text,
       voiceId: elevenLabsVoiceForAccent(accent),
       modelId: getElevenLabsShortModel(),
       fallbackModels: ["eleven_v3", "eleven_multilingual_v2"],
-      languageCode: accent === "ar-EG" ? "ar" : "en",
+      languageCode: "en",
       slow,
       timeoutMs: 8000,
     });
     if (elRes) {
-      return {
-        buffer: elRes.buffer,
-        cacheOnDisk: !phononAr,
-        source: `elevenlabs:${elRes.modelId}`,
-      };
+      return { buffer: elRes.buffer, cacheOnDisk: true, source: `elevenlabs:${elRes.modelId}` };
     }
   }
-
-  const allowFallbackDiskCache =
-    !hasOpenAiTtsKeys() && !hasElevenLabsKeys() && !phononAr;
-
-  if (accent === "ar-EG") {
-    const edgeBuf = await synthesizeWithEdgeTts({
-      text,
-      voice: edgeVoiceForAccent("ar-EG"),
-      rate: slow ? "-18%" : "+0%",
-    });
-    if (edgeBuf) {
-      return { buffer: edgeBuf, cacheOnDisk: allowFallbackDiskCache, source: "edge-neural" };
-    }
-
-    const googleArUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(
-      text
-    )}&tl=ar&client=tw-ob${slow ? "&ttsspeed=0.24" : ""}`;
-    const googleArBuf = await fetchAudioBuffer(googleArUrl);
-    if (googleArBuf) {
-      return { buffer: googleArBuf, cacheOnDisk: false, source: "google-fallback" };
-    }
-    return null;
-  }
-
+  const allowFallbackDiskCache = !hasOpenAiTtsKeys() && !hasElevenLabsKeys();
   const edgeEnBuf = await synthesizeWithEdgeTts({
     text,
     voice: edgeVoiceForAccent(accent),
@@ -212,7 +173,6 @@ async function synthesize(
   if (edgeEnBuf) {
     return { buffer: edgeEnBuf, cacheOnDisk: allowFallbackDiskCache, source: "edge-neural" };
   }
-
   if (!slow) {
     const youdaoUrl = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(
       text
@@ -222,7 +182,6 @@ async function synthesize(
       return { buffer: youdaoBuf, cacheOnDisk: allowFallbackDiskCache, source: "youdao" };
     }
   }
-
   const googleUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(
     text
   )}&tl=${accent}&client=tw-ob${slow ? "&ttsspeed=0.24" : ""}`;
@@ -230,7 +189,6 @@ async function synthesize(
   if (googleBuf) {
     return { buffer: googleBuf, cacheOnDisk: allowFallbackDiskCache, source: "google" };
   }
-
   return null;
 }
 
@@ -300,8 +258,8 @@ export async function GET(request: Request) {
   const role = openAiRoleForAccent(accent);
   // Separate namespaces so fallback caches never mask natural-voice upgrades.
   const cacheKey =
-    accent === "ar-EG" && hasPhononConfig()
-      ? `ph-v1:${baseKey}`
+    accent === "ar-EG"
+      ? `ph-v2:${baseKey}`
       : hasOpenAiTtsKeys()
         ? `oa-v1:${getOpenAiTtsModel()}:${getOpenAiVoice(role)}:${baseKey}`
         : hasElevenLabsKeys()
@@ -345,7 +303,11 @@ export async function GET(request: Request) {
 
   const outcome = await task;
   if (!outcome) {
-    return NextResponse.json({ error: "Audio unavailable" }, { status: 404 });
+    // Arabic: Phonon pending — retry later, never a substitute voice.
+    return NextResponse.json(
+      { error: "Audio unavailable", pending: accent === "ar-EG", provider: accent === "ar-EG" ? "phonon" : undefined },
+      { status: accent === "ar-EG" ? 503 : 404 }
+    );
   }
 
   if (outcome.cacheOnDisk) {

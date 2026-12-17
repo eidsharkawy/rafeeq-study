@@ -84,25 +84,25 @@ export function buildFinalTest(): Fact[] {
 
 // ---------- Arabic number words (used for hearing the table) ----------
 
-const ONES = ["صفر", "واحد", "اتنين", "تلاتة", "اربعة", "خمسة", "ستة", "سبعة", "تمانية", "تسعة", "عشرة", "حداشر", "اتناشر"];
+const ONES = ["صفر", "واحد", "اثنان", "ثلاثة", "أربعة", "خمسة", "ستة", "سبعة", "ثمانية", "تسعة", "عشرة", "أحد عشر", "اثنا عشر"];
 const TENS: Record<number, string> = {
-  20: "عشرين",
-  30: "تلاتين",
-  40: "اربعين",
-  50: "خمسين",
-  60: "ستين",
-  70: "سبعين",
-  80: "تمانين",
-  90: "تسعين",
+  20: "عشرون",
+  30: "ثلاثون",
+  40: "أربعون",
+  50: "خمسون",
+  60: "ستون",
+  70: "سبعون",
+  80: "ثمانون",
+  90: "تسعون",
 };
 const TEENS: Record<number, string> = {
-  13: "تلتاشر",
-  14: "اربعتاشر",
-  15: "خمستاشر",
-  16: "ستاشر",
-  17: "سبعتاشر",
-  18: "تمنتاشر",
-  19: "تسعتاشر",
+  13: "ثلاثة عشر",
+  14: "أربعة عشر",
+  15: "خمسة عشر",
+  16: "ستة عشر",
+  17: "سبعة عشر",
+  18: "ثمانية عشر",
+  19: "تسعة عشر",
 };
 
 export function arabicNumberWords(n: number): string {
@@ -113,13 +113,13 @@ export function arabicNumberWords(n: number): string {
     const unit = n % 10;
     return unit === 0 ? TENS[tens] : `${ONES[unit]} و${TENS[tens]}`;
   }
-  if (n === 100) return "مية";
-  if (n < 200) return n === 100 ? "مية" : `مية و${arabicNumberWords(n - 100)}`;
+  if (n === 100) return "مئة";
+  if (n < 200) return n === 100 ? "مئة" : `مئة و${arabicNumberWords(n - 100)}`;
   return String(n);
 }
 
 export function factSpeech(f: Fact): string {
-  return `${arabicNumberWords(f.a)} في ${arabicNumberWords(f.b)} بـ ${arabicNumberWords(factAnswer(f))}`;
+  return `${arabicNumberWords(f.a)} في ${arabicNumberWords(f.b)} يساوي ${arabicNumberWords(factAnswer(f))}`;
 }
 
 export function factSpeechEnglish(f: Fact): string {

@@ -10,7 +10,7 @@ import type { ChildWeeklyReport } from "./weekly-parent-report";
  * no network of its own: providers are injected, so every branch is testable.
  */
 
-export const VOICE_REPORT_VERSION = 2;
+export const VOICE_REPORT_VERSION = 3; // v3: Phonon-only fingerprint, old fallback clips never replay
 /** Edge neural voice already proven in production (summary-audio + /api/tts). */
 export const VOICE_REPORT_EDGE_VOICE = "ar-EG-SalmaNeural";
 export const VOICE_REPORT_EDGE_RATE = "-5%";
@@ -148,7 +148,7 @@ export function buildVoiceReportScript(report: ChildWeeklyReport, extras: VoiceR
 export function voiceReportCacheKey(childId: string, weekFrom: string, script: string): string {
   return crypto
     .createHash("sha256")
-    .update(`voice-report:v${VOICE_REPORT_VERSION}:${childId}:${weekFrom}:${script}`)
+    .update(`voice-report:v${VOICE_REPORT_VERSION}:phonon:${childId}:${weekFrom}:${script}`)
     .digest("hex")
     .slice(0, 40);
 }

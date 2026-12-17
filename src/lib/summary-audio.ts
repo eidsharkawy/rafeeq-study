@@ -5,42 +5,19 @@ import os from "node:os";
 import path from "node:path";
 import { getDb, getLessonSummary } from "./db";
 import {
-  getElevenLabsConfigSignature,
-  getElevenLabsLastError,
-  getElevenLabsLongModel,
-  getElevenLabsVoice,
-  hasElevenLabsKeys,
-  splitTextForElevenLabs,
-  synthesizeBlocksWithElevenLabs,
-} from "./elevenlabs";
-import { synthesizeEgyptianSpeechWithGemini } from "./gemini";
-import {
-  getOpenAiTtsConfigSignature,
-  getOpenAiTtsLastError,
-  hasOpenAiTtsKeys,
-  synthesizeBlocksWithOpenAiTts,
-} from "./openai-tts";
-import {
   getPhononConfigSignature,
   getPhononLastError,
   hasPhononConfig,
   synthesizeBlocksWithPhonon,
 } from "./phonon-tts";
 import {
-  isNaturalSummaryVoice,
-  normalizeEdgeRate,
   resolveSummaryAudioState,
-  shouldRetryNaturalVoice,
   type SummaryAudioState,
 } from "./summary-audio-core";
 
 export type { SummaryAudioState };
-import { concatAndMasterMp3Clips, transcodeWavToMp3 } from "./media-storage";
 import {
-  AR_VOICE,
-  EN_VOICE,
   NATURAL_SPEECH_VERSION,
-  SPEECH_VERSION,
   buildNaturalSummaryBlocks,
   buildSummarySpeech,
   type NaturalSpeechBlock,
@@ -48,17 +25,20 @@ import {
 } from "./summary-speech";
 
 /**
- * Spoken (Egyptian Arabic) version of every lesson summary.
- * Tier 0 / Primary: Phonon (gradium/phonon-40m-ar, CC BY-NC) local service on this server.
- * Fallback 0: OpenAI (`gpt-4o-mini-tts`) natural human-like narration mastered to 128k 44.1kHz MP3.
- * Fallback 1: ElevenLabs (`eleven_v3`) if keys are configured.
- * Fallback 2: Gemini 2.5 Flash Preview TTS (Egyptian Cairene voice).
- * Fallback 3: Free Edge neural TTS (`ar-EG-SalmaNeural`).
+ * Spoken simple-Fusha version of every lesson summary.
+ * Phonon (gradium/phonon-40m-ar, CC BY-NC) natural voice ONLY: if Phonon
+ * is down generation stays pending for retry — never a substitute/robot
+ * voice, and a stale non-Phonon file is never reported playable.
  * Files live next to the database (`data/summary-audio/<folder>-<hash>.mp3`).
  */
 
 function hasNaturalVoiceKeys(): boolean {
-  return hasPhononConfig() || hasOpenAiTtsKeys() || hasElevenLabsKeys();
+  return hasPhononConfig();
+}
+
+/** Only a Phonon file may ever play as summary audio. */
+function isPhononVoice(voice: string | null | undefined): boolean {
+  return String(voice || "").startsWith("phonon:");
 }
 
 const SCHEMA_SQL = `
@@ -94,53 +74,9 @@ export function summaryAudioPath(fileName: string): string {
   return path.join(getSummaryAudioDir(), path.basename(fileName));
 }
 
-const EDGE_LIB_DIR = "/opt/rafeeq-tools/edge-lib";
-
-/** Python with the edge-tts package: EDGE_TTS_PYTHON if set, else python3 (+ the shared lib folder on the server). */
-function pythonBin(): string {
-  return process.env.EDGE_TTS_PYTHON || "python3";
-}
-
-function pythonEnv(): NodeJS.ProcessEnv {
-  const env = { ...process.env };
-  const lib = process.env.EDGE_TTS_LIB || EDGE_LIB_DIR;
-  if (fs.existsSync(lib)) env.PYTHONPATH = env.PYTHONPATH ? `${lib}:${env.PYTHONPATH}` : lib;
-  return env;
-}
-
 function ffmpegBin(name: "ffmpeg" | "ffprobe"): string {
   return process.env.FFMPEG_DIR ? path.join(process.env.FFMPEG_DIR, name) : name;
 }
-
-/** Synthesizes every clip of a manifest (Edge TTS, retries inside). Source is passed with -c so nothing needs deploying. */
-const SYNTH_PY = `
-import asyncio, json, os, sys
-import edge_tts
-
-async def main():
-    m = json.load(open(sys.argv[1], encoding="utf-8"))
-    sem = asyncio.Semaphore(int(m.get("concurrency", 4)))
-    async def one(it):
-        async with sem:
-            err = None
-            for attempt in range(1, 5):
-                try:
-                    await edge_tts.Communicate(it["text"], it["voice"], rate=m["rate"]).save(it["out"])
-                    if os.path.getsize(it["out"]) < 400:
-                        raise RuntimeError("clip too small")
-                    return None
-                except Exception as e:
-                    err = e
-                    await asyncio.sleep(0.8 * attempt)
-            return "%s: %s" % (it["id"], err)
-    res = await asyncio.gather(*[one(i) for i in m["items"]])
-    bad = [r for r in res if r]
-    if bad:
-        print("\\n".join(bad[:5]), file=sys.stderr)
-        sys.exit(1)
-
-asyncio.run(main())
-`;
 
 function run(
   cmd: string,
@@ -185,40 +121,12 @@ function speechForFolder(folderId: string): {
   const title = folderTitle(folderId);
   const pieces = buildSummarySpeech({ title, content: record.content });
   const naturalBlocks = buildNaturalSummaryBlocks({ title, content: record.content });
-  const usingPhonon = hasPhononConfig();
-  const usingOpenAi = !usingPhonon && hasOpenAiTtsKeys();
-  const usingElevenLabs = !usingPhonon && !usingOpenAi && hasElevenLabsKeys();
-  const payload = usingPhonon
-    ? {
-        v: NATURAL_SPEECH_VERSION,
-        provider: "phonon",
-        sig: getPhononConfigSignature(),
-        naturalBlocks,
-      }
-    : usingOpenAi
-      ? {
-          v: NATURAL_SPEECH_VERSION,
-          provider: "openai",
-          sig: getOpenAiTtsConfigSignature(),
-          naturalBlocks,
-        }
-      : usingElevenLabs
-        ? {
-            v: NATURAL_SPEECH_VERSION,
-            provider: "elevenlabs",
-            sig: getElevenLabsConfigSignature(),
-            naturalBlocks,
-          }
-        : {
-            v: SPEECH_VERSION,
-            provider: "gemini-edge",
-            ar: AR_VOICE,
-            en: EN_VOICE,
-            // hash payload only (kept as-is so ready audio stays fresh); synthesis uses normalizeEdgeRate
-            rate: "0%",
-            naturalBlocks,
-            pieces,
-          };
+  const payload = {
+    v: NATURAL_SPEECH_VERSION,
+    provider: "phonon-only-v2",
+    sig: getPhononConfigSignature(),
+    naturalBlocks,
+  };
   const hash = crypto.createHash("sha1").update(JSON.stringify(payload)).digest("hex");
   return { pieces, naturalBlocks, hash };
 }
@@ -281,9 +189,9 @@ export function getSummaryAudioInfo(folderId: string, opts: { schedule?: boolean
   if (!speech) return { state: "none", durationSec: null, updatedAt: null, ...empty };
   const row = getRow(folderId);
   const hasPlayableFile = Boolean(
-    row && row.file_name && fs.existsSync(summaryAudioPath(row.file_name))
+    row && isPhononVoice(row.voice) && row.file_name && fs.existsSync(summaryAudioPath(row.file_name))
   );
-  const naturalVoice = isNaturalSummaryVoice(row?.voice);
+  const naturalVoice = isPhononVoice(row?.voice);
   const naturalKeys = hasNaturalVoiceKeys();
   // A fallback-voice file (Edge/Gemini) is playable but never "fresh" while
   // natural-voice keys exist: it must be regenerated once available.
@@ -295,9 +203,8 @@ export function getSummaryAudioInfo(folderId: string, opts: { schedule?: boolean
   const failedAt = state().lastFail.get(folderId);
   const recentlyFailed = Boolean(failedAt && Date.now() - failedAt <= RETRY_AFTER_FAIL_MS);
   const contentStale = Boolean(row && row.content_hash !== speech.hash);
-  const fallbackRetryDue = hasPlayableFile && !naturalVoice && shouldRetryNaturalVoice({
-    voice: row?.voice, hasNaturalVoiceKeys: naturalKeys, updatedAt: row?.updated_at,
-  });
+  // A stale non-Phonon file must be regenerated with Phonon, never played.
+  const fallbackRetryDue = Boolean(row && row.file_name && !naturalVoice);
   let queuedNow = false;
   if (
     !fresh && !pending && opts.schedule && !recentlyFailed &&
@@ -313,12 +220,10 @@ export function getSummaryAudioInfo(folderId: string, opts: { schedule?: boolean
     recentlyFailed,
     hasFailedRecord: row?.status === "failed",
   });
-  const fallbackReason = hasPlayableFile && !naturalVoice && naturalKeys
+  const fallbackReason = row && !naturalVoice
     ? row?.error ||
-      (hasPhononConfig() ? getPhononLastError()?.reasonAr : null) ||
-      (hasOpenAiTtsKeys() ? getOpenAiTtsLastError()?.reasonAr : null) ||
-      (hasElevenLabsKeys() ? getElevenLabsLastError()?.reasonAr : null) ||
-      "ده صوت عادي مؤقت — الصوت الطبيعي هيتجدد تلقائياً أول ما يبقى متاح"
+      getPhononLastError()?.reasonAr ||
+      "الصوت الطبيعي بيتجهّز — مش هنبدّله بصوت عادي"
     : null;
   const extra = {
     voice: row?.voice || null,
@@ -437,8 +342,8 @@ async function generateSummaryAudio(folderId: string): Promise<void> {
   let naturalFailureReason = "";
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "rafeeq-sumaudio-"));
   try {
-    // Tier 0: Phonon local service (Arabic blocks only), primary voice.
-    // Any failure returns null and the chain below continues without an error.
+    // Phonon natural voice ONLY. Any failure (or missing config) stays
+    // pending for retry and is never substituted with another voice.
     if (hasPhononConfig() && speech.naturalBlocks.length > 0) {
       const phRes = await synthesizeBlocksWithPhonon(
         speech.naturalBlocks.map((b) => ({
@@ -452,179 +357,17 @@ async function generateSummaryAudio(folderId: string): Promise<void> {
         await persistSummaryAudioFile(folderId, hash, outPh, `phonon:${phRes.model}`);
         return;
       }
-      naturalFailureReason =
-        getPhononLastError()?.reasonAr ||
-        "الصوت الطبيعي المحلي (فونون) ما اشتغلش المرة دي، هنحاول تاني تلقائياً";
-      console.error(`[summary-audio] ${folderId} phonon failed: ${naturalFailureReason}`);
-      // Phonon is the summary voice: a failure stays pending for retry and
-      // is never substituted with an ordinary/fallback voice. Any previous
-      // file keeps its old (stale) hash, so it is not reported as fresh.
-      if (existing) {
-        getDb()
-          .prepare("UPDATE summary_audio SET error = ?, updated_at = ? WHERE folder_id = ?")
-          .run(naturalFailureReason.slice(0, 300), new Date().toISOString(), folderId);
-      }
-      throw new Error(naturalFailureReason);
     }
-
-    // Tier 1: OpenAI (`gpt-4o-mini-tts`) natural Egyptian narration
-    if (hasOpenAiTtsKeys() && speech.naturalBlocks.length > 0) {
-      const oaRes = await synthesizeBlocksWithOpenAiTts(
-        speech.naturalBlocks.map((b) => ({
-          text: b.text,
-          role: "ar" as const,
-          pauseAfterMs: b.pauseAfterMs,
-        }))
-      );
-      if (oaRes && oaRes.buffer.length >= 2000) {
-        const outOa = path.join(work, "final-oa.mp3");
-        fs.writeFileSync(outOa, oaRes.buffer);
-        await persistSummaryAudioFile(
-          folderId,
-          hash,
-          outOa,
-          `openai:${oaRes.model}:${oaRes.voice}`
-        );
-        return;
-      }
-      naturalFailureReason =
-        getOpenAiTtsLastError()?.reasonAr ||
-        "الصوت الطبيعي (OpenAI) ما اشتغلش المرة دي، هنحاول تاني تلقائياً";
-      console.error(`[summary-audio] ${folderId} openai failed: ${naturalFailureReason}`);
-    }
-
-    // Tier 2: ElevenLabs human-like neural narration (Egyptian Arabic flow)
-    if (hasElevenLabsKeys() && speech.naturalBlocks.length > 0) {
-      const arVoice = getElevenLabsVoice("ar");
-      const longModel = getElevenLabsLongModel();
-      const elRes = await synthesizeBlocksWithElevenLabs(
-        speech.naturalBlocks.map((b) => ({
-          text: b.text,
-          voiceId: arVoice,
-          pauseAfterMs: b.pauseAfterMs,
-        })),
-        {
-          modelId: longModel,
-          fallbackModels: ["eleven_multilingual_v2", "eleven_flash_v2_5"],
-          languageCode: "ar",
-        }
-      );
-      if (elRes && elRes.buffer.length >= 2000) {
-        const outEl = path.join(work, "final-el.mp3");
-        fs.writeFileSync(outEl, elRes.buffer);
-        await persistSummaryAudioFile(
-          folderId,
-          hash,
-          outEl,
-          `elevenlabs:${elRes.modelId}:${elRes.voiceId}`
-        );
-        return;
-      }
-      const elReason =
-        getElevenLabsLastError()?.reasonAr ||
-        "الصوت الطبيعي (ElevenLabs) ما اشتغلش المرة دي، هنحاول تاني تلقائياً";
-      if (!naturalFailureReason) naturalFailureReason = elReason;
-      console.error(`[summary-audio] ${folderId} elevenlabs failed: ${elReason}`);
-    }
-
-    if (hasNaturalVoiceKeys() && hasPlayableFile && existing && existing.content_hash === hash) {
-      // Keep the old audio playing; just stamp the reason + time so the
-      // natural-voice retry is spaced out (see shouldRetryNaturalVoice)
-      // instead of re-synthesizing a fallback on every attempt.
-      getDb().prepare("UPDATE summary_audio SET error = ?, updated_at = ? WHERE folder_id = ?")
+    naturalFailureReason =
+      getPhononLastError()?.reasonAr ||
+      "الصوت الطبيعي المحلي (فونون) ما اشتغلش المرة دي، هنحاول تاني تلقائياً";
+    console.error(`[summary-audio] ${folderId} phonon pending: ${naturalFailureReason}`);
+    if (existing) {
+      getDb()
+        .prepare("UPDATE summary_audio SET error = ?, updated_at = ? WHERE folder_id = ?")
         .run(naturalFailureReason.slice(0, 300), new Date().toISOString(), folderId);
-      return;
     }
-
-    // Tier 3: Gemini 2.5 Flash Preview TTS (Egyptian Cairene voice)
-    if (speech.naturalBlocks.length > 0) {
-      try {
-        const joinedNatural = speech.naturalBlocks.map((b) => b.text).join("\n\n");
-        const chunks = splitTextForElevenLabs(joinedNatural, 1800);
-        const clips: Array<{ buffer: Buffer; pauseAfterMs: number }> = [];
-        let geminiOk = chunks.length > 0;
-        for (let i = 0; i < chunks.length; i++) {
-          const wav = await synthesizeEgyptianSpeechWithGemini(chunks[i], {
-            voiceName: "Sulafat",
-            timeoutMs: 60_000,
-          });
-          if (!wav) {
-            geminiOk = false;
-            break;
-          }
-          const mp3 = await transcodeWavToMp3(wav);
-          if (!mp3) {
-            geminiOk = false;
-            break;
-          }
-          clips.push({ buffer: mp3, pauseAfterMs: i < chunks.length - 1 ? 250 : 0 });
-        }
-        if (geminiOk && clips.length > 0) {
-          const mastered = await concatAndMasterMp3Clips(clips);
-          if (mastered.length >= 2000) {
-            const outGem = path.join(work, "final-gemini.mp3");
-            fs.writeFileSync(outGem, mastered);
-            await persistSummaryAudioFile(folderId, hash, outGem, "gemini-tts:Sulafat", naturalFailureReason);
-            return;
-          }
-        }
-      } catch {
-        // Fall through cleanly to Edge TTS emergency fallback
-      }
-    }
-
-    // Tier 4: Edge TTS fallback (punctuation-only pieces skipped)
-    const speakable = (t: string) => /[A-Za-z0-9\u0621-\u063A\u0641-\u064A\u0671-\u06D3]/.test(t);
-    const pieces = speech.pieces.filter((p) => p.kind !== "speech" || speakable(p.text));
-    const clipIds = new Map<string, string>();
-    const items: Array<{ id: string; text: string; voice: string; out: string }> = [];
-    for (const p of pieces) {
-      if (p.kind !== "speech") continue;
-      const key = `${p.lang}\u0000${p.text}`;
-      if (clipIds.has(key)) continue;
-      const id = `c${clipIds.size}`;
-      clipIds.set(key, id);
-      items.push({ id, text: p.text, voice: p.lang === "ar" ? AR_VOICE : EN_VOICE, out: path.join(work, `${id}.mp3`) });
-    }
-    if (items.length === 0) throw new Error("no speech in summary");
-    const manifest = path.join(work, "manifest.json");
-    fs.writeFileSync(manifest, JSON.stringify({ rate: normalizeEdgeRate("0%"), concurrency: 6, items }));
-    const synth = await run(pythonBin(), ["-c", SYNTH_PY, manifest], 10 * 60 * 1000, pythonEnv());
-    if (synth.code !== 0) throw new Error(`tts failed: ${synth.stderr.trim().split("\n").slice(-2).join(" | ") || synth.code}`);
-
-    const silenceFiles = new Map<number, string>();
-    const silenceFor = async (ms: number) => {
-      const rounded = Math.max(100, Math.round(ms / 50) * 50);
-      let file = silenceFiles.get(rounded);
-      if (!file) {
-        file = path.join(work, `s${rounded}.mp3`);
-        const r = await run(
-          ffmpegBin("ffmpeg"),
-          ["-y", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", String(rounded / 1000), "-c:a", "libmp3lame", "-b:a", "64k", "-ar", "24000", "-ac", "1", file],
-          60 * 1000
-        );
-        if (r.code !== 0) throw new Error("ffmpeg silence failed");
-        silenceFiles.set(rounded, file);
-      }
-      return file;
-    };
-
-    const lines: string[] = [];
-    for (const p of pieces) {
-      if (p.kind === "speech") lines.push(`file '${path.join(work, `${clipIds.get(`${p.lang}\u0000${p.text}`)}.mp3`)}'`);
-      else lines.push(`file '${await silenceFor(p.ms)}'`);
-    }
-    const list = path.join(work, "list.txt");
-    fs.writeFileSync(list, lines.join("\n"));
-    const out = path.join(work, "final.mp3");
-    const concat = await run(
-      ffmpegBin("ffmpeg"),
-      ["-y", "-f", "concat", "-safe", "0", "-i", list, "-c:a", "libmp3lame", "-b:a", "128k", "-ar", "44100", "-ac", "1", out],
-      5 * 60 * 1000
-    );
-    if (concat.code !== 0 || !fs.existsSync(out)) throw new Error("ffmpeg concat failed");
-
-    await persistSummaryAudioFile(folderId, hash, out, `${AR_VOICE}+${EN_VOICE}`, naturalFailureReason);
+    throw new Error(naturalFailureReason);
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
   }

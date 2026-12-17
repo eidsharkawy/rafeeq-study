@@ -2,19 +2,7 @@ import { GoogleGenAI, Type, type Part } from "@google/genai";
 import { PDFDocument } from "pdf-lib";
 import crypto from "node:crypto";
 import { getSetting, setSetting } from "./db";
-import {
-  getElevenLabsLongModel,
-  getElevenLabsVoice,
-  hasElevenLabsKeys,
-  parseDialogueTurns,
-  synthesizeBlocksWithElevenLabs,
-  synthesizeWithElevenLabs,
-} from "./elevenlabs";
-import {
-  hasOpenAiTtsKeys,
-  synthesizeBlocksWithOpenAiTts,
-  synthesizeWithOpenAiTts,
-} from "./openai-tts";
+import { parseDialogueTurns } from "./elevenlabs";
 import { ensureWavBuffer, transcodeMp3ToWav } from "./media-storage";
 import {
   hasPhononConfig,
@@ -1656,52 +1644,6 @@ export async function generateLessonSummary(params: {
   return result;
 }
 
-const TTS_MODELS = [
-  "gemini-2.5-flash-preview-tts",
-  "gemini-2.5-pro-preview-tts",
-];
-
-/**
- * Gemini 2.5 Flash/Pro TTS with natural simple-Fusha style direction.
- * Returns a WAV buffer or null if no Gemini TTS audio could be generated.
- */
-export async function synthesizeEgyptianSpeechWithGemini(
-  text: string,
-  opts?: { voiceName?: string; timeoutMs?: number }
-): Promise<Buffer | null> {
-  const clean = text.trim();
-  if (!clean) return null;
-  const voiceName = opts?.voiceName || "Sulafat";
-  const result = await generateContentWithRetry(
-    TTS_MODELS[0],
-    {
-      contents: [
-        {
-          role: "user",
-          parts: [
-            {
-              text: `تحدث بفصحى مبسطة دافئة وطبيعية جداً كمعلم محبب يشرح لطفل بحماس وابتسامة ووقفات طبيعية، وانطق أي كلمات إنجليزية بنطق إنجليزي سليم وواضح. اقرأ النص التالي فقط دون أي إضافات:\n\n${clean}`,
-            },
-          ],
-        },
-      ],
-      config: {
-        responseModalities: ["AUDIO"],
-        speechConfig: {
-          voiceConfig: { prebuiltVoiceConfig: { voiceName } },
-        },
-      },
-    },
-    opts?.timeoutMs ?? 60_000,
-    TTS_MODELS
-  );
-  if (!result.inlineAudio?.data) return null;
-  return ensureWavBuffer(
-    Buffer.from(result.inlineAudio.data, "base64"),
-    result.inlineAudio.mimeType
-  );
-}
-
 export async function generateLessonAudioOverview(params: {
   title: string;
   subjectType: SubjectType;
@@ -1769,188 +1711,27 @@ ${params.contextText.slice(0, 8000)}`;
     throw new Error("تعذر إنشاء نص الشرح الصوتي");
   }
 
-  // Tier 0: Phonon local service (Arabic script), primary voice.
-  // Null falls through immediately to OpenAI / ElevenLabs / Gemini.
-  if (hasPhononConfig()) {
-    const blocks =
-      style === "podcast"
-        ? parseDialogueTurns(scriptText).map((turn) => ({
-            text: turn.text,
-            pauseAfterMs: 180,
-          }))
-        : [
-            {
-              text: scriptText,
-              pauseAfterMs: 0,
-            },
-          ];
-
-    if (blocks.length > 0) {
-      const phRes = await synthesizeBlocksWithPhonon(blocks);
-      if (phRes && phRes.buffer.length >= 2000) {
-        return {
-          scriptText,
-          audioBuffer: phRes.buffer,
-          mimeType: "audio/mpeg",
-          ext: "mp3",
-        };
-      }
+  // Phonon natural voice ONLY: if Phonon is down this stays pending for
+  // retry — never an OpenAI/ElevenLabs/Gemini substitute voice.
+  const blocks =
+    style === "podcast"
+      ? parseDialogueTurns(scriptText).map((turn) => ({
+          text: turn.text,
+          pauseAfterMs: 180,
+        }))
+      : [{ text: scriptText, pauseAfterMs: 0 }];
+  if (hasPhononConfig() && blocks.length > 0) {
+    const phRes = await synthesizeBlocksWithPhonon(blocks);
+    if (phRes && phRes.buffer.length >= 2000) {
+      return {
+        scriptText,
+        audioBuffer: phRes.buffer,
+        mimeType: "audio/mpeg",
+        ext: "mp3",
+      };
     }
   }
-
-  // Tier 1: OpenAI (`gpt-4o-mini-tts`) natural Egyptian voices
-  if (hasOpenAiTtsKeys()) {
-    const blocks =
-      style === "podcast"
-        ? parseDialogueTurns(scriptText).map((turn) => ({
-            text: turn.text,
-            role: (turn.speaker === "teacher" ? "teacher" : "student") as "teacher" | "student",
-            pauseAfterMs: 180,
-          }))
-        : [
-            {
-              text: scriptText,
-              role: "ar" as const,
-              pauseAfterMs: 0,
-            },
-          ];
-
-    if (blocks.length > 0) {
-      const oaRes = await synthesizeBlocksWithOpenAiTts(blocks);
-      if (oaRes && oaRes.buffer.length >= 2000) {
-        return {
-          scriptText,
-          audioBuffer: oaRes.buffer,
-          mimeType: "audio/mpeg",
-          ext: "mp3",
-        };
-      }
-    }
-  }
-
-  // Tier 2: ElevenLabs human-like voices (`eleven_v3`)
-  if (hasElevenLabsKeys()) {
-    const longModel = getElevenLabsLongModel();
-    const blocks =
-      style === "podcast"
-        ? parseDialogueTurns(scriptText).map((turn) => ({
-            text: turn.text,
-            voiceId:
-              turn.speaker === "teacher"
-                ? getElevenLabsVoice("teacher")
-                : getElevenLabsVoice("student"),
-            pauseAfterMs: 180,
-          }))
-        : [
-            {
-              text: scriptText,
-              voiceId: getElevenLabsVoice("ar"),
-              pauseAfterMs: 0,
-            },
-          ];
-
-    if (blocks.length > 0) {
-      const elRes = await synthesizeBlocksWithElevenLabs(blocks, {
-        modelId: longModel,
-        fallbackModels: ["eleven_multilingual_v2", "eleven_flash_v2_5"],
-        languageCode: "ar",
-      });
-      if (elRes && elRes.buffer.length >= 2000) {
-        return {
-          scriptText,
-          audioBuffer: elRes.buffer,
-          mimeType: "audio/mpeg",
-          ext: "mp3",
-        };
-      }
-    }
-  }
-
-  // Tier 2: Gemini 2.5 Flash/Pro TTS with Egyptian Cairene direction
-  let audioResult: { inlineAudio: { data: string; mimeType: string } | null } | null = null;
-
-  if (style === "podcast") {
-    try {
-      audioResult = await generateContentWithRetry(
-        TTS_MODELS[0],
-        {
-          contents: [
-            {
-              role: "user",
-              parts: [
-                {
-                  text: `اقرأ الحوار التعليمي التالي بفصحى مبسطة دافئة وطبيعية جداً بصوتين معبرين محببين للأطفال، مع نطق سليم لأي كلمات إنجليزية:\n\n${scriptText}`,
-                },
-              ],
-            },
-          ],
-          config: {
-            responseModalities: ["AUDIO"],
-            speechConfig: {
-              multiSpeakerVoiceConfig: {
-                speakerVoiceConfigs: [
-                  {
-                    speaker: "الأستاذ",
-                    voiceConfig: { prebuiltVoiceConfig: { voiceName: "Orus" } },
-                  },
-                  {
-                    speaker: "سلمى",
-                    voiceConfig: { prebuiltVoiceConfig: { voiceName: "Sulafat" } },
-                  },
-                ],
-              },
-            },
-          },
-        },
-        45000,
-        TTS_MODELS
-      );
-    } catch (err) {
-      // Quota exhausted: a second (single-voice) attempt would fail the same way
-      if (err instanceof GeminiQuotaError) throw err;
-      audioResult = null;
-    }
-  }
-
-  if (!audioResult?.inlineAudio) {
-    audioResult = await generateContentWithRetry(
-      TTS_MODELS[0],
-      {
-        contents: [
-          {
-            role: "user",
-            parts: [
-              {
-                text: `اقرأ الشرح التعليمي التالي بفصحى مبسطة دافئة وودودة كمعلم يشرح لطفل بحماس، مع نطق سليم لأي كلمات إنجليزية:\n\n${scriptText}`,
-              },
-            ],
-          },
-        ],
-        config: {
-          responseModalities: ["AUDIO"],
-          speechConfig: {
-            voiceConfig: { prebuiltVoiceConfig: { voiceName: "Sulafat" } },
-          },
-        },
-      },
-      45000,
-      TTS_MODELS
-    );
-  }
-
-  if (!audioResult?.inlineAudio?.data) {
-    throw new Error("لم يُرجع نموذج الصوت بيانات صوتية صالحة");
-  }
-
-  const rawBuf = Buffer.from(audioResult.inlineAudio.data, "base64");
-  const wavBuffer = ensureWavBuffer(rawBuf, audioResult.inlineAudio.mimeType);
-
-  return {
-    scriptText,
-    audioBuffer: wavBuffer,
-    mimeType: "audio/wav",
-    ext: "wav",
-  };
+  throw new Error("الصوت الطبيعي بيتجهّز دلوقتي، حاول تاني بعد شوية");
 }
 
 /**
@@ -2118,50 +1899,15 @@ ${params.contextText.slice(0, 9000)}`;
   return { title: clean(parsed.title, 90) || params.title, slides };
 }
 
-/** Step 2: one TTS call per slide narration. Uses Phonon (Arabic) first, then OpenAI, ElevenLabs, Gemini 2.5 TTS. Returns a WAV buffer. */
+/** Step 2: one TTS call per slide narration. Phonon natural voice ONLY; pending on failure. Returns a WAV buffer. */
 export async function generateSlideNarration(text: string): Promise<Buffer> {
   if (hasPhononConfig()) {
-    const phRes = await synthesizeWithPhonon({
-      text,
-      timeoutMs: 60_000,
-    });
+    const phRes = await synthesizeWithPhonon({ text, timeoutMs: 120_000 });
     if (phRes) {
       const wav = await transcodeMp3ToWav(phRes.buffer, 60_000);
       if (wav && wav.length > 100) return wav;
     }
   }
-
-  if (hasOpenAiTtsKeys()) {
-    const oaRes = await synthesizeWithOpenAiTts({
-      text,
-      role: "ar",
-      timeoutMs: 45_000,
-    });
-    if (oaRes) {
-      const wav = await transcodeMp3ToWav(oaRes.buffer, 60_000);
-      if (wav && wav.length > 100) return wav;
-    }
-  }
-
-  if (hasElevenLabsKeys()) {
-    const elRes = await synthesizeWithElevenLabs({
-      text,
-      voiceId: getElevenLabsVoice("ar"),
-      modelId: getElevenLabsLongModel(),
-      fallbackModels: ["eleven_multilingual_v2", "eleven_flash_v2_5"],
-      languageCode: "ar",
-      timeoutMs: 45_000,
-    });
-    if (elRes) {
-      const wav = await transcodeMp3ToWav(elRes.buffer, 60_000);
-      if (wav && wav.length > 100) return wav;
-    }
-  }
-
-  const wav = await synthesizeEgyptianSpeechWithGemini(text, {
-    voiceName: "Sulafat",
-    timeoutMs: 90_000,
-  });
-  if (!wav) throw new Error("لم يُرجع نموذج الصوت بيانات صوتية صالحة");
-  return wav;
+  throw new Error("الصوت الطبيعي بيتجهّز دلوقتي، حاول تاني بعد شوية");
 }
+

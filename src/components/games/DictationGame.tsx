@@ -70,23 +70,9 @@ export function DictationGame({
         speakEnglish(item.speak_text, { slow, accent: settings.ttsAccent });
         return;
       }
-      void speakArabicAudio(item.speak_text, { slow }).then((r) => {
-        if (r.spoken || r.cancelled) return;
-        // Server Arabic TTS unavailable: fall back to a device Arabic voice.
-        try {
-          const synth = window.speechSynthesis;
-          if (!synth) return;
-          synth.cancel();
-          const utter = new SpeechSynthesisUtterance(item.speak_text);
-          utter.lang = "ar-EG";
-          utter.rate = slow ? 0.65 : 0.9;
-          const voice = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith("ar"));
-          if (voice) utter.voice = voice;
-          synth.speak(utter);
-        } catch {
-          /* no voice at all: hint still lets the child play */
-        }
-      });
+      // Phonon-only Arabic: if unavailable it stays pending for retry —
+      // never the browser robot voice.
+      void speakArabicAudio(item.speak_text, { slow });
     },
     [settings.ttsAccent]
   );
