@@ -883,7 +883,7 @@ export function BattleProvider({
                       aria-pressed={active}
                       title={t.label}
                       aria-label={`اختيار ${t.label}`}
-                      className={`h-6 rounded-full px-1.5 text-[11px] font-extrabold transition-all cursor-pointer inline-flex items-center gap-0.5 ${
+                      className={`h-9 min-w-9 rounded-full px-1.5 text-[11px] font-extrabold transition-all cursor-pointer inline-flex items-center gap-0.5 ${
                         active
                           ? "bg-[#1F242B] text-white shadow-xs scale-105"
                           : "bg-white/75 text-[#5C6370] border border-[#E4D9C8] hover:border-[#1F242B]/40"

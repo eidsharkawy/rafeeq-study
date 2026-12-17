@@ -127,7 +127,7 @@ export function TimesHub({ compact = false }: { compact?: boolean }) {
           })}
         </div>
 
-        <div className={`grid gap-3 ${compact ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-2 lg:grid-cols-4"}`}>
+        <div className={`grid gap-3 ${compact ? "grid-cols-1 min-[480px]:grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4" : "grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4"}`}>
           <HubAction
             href={canSpeed ? "/times-tables/speed" : undefined}
             icon={<Zap className="w-5 h-5" />}

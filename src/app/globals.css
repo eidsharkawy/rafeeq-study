@@ -2600,3 +2600,86 @@ html[data-density="simple"] .ds-advanced { display: none; }
     backdrop-filter: blur(4px);
   }
 }
+
+/* ---------- بنك الأخطاء: صفحة واسعة، السؤال والإجابات في الشاشة ----------
+   كان عمود ضيق مكدّس (معركة + قائمة + ملحوظة + مادة مكررة + سؤال)
+   فالإجابات اللي تحت بتتقص ورا التنقل السفلي على التابلت واللابتوب.
+   دلوقتي: معركة بعرض الصفحة، وتحت عمود تحكم (قائمة/ملحوظة/نتيجة/
+   التالي) جنب عمود السؤال على التابلت واللابتوب، وعمود واحد مضغوط
+   على الجوال. الإجابات عمودين دايماً عشان الأربعة يبانوا. */
+.smart-bank-layout {
+  display: grid;
+  gap: 10px;
+  grid-template-areas: "battle" "select" "note" "question" "feedback" "next";
+}
+.smart-bank-layout .sb-battle { grid-area: battle; }
+.smart-bank-layout .sb-select { grid-area: select; }
+.smart-bank-layout .sb-note { grid-area: note; }
+.smart-bank-layout .sb-question { grid-area: question; }
+.smart-bank-layout .sb-feedback { grid-area: feedback; }
+.smart-bank-layout .sb-next { grid-area: next; }
+.smart-bank-layout .sb-question .grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.smart-bank-layout .sb-feedback > div { padding: 10px 12px; }
+@media (min-width: 768px) {
+  .smart-bank-layout {
+    grid-template-columns: minmax(270px, 1fr) 1.65fr;
+    grid-template-areas:
+      "battle battle"
+      "select question"
+      "note question"
+      "feedback question"
+      "next question";
+    align-items: start;
+  }
+}
+/* شاشات قصيرة: شرايح الإحصاء تختفي والملحوظة تتضغط، عشان الإجابات
+   وزر التالي يفضلوا فوق التنقل السفلي من غير سكرول صفحة. */
+@media (max-height: 760px) {
+  .smart-bank-stats { display: none; }
+  .smart-bank-note { padding-block: 6px; font-size: 12px; }
+}
+@media (max-height: 760px) {
+  .smart-bank-layout { gap: 8px; padding: 10px; }
+  .smart-bank-layout .sb-question .rafiq-question-prompt { font-size: 16px; line-height: 1.45; }
+  .smart-bank-layout .sb-question .rafiq-question-option {
+    min-height: 44px; padding: 6px 10px; font-size: 15px; line-height: 1.35;
+  }
+  .smart-bank-layout .sb-select select { min-height: 40px; padding-block: 6px; }
+}
+@media (max-height: 700px) {
+  /* الملحوظة شرح مكرر لاسم الدرس في القائمة: تخفى في القصير بس */
+  .smart-bank-note { display: none; }
+  .rafiq-battle-picker { display: none; }
+}
+@media (max-width: 767px) {
+  /* بعد الإجابة على الجوال: التالي ثابت فوق التنقل السفلي دايماً باين */
+  .smart-bank-layout .sb-next {
+    position: fixed;
+    inset-inline: 16px;
+    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+    z-index: 35;
+    width: auto;
+    box-shadow: 0 8px 24px rgba(31, 36, 43, 0.22);
+  }
+}
+/* عنوان المعركة ما يزحمش الشخصيات على الشاشات الضيقة */
+.rafiq-battle-strip h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 42vw;
+}
+/* الجولة التعريفية ما تقاطعش شاشات الأسئلة (معركة/بنك أخطاء) */
+body:has(.rafiq-battle-strip) .rafiq-guided-tour,
+body:has(.smart-bank-layout) .rafiq-guided-tour { display: none; }
+@media (max-width: 767px) {
+  .smart-bank-layout .sb-feedback {
+    position: fixed;
+    inset-inline: 16px;
+    bottom: calc(148px + env(safe-area-inset-bottom, 0px));
+    z-index: 35;
+  }
+  .smart-bank-layout .sb-feedback > div { box-shadow: 0 8px 24px rgba(31, 36, 43, 0.18); }
+}

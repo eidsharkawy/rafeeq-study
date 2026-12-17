@@ -55,11 +55,11 @@ function PlayerBar({ p, me, crown }: { p: Player; me: string | null; crown: bool
       className={`p-3.5 rounded-2xl border ${p.id === me ? "border-[#2457A7]/40 bg-[#2457A7]/5" : "border-[#E4D9C8] bg-[#FAF6EE]"}`}
       data-testid={`sibling-player-${p.id}`}
     >
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <span className="w-11 h-11 rounded-2xl flex items-center justify-center text-2xl shrink-0" style={{ background: `${p.color}22` }}>
           {p.avatar}
         </span>
-        <div className="flex-1 min-w-0">
+        <div className="flex-1 min-w-[170px]">
           <div className="font-extrabold text-[#1F242B] flex items-center gap-1.5 min-w-0">
             <span className="truncate">{p.name}</span>
             {crown && <Crown className="w-5 h-5 shrink-0 text-[#9A6B16]" />}

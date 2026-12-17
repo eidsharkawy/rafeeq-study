@@ -72,11 +72,11 @@ export default function ExamTomorrowPage() {
                 const Icon = KIND_ICONS[step.kind] || BookOpenCheck;
                 const isDone = done.has(i);
                 return (
-                  <li key={i} className={`tactile-card rounded-3xl p-4 flex items-center gap-3 ${isDone ? "opacity-60" : ""}`}>
+                  <li key={i} className={`tactile-card rounded-3xl p-4 flex flex-wrap items-center gap-3 ${isDone ? "opacity-60" : ""}`}>
                     <span className="w-11 h-11 rounded-2xl bg-[#2457A7]/10 text-[#2457A7] flex items-center justify-center shrink-0">
                       <Icon className="w-5 h-5" aria-hidden="true" />
                     </span>
-                    <div className="flex-1 min-w-0">
+                    <div className="flex-1 min-w-[180px]">
                       <p className={`font-extrabold text-[#1F242B] ${isDone ? "line-through" : ""}`}>{step.title}</p>
                       <p className="text-xs font-bold text-[#5C6370]">{step.detail} · {step.minutes} دقيقة</p>
                     </div>

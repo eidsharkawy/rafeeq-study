@@ -129,7 +129,7 @@ export default function LibraryPage() {
               كل كتاب PDF بيترفع بيتحفظ هنا مرة واحدة لطلاب نفس الصف، وكل طالب يختار من «اختيار كتبي» الكتب اللي تظهر عنده. تقدر تفتح كتابك أو تنزّله، أو تحل واجب من صفحاته على طول.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2 shrink-0">
+          <div className="flex flex-wrap gap-2 min-w-0 max-w-full">
           <Link
             href="/my-books"
             data-testid="my-books-link-library"
