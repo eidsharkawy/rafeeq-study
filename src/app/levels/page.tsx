@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Baby, ChevronLeft, School, ScrollText, Volume2, VolumeX, Map as MapIcon, Palette } from "lucide-react";
+import { Baby, BookOpenCheck, ChevronLeft, School, ScrollText, Volume2, VolumeX, Map as MapIcon, Palette } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { LevelsMapCard } from "@/components/LevelsMapCard";
 import { GamificationPanel } from "@/components/GamificationPanel";
@@ -59,6 +59,24 @@ export default function LevelsPage() {
         <h2 className="text-base sm:text-lg font-extrabold text-[#1F242B] flex items-center gap-2"><Palette className="w-5 h-5 text-[#7A4FB5]" aria-hidden="true" /> إعداداتي وشكل التطبيق والصوت</h2>
         <StudentThemePicker />
         <div className="border-t border-[#E4D9C8] pt-4 space-y-4">
+        <Link
+          href="/my-books"
+          data-testid="my-books-link-settings"
+          className="tactile-card tactile-card-interactive flex min-h-[72px] items-center gap-3 rounded-3xl p-4 text-right"
+        >
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#146B5E]/12 text-[#146B5E]">
+            <BookOpenCheck className="h-6 w-6" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex flex-wrap items-center gap-2 font-extrabold text-[#1F242B]">
+              اختيار كتبي
+            </span>
+            <span className="mt-0.5 block text-sm font-bold text-[#5C6370]">
+              علّم على الكتب اللي تظهر عندك في كل مادة، وشيل اللي مش بتذاكر منه
+            </span>
+          </span>
+          <ChevronLeft className="h-5 w-5 shrink-0 text-[#146B5E]" aria-hidden="true" />
+        </Link>
         <Link
           href="/my-history"
           data-testid="my-history-link-settings"

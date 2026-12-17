@@ -59,8 +59,10 @@ export interface Folder {
   description: string;
   sort_order: number;
   created_at: string;
-  /** True when the active child hid this book/subject from their own view. */
+  /** True when effectively hidden for the active child (itself or an ancestor book unchecked). */
   hidden?: boolean;
+  /** True only when this exact folder was unchecked (not via an ancestor). */
+  hidden_direct?: boolean;
   /** Content lives in the shared grade library. */
   shared?: boolean;
   /** Kept PDF whose first page is this subject's cover ('' = none, icon fallback). */

@@ -32,6 +32,7 @@ import type {
 } from "@/lib/types";
 import { keepOriginalPdf } from "@/lib/book-upload-client";
 import { SUBJECT_META } from "../SubjectBadge";
+import { normalizeBookName } from "@/lib/book-selection-core";
 import { useApp } from "../AppProvider";
 
 export interface SubLessonTarget {
@@ -155,6 +156,22 @@ export function BookSplitterPanel({
   );
 
   const selectedUnits = useMemo(() => units.filter((u) => u.selected), [units]);
+
+  // A second book for the same subject is saved as its own independent book,
+  // but it must carry a distinct name so students can tell the books apart
+  // in «اختيار كتبي» (e.g. «العلوم — الامتحان» vs «العلوم — الأضواء»).
+  const duplicateBookName = useMemo(() => {
+    if (destMode !== "new_subject" || createdBookFolderId) return null;
+    const key = normalizeBookName(bookTitle);
+    if (!key) return null;
+    const hit = folders.find(
+      (f) =>
+        f.kind === "subject" &&
+        (f.parent_id || null) === (parentGradeId || null) &&
+        normalizeBookName(f.name) === key
+    );
+    return hit ? hit.name : null;
+  }, [destMode, createdBookFolderId, bookTitle, folders, parentGradeId]);
 
   const handlePickPdf = async (file: File | undefined) => {
     if (!file) return;
@@ -775,6 +792,12 @@ export function BookSplitterPanel({
 
   const handleRunAllSelected = async (extractWithAi: boolean) => {
     if (!pdfFile || selectedUnits.length === 0) return;
+    if (duplicateBookName) {
+      setAnalyzeError(
+        `فيه كتاب موجود بنفس الاسم «${duplicateBookName}». الكتاب الجديد هيتحفظ لوحده من غير ما يندمج معاه، بس غيّر اسمه لاسم مميز زي «${bookTitle.trim()} — اسم السلسلة» قبل الحفظ.`
+      );
+      return;
+    }
     setRunningQueue(true);
     cancelRequestedRef.current = false;
 
@@ -1021,6 +1044,14 @@ export function BookSplitterPanel({
               </select>
             </div>
           </div>
+
+          {duplicateBookName && (
+            <div className="p-3.5 rounded-2xl bg-[#E6A817]/15 border border-[#E6A817]/40 text-xs sm:text-sm font-bold text-[#8B6207]" role="alert">
+              فيه كتاب موجود بنفس الاسم «{duplicateBookName}». الكتاب الجديد هيتحفظ كتاب مستقل
+              لوحده ومش هيندمج مع الموجود ولا هيبوّظ تقدمه، بس لازم اسم مميز عشان الطالب يميزه
+              في «اختيار كتبي» — زي «{bookTitle.trim()} — الأضواء» أو «{bookTitle.trim()} — الامتحان».
+            </div>
+          )}
 
           {/* Toolbar: Global Offset, Select All, Sub-lessons, Chunk size */}
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-bold">

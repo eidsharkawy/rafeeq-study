@@ -7,6 +7,7 @@ import {
   getDb,
   getWeakWords,
   getWordsByFolder,
+  hiddenFolderExclusion,
   searchStudyContent,
   wordsWithProgressSql,
 } from "@/lib/db";
@@ -39,14 +40,15 @@ export async function GET(request: Request) {
 
   const db = getDb();
   const owners = contentOwnerIdsForChild(childId);
+  const hidden = hiddenFolderExclusion(childId, "w.folder_id");
   const words = db
     .prepare(
       `SELECT w.* FROM ${wordsWithProgressSql()} w
        JOIN folders f ON w.folder_id = f.id
-       WHERE f.child_id IN (${owners.map(() => "?").join(",")})
+       WHERE f.child_id IN (${owners.map(() => "?").join(",")})${hidden.clause}
        ORDER BY w.created_at DESC`
     )
-    .all(childId, ...owners);
+    .all(childId, ...owners, ...hidden.params);
   return NextResponse.json({ words });
 }
 

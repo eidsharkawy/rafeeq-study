@@ -96,7 +96,7 @@ function Inner() {
       .then((data) => {
         if (!active || !Array.isArray(data?.folders)) return;
         const sci = (data.folders as FolderWithStats[]).find(
-          (f) => f.kind === "subject" && f.subject_type === "science"
+          (f) => f.kind === "subject" && f.subject_type === "science" && !f.hidden
         );
         if (!sci) {
           setCurriculumLabs([]);

@@ -17,6 +17,7 @@ import {
   GraduationCap,
   Library,
   LibraryBig,
+  BookOpenCheck,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { AppShell } from "@/components/AppShell";
@@ -150,8 +151,8 @@ export default function HomePage() {
 
   const firstPlayableEnglish = useMemo(
     () =>
-      folders.find((f) => f.subject_type === "english" && f.words_count > 0 && f.kind === "unit") ||
-      folders.find((f) => f.subject_type === "english" && f.words_count > 0) ||
+      folders.find((f) => !f.hidden && f.subject_type === "english" && f.words_count > 0 && f.kind === "unit") ||
+      folders.find((f) => !f.hidden && f.subject_type === "english" && f.words_count > 0) ||
       null,
     [folders]
   );
@@ -163,9 +164,9 @@ export default function HomePage() {
   }, [folders]);
 
   const addableFolders = useMemo(() => {
-    const units = folders.filter((f) => f.kind === "unit");
+    const units = folders.filter((f) => f.kind === "unit" && !f.hidden);
     if (units.length > 0) return units;
-    const subjects = folders.filter((f) => f.kind === "subject");
+    const subjects = folders.filter((f) => f.kind === "subject" && !f.hidden);
     if (subjects.length > 0) return subjects;
     return folders;
   }, [folders]);
@@ -541,7 +542,15 @@ export default function HomePage() {
                     مكتبة مشتركة لكل طلاب الصف. أي كتاب مش بتستخدمه اخفيه من عندك بس.
                   </p>
                 )}
-                <div className="mt-2">
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <Link
+                    href="/my-books"
+                    data-testid="my-books-link-subjects"
+                    className="tactile-btn tactile-btn-teal min-h-[44px] px-4 rounded-2xl text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5"
+                  >
+                    <BookOpenCheck className="w-4 h-4" aria-hidden="true" />
+                    <span>اختيار كتبي</span>
+                  </Link>
                   <ShowHiddenToggle
                     count={hiddenSubjectsCount}
                     showing={showHidden}
