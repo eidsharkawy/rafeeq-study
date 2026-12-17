@@ -7,10 +7,12 @@ const read = (p: string) => fs.readFileSync(path.join(process.cwd(), p), "utf8")
 describe("competition number labels", () => {
   it("distinguishes daily-challenge points from the weekly score out of 100", () => {
     const page = read("src/app/challenges/page.tsx");
-    expect(page).toContain("ترتيب العيلة — نقاط تحدي اليوم");
+    expect(page).toContain("ترتيب العيلة");
+    expect(page).toContain("نتيجة الأسبوع من ١٠٠");
+    expect(page).toContain("week_result");
     expect(page).toContain("نقاط تحدي اليوم الأسبوع ده");
     expect(page).toContain("إجمالي التحدي");
-    expect(page).toContain("مش نتيجة الأسبوع من ١٠٠");
+    expect(page).toContain("رقم تاني خالص");
   });
 
   it("labels week score, today points, and answered counts with their period", () => {

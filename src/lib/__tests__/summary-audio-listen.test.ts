@@ -168,17 +168,15 @@ describe("listening XP server tracking", () => {
     expect(last.xpTodayLesson).toBe(0);
   });
 
-  it("daily cap is 30 listening XP across lessons", () => {
+  it("no daily listening XP cap across lessons (competition bonus still capped at 10)", () => {
     seedChild("kid-cap");
     const base = Date.now();
-    // Four 600s lessons (20 XP each uncapped) listened fully, spaced in time.
     let last = listen("kid-cap", "folder-c1", 600, 600, base);
     expect(last.xpTodayTotal).toBe(20);
     last = listen("kid-cap", "folder-c2", 600, 600, base + 700_000);
-    expect(last.xpTodayTotal).toBe(30); // capped, not 40
+    expect(last.xpTodayTotal).toBe(40);
     last = listen("kid-cap", "folder-c3", 600, 600, base + 1_400_000);
-    expect(last.xpTodayTotal).toBe(30);
-    expect(last.xpGranted).toBe(0);
+    expect(last.xpTodayTotal).toBe(60);
   });
 
   it("competition activity carries listeningXp separately from answered/correct", () => {

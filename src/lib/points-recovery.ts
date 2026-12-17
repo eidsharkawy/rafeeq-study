@@ -3,7 +3,6 @@ import { dayKey } from "./dates";
 import { awardActivityXp } from "./gamification";
 import {
   POINTS_PER_MISTAKE,
-  RECOVERY_DAILY_CAP,
   nextRecoveryState,
   type RecoveryState,
 } from "./points-recovery-core";
@@ -99,7 +98,7 @@ function seedExistingMistakes(childId: string) {
 /**
  * Legacy settlement: pending points sitting on an already-mastered
  * question (correct_streak >= 2) were earned by documented correct
- * answers but blocked by the daily cap before this fix. Pay them in
+ * answers but blocked before this fix. Pay them in
  * full once and clear the pending row, so the counter never promises
  * points no queue can reach. Idempotent: settled rows have pending 0.
  * Returns total points settled.
@@ -170,13 +169,11 @@ export function recordRecoveryAnswer(
     }
     const pending = prev?.pending ?? 0;
     if (pending <= 0) return { recoveredPoints: 0, pendingPoints: 0 };
-    // Mastered (two correct in a row, any path): pay the full remainder
-    // even if today's cap is spent — the question leaves the open
-    // notebook, so capped points would be stranded forever (the
-    // 2026-12-14 bug: 201 points pending on 67 mastered questions).
+    // Mastered (two correct in a row, any path): pay the full remainder.
+    // No daily recovery cap either way.
     const granted = opts?.mastered
       ? awardActivityXp(childId, "recovery-mastery", pending, questionId, Number.MAX_SAFE_INTEGER)
-      : awardActivityXp(childId, "recovery", pending, questionId, RECOVERY_DAILY_CAP);
+      : awardActivityXp(childId, "recovery", pending, questionId);
     const next = nextRecoveryState(prev, { type: "correct", granted, today });
     writeState(childId, questionId, next);
     return { recoveredPoints: granted, pendingPoints: next.pending };
@@ -190,10 +187,7 @@ export interface RecoverySummary {
   pendingPoints: number;
   pendingQuestions: number;
   pointsPerMistake: number;
-  dailyCap: number;
   recoveredToday: number;
-  /** Pre-mastery recovery points still grantable today under the cap. */
-  capRemainingToday: number;
   /** Per-question pending points, for chips in the notebook list. */
   byQuestion: Record<string, number>;
 }
@@ -225,29 +219,23 @@ export function getRecoverySummary(childId: string): RecoverySummary {
     pendingPoints += Number(r.pending || 0);
   }
   let recoveredToday = 0;
-  let capUsedToday = 0;
   try {
     const row = d
       .prepare(
-        `SELECT COALESCE(SUM(xp), 0) AS n,
-                COALESCE(SUM(CASE WHEN kind = 'recovery' THEN xp ELSE 0 END), 0) AS capped
+        `SELECT COALESCE(SUM(xp), 0) AS n
          FROM xp_events
          WHERE child_id = ? AND kind IN ('recovery', 'recovery-mastery', 'recovery-settlement') AND day = ?`
       )
-      .get(childId, dayKey()) as { n: number; capped: number };
+      .get(childId, dayKey()) as { n: number };
     recoveredToday = Number(row.n || 0);
-    capUsedToday = Number(row.capped || 0);
   } catch {
     recoveredToday = 0;
-    capUsedToday = 0;
   }
   return {
     pendingPoints,
     pendingQuestions: rows.length,
     pointsPerMistake: POINTS_PER_MISTAKE,
-    dailyCap: RECOVERY_DAILY_CAP,
     recoveredToday,
-    capRemainingToday: Math.max(0, RECOVERY_DAILY_CAP - capUsedToday),
     byQuestion,
   };
 }

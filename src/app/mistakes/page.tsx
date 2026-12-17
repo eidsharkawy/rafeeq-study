@@ -31,9 +31,7 @@ interface Notebook {
     pendingPoints: number;
     pendingQuestions: number;
     pointsPerMistake: number;
-    dailyCap: number;
     recoveredToday: number;
-    capRemainingToday?: number;
   };
   openCount: number;
   masteredCount: number;

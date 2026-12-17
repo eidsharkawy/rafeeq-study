@@ -9,14 +9,13 @@
  * A wrong answer inside a recovery test loses nothing extra: the pending
  * points stay waiting. Anti-farming: pending never stacks above one
  * mistake's worth per question, a question recovered today cannot create
- * new pending points until tomorrow, and pre-mastery recovery XP has a
- * daily cap. Mastering the question (two correct in a row, any source)
+ * new pending points until tomorrow. There is no daily recovery XP cap.
+ * Mastering the question (two correct in a row, any source)
  * always pays the full remainder: a mastered question leaves the open
  * notebook, so capping its points would strand them with no way back.
  */
 
 export const POINTS_PER_MISTAKE = 3;
-export const RECOVERY_DAILY_CAP = 30;
 
 /** Sources that are themselves a re-test of known mistakes. */
 export const RECOVERY_SOURCES = new Set(["mistakes", "saturday-test", "smart-bank"]);
@@ -32,9 +31,8 @@ export type RecoveryEvent =
   | { type: "correct"; granted: number; today: string };
 
 /**
- * Next pending-points state for one question. `granted` on a correct answer
- * is how much XP the daily cap actually allowed (0..pending); any remainder
- * stays pending for a later day.
+ * Next pending-points state for one question. `granted` is the XP returned
+ * (0..pending); any remainder stays pending.
  */
 export function nextRecoveryState(
   prev: RecoveryState | null,

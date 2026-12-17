@@ -9,6 +9,7 @@ import { RafiqState } from "@/components/RafiqState";
 import { useApp } from "@/components/AppProvider";
 import { FEATURE_GROUPS, searchFeatures, type FeatureEntry } from "@/lib/feature-catalog";
 import { markFeatureSeen } from "@/lib/new-features";
+import { isKgGrade } from "@/lib/grades";
 
 /**
  * «اكتشف»: every feature reachable by name. Search matches Arabic
@@ -24,10 +25,10 @@ export default function DiscoverPage() {
 
   const results = useMemo(
     () =>
-      searchFeatures(query, { audience: authenticated ? "all" : "kid", simple }).filter(
+      searchFeatures(query, { audience: authenticated ? "all" : "kid", simple, isKg: isKgGrade(activeChild?.grade_level) }).filter(
         (f) => f.flag !== "teacherClasses" || teacherClassesEnabled
       ),
-    [query, authenticated, simple, teacherClassesEnabled]
+    [query, authenticated, simple, teacherClassesEnabled, activeChild?.grade_level]
   );
   const searching = query.trim().length > 0;
 

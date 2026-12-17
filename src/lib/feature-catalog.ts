@@ -24,6 +24,8 @@ export interface FeatureEntry {
   newId?: string;
   /** Only listed while this feature flag is on. */
   flag?: "teacherClasses";
+  /** Only listed for KG1/KG2 students. */
+  kgOnly?: boolean;
 }
 
 export const FEATURE_GROUPS: Array<{ id: FeatureGroup; label: string }> = [
@@ -67,7 +69,7 @@ export const FEATURE_CATALOG: FeatureEntry[] = [
   { id: "virtual-lab", title: "معمل التجارب الافتراضي", desc: "تجارب علوم تفاعلية بالسحب والإفلات مرتبطة بدروسك", href: "/virtual-lab", group: "study", audience: "kid", keywords: "معمل علوم تجارب فيزياء كيمياء", newId: "virtual-lab" },
   { id: "word-stories", title: "قصص الكلمات", desc: "احفظ الكلمة بقصة صغيرة عنها", href: "/word-stories", group: "study", audience: "kid", keywords: "كلمات قصة حفظ إنجليزي" },
   { id: "stories", title: "مكتبة القصص", desc: "قصص قصيرة عربي وإنجليزي للقراءة", href: "/stories", group: "study", audience: "kid", keywords: "قصص قراءة حكايات عربي إنجليزي", core: true, newId: "stories" },
-  { id: "kg", title: "عالم ألعاب الصغيرين", desc: "ألعاب حروف وأرقام وكتابة للصغيرين", href: "/kg", group: "study", audience: "kid", keywords: "أطفال صغيرين حروف أرقام ألعاب kg", core: true },
+  { id: "kg", title: "عالم ألعاب الصغيرين", desc: "ألعاب حروف وأرقام وكتابة للصغيرين", href: "/kg", group: "study", audience: "kid", keywords: "أطفال صغيرين حروف أرقام ألعاب kg", core: true, kgOnly: true },
   { id: "focus-timer", title: "مؤقت التركيز", desc: "ذاكر بتركيز على فترات قصيرة", href: "/focus-timer", group: "study", audience: "kid", keywords: "تركيز مؤقت وقت مذاكرة" },
   // ---- لعب وتحديات
   { id: "games-arcade", title: "صالة الألعاب والشخصيات", desc: "ألعاب إنجليزية تفاعلية واختار شخصيتك للمعارك والألعاب", href: "/games", group: "play", audience: "kid", keywords: "ألعاب شخصيات إنجليزي صياد الكلمات الذاكرة سباق", core: true },
@@ -136,10 +138,12 @@ function scoreEntry(entry: FeatureEntry, q: string, words: string[]): number {
  */
 export function searchFeatures(
   query: string,
-  opts: { audience?: FeatureAudience | "all"; simple?: boolean } = {}
+  opts: { audience?: FeatureAudience | "all"; simple?: boolean; isKg?: boolean } = {}
 ): FeatureEntry[] {
   const audience = opts.audience ?? "all";
-  const pool = FEATURE_CATALOG.filter((f) => audience === "all" || f.audience === audience);
+  const pool = FEATURE_CATALOG.filter(
+    (f) => (audience === "all" || f.audience === audience) && (!f.kgOnly || opts.isKg)
+  );
   const q = normalizeSearchText(query);
   if (!q) {
     return opts.simple ? pool.filter((f) => f.audience !== "kid" || f.core) : pool;

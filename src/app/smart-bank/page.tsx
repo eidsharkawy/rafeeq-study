@@ -66,21 +66,27 @@ function Inner() {
       )}
 
       {state && item && (
-        <section className="rafiq-wowfit tactile-card rounded-3xl p-4 sm:p-5 space-y-3" data-testid="smart-bank-item">
+        <section className="tactile-card rounded-3xl p-4 sm:p-5 space-y-3" data-testid="smart-bank-item">
           <BattleProvider
             total={Math.max(3, state.items.length * 3)}
             setKey={`smart-bank:${state.items.map((i) => i.source_question_id).join(",")}`}
             lastResult={lastBattle}
           />
-          <div className="flex flex-wrap gap-1.5">
-            {state.items.map((it, i) => (
-              <button key={it.source_question_id} type="button" onClick={() => { setIdx(i); setFeedback(null); }}
-                aria-label={`غلطة ${i + 1} في ${it.subject_name}`}
-                className={`px-3 py-2 rounded-full text-xs font-extrabold min-h-[36px] ${i === idx ? "bg-[#2457A7] text-white" : "bg-[#F2EADB] text-[#5C6370]"}`}>
-                {it.subject_name} • سلسلة {it.streak}/3
-              </button>
-            ))}
-          </div>
+          <label className="block space-y-1.5">
+            <span className="text-xs font-extrabold text-[#5C6370]">اختار المادة / الغلطة</span>
+            <select
+              data-testid="smart-bank-subject-select"
+              value={Math.min(idx, state.items.length - 1)}
+              onChange={(e) => { setIdx(Number(e.target.value)); setFeedback(null); }}
+              className="w-full min-h-[48px] rounded-2xl border-2 border-[#E4D9C8] bg-[#FAF6EE] px-3 py-2.5 font-extrabold text-[#1F242B] outline-none focus:border-[#2457A7]"
+            >
+              {state.items.map((it, i) => (
+                <option key={it.source_question_id} value={i}>
+                  {it.subject_name} • {it.lesson_name} • سلسلة {it.streak}/3
+                </option>
+              ))}
+            </select>
+          </label>
           <div className="rounded-2xl bg-[#2457A7]/8 p-3.5 text-sm font-bold text-[#2457A7]">{item.note}</div>
           {feedback && (
             <Feedback correct={feedback.correct} correctAnswer={feedback.correct_answer}
@@ -90,6 +96,13 @@ function Inner() {
             prompt={item.prompt} options={item.options}
             meta={`${item.subject_name} • ${item.lesson_name}`}
             disabled={busy} onAnswer={(opt) => void answer(opt)} />
+          {feedback && (
+            <button type="button" data-testid="smart-bank-next"
+              onClick={() => { setIdx((v) => (v + 1) % state.items.length); setFeedback(null); }}
+              className="tactile-btn tactile-btn-primary w-full min-h-[52px] rounded-2xl font-extrabold">
+              التالي
+            </button>
+          )}
         </section>
       )}
     </div>

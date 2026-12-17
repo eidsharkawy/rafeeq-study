@@ -9,10 +9,8 @@ import {
 } from "./daily-goal";
 
 export const DEFAULT_DAILY_GOAL_XP = 40;
-const WORD_XP_DAILY_CAP = 300;
 /** Per-word daily cap: repeating the same word all day cannot farm XP. */
 const WORD_XP_PER_WORD_DAILY_CAP = 6;
-const SESSION_XP_DAILY_CAP = 200;
 /** Per-session cap so one huge set cannot swallow the day. */
 const SESSION_XP_PER_SESSION_CAP = 50;
 
@@ -146,12 +144,10 @@ function insertXp(childId: string, kind: string, xp: number, ref: string) {
     .run(childId, kind, xp, ref.slice(0, 80), dayKey(now), new Date(now).toISOString());
 }
 
-/** XP for a single word answer. Daily-capped so repeated tapping can't farm points. */
+/** XP for a single word answer. No daily XP cap; only the same word is capped per day. */
 export function awardWordXp(childId: string, wordId: string, correct: boolean, mode: string) {
   if (!correct) return;
   const today = dayKey();
-  const earned = sumXp(childId, "AND day = ? AND kind = 'word'", today);
-  if (earned >= WORD_XP_DAILY_CAP) return;
   const earnedForWord = sumXp(childId, "AND day = ? AND kind = 'word' AND ref = ?", today, wordId.slice(0, 80));
   if (earnedForWord >= WORD_XP_PER_WORD_DAILY_CAP) return;
   const strongMode = mode === "dictation" || mode === "pronunciation";
@@ -159,7 +155,7 @@ export function awardWordXp(childId: string, wordId: string, correct: boolean, m
   insertXp(
     childId,
     "word",
-    Math.min(xp, WORD_XP_DAILY_CAP - earned, WORD_XP_PER_WORD_DAILY_CAP - earnedForWord),
+    Math.min(xp, WORD_XP_PER_WORD_DAILY_CAP - earnedForWord),
     wordId
   );
   evaluateRewards(childId);
@@ -167,21 +163,14 @@ export function awardWordXp(childId: string, wordId: string, correct: boolean, m
 
 export interface SessionXpStatus {
   earnedToday: number;
-  cap: number;
-  remaining: number;
 }
 
-/** Today's session-XP cap state, so the UI can warn before a session starts. */
+/** Today's session XP so far. There is no daily XP cap. */
 export function sessionXpStatus(childId: string): SessionXpStatus {
-  const earnedToday = sumXp(childId, "AND day = ? AND kind = 'session'", dayKey());
-  return {
-    earnedToday,
-    cap: SESSION_XP_DAILY_CAP,
-    remaining: Math.max(0, SESSION_XP_DAILY_CAP - earnedToday),
-  };
+  return { earnedToday: sumXp(childId, "AND day = ? AND kind = 'session'", dayKey()) };
 }
 
-/** Session XP a score would earn before the daily cap (1/correct, +5 at 90%+ of 10+). */
+/** Session XP a score earns (1/correct, +5 at 90%+ of 10+). */
 export function sessionXpWouldBe(score: number, total: number): number {
   const correct = Math.max(0, Math.min(Math.round(score) || 0, Math.round(total) || 0));
   let xp = correct;
@@ -210,8 +199,6 @@ export function awardSessionXp(
     const alreadyForSet = sumXp(childId, "AND day = ? AND kind = 'session' AND ref = ?", today, ref);
     xp = Math.max(0, xp - alreadyForSet);
   }
-  const earned = sumXp(childId, "AND day = ? AND kind = 'session'", today);
-  xp = Math.min(xp, Math.max(0, SESSION_XP_DAILY_CAP - earned));
   insertXp(childId, "session", xp, ref);
   if (total >= 5 && score >= total && total > 0) grant(childId, "badge", "perfect_quiz", "");
   evaluateRewards(childId);
@@ -220,7 +207,7 @@ export function awardSessionXp(
 
 /**
  * XP for a finished homework, by its result: 2 XP per correct-equivalent
- * question (partial credit counts half), capped at 60/day, once per
+ * question (partial credit counts half), once per
  * homework. Returns how much was granted.
  */
 export function awardHomeworkXp(
@@ -236,36 +223,34 @@ export function awardHomeworkXp(
     .get(childId, ref) as { id: number } | undefined;
   if (existing) return 0;
   const correctEquiv = (Math.max(0, Math.min(100, scorePct || 0)) / 100) * total;
-  return awardActivityXp(childId, "homework", Math.round(correctEquiv * 2), ref, 60);
+  return awardActivityXp(childId, "homework", Math.round(correctEquiv * 2), ref);
 }
 
-/**
- * مكافأة هزيمة مشرط القط في «مطاردة القط والفأر»: مرة واحدة لكل مجموعة
- * أسئلة في اليوم (نفس setKey لا تتكرر حتى مع إعادة التحميل)،
- * وبسقف يومي حتى لا تُستغل بتكرار مجموعات كتير.
- */
-export const BATTLE_XP_DAILY_CAP = 90;
+/** مكافأة المعركة: مرة واحدة لكل مجموعة أسئلة في اليوم، من غير سقف XP يومي. */
 
 export function awardBattleXp(
   childId: string,
   setKey: string,
   xp: number
-): { xp: number; already: boolean; capped: boolean; dailyCap: number } {
+): { xp: number; already: boolean } {
   const ref = setKey.slice(0, 80);
   const existing = getDb()
     .prepare("SELECT id FROM xp_events WHERE child_id = ? AND kind = 'battle' AND ref = ? AND day = ?")
     .get(childId, ref, dayKey()) as { id: number } | undefined;
-  if (existing) return { xp: 0, already: true, capped: false, dailyCap: BATTLE_XP_DAILY_CAP };
-  const granted = awardActivityXp(childId, "battle", xp, ref, BATTLE_XP_DAILY_CAP);
-  // capped is distinct from already: the daily cap (not this set) is what
-  // stopped the reward, and the UI must say so instead of implying a repeat.
-  return { xp: granted, already: false, capped: granted < Math.round(xp), dailyCap: BATTLE_XP_DAILY_CAP };
+  if (existing) return { xp: 0, already: true };
+  const granted = awardActivityXp(childId, "battle", xp, ref);
+  return { xp: granted, already: false };
 }
 
-/** XP for a learning activity (review, exam, challenge), capped per kind per day. Returns granted XP. */
-export function awardActivityXp(childId: string, kind: string, xp: number, ref: string, dailyCap = 150): number {
-  const earned = sumXp(childId, "AND day = ? AND kind = ?", dayKey(), kind);
-  const granted = Math.max(0, Math.min(Math.round(xp), dailyCap - earned));
+/**
+ * XP for a learning activity (review, exam, challenge). No daily XP cap:
+ * effort always earns. The legacy dailyCap argument is accepted for call-site
+ * compatibility and deliberately ignored; repeat protection lives in callers
+ * (same set/word/question only pays once or only the improvement).
+ */
+export function awardActivityXp(childId: string, kind: string, xp: number, ref: string, _dailyCap?: number): number {
+  void _dailyCap;
+  const granted = Math.max(0, Math.round(xp));
   insertXp(childId, kind, granted, ref);
   evaluateRewards(childId);
   return granted;

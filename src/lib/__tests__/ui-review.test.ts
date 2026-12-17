@@ -40,6 +40,10 @@ describe("feature catalog + «اكتشف» search", () => {
   it("parent features stay out of the kid audience", () => {
     expect(searchFeatures("ملخص", { audience: "kid" })).toEqual([]);
     expect(searchFeatures("ملخص", { audience: "all" })[0]?.id).toBe("parent-summary");
+    // KG world is listed for KG students only, never for older students.
+    expect(searchFeatures("kg", { audience: "kid" }).map((f) => f.id)).not.toContain("kg");
+    expect(searchFeatures("", { audience: "kid" }).map((f) => f.id)).not.toContain("kg");
+    expect(searchFeatures("kg", { audience: "kid", isKg: true }).map((f) => f.id)).toContain("kg");
   });
 
   it("maps pathnames to features for seen-marking", () => {

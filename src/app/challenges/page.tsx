@@ -31,7 +31,7 @@ interface Hub {
   ends_at: string;
   me: string;
   challenges: Challenge[];
-  leaderboard: Array<Player & { week_points: number; total_points: number; wins: number }>;
+  leaderboard: Array<Player & { week_points: number; total_points: number; wins: number; week_result: number }>;
 }
 
 
@@ -139,31 +139,32 @@ export default function ChallengesPage() {
 
           <aside className="tactile-card rounded-3xl p-5 space-y-3 h-fit" data-testid="family-leaderboard">
             <h2 className="font-extrabold text-[#1F242B] flex items-center gap-2">
-              <Trophy className="w-5 h-5 text-[#9A6B16]" /> ترتيب العيلة — نقاط تحدي اليوم
+              <Trophy className="w-5 h-5 text-[#9A6B16]" /> ترتيب العيلة
             </h2>
-            <p className="text-[11px] font-bold text-[#5C6370]">دي مجموع نقاط «تحدي اليوم» بس، مش نتيجة الأسبوع من ١٠٠ بتاعة مسابقة الإخوات وتحدي العيلة.</p>
+            <p className="text-[11px] font-bold text-[#5C6370]">«نتيجة الأسبوع من ١٠٠» هي نتيجة مسابقة العيلة، و«نقاط تحدي اليوم الأسبوع ده» رقم تاني خالص.</p>
             {hub.leaderboard.length === 0 ? (
               <p className="text-sm text-[#5C6370]">لسه محدش لعب.</p>
             ) : (
               hub.leaderboard.map((p, i) => (
-                <div key={p.id} className={`flex items-center gap-2 sm:gap-3 p-2.5 sm:p-3 rounded-2xl ${i === 0 && p.week_points > 0 ? "bg-[#9A6B16]/10 border border-[#9A6B16]/30" : "bg-[#FAF6EE] border border-[#E4D9C8]"}`}>
-                  <span className="w-6 shrink-0 text-center font-extrabold text-[#5C6370]">{i === 0 && p.week_points > 0 ? <Crown className="w-5 h-5 text-[#9A6B16]" /> : i + 1}</span>
-                  <span className="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center text-lg" style={{ background: `${p.color}22` }}>{p.avatar}</span>
-                  <div className="flex-1 min-w-0">
-                    <div className="font-bold text-[#1F242B] leading-snug">{p.name}</div>
-                    <div className="text-[11px] font-bold text-[#5C6370] flex flex-wrap items-center gap-1 leading-relaxed">
-                      <Medal className="w-3 h-3 shrink-0" /> {p.wins} مرة بطل • إجمالي التحدي {p.total_points}
-                    </div>
+                <div key={p.id} data-testid="leaderboard-card" className={`p-3 rounded-2xl space-y-2 ${i === 0 && p.week_points > 0 ? "bg-[#9A6B16]/10 border border-[#9A6B16]/30" : "bg-[#FAF6EE] border border-[#E4D9C8]"}`}>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-6 shrink-0 text-center font-extrabold text-[#5C6370]">{i === 0 && p.week_points > 0 ? <Crown className="w-5 h-5 text-[#9A6B16]" /> : i + 1}</span>
+                    <span className="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center text-lg" style={{ background: `${p.color}22` }}>{p.avatar}</span>
+                    <span className="flex-1 min-w-0 font-extrabold text-[#1F242B] leading-snug break-words">{p.name}</span>
+                    <span className="shrink-0 rounded-xl bg-[#146B5E]/12 px-2.5 py-1 text-center" data-testid="week-result">
+                      <span className="block text-base font-extrabold leading-none text-[#146B5E]">{p.week_result}</span>
+                      <span className="block text-[10px] font-bold text-[#146B5E]">نتيجة الأسبوع من ١٠٠</span>
+                    </span>
                   </div>
-                  <div className="text-left shrink-0">
-                    <div className="font-extrabold text-[#1F242B]">{p.week_points}</div>
-                    <div className="text-[10px] font-bold text-[#5C6370]">نقاط تحدي اليوم الأسبوع ده</div>
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 ps-8 text-[11px] font-bold text-[#5C6370]">
+                    <span className="inline-flex items-center gap-1"><Medal className="w-3 h-3 shrink-0" /> {p.wins} مرة بطل • إجمالي التحدي {p.total_points}</span>
+                    <span className="text-[#1F242B]"><span className="text-sm font-extrabold">{p.week_points}</span> نقاط تحدي اليوم الأسبوع ده</span>
                   </div>
                 </div>
               ))
             )}
             <p className="text-[11px] text-[#5C6370] flex items-start gap-1.5 pt-1">
-              <Users className="w-3.5 h-3.5 mt-0.5 shrink-0" /> نتيجة كل يوم بتتحسب تاني يوم، والأول بياخد وسام 👑 و٢٥ XP. الرقم الكبير مجموع نقاط تحدي اليوم من السبت للخميس، وده غير «نتيجة الأسبوع من ١٠٠» اللي فوق.
+              <Users className="w-3.5 h-3.5 mt-0.5 shrink-0" /> نتيجة كل يوم بتتحسب تاني يوم، والأول بياخد وسام 👑 و٢٥ XP. نقاط تحدي اليوم مجموعها من السبت للخميس، ونتيجة الأسبوع من ١٠٠ هي نتيجة مسابقة العيلة.
             </p>
           </aside>
         </div>

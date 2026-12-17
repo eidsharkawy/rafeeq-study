@@ -88,12 +88,12 @@ describe("awardWordXp", () => {
     expect(xpTotal(childId, "word")).toBe(0);
   });
 
-  it("caps word XP at 300 per day so points cannot be farmed", () => {
+  it("no daily word XP cap across different words", () => {
     const childId = "cap-word";
     for (let i = 0; i < 200; i++) {
       awardWordXp(childId, `w${i}`, true, "normal");
     }
-    expect(xpTotal(childId, "word")).toBe(300);
+    expect(xpTotal(childId, "word")).toBe(400); // no daily word-XP cap; per-word cap only
   });
 
   it("caps XP per word per day so repeating 6 words cannot farm ~300", () => {
@@ -129,7 +129,7 @@ describe("awardSessionXp", () => {
     expect(xpTotal(childId, "session")).toBe(0);
   });
 
-  it("caps session XP at 200 per day and grants 0 afterwards", () => {
+  it("has no daily session XP cap: effort past 200 still pays in full", () => {
     const childId = "cap-session";
     let granted = 0;
     let last = -1;
@@ -137,11 +137,12 @@ describe("awardSessionXp", () => {
       last = awardSessionXp(childId, `s${i}`, 10, 10);
       granted += last;
     }
-    expect(granted).toBe(200);
-    expect(last).toBe(0);
-    expect(xpTotal(childId, "session")).toBe(200);
-    // The UI warns from this status instead of showing a silent +0.
-    expect(sessionXpStatus(childId)).toEqual({ earnedToday: 200, cap: 200, remaining: 0 });
+    expect(granted).toBe(35 * 15);
+    expect(last).toBe(15);
+    expect(xpTotal(childId, "session")).toBe(35 * 15);
+    expect(sessionXpStatus(childId)).toEqual({ earnedToday: 35 * 15 });
+    // A 15/15 review after passing 200 session XP still pays its full 20.
+    expect(awardSessionXp(childId, "review-after-200", 15, 15)).toBe(20);
     expect(sessionXpWouldBe(15, 15)).toBe(20);
     expect(sessionXpWouldBe(13, 15)).toBe(13);
   });
@@ -168,34 +169,25 @@ describe("awardActivityXp", () => {
     expect(xpTotal(childId, "review")).toBe(11);
   });
 
-  it("caps XP per kind per day at 150 by default", () => {
+  it("has no daily cap per kind, even when a legacy cap argument is passed", () => {
     const childId = "activity-cap";
     expect(awardActivityXp(childId, "review", 100, "r1")).toBe(100);
-    expect(awardActivityXp(childId, "review", 100, "r2")).toBe(50);
-    expect(awardActivityXp(childId, "review", 100, "r3")).toBe(0);
-    expect(xpTotal(childId, "review")).toBe(150);
-  });
-
-  it("respects a custom daily cap and grants nothing for zero or negative XP", () => {
-    const childId = "activity-custom";
-    expect(awardActivityXp(childId, "exam", 200, "e1", 50)).toBe(50);
+    expect(awardActivityXp(childId, "review", 100, "r2", 50)).toBe(100);
+    expect(awardActivityXp(childId, "review", 100, "r3")).toBe(100);
+    expect(xpTotal(childId, "review")).toBe(300);
     expect(awardActivityXp(childId, "exam", 0, "e2")).toBe(0);
     expect(awardActivityXp(childId, "exam", -5, "e3")).toBe(0);
-    expect(xpTotal(childId, "exam")).toBe(50);
   });
 });
 
 describe("awardBattleXp", () => {
-  it("reports capped (not already) when the 90 XP daily battle cap stops the reward", () => {
+  it("has no daily battle cap; only repeating the same set is already", () => {
     const childId = "battle-cap";
-    expect(awardBattleXp(childId, "set-a", 80)).toEqual({ xp: 80, already: false, capped: false, dailyCap: 90 });
-    // Partial grant: only 10 of the 20 XP fit under today's cap.
-    expect(awardBattleXp(childId, "set-b", 20)).toEqual({ xp: 10, already: false, capped: true, dailyCap: 90 });
-    // Cap full: a brand-new set grants 0 because of the cap, not a repeat.
-    expect(awardBattleXp(childId, "set-c", 20)).toEqual({ xp: 0, already: false, capped: true, dailyCap: 90 });
-    // Repeating the same set is the only "already" case.
-    expect(awardBattleXp(childId, "set-a", 20)).toEqual({ xp: 0, already: true, capped: false, dailyCap: 90 });
-    expect(xpTotal(childId, "battle")).toBe(90);
+    expect(awardBattleXp(childId, "set-a", 80)).toEqual({ xp: 80, already: false });
+    expect(awardBattleXp(childId, "set-b", 20)).toEqual({ xp: 20, already: false });
+    expect(awardBattleXp(childId, "set-c", 20)).toEqual({ xp: 20, already: false });
+    expect(awardBattleXp(childId, "set-a", 20)).toEqual({ xp: 0, already: true });
+    expect(xpTotal(childId, "battle")).toBe(120);
   });
 });
 
