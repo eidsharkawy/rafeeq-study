@@ -10,7 +10,7 @@ import { useApp } from "./AppProvider";
 import { NewBadge } from "./NewBadge";
 import { RafiqFace } from "./learn/RafiqFace";
 import { MASTERY_BAND_META, type SubjectMastery } from "@/lib/ten-more-core";
-import { speakArabicAudio, stopSpeaking } from "@/lib/tts";
+import { speakStorySequence, stopSpeaking } from "@/lib/tts";
 
 async function getJson(url: string) {
   const r = await fetch(url, { cache: "no-store" }).catch(() => null);
@@ -117,7 +117,7 @@ export function ProgressTenMoreCards() {
     if (!weekly) return;
     if (speaking) { stopSpeaking(); setSpeaking(false); return; }
     setSpeaking(true);
-    await speakArabicAudio(weekly.spoken, { onEnd: () => setSpeaking(false) }).catch(() => setSpeaking(false));
+    await speakStorySequence([weekly.spoken], { kind: "story" }).catch(() => false);
     setSpeaking(false);
   }
 

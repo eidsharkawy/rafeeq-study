@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { speakArabic } from "./kg-audio";
-import { playStaticAudio } from "./tts";
-import { factAudioSrc, factSpeech, type Fact } from "./times-content";
+import { factSpeech, type Fact } from "./times-content";
 import type { TimesState } from "./times-tables";
 
 export async function timesPost<T = Record<string, unknown>>(
@@ -45,12 +44,7 @@ export function useTimesState(enabled: boolean) {
   return { state, setState, error, loading, reload };
 }
 
-/** Natural Egyptian Arabic TTS fallback if static clip fails. Never speaks English. */
-function speakArabicFallback(text: string, onEnd: () => void) {
-  void speakArabic(text, { onEnd }).catch(() => onEnd());
-}
-
-/** Play the pre-generated Arabic clip for a fact. Arabic browser TTS is a last resort; never English. */
+/** Speak a fact with the Phonon natural voice (simple Fusha). Pending = retry later, never a robot voice. */
 export function speakFact(fact: Fact, onEnd?: () => void) {
   let done = false;
   const finish = () => {
@@ -58,7 +52,7 @@ export function speakFact(fact: Fact, onEnd?: () => void) {
     done = true;
     onEnd?.();
   };
-  const timer = setTimeout(finish, 8000);
+  const timer = setTimeout(finish, 15000);
   const end = () => {
     clearTimeout(timer);
     finish();
@@ -67,8 +61,7 @@ export function speakFact(fact: Fact, onEnd?: () => void) {
     end();
     return;
   }
-  playStaticAudio(factAudioSrc(fact), {
-    onEnd: end,
-    onError: () => speakArabicFallback(factSpeech(fact), end),
-  });
+  void speakArabic(factSpeech(fact), { onEnd: end }).then((r) => {
+    if (!r.spoken) end();
+  }).catch(end);
 }

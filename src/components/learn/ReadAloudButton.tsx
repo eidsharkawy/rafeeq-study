@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Square, Volume2 } from "lucide-react";
 import { questionSpeechSegments } from "@/lib/eight-ideas-core";
-import { stopSpeaking } from "@/lib/tts";
+import { speakArabicAudio, speakEnglishAudio, stopSpeaking } from "@/lib/tts";
 import { useApp } from "../AppProvider";
 
 /**
@@ -28,19 +28,16 @@ export function ReadAloudButton({
   useEffect(() => {
     return () => {
       tokenRef.current += 1;
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
+      stopSpeaking();
     };
   }, [prompt]);
 
   if (soundMuted) return null;
 
   const toggle = () => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
     if (speaking) {
       tokenRef.current += 1;
-      window.speechSynthesis.cancel();
+      stopSpeaking();
       setSpeaking(false);
       return;
     }
@@ -48,23 +45,20 @@ export function ReadAloudButton({
     const token = ++tokenRef.current;
     const segments = questionSpeechSegments(prompt, options, questionType);
     if (segments.length === 0) return;
-    const voices = window.speechSynthesis.getVoices();
     setSpeaking(true);
-    segments.forEach((segment, i) => {
-      const utterance = new SpeechSynthesisUtterance(segment.text);
-      utterance.lang = segment.lang;
-      utterance.rate = segment.lang === "ar-EG" ? 0.92 : 0.85;
-      const voice =
-        voices.find((v) => v.lang.toLowerCase().startsWith(segment.lang.slice(0, 2))) || null;
-      if (voice) utterance.voice = voice;
-      if (i === segments.length - 1) {
-        utterance.onend = () => {
-          if (tokenRef.current === token) setSpeaking(false);
-        };
-        utterance.onerror = utterance.onend;
+    void (async () => {
+      for (const segment of segments) {
+        if (tokenRef.current !== token) return;
+        // Arabic parts: Phonon natural voice only (pending = skip, never
+        // the browser robot). English parts: English pronunciation voice.
+        if (segment.lang === "ar-EG") {
+          await speakArabicAudio(segment.text, { waitForEnd: true, kind: "instruction" });
+        } else {
+          await speakEnglishAudio(segment.text, { waitForEnd: true });
+        }
       }
-      window.speechSynthesis.speak(utterance);
-    });
+      if (tokenRef.current === token) setSpeaking(false);
+    })();
   };
 
   return (

@@ -605,7 +605,7 @@ export async function speakArabicAudio(
 
   const slow = Boolean(options?.slow);
   const url = buildTtsUrl(clean, "ar-EG", slow, options?.kind);
-  const cacheKey = `ar-EG:${options?.kind ? `${options.kind}:` : ""}${slow ? "slow:" : ""}${clean}`;
+  const cacheKey = `phon-v2:ar-EG:${options?.kind ? `${options.kind}:` : ""}${slow ? "slow:" : ""}${clean}`;
   const bytes = await fetchAudioBytes(url, cacheKey);
   if (reqId !== speakRequestId) {
     return { spoken: false, usedServer: false, cancelled: true };
@@ -631,38 +631,9 @@ export async function speakArabicAudio(
     if (serverOutcome.spoken || serverOutcome.cancelled) return serverOutcome;
   }
 
-  if (!isTtsSupported() || reqId !== speakRequestId) {
-    return { spoken: false, usedServer: false, cancelled: reqId !== speakRequestId };
-  }
-
-  return runPlayback(async (notifyEnd) => {
-    const synth = window.speechSynthesis;
-    const voices = synth.getVoices();
-    const arVoice = voices.find((v) => v.lang.toLowerCase().startsWith("ar")) || null;
-    const utter = new SpeechSynthesisUtterance(clean);
-    utter.lang = "ar-EG";
-    utter.rate = slow ? 0.68 : 0.92;
-    if (arVoice) utter.voice = arVoice;
-    utter.onstart = () => {
-      if (reqId === speakRequestId) options?.onStart?.();
-    };
-    utter.onend = () => {
-      if (activeUtterance === utter) activeUtterance = null;
-      notifyEnd();
-    };
-    utter.onerror = () => {
-      if (activeUtterance === utter) activeUtterance = null;
-      notifyEnd();
-    };
-    try {
-      synth.resume();
-    } catch {
-      // ignore
-    }
-    activeUtterance = utter;
-    synth.speak(utter);
-    return { ok: true, usedServer: false };
-  });
+  // Phonon-only Arabic: server audio unavailable = pending for retry.
+  // Never substitute the browser robot voice for Arabic.
+  return { spoken: false, usedServer: false, cancelled: reqId !== speakRequestId };
 }
 
 export async function speakEnglishAudio(

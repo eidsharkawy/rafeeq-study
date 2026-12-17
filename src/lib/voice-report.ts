@@ -1,17 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { getDb } from "./db";
-import { synthesizeWithEdgeTts } from "./edge-tts";
-import { getElevenLabsLongModel, getElevenLabsVoice, hasElevenLabsKeys, synthesizeWithElevenLabs } from "./elevenlabs";
-import { hasOpenAiTtsKeys, synthesizeBlocksWithOpenAiTts } from "./openai-tts";
 import { hasPhononConfig, synthesizeBlocksWithPhonon } from "./phonon-tts";
 import { getFinalsPlanView } from "./finals-revision";
 import { getSmartDashboard } from "./parent-smart-dashboard";
 import { prepareEgyptianSpeechText } from "./tts-core";
 import { isSpokenFushaEnabled, toSpokenFusha } from "./spoken-fusha";
 import {
-  VOICE_REPORT_EDGE_RATE,
-  VOICE_REPORT_EDGE_VOICE,
   buildVoiceReportScript,
   synthesizeWithFallback,
   voiceReportCacheKey,
@@ -26,10 +21,9 @@ import { getChildWeeklyReport, resolveWeek, type WeekRange } from "./weekly-pare
  * On-demand only: nothing is generated until a parent presses play. Audio is
  * cached on disk next to the DB (`data/voice-reports/<key>.mp3`) with one
  * additive index table keyed by child + week + script hash, so replaying the
- * same report never regenerates or re-pays. TTS order: Phonon local
- * service first (Arabic script), then OpenAI, free Edge neural
- * (ar-EG-SalmaNeural), ElevenLabs fallback.
- * If every provider fails the caller gets an honest error — never fake audio.
+ * same report never regenerates or re-pays. Phonon natural voice only:
+ * if Phonon is down the caller gets an honest pending error for retry —
+ * never a substitute/robot voice, never fake audio.
  */
 
 const SCHEMA_SQL = `
@@ -112,49 +106,16 @@ function extrasFor(childId: string): VoiceReportExtras {
 }
 
 function defaultProviders(): TtsProvider[] {
-  const providers: TtsProvider[] = [];
-  if (hasPhononConfig()) {
-    providers.push({
-      name: "phonon",
-      synthesize: async (text) => {
-        const res = await synthesizeBlocksWithPhonon([{ text }]);
-        return res?.buffer ?? null;
-      },
-    });
-  }
-  if (hasOpenAiTtsKeys()) {
-    providers.push({
-      name: "openai-tts",
-      synthesize: async (text) => {
-        const res = await synthesizeBlocksWithOpenAiTts([{ text, role: "ar" }], {
-          timeoutMs: 60_000,
-        });
-        return res?.buffer ?? null;
-      },
-    });
-  }
-  providers.push(
-    {
-      name: "edge-neural",
-      synthesize: (text) =>
-        synthesizeWithEdgeTts({ text, voice: VOICE_REPORT_EDGE_VOICE, rate: VOICE_REPORT_EDGE_RATE, timeoutMs: 60_000 }),
+  // Phonon-only Arabic: if Phonon is down the report stays pending for
+  // retry — never an Edge/OpenAI/ElevenLabs substitute voice.
+  if (!hasPhononConfig()) return [];
+  return [{
+    name: "phonon",
+    synthesize: async (text) => {
+      const res = await synthesizeBlocksWithPhonon([{ text }]);
+      return res?.buffer ?? null;
     },
-    {
-      name: "elevenlabs",
-      synthesize: async (text) => {
-        if (!hasElevenLabsKeys()) return null;
-        const res = await synthesizeWithElevenLabs({
-          text,
-          voiceId: getElevenLabsVoice("ar"),
-          modelId: getElevenLabsLongModel(),
-          languageCode: "ar",
-          timeoutMs: 60_000,
-        });
-        return res?.buffer ?? null;
-      },
-    }
-  );
-  return providers;
+  }];
 }
 
 declare global {
@@ -183,7 +144,7 @@ export async function getOrCreateVoiceReport(
   const row = getDb()
     .prepare("SELECT * FROM voice_report_audio WHERE cache_key = ?")
     .get(cacheKey) as AudioRow | undefined;
-  if (row && fs.existsSync(filePath) && fs.statSync(filePath).size >= 400) {
+  if (row && row.provider === "phonon" && fs.existsSync(filePath) && fs.statSync(filePath).size >= 400) {
     return {
       cacheKey,
       childId,
@@ -240,7 +201,7 @@ export function getVoiceReportAudioRow(cacheKey: string): { childId: string; fil
   const row = getDb()
     .prepare("SELECT * FROM voice_report_audio WHERE cache_key = ?")
     .get(cacheKey) as AudioRow | undefined;
-  if (!row) return null;
+  if (!row || row.provider !== "phonon") return null;
   const filePath = path.join(getVoiceReportDir(), path.basename(row.file_name));
   if (!fs.existsSync(filePath)) return null;
   return { childId: row.child_id, filePath, sizeBytes: fs.statSync(filePath).size };
