@@ -1,5 +1,6 @@
 import { dayKey } from "./dates";
 import { parseGrade } from "./grades";
+import { listeningCompetitionBonus } from "./summary-audio-listen-core";
 
 /**
  * Weekly sibling competition (مسابقة بين الإخوات) — pure scoring core.
@@ -12,9 +13,13 @@ import { parseGrade } from "./grades";
  *   questions goal (children.daily_goal_questions, default 20), so a
  *   parent can tune it per child; the grade table below is only the
  *   fallback when no goal is stored.
- *   daily points (0..100) = 100 × min(1, answered / target) × accuracy
- *   (accuracy carries full weight: zero correct answers = zero points,
- *   there is no guaranteed floor for showing up)
+ *   daily points (0..100) = min(100, 100 × min(1, answered / target)
+ *                           × accuracy + listening bonus)
+ *   (accuracy carries full weight: zero correct answers = zero solving
+ *   points, there is no guaranteed floor for showing up. Listening to a
+ *   lesson summary adds a SEPARATE bonus of min(10, listeningXp / 2) —
+ *   never counted as answered/correct, so accuracy is untouched and
+ *   listening alone tops out at 10/100: it cannot beat solving.)
  *   weekly score (0..100) = mean of the elapsed scoring days so far
  *                           (Saturday..today; all 6 once Thursday ends,
  *                           so future days never drag the live score down
@@ -145,11 +150,14 @@ export interface DayActivity {
   answered: number;
   correct: number;
   sets: number;
+  /** Listening XP earned that day (summary audio); bonus only, see scoreDay. */
+  listeningXp?: number;
 }
 
 export interface DayScore extends DayActivity {
   target: number;
   accuracy: number; // 0..1, 0 when nothing answered
+  listeningBonus: number; // 0..10, separate from accuracy
   points: number; // 0..100
 }
 
@@ -158,8 +166,9 @@ export function scoreDay(activity: DayActivity, target: number): DayScore {
   const correct = Math.min(answered, Math.max(0, activity.correct));
   const accuracy = answered > 0 ? correct / answered : 0;
   const effort = target > 0 ? Math.min(1, answered / target) : 0;
-  const points = Math.round(1000 * effort * accuracy) / 10;
-  return { ...activity, answered, correct, target, accuracy, points };
+  const listeningBonus = listeningCompetitionBonus(activity.listeningXp || 0);
+  const points = Math.min(100, Math.round(1000 * effort * accuracy) / 10 + listeningBonus);
+  return { ...activity, answered, correct, target, accuracy, listeningBonus, points };
 }
 
 export interface ChildWeekScore {
@@ -191,10 +200,11 @@ export function scoreChildWeek(
   const target = competitionTargetForChild(gradeLevel, dailyGoalQuestions);
   const byDay = new Map<string, DayActivity>();
   for (const a of activity) {
-    const cur = byDay.get(a.day) || { day: a.day, answered: 0, correct: 0, sets: 0 };
+    const cur = byDay.get(a.day) || { day: a.day, answered: 0, correct: 0, sets: 0, listeningXp: 0 };
     cur.answered += a.answered;
     cur.correct += a.correct;
     cur.sets += a.sets;
+    cur.listeningXp = (cur.listeningXp || 0) + (a.listeningXp || 0);
     byDay.set(a.day, cur);
   }
   const days = competitionDays(weekKey).map((day) =>
@@ -214,7 +224,7 @@ export function scoreChildWeek(
     answered: days.reduce((s, d) => s + d.answered, 0),
     correct: days.reduce((s, d) => s + d.correct, 0),
     sets: days.reduce((s, d) => s + d.sets, 0),
-    active_days: days.filter((d) => d.answered > 0).length,
+    active_days: days.filter((d) => d.answered > 0 || (d.listeningXp || 0) > 0).length,
   };
 }
 

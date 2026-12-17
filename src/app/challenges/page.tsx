@@ -125,7 +125,7 @@ export default function ChallengesPage() {
                         <span className="flex-1 font-bold text-[#1F242B]">{p.name}</span>
                         {p.done ? (
                           <span className="text-sm font-extrabold text-[#1F242B]">
-                            {p.points} نقطة <span className="text-xs font-bold text-[#5C6370]">({p.score}/{p.total})</span>
+                            {p.points} نقطة تحدي <span className="text-xs font-bold text-[#5C6370]">({p.score}/{p.total} صح)</span>
                           </span>
                         ) : (
                           <span className="text-xs font-bold text-[#5C6370]">لسه ما لعبش</span>
@@ -139,8 +139,9 @@ export default function ChallengesPage() {
 
           <aside className="tactile-card rounded-3xl p-5 space-y-3 h-fit" data-testid="family-leaderboard">
             <h2 className="font-extrabold text-[#1F242B] flex items-center gap-2">
-              <Trophy className="w-5 h-5 text-[#9A6B16]" /> ترتيب العيلة
+              <Trophy className="w-5 h-5 text-[#9A6B16]" /> ترتيب العيلة — نقاط تحدي اليوم
             </h2>
+            <p className="text-[11px] font-bold text-[#5C6370]">دي مجموع نقاط «تحدي اليوم» بس، مش نتيجة الأسبوع من ١٠٠ بتاعة مسابقة الإخوات وتحدي العيلة.</p>
             {hub.leaderboard.length === 0 ? (
               <p className="text-sm text-[#5C6370]">لسه محدش لعب.</p>
             ) : (
@@ -151,18 +152,18 @@ export default function ChallengesPage() {
                   <div className="flex-1 min-w-0">
                     <div className="font-bold text-[#1F242B] leading-snug">{p.name}</div>
                     <div className="text-[11px] font-bold text-[#5C6370] flex flex-wrap items-center gap-1 leading-relaxed">
-                      <Medal className="w-3 h-3" /> {p.wins} مرة بطل • {p.total_points} نقطة كلها
+                      <Medal className="w-3 h-3 shrink-0" /> {p.wins} مرة بطل • إجمالي التحدي {p.total_points}
                     </div>
                   </div>
                   <div className="text-left shrink-0">
                     <div className="font-extrabold text-[#1F242B]">{p.week_points}</div>
-                    <div className="text-[10px] font-bold text-[#5C6370]">الأسبوع ده</div>
+                    <div className="text-[10px] font-bold text-[#5C6370]">نقاط تحدي اليوم الأسبوع ده</div>
                   </div>
                 </div>
               ))
             )}
             <p className="text-[11px] text-[#5C6370] flex items-start gap-1.5 pt-1">
-              <Users className="w-3.5 h-3.5 mt-0.5 shrink-0" /> نتيجة كل يوم بتتحسب تاني يوم، والأول بياخد وسام 👑 و٢٥ XP. نقط الأسبوع كله بتتجمع في الترتيب ده.
+              <Users className="w-3.5 h-3.5 mt-0.5 shrink-0" /> نتيجة كل يوم بتتحسب تاني يوم، والأول بياخد وسام 👑 و٢٥ XP. الرقم الكبير مجموع نقاط تحدي اليوم من السبت للخميس، وده غير «نتيجة الأسبوع من ١٠٠» اللي فوق.
             </p>
           </aside>
         </div>
