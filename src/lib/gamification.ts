@@ -223,18 +223,22 @@ export function awardHomeworkXp(
  * أسئلة في اليوم (نفس setKey لا تتكرر حتى مع إعادة التحميل)،
  * وبسقف يومي حتى لا تُستغل بتكرار مجموعات كتير.
  */
+export const BATTLE_XP_DAILY_CAP = 90;
+
 export function awardBattleXp(
   childId: string,
   setKey: string,
   xp: number
-): { xp: number; already: boolean } {
+): { xp: number; already: boolean; capped: boolean; dailyCap: number } {
   const ref = setKey.slice(0, 80);
   const existing = getDb()
     .prepare("SELECT id FROM xp_events WHERE child_id = ? AND kind = 'battle' AND ref = ? AND day = ?")
     .get(childId, ref, dayKey()) as { id: number } | undefined;
-  if (existing) return { xp: 0, already: true };
-  const granted = awardActivityXp(childId, "battle", xp, ref, 90);
-  return { xp: granted, already: granted === 0 };
+  if (existing) return { xp: 0, already: true, capped: false, dailyCap: BATTLE_XP_DAILY_CAP };
+  const granted = awardActivityXp(childId, "battle", xp, ref, BATTLE_XP_DAILY_CAP);
+  // capped is distinct from already: the daily cap (not this set) is what
+  // stopped the reward, and the UI must say so instead of implying a repeat.
+  return { xp: granted, already: false, capped: granted < Math.round(xp), dailyCap: BATTLE_XP_DAILY_CAP };
 }
 
 /** XP for a learning activity (review, exam, challenge), capped per kind per day. Returns granted XP. */
