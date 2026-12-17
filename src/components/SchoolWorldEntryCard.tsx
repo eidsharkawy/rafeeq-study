@@ -29,6 +29,7 @@ export function SchoolWorldEntryCard() {
   const title = gameMode ? "كمّل في عالم المدرسة" : "العب في عالم المدرسة";
 
   return (
+    <div className="w-full space-y-2">
     <button
       type="button"
       onClick={handleEnter}
@@ -72,5 +73,26 @@ export function SchoolWorldEntryCard() {
         <ChevronLeft className="w-5 h-5" aria-hidden="true" />
       </span>
     </button>
+    {/* Clear old/new 3D school switch: the golden slice is a trial until the
+        children judge it on their own devices; the old school stays as-is. */}
+    <div className="grid grid-cols-2 gap-2" data-testid="game3d-version-switch">
+      <a
+        href="/game3d-golden/"
+        data-testid="game3d-golden-entry"
+        className="tactile-btn min-h-[52px] rounded-2xl px-3 py-2 flex flex-col items-center justify-center text-center bg-[#146B5E] text-[#FFFDF9] font-extrabold text-sm leading-snug"
+      >
+        المدرسة الجديدة 3D
+        <span className="text-[11px] font-bold opacity-90">الشريحة الذهبية — للتجربة</span>
+      </a>
+      <a
+        href="/game3d/"
+        data-testid="game3d-old-entry"
+        className="tactile-btn min-h-[52px] rounded-2xl px-3 py-2 flex flex-col items-center justify-center text-center bg-[#FFFDF9] text-[#146B5E] border-2 border-[#146B5E]/40 font-extrabold text-sm leading-snug"
+      >
+        المدرسة القديمة 3D
+        <span className="text-[11px] font-bold opacity-80">زي ما هي من غير تغيير</span>
+      </a>
+    </div>
+    </div>
   );
 }
