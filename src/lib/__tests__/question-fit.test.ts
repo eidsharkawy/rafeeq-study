@@ -24,6 +24,19 @@ describe("question screens fit the device height", () => {
     expect(css).toContain("body:has(.rafiq-qfit) .rafiq-q-head");
   });
 
+  it("short phones (320x640): chrome + battle + card compress so options are not cut by the bottom nav", () => {
+    const css = read("src/app/globals.css");
+    expect(css).toContain("@media (max-width: 639px) and (max-height: 720px)");
+    expect(css).toContain("height: calc(100dvh - 172px)");
+    expect(css).toContain(".rafiq-qfit .rafiq-battle-hero, .rafiq-qfit .rafiq-battle-foe { width: 32px; }");
+    // Celebration modal fits a short viewport instead of clipping its button.
+    const modal = read("src/components/RewardsCelebration.tsx");
+    expect(modal).toContain("max-h-[calc(100dvh-32px)] overflow-y-auto");
+    // Subject-page unit cards: 2 columns at lg so titles never stack word by word at 1024.
+    const folder = read("src/app/folder/[id]/page.tsx");
+    expect(folder).toContain("grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4");
+  });
+
   it("cat-and-mouse chase is a compact strip with both HP bars between the runners", () => {
     const arena = read("src/components/learn/BattleArena.tsx");
     expect(arena).toContain("rafiq-battle-strip");
