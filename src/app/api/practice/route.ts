@@ -10,6 +10,7 @@ import {
   recordPracticeSession,
 } from "@/lib/db";
 import { awardSessionXp } from "@/lib/gamification";
+import { gradeAnswerSet } from "@/lib/server-grading";
 
 export async function GET(request: Request) {
   const { access, error } = await requireChildAccess(request);
@@ -34,6 +35,8 @@ export async function POST(request: Request) {
       total?: number;
       duration_sec?: number;
       set_key?: string;
+      answers?: Array<{ id?: unknown; answer?: unknown }>;
+      answers_complete?: boolean;
     };
 
     if (body.folder_id) {
@@ -57,8 +60,30 @@ export async function POST(request: Request) {
     }
 
     const activeChildId = access.childId!;
-    const total = Math.min(500, Math.max(0, Math.round(Number(body.total || 0))));
-    const score = Math.min(total, Math.max(0, Math.round(Number(body.score || 0))));
+    // Server grading (Wonder audit A3): when the client submits the actual
+    // answers AND declares they cover the whole session
+    // (answers_complete), the server recomputes score/total from the
+    // stored questions and the client's own score/total are ignored.
+    let gradedSet: ReturnType<typeof gradeAnswerSet> | null = null;
+    if (
+      body.answers_complete === true &&
+      Array.isArray(body.answers) &&
+      body.answers.length > 0
+    ) {
+      gradedSet = gradeAnswerSet(activeChildId, body.answers);
+      if (gradedSet.total === 0) {
+        return NextResponse.json(
+          { error: "تعذر تصحيح الإجابات على الخادم" },
+          { status: 400 }
+        );
+      }
+    }
+    const total = gradedSet
+      ? gradedSet.total
+      : Math.min(500, Math.max(0, Math.round(Number(body.total || 0))));
+    const score = gradedSet
+      ? gradedSet.score
+      : Math.min(total, Math.max(0, Math.round(Number(body.score || 0))));
     // Empty finish: no session, no XP, no stars.
     if (total === 0) {
       return NextResponse.json({ session: null, stars_earned: 0, xp_earned: 0 }, { status: 201 });
@@ -87,7 +112,10 @@ export async function POST(request: Request) {
       : `set:${mode}:${body.folder_id || ""}:${total}`;
     const xp_earned = awardSessionXp(sessionChildId, String(session.id), score, total, setKey);
 
-    return NextResponse.json({ session, stars_earned, xp_earned }, { status: 201 });
+    return NextResponse.json(
+      { session, stars_earned, xp_earned, server_score: score, server_total: total },
+      { status: 201 }
+    );
   } catch {
     return NextResponse.json({ error: "تعذر تسجيل نتيجة التدريب" }, { status: 400 });
   }

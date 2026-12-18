@@ -1,5 +1,5 @@
 import { getChildById, getDb } from "./db";
-import { competitionActivityFor } from "./competition-activity";
+import { competitionActivityFor, competitionActivityForMany } from "./competition-activity";
 import { dayKey } from "./dates";
 import { ensureEightIdeasSchema } from "./eight-ideas";
 import { ensureLearningSchema } from "./learning";
@@ -10,6 +10,7 @@ import {
   elapsedCompetitionDays,
   isWeekFinished,
   scoreChildWeek,
+  type DayActivity,
   weekStatus,
 } from "./sibling-competition-core";
 import {
@@ -129,12 +130,14 @@ function rewardSuggestions(parentId: string): Array<{ child_id: string; title: s
     .all(parentId) as Array<{ child_id: string; title: string }>;
 }
 
-function standingsWeek(parentId: string, kids: Kid[], weekKey: string, ms: number) {
+function standingsWeek(parentId: string, kids: Kid[], weekKey: string, ms: number, batch?: Map<string, DayActivity[]>) {
   const days = competitionDays(weekKey);
   const ranked = rankFamily(
     kids.map((kid) => ({
       child: kid,
-      score: scoreChildWeek(kid.id, kid.grade_level, weekKey, competitionActivityFor(kid.id, days[0], days[5]), elapsedCompetitionDays(weekKey, ms), kid.daily_goal_questions, dayKey(ms)),
+      // Batched activity may cover a wider range; scoreChildWeek reads
+      // only this week's six days, extra days are ignored by construction.
+      score: scoreChildWeek(kid.id, kid.grade_level, weekKey, batch?.get(kid.id) ?? competitionActivityFor(kid.id, days[0], days[5]), elapsedCompetitionDays(weekKey, ms), kid.daily_goal_questions, dayKey(ms)),
     }))
   );
   const winners = winnerIds(ranked, weekKey, ms);
@@ -188,6 +191,14 @@ function buildFamilyChallenge(parentId: string, meId: string | null, ms = Date.n
   const kids = kidsOf(parentId);
   if (kids.length === 0) return null;
   const status = weekStatus(ms);
+  // One batched read for both weeks (current + previous are contiguous)
+  // for every child, instead of per-child per-week reads.
+  const curDays = competitionDays(status.week_key);
+  const batch = competitionActivityForMany(
+    kids.map((k) => k.id),
+    addDays(status.week_key, -7),
+    curDays[curDays.length - 1]
+  );
   return {
     me: meId,
     today: status.today,
@@ -197,10 +208,10 @@ function buildFamilyChallenge(parentId: string, meId: string | null, ms = Date.n
     next_week_key: status.next_week_key,
     formula_text:
       "كل واحد بيتنافس مع هدفه اليومي المضبوط في حسابه (عدد الأسئلة، ولي الأمر يقدر يعدّله من الهدف اليومي)، مش بعدد الأسئلة الخام: نقاط اليوم = ١٠٠ × (الأسئلة اللي جاوبها فعلًا ÷ هدفه، بحد أقصى الهدف) × الدقة. مفيش نقاط من غير إجابات صح، والتسليم الفاضي مش بيتحسب، وكل الشغل الحقيقي بيتحسب (تدريبات وامتحانات وتحديات وواجبات وWord Sprint وKG ولعبة الـ3D). نتيجة الأسبوع متوسط نقاط الأيام اللي خلصت، والنهارده بيتحسب بس لو الطالب ذاكر فيه فعلًا عشان نتيجته ما تنزلش من الصبح قبل ما يذاكر (وفي آخر الأسبوع متوسط السبت للخميس كله). الجمعة إجازة. بطل الأسبوع يختار مكافأة صغيرة من اختيارات ولي الأمر، ولو تعادل كل واحد فيهم يختار مكافأته.",
-    current: standingsWeek(parentId, kids, status.week_key, ms),
+    current: standingsWeek(parentId, kids, status.week_key, ms, batch),
     // Last finished week is where the prize choice happens (also on Friday,
     // when it IS the current week — then previous is the week before it).
-    previous: standingsWeek(parentId, kids, addDays(status.week_key, -7), ms),
+    previous: standingsWeek(parentId, kids, addDays(status.week_key, -7), ms, batch),
     // Suggestions are parent-only data; children never see siblings' rewards.
     reward_suggestions: meId === null ? rewardSuggestions(parentId) : [],
   };

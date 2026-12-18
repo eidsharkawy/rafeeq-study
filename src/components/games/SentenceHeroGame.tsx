@@ -13,6 +13,7 @@ import { useBattleTheme } from "../learn/useBattleTheme";
 interface RaceStep {
   key: string;
   wordId?: string;
+  questionId?: string;
   prompt: string;
   speakText?: string;
   answer: string;
@@ -53,6 +54,7 @@ function buildRaceSteps(words: VocabWord[], questions: QuizQuestion[], seed: num
     .slice(0, 10)
     .map((q) => ({
       key: q.id,
+      questionId: q.id,
       prompt: q.prompt,
       answer: q.correct_answer,
       options: shuffleDeterministic(q.options, `sh-qo:${seed}:${q.id}`),
@@ -92,14 +94,41 @@ export function SentenceHeroGame({
   }
 
   const current = steps[index];
-  const isRight = picked !== null && current
-    ? picked.trim().toLowerCase() === current.answer.trim().toLowerCase()
+  // Question steps arrive without the answer (server grading, audit A3):
+  // the correct answer is revealed by /api/learn/answer after picking.
+  const [revealedAnswer, setRevealedAnswer] = useState("");
+  const [grading, setGrading] = useState(false);
+  const effectiveAnswer = current ? current.answer || revealedAnswer : "";
+  const isRight = picked !== null && current && effectiveAnswer
+    ? picked.trim().toLowerCase() === effectiveAnswer.trim().toLowerCase()
     : false;
 
-  const choose = (opt: string) => {
-    if (picked !== null || !current) return;
+  const choose = async (opt: string) => {
+    if (picked !== null || grading || !current) return;
     setPicked(opt);
-    const ok = opt.trim().toLowerCase() === current.answer.trim().toLowerCase();
+    let ok: boolean;
+    if (current.questionId && !current.answer) {
+      setGrading(true);
+      try {
+        const res = await fetch("/api/learn/answer", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: current.questionId, answer: opt }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          ok = Boolean(data.correct);
+          setRevealedAnswer(String(data.correct_answer || ""));
+        } else {
+          ok = false;
+        }
+      } catch {
+        ok = false;
+      }
+      setGrading(false);
+    } else {
+      ok = opt.trim().toLowerCase() === current.answer.trim().toLowerCase();
+    }
     playFeedbackSound(ok ? "correct" : "wrong", !soundMuted);
     if (current.speakText) speakWordAuto(current.speakText, { accent: settings.ttsAccent });
     if (ok) setScore((s) => s + 1);
@@ -138,6 +167,7 @@ export function SentenceHeroGame({
       return;
     }
     setPicked(null);
+    setRevealedAnswer("");
     setIndex((i) => i + 1);
   };
 
@@ -145,6 +175,7 @@ export function SentenceHeroGame({
     setSeed((s) => s + 1);
     setIndex(0);
     setPicked(null);
+    setRevealedAnswer("");
     setScore(0);
     setFoeSteps(0);
     setFinished(false);
@@ -236,7 +267,9 @@ export function SentenceHeroGame({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {current.options.map((opt) => {
             const isChoice = picked === opt;
-            const rightOpt = opt.trim().toLowerCase() === current.answer.trim().toLowerCase();
+            const rightOpt = effectiveAnswer
+              ? opt.trim().toLowerCase() === effectiveAnswer.trim().toLowerCase()
+              : false;
             let style = "bg-[#FFFDF9] border-[#E4D9C8] text-[#1F242B] hover:border-[#2457A7]";
             if (picked !== null) {
               if (rightOpt) style = "bg-[#146B5E]/15 border-[#146B5E] text-[#146B5E]";

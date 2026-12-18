@@ -146,12 +146,18 @@ export function recordCompetitionActivity(
     );
 }
 
-function tableExists(name: string): boolean {
-  const row = getDb()
-    .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?")
-    .get(name) as { name: string } | undefined;
-  return Boolean(row);
+const OPTIONAL_TABLES = ["challenge_entries", "tt_tests", "homework_sessions", "word_sprint_sessions", "xp_events"] as const;
+
+/** Which optional source tables exist — ONE sqlite_master query per call. */
+function existingTables(): Set<string> {
+  const rows = getDb()
+    .prepare(
+      `SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (${OPTIONAL_TABLES.map(() => "?").join(", ")})`
+    )
+    .all(...OPTIONAL_TABLES) as Array<{ name: string }>;
+  return new Set(rows.map((r) => r.name));
 }
+
 
 /** Recount a completed challenge from its stored answers (answered only). */
 export function recountChallenge(
@@ -190,15 +196,62 @@ export function recountChallenge(
 
 /** Real activity buckets per Riyadh day for one child over a day range. */
 export function competitionActivityFor(childId: string, fromDay: string, toDay: string): DayActivity[] {
+  return competitionActivityForMany([childId], fromDay, toDay).get(childId) ?? [];
+}
+
+interface ActivityRow {
+  child_id: string;
+  src: string;
+  ts: string;
+  answered: number;
+  correct: number;
+  answers_json: string;
+  kind: string;
+  stored_score: number;
+  stored_total: number;
+}
+
+/**
+ * Batched reader for MANY children over one day range — the competition
+ * pages used to call competitionActivityFor per child x per week (family
+ * challenge 2 weeks, sibling history 5 weeks, honor board per child),
+ * each call running 7 data queries + 5 table-exists queries against the
+ * synchronous SQLite driver, freezing the event loop (~12 prepares/call,
+ * ~70+ queries per page). This version runs, per call regardless of how
+ * many children/weeks it covers:
+ *   1 query  — which optional tables exist (was: 5 per child-week),
+ *   1 query  — every answered source UNION ALLed, grouped only by the
+ *              raw rows; day bucketing stays in JS via dayKey (Riyadh),
+ *              because SQL date() is UTC and would move near-midnight
+ *              activity to the wrong day,
+ *   1 query  — listening XP, GROUP BY child, day.
+ * Per-source maths is byte-for-byte the old logic: challenges are still
+ * recounted row-by-row from answers_json via recountChallenge, homework
+ * still converts its percent score in JS, and correct is still clamped
+ * per row in `add`. No TTL cache: a child who just finished an activity
+ * must see it immediately, and write paths are too many to invalidate
+ * safely — batching removes the cost without any staleness risk.
+ */
+export function competitionActivityForMany(
+  childIds: readonly string[],
+  fromDay: string,
+  toDay: string
+): Map<string, DayActivity[]> {
   ensureCompetitionActivitySchema();
+  const ids = [...new Set(childIds.filter(Boolean))];
+  const out = new Map<string, DayActivity[]>(ids.map((id) => [id, []]));
+  if (!ids.length) return out;
   const d = getDb();
   const fromIso = `${addDays(fromDay, -1)}T00:00:00.000Z`;
   const toIso = `${addDays(toDay, 2)}T00:00:00.000Z`;
-  const buckets = new Map<string, DayActivity>();
-  const add = (iso: string, answered: number, correct: number) => {
+  const inList = ids.map(() => "?").join(", ");
+  const perChild = new Map<string, Map<string, DayActivity>>();
+  const add = (childId: string, iso: string, answered: number, correct: number) => {
     if (!iso || answered <= 0) return;
     const day = dayKey(Date.parse(iso));
     if (day < fromDay || day > toDay) return;
+    let buckets = perChild.get(childId);
+    if (!buckets) perChild.set(childId, (buckets = new Map()));
     const cur = buckets.get(day) || { day, answered: 0, correct: 0, sets: 0 };
     cur.answered += answered;
     cur.correct += Math.min(answered, Math.max(0, correct));
@@ -206,88 +259,91 @@ export function competitionActivityFor(childId: string, fromDay: string, toDay: 
     buckets.set(day, cur);
   };
 
-  for (const s of d
-    .prepare(
-      "SELECT score, total, created_at FROM practice_sessions WHERE child_id = ? AND total > 0 AND created_at >= ? AND created_at < ?"
-    )
-    .all(childId, fromIso, toIso) as Array<{ score: number; total: number; created_at: string }>) {
-    add(s.created_at, s.total, s.score);
+  const tables = existingTables();
+  const parts: string[] = [];
+  const params: unknown[] = [];
+  const part = (sql: string) => {
+    parts.push(sql);
+    params.push(...ids, fromIso, toIso);
+  };
+  part(
+    `SELECT child_id, 'practice' AS src, created_at AS ts, total AS answered, score AS correct,
+            '' AS answers_json, '' AS kind, 0 AS stored_score, 0 AS stored_total
+       FROM practice_sessions
+      WHERE child_id IN (${inList}) AND total > 0 AND created_at >= ? AND created_at < ?`
+  );
+  if (tables.has("challenge_entries")) {
+    part(
+      `SELECT c.child_id, 'challenge' AS src, c.completed_at AS ts, 0 AS answered, 0 AS correct,
+              c.answers_json AS answers_json, f.kind AS kind, c.score AS stored_score, c.total AS stored_total
+         FROM challenge_entries c JOIN family_challenges f ON f.id = c.challenge_id
+        WHERE c.child_id IN (${inList}) AND c.completed_at IS NOT NULL AND c.completed_at >= ? AND c.completed_at < ?`
+    );
   }
-
-  if (tableExists("challenge_entries")) {
-    for (const c of d
-      .prepare(
-        `SELECT c.score, c.total, c.completed_at, c.answers_json, f.kind
-           FROM challenge_entries c JOIN family_challenges f ON f.id = c.challenge_id
-          WHERE c.child_id = ? AND c.completed_at IS NOT NULL AND c.completed_at >= ? AND c.completed_at < ?`
-      )
-      .all(childId, fromIso, toIso) as Array<{
-      score: number;
-      total: number;
-      completed_at: string;
-      answers_json: string;
-      kind: string;
-    }>) {
-      const r = recountChallenge(c.kind, c.answers_json, c.score, c.total);
-      add(c.completed_at, r.answered, r.correct);
-    }
+  if (tables.has("tt_tests")) {
+    part(
+      `SELECT child_id, 'tt' AS src, created_at AS ts, total AS answered, correct AS correct,
+              '' AS answers_json, '' AS kind, 0 AS stored_score, 0 AS stored_total
+         FROM tt_tests
+        WHERE child_id IN (${inList}) AND total > 0 AND created_at >= ? AND created_at < ?`
+    );
   }
-
-  if (tableExists("tt_tests")) {
-    for (const t of d
-      .prepare(
-        "SELECT correct, total, created_at FROM tt_tests WHERE child_id = ? AND total > 0 AND created_at >= ? AND created_at < ?"
-      )
-      .all(childId, fromIso, toIso) as Array<{ correct: number; total: number; created_at: string }>) {
-      add(t.created_at, t.total, t.correct);
-    }
+  if (tables.has("homework_sessions")) {
+    part(
+      `SELECT child_id, 'homework' AS src, COALESCE(finished_at, updated_at) AS ts, total AS answered, 0 AS correct,
+              '' AS answers_json, '' AS kind, score AS stored_score, 0 AS stored_total
+         FROM homework_sessions
+        WHERE child_id IN (${inList}) AND status = 'done' AND total > 0
+          AND COALESCE(finished_at, updated_at) >= ? AND COALESCE(finished_at, updated_at) < ?`
+    );
   }
+  if (tables.has("word_sprint_sessions")) {
+    part(
+      `SELECT child_id, 'sprint' AS src, finished_at AS ts, answered AS answered, score AS correct,
+              '' AS answers_json, '' AS kind, 0 AS stored_score, 0 AS stored_total
+         FROM word_sprint_sessions
+        WHERE child_id IN (${inList}) AND finished_at IS NOT NULL AND answered > 0 AND finished_at >= ? AND finished_at < ?`
+    );
+  }
+  part(
+    `SELECT child_id, 'log' AS src, created_at AS ts, answered AS answered, correct AS correct,
+            '' AS answers_json, '' AS kind, 0 AS stored_score, 0 AS stored_total
+       FROM competition_activity_log
+      WHERE child_id IN (${inList}) AND answered > 0 AND created_at >= ? AND created_at < ?`
+  );
 
-  if (tableExists("homework_sessions")) {
-    for (const h of d
-      .prepare(
-        `SELECT score, total, COALESCE(finished_at, updated_at) AS done_at
-           FROM homework_sessions
-          WHERE child_id = ? AND status = 'done' AND total > 0
-            AND COALESCE(finished_at, updated_at) >= ? AND COALESCE(finished_at, updated_at) < ?`
-      )
-      .all(childId, fromIso, toIso) as Array<{ score: number; total: number; done_at: string }>) {
+  for (const r of d.prepare(parts.join(" UNION ALL ")).all(...(params as never[])) as unknown as ActivityRow[]) {
+    if (r.src === "challenge") {
+      const rec = recountChallenge(r.kind, r.answers_json, r.stored_score, r.stored_total);
+      add(r.child_id, r.ts, rec.answered, rec.correct);
+    } else if (r.src === "homework") {
       // Homework score is a percent (partial answers earn half credit).
-      add(h.done_at, h.total, (Math.max(0, Math.min(100, h.score || 0)) / 100) * h.total);
+      add(r.child_id, r.ts, r.answered, (Math.max(0, Math.min(100, r.stored_score || 0)) / 100) * r.answered);
+    } else {
+      add(r.child_id, r.ts, r.answered, r.correct);
     }
-  }
-
-  if (tableExists("word_sprint_sessions")) {
-    for (const s of d
-      .prepare(
-        "SELECT score, answered, finished_at FROM word_sprint_sessions WHERE child_id = ? AND finished_at IS NOT NULL AND answered > 0 AND finished_at >= ? AND finished_at < ?"
-      )
-      .all(childId, fromIso, toIso) as Array<{ score: number; answered: number; finished_at: string }>) {
-      add(s.finished_at, s.answered, s.score);
-    }
-  }
-
-  for (const r of d
-    .prepare(
-      "SELECT answered, correct, created_at FROM competition_activity_log WHERE child_id = ? AND answered > 0 AND created_at >= ? AND created_at < ?"
-    )
-    .all(childId, fromIso, toIso) as Array<{ answered: number; correct: number; created_at: string }>) {
-    add(r.created_at, r.answered, r.correct);
   }
 
   // Listening XP per day (bonus only; xp_events.day is the Riyadh day).
-  if (tableExists("xp_events")) {
+  if (tables.has("xp_events")) {
     for (const r of d
       .prepare(
-        "SELECT day, COALESCE(SUM(xp), 0) AS xp FROM xp_events WHERE child_id = ? AND kind = 'summary-audio' AND day >= ? AND day <= ? GROUP BY day"
+        `SELECT child_id, day, COALESCE(SUM(xp), 0) AS xp FROM xp_events
+          WHERE child_id IN (${inList}) AND kind = 'summary-audio' AND day >= ? AND day <= ? GROUP BY child_id, day`
       )
-      .all(childId, fromDay, toDay) as Array<{ day: string; xp: number }>) {
+      .all(...ids, fromDay, toDay) as unknown as Array<{ child_id: string; day: string; xp: number }>) {
       if (!(r.xp > 0)) continue;
+      let buckets = perChild.get(r.child_id);
+      if (!buckets) perChild.set(r.child_id, (buckets = new Map()));
       const cur = buckets.get(r.day) || { day: r.day, answered: 0, correct: 0, sets: 0, listeningXp: 0 };
       cur.listeningXp = (cur.listeningXp || 0) + Number(r.xp);
       buckets.set(r.day, cur);
     }
   }
 
-  return [...buckets.values()];
+  for (const id of ids) {
+    const buckets = perChild.get(id);
+    if (buckets) out.set(id, [...buckets.values()]);
+  }
+  return out;
 }

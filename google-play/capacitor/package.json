@@ -1,6 +1,6 @@
 {
   "name": "rafeeq-study-capacitor",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "رفيق المذاكرة — Capacitor Android shell for https://study.claimer.cc",
   "dependencies": {

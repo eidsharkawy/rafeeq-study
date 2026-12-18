@@ -33,7 +33,18 @@ export function SubjectQuizGame({
   backHref: string;
 }) {
   const { soundMuted, refreshState } = useApp();
-  const [activeQs, setActiveQs] = useState<QuizQuestion[]>(() => questions.filter((q) => !isCorruptChoiceQuestion(q)));
+  const [activeQs, setActiveQs] = useState<QuizQuestion[]>(() =>
+    questions.filter(
+      (q) =>
+        !isCorruptChoiceQuestion(q) &&
+        // Public (student) questions carry no correct_answer: a question is
+        // playable when it is true/false or has at least 2 stored options.
+        // Legacy full rows (parent preview) stay playable as before.
+        (q.correct_answer !== "" ||
+          q.question_type === "true_false" ||
+          (Array.isArray(q.options) && q.options.length >= 2))
+    )
+  );
   const [attemptSeed, setAttemptSeed] = useState(1);
   const [index, setIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<string>("");
@@ -45,6 +56,12 @@ export function SubjectQuizGame({
   const [starsEarned, setStarsEarned] = useState(0);
   const [startedAt] = useState(() => Date.now());
   const scrollRef = useRef<HTMLDivElement>(null);
+  // Server grading (audit A3): the correct answer + explanation for the
+  // current question arrive only in the /api/learn/answer response.
+  const [gradedCorrect, setGradedCorrect] = useState("");
+  const [gradedExplanation, setGradedExplanation] = useState("");
+  const [grading, setGrading] = useState(false);
+  const answersRef = useRef<Array<{ id: string; answer: string }>>([]);
 
   // Feedback/explanation appear inside the internal scroll area only:
   // scroll it to the feedback so it never pushes «التالي» off screen
@@ -70,23 +87,43 @@ export function SubjectQuizGame({
 
   const current = activeQs[index];
 
-  const logAnswer = (questionId: string, right: boolean) => {
-    // Feeds "مراجعة اليوم": wrong answers come back in the daily spaced review.
-    fetch("/api/learn/answer", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: questionId, correct: right }),
-    }).catch(() => {});
-  };
-
-  const handlePickOption = (opt: string) => {
-    if (submitted || !current) return;
+  const handlePickOption = async (opt: string) => {
+    if (submitted || grading || !current) return;
     setSelectedOption(opt);
-    const right = normalizeAnswer(opt) === normalizeAnswer(current.correct_answer);
+    setGrading(true);
+    // Server grades the chosen answer; the response reveals the correct
+    // answer + explanation. Local grading is only a fallback for legacy
+    // full rows (parent preview) when the request itself fails.
+    let right: boolean | null = null;
+    let revealed = current.correct_answer || "";
+    let explanation = current.explanation_ar || "";
+    try {
+      const res = await fetch("/api/learn/answer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: current.id, answer: opt }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        right = Boolean(data.correct);
+        revealed = String(data.correct_answer || revealed);
+        explanation = String(data.explanation_ar || explanation);
+      }
+    } catch {
+      right = null;
+    }
+    if (right === null) {
+      right = current.correct_answer
+        ? normalizeAnswer(opt) === normalizeAnswer(current.correct_answer)
+        : false;
+    }
+    answersRef.current.push({ id: current.id, answer: opt });
+    setGradedCorrect(revealed);
+    setGradedExplanation(explanation);
     setIsCorrect(right);
     setSubmitted(true);
+    setGrading(false);
     playFeedbackSound(right ? "correct" : "wrong", !soundMuted);
-    logAnswer(current.id, right);
     if (right) setScore((s) => s + 1);
     else setWrongQs((prev) => [...prev, current]);
   };
@@ -103,6 +140,8 @@ export function SubjectQuizGame({
           mode: "subject-quiz",
           score,
           total: activeQs.length,
+          answers: answersRef.current,
+          answers_complete: true,
           set_key: activeQs.map((q) => q.id).join(","),
           duration_sec: Math.round((Date.now() - startedAt) / 1000),
         }),
@@ -116,6 +155,8 @@ export function SubjectQuizGame({
       setSelectedOption("");
       setSubmitted(false);
       setIsCorrect(false);
+      setGradedCorrect("");
+      setGradedExplanation("");
       setIndex((i) => i + 1);
     }
   };
@@ -127,6 +168,9 @@ export function SubjectQuizGame({
     setSelectedOption("");
     setSubmitted(false);
     setIsCorrect(false);
+    setGradedCorrect("");
+    setGradedExplanation("");
+    answersRef.current = [];
     setScore(0);
     setWrongQs([]);
     setFinished(false);
@@ -208,7 +252,9 @@ export function SubjectQuizGame({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         {options.map((opt, idx) => {
           const picked = selectedOption === opt;
-          const right = normalizeAnswer(opt) === normalizeAnswer(current.correct_answer);
+          const right =
+            normalizeAnswer(opt) ===
+            normalizeAnswer(gradedCorrect || current.correct_answer);
           let style = "bg-[#FFFDF9] border-[#E4D9C8] text-[#1F242B] hover:border-[#2457A7]";
 
           if (submitted) {
@@ -221,7 +267,7 @@ export function SubjectQuizGame({
             <button
               key={idx}
               type="button"
-              disabled={submitted}
+              disabled={submitted || grading}
               onClick={() => handlePickOption(opt)}
               className={`rafiq-question-option min-h-[52px] px-4 py-3 rounded-2xl border-2 font-bold text-base sm:text-lg text-right flex items-center justify-between gap-2 transition-all cursor-pointer disabled:cursor-default ${style}`}
             >
@@ -245,10 +291,10 @@ export function SubjectQuizGame({
           <div className="font-extrabold text-base">
             {isCorrect
               ? "أحسنت! إجابة صحيحة"
-              : `الإجابة الصحيحة هي: ${current.correct_answer}`}
+              : `الإجابة الصحيحة هي: ${gradedCorrect || current.correct_answer}`}
           </div>
-          {isCorrect && current.explanation_ar && (
-            <p className="text-sm text-[#1F242B] leading-relaxed">{current.explanation_ar}</p>
+          {isCorrect && (gradedExplanation || current.explanation_ar) && (
+            <p className="text-sm text-[#1F242B] leading-relaxed">{gradedExplanation || current.explanation_ar}</p>
           )}
         </div>
       )}
@@ -259,7 +305,7 @@ export function SubjectQuizGame({
           kind="question"
           id={current.id}
           chosen={selectedOption}
-          fallbackCorrect={current.correct_answer}
+          fallbackCorrect={gradedCorrect || current.correct_answer}
         />
       )}
 
