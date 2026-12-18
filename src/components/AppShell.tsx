@@ -5,21 +5,29 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  BookX,
   Check,
   ChevronDown,
+  ClipboardList,
   Compass,
   Flame,
+  Gamepad2,
   Home,
   Library,
   Lock,
   LogOut,
+  Map,
   NotebookPen,
+  ScrollText,
   ShieldCheck,
   Sparkles,
   Star,
+  Timer,
   UserPlus,
   Volume2,
   VolumeX,
+  Wrench,
+  Zap,
   Baby,
   CalendarCheck,
   ClipboardCheck,
@@ -205,6 +213,25 @@ export function AppShell({
       active: false,
     },
   ];
+
+  // «أدوات المذاكرة» group in the side navigation (tablet/desktop
+  // only, added at Abu Hazem's request 2026-12-18): the core study
+  // tools one tap away instead of buried in «اكتشف». Collapsible;
+  // starts open on wide screens, closed on the icon rail. KG
+  // students do not get it (their world is the KG home).
+  const studyToolItems = [
+    { href: "/daily-review", label: "مراجعة اليوم", icon: CalendarCheck, active: pathname.startsWith("/daily-review") || pathname.startsWith("/review") },
+    { href: "/mistakes", label: "بنك الأخطاء", icon: BookX, active: pathname.startsWith("/mistakes") },
+    { href: "/exam-plan", label: "خطة المذاكرة", icon: ClipboardList, active: pathname.startsWith("/exam-plan") },
+    { href: "/focus-timer", label: "مؤقت التركيز", icon: Timer, active: pathname.startsWith("/focus-timer") },
+    { href: "/challenges", label: "تحدي اليوم", icon: Zap, active: pathname.startsWith("/challenges") },
+    { href: "/my-history", label: "سجلي", icon: ScrollText, active: pathname.startsWith("/my-history") },
+    { href: "/school-world", label: "عالم المدرسة", icon: Map, active: pathname.startsWith("/school-world") },
+    { href: "/game3d-golden/", label: "اللعبة 3D", icon: Gamepad2, active: false, external: true },
+  ];
+  const [toolsOpen, setToolsOpen] = useState<boolean>(
+    () => typeof window !== "undefined" && window.matchMedia("(min-width: 1280px)").matches
+  );
 
   // Question/exam screens run full-screen with no shell chrome at any
   // width: the play modes, the exam runner and the exam simulator.
@@ -540,6 +567,51 @@ export function AppShell({
               );
             })}
           </nav>
+          {!isKgStudent && (
+            <div className="rafiq-sidenav-tools">
+              <button
+                type="button"
+                className="rafiq-sidenav-tools-toggle"
+                data-open={toolsOpen ? "true" : undefined}
+                aria-expanded={toolsOpen}
+                aria-controls="rafiq-sidenav-tools-list"
+                onClick={() => setToolsOpen((v) => !v)}
+              >
+                <Wrench className="rafiq-sidenav-icon" aria-hidden="true" />
+                <span className="rafiq-sidenav-tools-label">أدوات المذاكرة</span>
+                <ChevronDown className="rafiq-sidenav-tools-chevron" aria-hidden="true" />
+              </button>
+              {toolsOpen && (
+                <div className="rafiq-sidenav-tools-list" id="rafiq-sidenav-tools-list">
+                  {studyToolItems.map((item) => {
+                    const Icon = item.icon;
+                    const cls = "rafiq-sidenav-item";
+                    const inner = (
+                      <>
+                        <Icon className="rafiq-sidenav-icon" aria-hidden="true" />
+                        <span className="rafiq-sidenav-label">{item.label}</span>
+                      </>
+                    );
+                    return "external" in item && item.external ? (
+                      <a key={item.href} href={item.href} className={cls}>
+                        {inner}
+                      </a>
+                    ) : (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className={cls}
+                        data-active={item.active ? "true" : undefined}
+                        aria-current={item.active ? "page" : undefined}
+                      >
+                        {inner}
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
           <div className="rafiq-sidenav-footer">
             {!authenticated && studentAuthenticated && activeChild && (
               <>

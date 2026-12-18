@@ -1,12 +1,16 @@
 /*
  * Rafiq tablet/desktop app shell (approved prototype generalized
- * 2026-12-18). From 768px up the kid shell stops looking like a
+ * 2026-12-18). From 560px up the kid shell stops looking like a
  * website: the top header and the bottom nav hide, a side navigation
  * takes over (icon rail on tablets, full labelled sidebar on
  * laptops), and the main column fills the available width instead of
- * sitting in a narrow centered column. Phones (< 768px) keep the
- * current bottom-nav design untouched. The parent shell has no
- * .rafiq-shell-app class and is out of scope.
+ * sitting in a narrow centered column. The threshold started at
+ * 768px, but real tablets in portrait (and foldables) report CSS
+ * viewports of ~590–750px, so Abu Hazem's tablet portrait kept the
+ * phone chrome — lowered to 560px on 2026-12-18 after his video
+ * proof. Phones in portrait (< 560px) keep the current bottom-nav
+ * design untouched. The parent shell has no .rafiq-shell-app class
+ * and is out of scope.
  *
  * Colors come from the theme variables (--bg-*, --ink-*, --border-*,
  * --accent-*) so light/dark and the retro/cartoon/anime student
@@ -18,7 +22,7 @@
   display: none;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 560px) {
   /* No website chrome at these widths. */
   .rafiq-shell-app .rafiq-topbar {
     display: none;
@@ -110,6 +114,51 @@
     line-height: 15px;
     font-weight: 800;
     text-align: center;
+  }
+  /* «أدوات المذاكرة» collapsible group: on the rail it is a compact
+     toggle (icon + tiny label); expanding lists the tool icons. */
+  .rafiq-sidenav-tools {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-warm);
+  }
+  .rafiq-sidenav-tools-toggle {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 56px;
+    padding: 7px 4px;
+    border: none;
+    border-radius: 16px;
+    background: transparent;
+    color: var(--ink-muted);
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .rafiq-sidenav-tools-toggle[data-open="true"] {
+    background-color: rgba(196, 74, 32, 0.08);
+    color: var(--accent-terracotta-dark, #c44a20);
+  }
+  .rafiq-sidenav-tools-label {
+    font-size: 10.5px;
+    line-height: 1.25;
+    text-align: center;
+    word-break: keep-all;
+  }
+  .rafiq-sidenav-tools-chevron {
+    display: none;
+  }
+  .rafiq-sidenav-tools-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
   }
   .rafiq-sidenav-footer {
     margin-top: auto;
@@ -215,6 +264,27 @@
     position: static;
     margin-inline-start: auto;
   }
+  .rafiq-sidenav-tools-toggle {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 10px;
+    min-height: 48px;
+    padding: 10px 14px;
+  }
+  .rafiq-sidenav-tools-label {
+    font-size: 15px;
+    text-align: start;
+  }
+  .rafiq-sidenav-tools-chevron {
+    display: block;
+    width: 16px;
+    height: 16px;
+    margin-inline-start: auto;
+    transition: transform 0.15s ease;
+  }
+  .rafiq-sidenav-tools-toggle[data-open="true"] .rafiq-sidenav-tools-chevron {
+    transform: rotate(180deg);
+  }
   .rafiq-sidenav-child {
     justify-content: flex-start;
     gap: 8px;
@@ -266,7 +336,7 @@
   max-width: none;
   padding: 10px 12px 16px;
 }
-@media (min-width: 768px) {
+@media (min-width: 560px) {
   .rafiq-shell-full .rafiq-main {
     padding: 16px 22px 24px;
   }
