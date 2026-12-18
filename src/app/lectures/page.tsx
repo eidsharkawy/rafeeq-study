@@ -56,7 +56,7 @@ function LecturesLibrary() {
     fetch("/api/folders", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((j) => {
-        const folders = ((j.folders || []) as Array<{ id: string; name: string; parent_id: string | null; hidden?: boolean }>).filter((f) => !f.hidden);
+        const folders = ((j.folders || []) as Array<{ id: string; name: string; parent_id: string | null; hidden?: boolean; archived?: boolean }>).filter((f) => !f.hidden && !f.archived);
         const byId = new Map(folders.map((f) => [f.id, f]));
         setFolderOptions(
           folders.map((f) => {

@@ -11,8 +11,10 @@ class_name GoldenSlice
 ## - HDR-feel GL Compatibility graphics: ACES tonemapping, adjusted contrast/saturation,
 ##   quality-gated Bloom/Glow & atmospheric fog, gradient ProceduralSky, soft shadows,
 ##   auto FPS step-down (<25 FPS for 4s -> Low), visible FPS counter & quality switcher
-## - Animated student (walk/run/idle/celebrate), 5 lively courtyard NPCs (roaming/waving)
-##   + 1 Teacher NPC per classroom
+## - Animated student (walk/run/idle/celebrate) wearing their own saved
+##   appearance, real sibling students in the courtyard (phase 2, capped),
+##   2 courtyard teachers + 1 Teacher NPC per classroom, in-game character
+##   editor (phase 3)
 ## - Mistake-notebook mission using 3D Star Blaster aiming (StarBlasterAim) + 2D touch-choice
 ##   alternative; server-only grading/XP/tree persistence; demo mode clearly labelled with
 ##   zero XP/tree claims. Zero external assets (procedural only + bundled Cairo OFL font).
@@ -53,6 +55,10 @@ var _lamp_halos: Array[Node3D] = []
 
 # Courtyard NPCs: { node, home, patrol_to, speed, phase, roaming }
 var _courtyard_npcs: Array[Dictionary] = []
+# Real sibling students (phase 2), same entry shape; capped for performance
+var _student_npcs: Array[Dictionary] = []
+var _family: Dictionary = {}
+const MAX_SIBLING_NPCS := 8
 var _guide_teacher: TeacherNPC
 
 # Session & gameplay state
@@ -157,6 +163,18 @@ var _aim_feedback_title: Label
 var _aim_feedback_body: Label
 var _aim_feedback_next_btn: Button
 var _aim_feedback_action_btn: Button
+
+# Character editor (phase 3)
+var _look_btn: Button
+var _editor_panel: PanelContainer
+var _editor_status: Label
+var _editor_option_btns: Dictionary = {} # "field:id" -> Button
+var _editor_open: bool = false
+var _editor_save_seq: int = 0
+var _editor_saved_pos: Vector3 = Vector3.ZERO
+var _editor_saved_yaw: float = 0.0
+var _editor_saved_orbit_yaw: float = 0.0
+var _editor_saved_orbit_pitch: float = -0.22
 
 
 func _ready() -> void:
@@ -751,16 +769,12 @@ func _render_trees(animate_newest: bool = false) -> void:
 # ------------------------------------------------------------------ 5 lively courtyard NPCs
 
 func _build_courtyard_npcs() -> void:
-	# 5 well-spaced courtyard NPCs:
+	# Courtyard teachers (the students are the real siblings, phase 2):
 	# - أستاذ كريم (guide teacher near entrance, owns the mistake-notebook tree mission — ONLY courtyard NPC with "!" marker)
 	# - أستاذة سلمى (friendly grove host near حديقة أشجاري)
-	# - 3 strolling classmates with non-overlapping routes & walking animation
 	var specs := [
 		["أستاذ كريم", Vector3(2.45, 0.0, -1.6), Vector3(2.45, 0.0, -1.6), "male", TEAL, GOLD, 1.0, false, true],
 		["أستاذة سلمى", Vector3(-6.8, 0.0, 3.8), Vector3(-6.8, 0.0, 3.8), "female", Color(0.52, 0.34, 0.74), Color(0.14, 0.56, 0.50), 1.0, false, false],
-		["نورة", Vector3(6.6, 0.0, 9.2), Vector3(9.4, 0.0, 12.6), "female", Color(0.88, 0.40, 0.52), TEAL, 0.86, true, false],
-		["يوسف", Vector3(-6.8, 0.0, 8.2), Vector3(-3.0, 0.0, 12.2), "male", Color(0.20, 0.46, 0.86), GOLD, 0.88, true, false],
-		["مريم", Vector3(8.6, 0.0, -1.2), Vector3(8.6, 0.0, 3.4), "female", Color(0.90, 0.54, 0.18), TEAL_DARK, 0.86, true, false],
 	]
 	for i in range(specs.size()):
 		var npc := TeacherNPC.new()
@@ -788,8 +802,13 @@ func _build_courtyard_npcs() -> void:
 
 
 func _update_courtyard_npcs(player_pos: Vector3, delta: float) -> void:
-	for entry in _courtyard_npcs:
-		var npc: TeacherNPC = entry["node"]
+	_update_npc_entries(_courtyard_npcs, player_pos, delta)
+	_update_npc_entries(_student_npcs, player_pos, delta)
+
+
+func _update_npc_entries(entries: Array[Dictionary], player_pos: Vector3, delta: float) -> void:
+	for entry in entries:
+		var npc = entry["node"] # TeacherNPC or StudentNPC (shared interface)
 		if not is_instance_valid(npc):
 			continue
 		var walking_now := false
@@ -802,14 +821,70 @@ func _update_courtyard_npcs(player_pos: Vector3, delta: float) -> void:
 				var t := 0.5 - 0.5 * cos(float(entry["phase"]))
 				var home: Vector3 = entry["home"]
 				var dest: Vector3 = entry["patrol_to"]
-				var prev_pos := npc.position
+				var prev_pos: Vector3 = npc.position
 				npc.position = home.lerp(dest, t)
-				var move_v := npc.position - prev_pos
+				var move_v: Vector3 = npc.position - prev_pos
 				if move_v.length_squared() > 0.000001:
 					var move_yaw := atan2(move_v.x, move_v.z)
 					npc.rotation.y = lerp_angle(npc.rotation.y, move_yaw, minf(1.0, delta * 5.0))
 		npc.set_walking(walking_now)
 		npc.update_npc(player_pos, delta)
+
+
+# ------------------------------------------------------------------ real family (phase 2)
+
+## Apply the server family payload: player wears their own appearance/size,
+## siblings stand/roam in the courtyard with their names and levels.
+## Payload is privacy-safe only (first name, gender, age band, appearance,
+## level) — see src/lib/game-students.ts. Capped; quality step-down stays.
+func _apply_family(body: Dictionary) -> void:
+	var fam: Variant = body.get("family", {})
+	if typeof(fam) != TYPE_DICTIONARY or (fam as Dictionary).is_empty():
+		return
+	_family = fam
+	var player_data: Variant = _family.get("player", {})
+	if typeof(player_data) == TYPE_DICTIONARY and not (player_data as Dictionary).is_empty():
+		_player.apply_student(player_data, _bold)
+	# Clear previous siblings (re-fetch / editor save refresh)
+	for entry in _student_npcs:
+		var old: Node = entry["node"]
+		if is_instance_valid(old):
+			old.queue_free()
+	_student_npcs.clear()
+	var siblings: Variant = _family.get("siblings", [])
+	if typeof(siblings) != TYPE_ARRAY:
+		return
+	# Well-spaced courtyard spots with short non-overlapping strolls
+	var spots := [
+		[Vector3(6.6, 0.0, 9.2), Vector3(9.4, 0.0, 12.6)],
+		[Vector3(-6.8, 0.0, 8.2), Vector3(-3.0, 0.0, 12.2)],
+		[Vector3(8.6, 0.0, -1.2), Vector3(8.6, 0.0, 3.4)],
+		[Vector3(-8.6, 0.0, -1.2), Vector3(-8.6, 0.0, 3.2)],
+		[Vector3(4.6, 0.0, 13.8), Vector3(7.2, 0.0, 15.2)],
+		[Vector3(-4.6, 0.0, 13.8), Vector3(-7.2, 0.0, 15.2)],
+		[Vector3(10.6, 0.0, 6.2), Vector3(10.6, 0.0, 10.2)],
+		[Vector3(-10.6, 0.0, 6.2), Vector3(-10.6, 0.0, 10.2)],
+	]
+	var shown := mini((siblings as Array).size(), mini(MAX_SIBLING_NPCS, spots.size()))
+	for i in range(shown):
+		var data: Variant = (siblings as Array)[i]
+		if typeof(data) != TYPE_DICTIONARY:
+			continue
+		var npc := StudentNPC.new()
+		npc.position = spots[i][0]
+		npc.rotation.y = PI
+		add_child(npc)
+		npc.build(data, _bold)
+		npc.set_label_fade_range(10.5, 16.0)
+		npc.set_labels_visible(true)
+		_student_npcs.append({
+			"node": npc,
+			"home": spots[i][0],
+			"patrol_to": spots[i][1],
+			# Alternate strolling / standing so the yard stays calm + fast
+			"roaming": i % 2 == 0,
+			"phase": float(i) * 1.35,
+		})
 
 
 func _build_confetti() -> void:
@@ -1007,6 +1082,10 @@ func _build_hud() -> void:
 	btn_row_2.add_child(_mute_btn)
 	_mute_btn.text = "صوت: صامت" if _settings.muted else "صوت: شغّال"
 
+	_look_btn = _hud_button("شكلي", GOLD, INK, 13, 10, 4, 30)
+	_look_btn.pressed.connect(_open_appearance_editor)
+	btn_row_2.add_child(_look_btn)
+
 	# Always-visible crisp FPS pill seated cleanly underneath the compact button rows
 	var fps_pill := PanelContainer.new()
 	fps_pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -1099,6 +1178,7 @@ func _build_hud() -> void:
 	_build_aim_hud(layer)
 	_build_start_overlay(layer)
 	_build_mission_panel(layer)
+	_build_appearance_editor(layer)
 
 	# Styled Toast Banner (top-most layer so 404/status notices are always crisp & readable)
 	_toast_panel = PanelContainer.new()
@@ -1132,7 +1212,7 @@ func _update_responsive_hud() -> void:
 		_status_label.add_theme_font_size_override("font_size", int(round(12.0 * p_scale)))
 	var util_fs := int(round(13.0 * p_scale))
 	var util_h := int(round(30.0 * p_scale))
-	for b in [_old_btn, _exit_btn, _quality_btn, _mute_btn]:
+	for b in [_old_btn, _exit_btn, _quality_btn, _mute_btn, _look_btn]:
 		if b:
 			b.add_theme_font_size_override("font_size", util_fs)
 			b.custom_minimum_size = Vector2(0, util_h)
@@ -1247,6 +1327,19 @@ func _update_responsive_hud() -> void:
 			_aim_close_btn.offset_top = -74
 			_aim_close_btn.offset_bottom = -24
 			_aim_close_btn.add_theme_font_size_override("font_size", 17)
+	if _editor_panel:
+		if portrait:
+			_editor_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+			_editor_panel.offset_left = -vp.x * 0.5 + 14.0
+			_editor_panel.offset_right = vp.x * 0.5 - 14.0
+			_editor_panel.offset_top = -vp.y * 0.56
+			_editor_panel.offset_bottom = -18.0
+		else:
+			_editor_panel.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+			_editor_panel.offset_left = 14.0
+			_editor_panel.offset_right = minf(540.0, vp.x * 0.46)
+			_editor_panel.offset_top = -vp.y * 0.44
+			_editor_panel.offset_bottom = vp.y * 0.44
 	if _interact_btn:
 		if portrait:
 			_interact_btn.offset_left = -460
@@ -1311,7 +1404,7 @@ func _build_mission_panel(layer: CanvasLayer) -> void:
 	_mission_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_mission_prompt)
 	_options_box = VBoxContainer.new()
-	_options_box.add_theme_constant_override("separation", 8)
+	_options_box.add_theme_constant_override("separation", 5)
 	box.add_child(_options_box)
 	_feedback_label = _hud_label("", 18, TEAL_DARK)
 	_feedback_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1408,7 +1501,7 @@ func _build_aim_hud(layer: CanvasLayer) -> void:
 	_aim_feedback_panel.visible = false
 	_aim_layer.add_child(_aim_feedback_panel)
 	var fb_box := VBoxContainer.new()
-	fb_box.add_theme_constant_override("separation", 8)
+	fb_box.add_theme_constant_override("separation", 5)
 	fb_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	_aim_feedback_panel.add_child(fb_box)
 	_aim_feedback_title = _hud_label("", 24, TEAL_DARK, true)
@@ -1474,6 +1567,164 @@ func _open_url(url: String) -> void:
 		OS.shell_open("https://study.claimer.cc" + url)
 
 
+# ------------------------------------------------------------------ character editor (phase 3)
+
+func _build_appearance_editor(layer: CanvasLayer) -> void:
+	_editor_panel = PanelContainer.new()
+	_editor_panel.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	_editor_panel.add_theme_stylebox_override("panel", _style(Color(1.0, 0.99, 0.96, 0.97), 20, GOLD, 2, 16, 14))
+	_editor_panel.visible = false
+	layer.add_child(_editor_panel)
+
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_editor_panel.add_child(scroll)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 5)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(box)
+
+	var title := _hud_label("شكلي في الساحة", 22, TEAL_DARK, true)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+	var hint := _hud_label("اختار وشوف نفسك على طول — بيتحفظ فوراً وبيظهر عند إخواتك", 14, INK)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(hint)
+	_editor_status = _hud_label("", 14, TEAL, true)
+	_editor_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(_editor_status)
+
+	for field in AppearanceCatalog.FIELDS:
+		var lbl := _hud_label(str(AppearanceCatalog.FIELD_LABELS[field]), 16, TEAL_DARK, true)
+		box.add_child(lbl)
+		var flow := HFlowContainer.new()
+		flow.add_theme_constant_override("h_separation", 6)
+		flow.add_theme_constant_override("v_separation", 6)
+		box.add_child(flow)
+		for opt in AppearanceCatalog.OPTIONS[field]:
+			var oid := str(opt[0])
+			var bg := Color.html(str(opt[2]))
+			# Light swatches need dark text; dark swatches light text
+			var fg := INK if bg.get_luminance() > 0.55 else Color.WHITE
+			var b := _hud_button(str(opt[1]), bg, fg, 13, 8, 4, 36)
+			var f := field
+			var o := oid
+			b.pressed.connect(func() -> void: _pick_appearance(f, o))
+			flow.add_child(b)
+			_editor_option_btns[field + ":" + oid] = b
+
+	var close_btn := _hud_button("خلصت — ارجع للساحة", TEAL, Color.WHITE, 18, 14, 8, 48)
+	close_btn.pressed.connect(_close_appearance_editor)
+	box.add_child(close_btn)
+
+
+func _refresh_editor_buttons() -> void:
+	var current := _player.student_appearance
+	for key in _editor_option_btns.keys():
+		var parts := str(key).split(":")
+		var b: Button = _editor_option_btns[key]
+		var selected := str(current.get(parts[0], "")) == parts[1]
+		for opt in AppearanceCatalog.OPTIONS[parts[0]]:
+			if str(opt[0]) == parts[1]:
+				b.text = ("✓ " if selected else "") + str(opt[1])
+		b.modulate = Color(1.15, 1.08, 0.75) if selected else Color.WHITE
+
+
+func _open_appearance_editor() -> void:
+	_audio.play_click()
+	if not _started or _aim_active or _panel_open:
+		return
+	if _in_wing or _current_classroom_idx >= 0:
+		_show_toast("ارجع للساحة الأول عشان تعدّل شكلك")
+		return
+	_editor_open = true
+	_editor_saved_pos = _player.position
+	_editor_saved_yaw = _player._model_root.rotation.y if _player._model_root else PI
+	_editor_saved_orbit_yaw = _player.orbit_yaw
+	_editor_saved_orbit_pitch = _player.orbit_pitch
+	# Frame the player beside the panel, facing the camera = live preview
+	var portrait := get_viewport().get_visible_rect().size.y > get_viewport().get_visible_rect().size.x
+	_player.position = Vector3(0.0 if portrait else 2.6, 0.05, 7.6)
+	_player.velocity = Vector3.ZERO
+	_player.orbit_yaw = 0.0
+	_player.orbit_pitch = -0.10
+	if portrait:
+		# Closer, low camera so the preview stays above the bottom sheet
+		_player.set_camera_zone("classroom")
+		_player.camera_offset_y = -1.05
+	_player.set_facing_yaw(0.0)
+	_player.input_enabled = false
+	_player.virtual_move = Vector2.ZERO
+	_player.snap_camera()
+	_interact_btn.visible = false
+	_toast_time = 0.0
+	if _toast_panel:
+		_toast_panel.visible = false
+	_player.set_name_label_visible(false)
+	_editor_status.text = "وضع تجريبي — الشكل مش هيتحفظ" if _demo_mode else ""
+	_refresh_editor_buttons()
+	_editor_panel.visible = true
+	_update_responsive_hud()
+	_publish_qa_state()
+
+
+func _close_appearance_editor() -> void:
+	if not _editor_open:
+		return
+	_audio.play_click()
+	_editor_open = false
+	_editor_panel.visible = false
+	_player.set_name_label_visible(true)
+	_player.position = _editor_saved_pos
+	_player.velocity = Vector3.ZERO
+	_player.orbit_yaw = _editor_saved_orbit_yaw
+	_player.orbit_pitch = _editor_saved_orbit_pitch
+	_player.set_facing_yaw(_editor_saved_yaw)
+	_player.set_camera_zone("courtyard")
+	_player.camera_offset_y = 0.0
+	_player.input_enabled = _started
+	_player.snap_camera()
+	_publish_qa_state()
+
+
+func _pick_appearance(field: String, oid: String) -> void:
+	if not _editor_open:
+		return
+	_audio.play_click()
+	var prev: Dictionary = _player.student_appearance.duplicate(true)
+	var next: Dictionary = prev.duplicate(true)
+	next[field] = oid
+	# Live preview on the player model immediately
+	_player.apply_student({
+		"name": _player.student_name, "gender": _player.student_gender,
+		"ageBand": _player.student_age_band, "level": _player.student_level,
+		"appearance": next,
+	}, _bold)
+	_player.set_facing_yaw(0.0)
+	_refresh_editor_buttons()
+	_editor_save_seq += 1
+	var seq := _editor_save_seq
+	_editor_status.text = "بيتحفظ…"
+	_api.save_appearance(next, func(status: int, body: Dictionary) -> void:
+		if seq != _editor_save_seq:
+			return
+		if status == 200:
+			_editor_status.text = "اتطبق في التجريبي (مش بيتحفظ)" if _demo_mode else "اتحفظ ✓ هيظهر عند إخواتك في الساحة"
+			_publish_qa_state()
+		else:
+			# Revert so game and server never disagree
+			_player.apply_student({
+				"name": _player.student_name, "gender": _player.student_gender,
+				"ageBand": _player.student_age_band, "level": _player.student_level,
+				"appearance": prev,
+			}, _bold)
+			_player.set_facing_yaw(0.0)
+			_refresh_editor_buttons()
+			_editor_status.text = str(body.get("error", "تعذر الحفظ — جرّب تاني"))
+	)
+
+
 # ------------------------------------------------------------------ API & session flow
 
 func _fetch_golden() -> void:
@@ -1495,6 +1746,7 @@ func _fetch_golden() -> void:
 			_publish_qa_state()
 			return
 		_student_name = str(body.get("student", {}).get("name", ""))
+		_apply_family(body)
 		_xp_total = int(body.get("xpTotal", 0))
 		_trees = body.get("trees", []) if not _demo_mode else []
 		var raw_subjects: Variant = body.get("subjects", [])
@@ -2192,7 +2444,8 @@ func _process(delta: float) -> void:
 			var next_in_wing := p_pos.z < GoldenClassroomBuilder.FACADE_Z - 0.15
 			var next_room := _wing.get_classroom_index_at(p_pos)
 			var cam_zone := "classroom" if next_room >= 0 else ("corridor" if next_in_wing else "courtyard")
-			_player.set_camera_zone(cam_zone)
+			if not _editor_open:
+				_player.set_camera_zone(cam_zone)
 			if next_room != _current_classroom_idx or next_in_wing != _in_wing:
 				_current_classroom_idx = next_room
 				_current_classroom_subject_id = _wing.get_classroom_subject_id(next_room) if next_room >= 0 else ""
@@ -2202,7 +2455,7 @@ func _process(delta: float) -> void:
 				_refresh_objective()
 
 			# Update interact button only when target changes
-			if _started and not _panel_open and not _fetching_question:
+			if _started and not _panel_open and not _fetching_question and not _editor_open:
 				var target := _find_interact_target()
 				var key := ""
 				if not target.is_empty():
@@ -2302,7 +2555,12 @@ func _publish_qa_state() -> void:
 		"currentSubject": _current_classroom_subject_name,
 		"trees": _trees.size(),
 		"treeNodes": _tree_nodes.size(),
-		"npcCount": _courtyard_npcs.size() + (_wing.teachers.size() if _wing else 0),
+		"npcCount": _courtyard_npcs.size() + _student_npcs.size() + (_wing.teachers.size() if _wing else 0),
+		"siblings": _student_npcs.map(func(e: Dictionary) -> String: return str((e["node"] as StudentNPC).student_name)),
+		"playerGender": _player.student_gender if _player else "",
+		"playerAgeBand": _player.student_age_band if _player else "",
+		"playerAppearance": _player.student_appearance if _player else {},
+		"editorOpen": _editor_open,
 		"missionQuestionId": str(_mission.get("question", {}).get("questionId", "")) if not _mission.is_empty() else "",
 		"activeMode": _active_mode,
 		"activeSubjectId": _active_subject_id,

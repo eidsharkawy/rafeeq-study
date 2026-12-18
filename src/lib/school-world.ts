@@ -133,7 +133,7 @@ export function selectWorldSubjects(folders: FolderWithStats[]): WorldSubjectsRe
     .forEach(push);
   if (rawSubjects.length === 0 && activeGrade) push(activeGrade);
 
-  const visible = rawSubjects.filter((f) => !f.hidden);
+  const visible = rawSubjects.filter((f) => !f.hidden && !f.archived);
   return {
     activeGrade,
     subjects: visible,
@@ -148,7 +148,7 @@ export function getSubjectLessons(
   subjectId: string
 ): FolderWithStats[] {
   return folders
-    .filter((f) => f.parent_id === subjectId && !f.hidden)
+    .filter((f) => f.parent_id === subjectId && !f.hidden && !f.archived)
     .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
 }
 

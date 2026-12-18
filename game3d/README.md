@@ -12,7 +12,12 @@ separate repo. Moved here from the laptop copy at commit `27d3020`
 - **Golden slice trial** — `scenes/Golden.tscn` (`scripts/golden_slice.gd`),
   served at `/game3d-golden/` (also `?golden=1` / `--golden`). A stylized
   courtyard corner + classroom door, animated student (walk / idle /
-  celebrate), five NPCs, and one mission from the student's own mistake
+  celebrate) wearing their own saved appearance, the real sibling students
+  in the courtyard (phases 2+3: first name, gender, coarse age band,
+  appearance and level only from the server — never birth date/username;
+  capped at 8 siblings, quality step-down unchanged), two courtyard
+  teachers, an in-game character editor («شكلي», live preview, instant
+  save), and one mission from the student's own mistake
   notebook: fixing it plants a named tree the server keeps
   (`game3d_golden_trees`), so it is still there on return. Grading, points
   and XP are server-only (`/api/game3d/golden`); the correct answer never

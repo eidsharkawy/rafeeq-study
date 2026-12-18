@@ -16,6 +16,8 @@ var virtual_move: Vector2 = Vector2.ZERO
 var virtual_run: bool = false
 var orbit_yaw: float = 0.0
 var orbit_pitch: float = -0.24
+## Editor preview: shifts camera pivot so the player sits above a bottom sheet
+var camera_offset_y: float = 0.0
 
 var _model_root: Node3D
 var _body_pivot: Node3D
@@ -60,6 +62,15 @@ var _saved_orbit_pitch: float = -0.22
 var _blaster_recoil: float = 0.0
 var _screen_shake: float = 0.0
 var _celebrate_time: float = 0.0
+
+# Phase 2/3: the player's own student identity + appearance
+var student_name: String = ""
+var student_gender: String = ""
+var student_age_band: String = "medium"
+var student_level: int = 1
+var student_appearance: Dictionary = {}
+var _name_label: Label3D
+var _label_font: Font
 
 
 func _ready() -> void:
@@ -121,6 +132,8 @@ func enter_aim_mode(anchor: Dictionary) -> void:
 		_saved_orbit_pitch = orbit_pitch
 
 	_aim_mode = true
+	if _name_label:
+		_name_label.visible = false
 	_aim_feedback_pose = false
 	_blaster_recoil = 0.0
 	_dragging_mouse = false
@@ -193,6 +206,8 @@ func exit_aim_mode() -> void:
 	if not _aim_mode:
 		return
 	_aim_mode = false
+	if _name_label:
+		_name_label.visible = student_name != ""
 	_aim_feedback_pose = false
 	_blaster_recoil = 0.0
 	_screen_shake = 0.0
@@ -409,7 +424,7 @@ func _update_camera(delta: float) -> void:
 		orbit_pitch = -0.20
 	_cur_pivot_y = lerpf(_cur_pivot_y, _target_pivot_y, minf(1.0, delta * 8.0))
 	_cam_pivot.global_position = _cam_pivot.global_position.lerp(
-		global_position + Vector3(0.0, _cur_pivot_y, 0.0),
+		global_position + Vector3(0.0, _cur_pivot_y + camera_offset_y, 0.0),
 		minf(1.0, delta * 12.0)
 	)
 	_cam_pivot.rotation.y = lerp_angle(_cam_pivot.rotation.y, orbit_yaw, minf(1.0, delta * 12.0))
@@ -505,7 +520,7 @@ func snap_camera() -> void:
 		return
 	_cur_pivot_y = _target_pivot_y
 	if _cam_pivot:
-		_cam_pivot.global_position = global_position + Vector3(0.0, _cur_pivot_y, 0.0)
+		_cam_pivot.global_position = global_position + Vector3(0.0, _cur_pivot_y + camera_offset_y, 0.0)
 		_cam_pivot.rotation.y = orbit_yaw
 	if _spring_arm:
 		_spring_arm.rotation.x = orbit_pitch
@@ -514,9 +529,36 @@ func snap_camera() -> void:
 		_camera.fov = _target_fov
 
 
+## Apply the logged-in student's identity/appearance (phase 2) or a fresh
+## editor pick (phase 3): rebuilds the model in place, keeping position,
+## facing and camera. Data is the privacy-safe family payload only.
+func apply_student(data: Dictionary, font: Font = null) -> void:
+	student_name = str(data.get("name", student_name))
+	student_gender = str(data.get("gender", student_gender))
+	student_age_band = str(data.get("ageBand", student_age_band))
+	student_level = int(data.get("level", student_level))
+	student_appearance = AppearanceCatalog.resolve(data.get("appearance", student_appearance), student_gender)
+	if font:
+		_label_font = font
+	var yaw := _model_root.rotation.y if _model_root else PI
+	if _model_root:
+		remove_child(_model_root)
+		_model_root.queue_free()
+		_model_root = null
+	_build_character_mesh()
+	_model_root.rotation.y = yaw
+
+
+func set_name_label_visible(vis: bool) -> void:
+	if _name_label:
+		_name_label.visible = vis and student_name != "" and not _aim_mode
+
+
 func _build_character_mesh() -> void:
 	_model_root = Node3D.new()
 	_model_root.rotation.y = PI
+	# Size by coarse age band only (small/medium/large)
+	_model_root.scale = Vector3.ONE * AppearanceCatalog.scale_for_age_band(student_age_band)
 	add_child(_model_root)
 
 	var shadow_disc := _make_contact_shadow(0.42)
@@ -526,85 +568,35 @@ func _build_character_mesh() -> void:
 	_body_pivot = Node3D.new()
 	_model_root.add_child(_body_pivot)
 
-	var skin := _mat(Color(0.95, 0.79, 0.65), 0.56, 0.22)
-	var polo := _mat(Color(0.08, 0.54, 0.47), 0.48, 0.36)
-	var collar := _mat(Color(0.98, 0.98, 0.95), 0.55, 0.20)
-	var shorts := _mat(Color(0.15, 0.24, 0.40), 0.62, 0.24)
-	var shoe := _mat(Color(0.95, 0.39, 0.27), 0.40, 0.28)
-	var sole := _mat(Color(0.97, 0.97, 0.96), 0.58, 0.15)
-	var hair := _mat(Color(0.14, 0.11, 0.08), 0.52, 0.34)
-	var bag := _mat(Color(0.96, 0.73, 0.12), 0.42, 0.34)
-	var bag_trim := _mat(Color(0.09, 0.42, 0.36), 0.48, 0.28)
-	var eye := _mat(Color(0.07, 0.08, 0.11), 0.15, 0.0)
-	var white := _mat(Color(1.0, 1.0, 1.0), 0.20, 0.0)
-	var cheek := _mat(Color(0.96, 0.60, 0.56), 0.65, 0.0)
-
-	_left_leg = Node3D.new()
-	_left_leg.position = Vector3(-0.115, 0.64, 0.0)
-	_body_pivot.add_child(_left_leg)
-	_build_leg(_left_leg, shorts, skin, shoe, sole)
-
-	_right_leg = Node3D.new()
-	_right_leg.position = Vector3(0.115, 0.64, 0.0)
-	_body_pivot.add_child(_right_leg)
-	_build_leg(_right_leg, shorts, skin, shoe, sole)
-
-	var torso := _capsule(0.205, 0.50, polo)
-	torso.position = Vector3(0.0, 0.87, 0.0)
-	_body_pivot.add_child(torso)
-
-	var collar_ring := _sphere(0.135, collar)
-	collar_ring.scale = Vector3(1.15, 0.38, 1.1)
-	collar_ring.position = Vector3(0.0, 1.11, 0.0)
-	_body_pivot.add_child(collar_ring)
-
-	_left_arm = Node3D.new()
-	_left_arm.position = Vector3(-0.245, 1.04, 0.0)
-	_body_pivot.add_child(_left_arm)
-	_build_arm(_left_arm, polo, skin)
-
-	_right_arm = Node3D.new()
-	_right_arm.position = Vector3(0.245, 1.04, 0.0)
-	_body_pivot.add_child(_right_arm)
-	_build_arm(_right_arm, polo, skin)
+	var parts := CharacterBuilder.build(_body_pivot, student_gender, student_appearance)
+	student_appearance = parts["appearance"]
+	_left_leg = parts["left_leg"]
+	_right_leg = parts["right_leg"]
+	_left_arm = parts["left_arm"]
+	_right_arm = parts["right_arm"]
+	_backpack = parts["backpack"]
 
 	# Friendly colorful toy Star Blaster («بلاستر النجوم») held visibly in anatomical right hand (_left_arm)!
 	_build_star_blaster(_left_arm)
 
-	_backpack = Node3D.new()
-	_backpack.position = Vector3(0.0, 0.89, -0.20)
-	_body_pivot.add_child(_backpack)
-	var bag_main := _box(Vector3(0.29, 0.34, 0.14), bag)
-	_backpack.add_child(bag_main)
-	var bag_pocket := _box(Vector3(0.22, 0.15, 0.05), bag_trim)
-	bag_pocket.position = Vector3(0.0, -0.06, -0.08)
-	_backpack.add_child(bag_pocket)
-
-	var head := _sphere(0.215, skin)
-	head.position = Vector3(0.0, 1.33, 0.0)
-	_body_pivot.add_child(head)
-
-	var hair_cap := _sphere(0.224, hair)
-	hair_cap.position = Vector3(0.0, 1.375, -0.022)
-	hair_cap.scale = Vector3(1.03, 0.88, 1.04)
-	_body_pivot.add_child(hair_cap)
-
-	var tuft := _sphere(0.072, hair)
-	tuft.position = Vector3(0.035, 1.555, 0.095)
-	tuft.scale = Vector3(1.3, 0.7, 1.0)
-	_body_pivot.add_child(tuft)
-
-	for ex in [-0.074, 0.074]:
-		var e := _sphere(0.031, eye)
-		e.position = Vector3(ex, 1.34, 0.192)
-		_body_pivot.add_child(e)
-		var g := _sphere(0.012, white)
-		g.position = Vector3(ex + 0.010, 1.352, 0.218)
-		_body_pivot.add_child(g)
-		var ch := _sphere(0.028, cheek)
-		ch.scale = Vector3(1.2, 0.7, 0.4)
-		ch.position = Vector3(ex * 1.48, 1.29, 0.185)
-		_body_pivot.add_child(ch)
+	# Own name + level above the head (hidden while aiming)
+	_name_label = null
+	if _label_font and student_name != "":
+		_name_label = Label3D.new()
+		_name_label.text = "%s • مستوى %d" % [student_name, student_level]
+		_name_label.font = _label_font
+		_name_label.font_size = 46
+		_name_label.pixel_size = 0.0052
+		_name_label.outline_size = 14
+		_name_label.modulate = Color(1.0, 0.99, 0.94, 1.0)
+		_name_label.outline_modulate = Color(0.03, 0.11, 0.11, 0.98)
+		_name_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_name_label.shaded = false
+		_name_label.text_direction = TextServer.DIRECTION_RTL
+		_name_label.language = "ar"
+		_name_label.position = Vector3(0.0, 1.95, 0.0)
+		_name_label.visible = not _aim_mode
+		_model_root.add_child(_name_label)
 
 
 func _build_star_blaster(hand_arm: Node3D) -> void:
@@ -677,35 +669,6 @@ func _build_star_blaster(hand_arm: Node3D) -> void:
 	_blaster_muzzle = Node3D.new()
 	_blaster_muzzle.position = Vector3(0.0, -0.05, 0.23)
 	_blaster_root.add_child(_blaster_muzzle)
-
-
-func _build_leg(parent: Node3D, shorts: Material, skin: Material, shoe: Material, sole: Material) -> void:
-	var upper := _capsule(0.078, 0.30, shorts)
-	upper.position = Vector3(0.0, -0.14, 0.0)
-	parent.add_child(upper)
-	var lower := _capsule(0.062, 0.34, skin)
-	lower.position = Vector3(0.0, -0.40, 0.0)
-	parent.add_child(lower)
-	var foot := _box(Vector3(0.14, 0.10, 0.24), shoe)
-	foot.position = Vector3(0.0, -0.57, 0.04)
-	parent.add_child(foot)
-	var s := _box(Vector3(0.15, 0.032, 0.25), sole)
-	s.position = Vector3(0.0, -0.625, 0.04)
-	parent.add_child(s)
-
-
-func _build_arm(parent: Node3D, sleeve: Material, skin: Material) -> void:
-	var shoulder := _sphere(0.074, sleeve)
-	parent.add_child(shoulder)
-	var upper := _capsule(0.068, 0.22, sleeve)
-	upper.position = Vector3(0.0, -0.09, 0.0)
-	parent.add_child(upper)
-	var fore := _capsule(0.054, 0.24, skin)
-	fore.position = Vector3(0.0, -0.26, 0.0)
-	parent.add_child(fore)
-	var hand := _sphere(0.062, skin)
-	hand.position = Vector3(0.0, -0.39, 0.0)
-	parent.add_child(hand)
 
 
 func _make_contact_shadow(radius: float) -> MeshInstance3D:

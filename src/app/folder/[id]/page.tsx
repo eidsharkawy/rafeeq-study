@@ -680,7 +680,7 @@ function FolderDetailInner() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B] flex items-center gap-2"><FolderOpen className="w-6 h-6 text-[#C44A20]" aria-hidden="true" /> الدروس والمجلدات الفرعية</h2>
             <ShowHiddenToggle
-              count={children.filter((c) => hiddenOverride[c.id] ?? c.hidden).length}
+              count={children.filter((c) => !c.archived && (hiddenOverride[c.id] ?? c.hidden)).length}
               showing={showHiddenKids}
               onToggle={() => setShowHiddenKids((v) => !v)}
             />
@@ -689,7 +689,7 @@ function FolderDetailInner() {
               في 59px فينزل كلمة كلمة (فحص التصميم 2026-12-17) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
             {children
-              .filter((c) => showHiddenKids || !(hiddenOverride[c.id] ?? c.hidden))
+              .filter((c) => !c.archived && (showHiddenKids || !(hiddenOverride[c.id] ?? c.hidden)))
               .map((child) => {
               const isHidden = Boolean(hiddenOverride[child.id] ?? child.hidden);
               return (

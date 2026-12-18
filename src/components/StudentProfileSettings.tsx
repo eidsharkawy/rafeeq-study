@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Check, UserRound } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { ChildProfileFields } from "./ChildProfileFields";
+import { StudentAppearanceEditor } from "./StudentAppearanceEditor";
 import type { ChildGender } from "@/lib/child-profile-core";
 
 /**
@@ -95,6 +96,13 @@ export function StudentProfileSettings() {
           </span>
         )}
       </div>
+
+      <StudentAppearanceEditor
+        key={activeChild.id}
+        childId={activeChild.id}
+        gender={gender}
+        appearance={activeChild.appearance}
+      />
 
       <div>
         <span className="block text-xs font-extrabold text-[#1F242B] mb-1.5">

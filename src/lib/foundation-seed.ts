@@ -158,8 +158,8 @@ export function ensureFoundationSeed(db: DatabaseSync): void {
   const now = new Date().toISOString();
   const insertFolder = db.prepare(
     `INSERT OR IGNORE INTO folders
-       (id, parent_id, child_id, name, kind, subject_type, grade_level, color, icon, description, sort_order, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+       (id, parent_id, child_id, name, kind, subject_type, grade_level, color, icon, description, sort_order, created_at, term)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'general')`
   );
   const insertCard = db.prepare(
     `INSERT OR IGNORE INTO study_cards (id, folder_id, front, back, hint, mastery_level, source_page, created_at)

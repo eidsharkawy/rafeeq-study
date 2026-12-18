@@ -25,6 +25,13 @@ import {
   type ChildAppearance,
   type ChildGender,
 } from "./child-profile-core";
+import {
+  isTermArchived,
+  normalizeTerm,
+  normalizeTermState,
+  type ChildTermState,
+  type Term,
+} from "./term-core";
 import type {
   ChildProfile,
   Folder,
@@ -65,6 +72,8 @@ export function foldersCache(): TtlCache<Folder[]> {
   }
   return globalThis.__rafeeqFoldersCache;
 }
+export type { ChildTermState, Term };
+
 export function invalidateFoldersCache() {
   foldersCache().invalidate();
 }
@@ -211,6 +220,8 @@ function createSchema(db: DatabaseSync) {
       gender TEXT CHECK(gender IS NULL OR gender IN ('boy','girl')),
       birth_date TEXT,
       appearance_json TEXT NOT NULL DEFAULT '{}',
+      current_term INTEGER NOT NULL DEFAULT 1 CHECK(current_term IN (1,2)),
+      show_first_term INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL
     );
 
@@ -227,7 +238,8 @@ function createSchema(db: DatabaseSync) {
       description TEXT NOT NULL DEFAULT '',
       sort_order INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL,
-      cover_book_id TEXT NOT NULL DEFAULT ''
+      cover_book_id TEXT NOT NULL DEFAULT '',
+      term TEXT NOT NULL DEFAULT 'first' CHECK(term IN ('first','second','general'))
     );
 
     CREATE TABLE IF NOT EXISTS vocab_words (
@@ -341,6 +353,7 @@ function createSchema(db: DatabaseSync) {
       file_size INTEGER NOT NULL DEFAULT 0,
       page_count INTEGER NOT NULL DEFAULT 0,
       page_offset INTEGER NOT NULL DEFAULT 0,
+      term TEXT NOT NULL DEFAULT 'first' CHECK(term IN ('first','second','general')),
       created_at TEXT NOT NULL
     );
 
@@ -368,6 +381,7 @@ function createSchema(db: DatabaseSync) {
     ["sha256", "TEXT NOT NULL DEFAULT ''"],
     ["origin", "TEXT NOT NULL DEFAULT 'homework'"],
     ["original_name", "TEXT NOT NULL DEFAULT ''"],
+    ["term", "TEXT NOT NULL DEFAULT 'first' CHECK(term IN ('first','second','general'))"],
   ] as const) {
     if (!bookCols.some((c) => c.name === col)) db.exec(`ALTER TABLE homework_books ADD COLUMN ${col} ${ddl}`);
   }
@@ -387,6 +401,18 @@ function createSchema(db: DatabaseSync) {
   if (!folderCols.some((c) => c.name === "cover_book_id")) {
     db.exec("ALTER TABLE folders ADD COLUMN cover_book_id TEXT NOT NULL DEFAULT ''");
   }
+  // Phase 4 (terms & archiving): term on subjects/books. Additive only —
+  // existing content defaults to term one; foundation and grade folders
+  // are general and never archived. No content/progress is touched.
+  if (!folderCols.some((c) => c.name === "term")) {
+    db.exec("ALTER TABLE folders ADD COLUMN term TEXT NOT NULL DEFAULT 'first' CHECK(term IN ('first','second','general'))");
+  }
+  db.prepare(
+    "UPDATE folders SET term = 'general' WHERE term <> 'general' AND (child_id = ? OR kind = 'grade')"
+  ).run(FOUNDATION_LIBRARY_ID);
+  db.prepare(
+    "UPDATE homework_books SET term = 'general' WHERE term <> 'general' AND library_id = ?"
+  ).run(FOUNDATION_LIBRARY_ID);
 
   const foldersSchemaRow = db
     .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'folders'")
@@ -409,13 +435,14 @@ function createSchema(db: DatabaseSync) {
           description TEXT NOT NULL DEFAULT '',
           sort_order INTEGER NOT NULL DEFAULT 0,
           created_at TEXT NOT NULL,
-          cover_book_id TEXT NOT NULL DEFAULT ''
+          cover_book_id TEXT NOT NULL DEFAULT '',
+          term TEXT NOT NULL DEFAULT 'first' CHECK(term IN ('first','second','general'))
         );
         INSERT INTO folders_new (
-          id, parent_id, child_id, name, kind, subject_type, grade_level, color, icon, description, sort_order, created_at, cover_book_id
+          id, parent_id, child_id, name, kind, subject_type, grade_level, color, icon, description, sort_order, created_at, cover_book_id, term
         )
         SELECT
-          id, parent_id, child_id, name, kind, subject_type, grade_level, color, icon, description, sort_order, created_at, cover_book_id
+          id, parent_id, child_id, name, kind, subject_type, grade_level, color, icon, description, sort_order, created_at, cover_book_id, term
         FROM folders;
         DROP TABLE folders;
         ALTER TABLE folders_new RENAME TO folders;
@@ -536,6 +563,14 @@ function createSchema(db: DatabaseSync) {
   }
   if (!childrenCols.some((c) => c.name === "appearance_json")) {
     db.exec("ALTER TABLE children ADD COLUMN appearance_json TEXT NOT NULL DEFAULT '{}'");
+  }
+  // Phase 4 (terms): per-student current term. Default term one; only the
+  // parent's «بدء الترم الثاني» button moves a student — never a date.
+  if (!childrenCols.some((c) => c.name === "current_term")) {
+    db.exec("ALTER TABLE children ADD COLUMN current_term INTEGER NOT NULL DEFAULT 1 CHECK(current_term IN (1,2))");
+  }
+  if (!childrenCols.some((c) => c.name === "show_first_term")) {
+    db.exec("ALTER TABLE children ADD COLUMN show_first_term INTEGER NOT NULL DEFAULT 0");
   }
 
   const sourceCols = db.prepare("PRAGMA table_info(lesson_sources)").all() as Array<{ name: string }>;
@@ -1262,6 +1297,8 @@ function toPublicChildProfile(row: Record<string, unknown>): ChildProfile {
       typeof row.birth_date === "string" ? row.birth_date : null
     ),
     appearance: parseAppearanceJson(row.appearance_json),
+    current_term: Number(row.current_term) === 2 ? 2 : 1,
+    show_first_term: Number(row.show_first_term || 0) === 1,
   };
 }
 
@@ -1562,29 +1599,130 @@ export function setBookHidden(childId: string, bookId: string, hidden: boolean) 
   }
 }
 
+// ---------------------------------------------------------------- terms & archiving (phase 4)
+//
+// Archiving is visibility only, per student: after the parent starts term
+// two, first-term subjects (and everything under them) are hidden from
+// that student everywhere content is listed — subjects, library, search,
+// today's tasks, study plans, mistake notebook, game. Nothing is deleted
+// and points/XP/competition/honor/history/certificates/progress are never
+// touched. «اختيار كتبي» hidden rows are a separate, independent choice:
+// un-archiving never un-hides a book the student unchecked, and vice versa.
+
+export function getChildTermState(childId: string): ChildTermState {
+  const row = getDb()
+    .prepare("SELECT current_term, show_first_term FROM children WHERE id = ?")
+    .get(childId) as { current_term: number; show_first_term: number } | undefined;
+  return normalizeTermState(row?.current_term, row?.show_first_term);
+}
+
+/** Parent-only state change (enforced by the API route). Returns the new state. */
+export function setChildTermState(
+  childId: string,
+  patch: Partial<ChildTermState>
+): ChildTermState {
+  const next = { ...getChildTermState(childId), ...patch };
+  if (next.currentTerm === 1) next.showFirstTerm = false;
+  getDb()
+    .prepare("UPDATE children SET current_term = ?, show_first_term = ? WHERE id = ?")
+    .run(next.currentTerm, next.showFirstTerm ? 1 : 0, childId);
+  return next;
+}
+
+/**
+ * Effective term of every folder in a list: foundation content and grade
+ * folders are always general; a unit inherits its subject book's term;
+ * a subject carries its own. (Units keep a stored term too, used only
+ * when a unit has no subject ancestor.)
+ */
+export function effectiveFolderTerms(
+  folders: Array<Pick<Folder, "id" | "parent_id" | "child_id" | "kind"> & { term?: string }>
+): Map<string, Term> {
+  const byId = new Map(folders.map((f) => [f.id, f]));
+  const out = new Map<string, Term>();
+  const resolve = (f: (typeof folders)[number], guard: Set<string>): Term => {
+    const hit = out.get(f.id);
+    if (hit) return hit;
+    let term: Term;
+    if (isFoundationLibraryId(f.child_id) || f.kind === "grade") {
+      term = "general";
+    } else if (f.kind === "subject") {
+      term = normalizeTerm(f.term);
+    } else {
+      const parent = f.parent_id ? byId.get(f.parent_id) : undefined;
+      term =
+        parent && !guard.has(parent.id)
+          ? resolve(parent, new Set([...guard, f.id]))
+          : normalizeTerm(f.term);
+      // A unit directly under a grade folder keeps its own term.
+      if (parent?.kind === "grade") term = normalizeTerm(f.term);
+    }
+    out.set(f.id, term);
+    return term;
+  };
+  for (const f of folders) resolve(f, new Set());
+  return out;
+}
+
+/** Folder ids archived for this student by the term switch (descendants included via inheritance). */
+export function archivedFolderIds(childId: string): Set<string> {
+  const state = getChildTermState(childId);
+  if (state.currentTerm === 1) return new Set();
+  const folders = getAllFoldersRaw(childId);
+  const terms = effectiveFolderTerms(folders);
+  const out = new Set<string>();
+  for (const f of folders) {
+    if (isTermArchived(terms.get(f.id) || "first", state)) out.add(f.id);
+  }
+  return out;
+}
+
+/** Classify a subject folder (or standalone unit) into a term. Foundation/grade stay general. */
+export function setFolderTerm(folderId: string, term: Term): boolean {
+  const row = getDb()
+    .prepare("SELECT child_id, kind FROM folders WHERE id = ?")
+    .get(folderId) as { child_id: string; kind: string } | undefined;
+  if (!row) return false;
+  const effective: Term =
+    isFoundationLibraryId(row.child_id) || row.kind === "grade" ? "general" : term;
+  getDb().prepare("UPDATE folders SET term = ? WHERE id = ?").run(effective, folderId);
+  invalidateFoldersCache();
+  return true;
+}
+
 /**
  * Folder ids effectively hidden for a child: directly hidden folders plus
- * every descendant below them. Single source for search / weak words / due
- * words / library filtering so an unchecked book never leaks through a unit.
+ * every descendant below them, plus (by default) term-archived folders.
+ * Single source for search / weak words / due words / library filtering
+ * so an unchecked or archived book never leaks through a unit.
+ * Pass includeArchived=false for the «اختيار كتبي» choice alone (the
+ * subjects page shows those behind its own toggle, archived never).
  */
-export function effectiveHiddenFolderIds(childId: string): Set<string> {
+export function effectiveHiddenFolderIds(
+  childId: string,
+  options?: { includeArchived?: boolean }
+): Set<string> {
   const direct = new Set(getHiddenFolderIds(childId));
-  if (direct.size === 0) return direct;
-  const all = getAllFoldersRaw(childId);
-  const byParent = new Map<string, string[]>();
-  for (const f of all) {
-    if (!f.parent_id) continue;
-    const list = byParent.get(f.parent_id) || [];
-    list.push(f.id);
-    byParent.set(f.parent_id, list);
-  }
   const out = new Set<string>();
-  const queue = [...direct];
-  while (queue.length) {
-    const id = queue.shift()!;
-    if (out.has(id)) continue;
-    out.add(id);
-    for (const c of byParent.get(id) || []) queue.push(c);
+  if (direct.size > 0) {
+    const all = getAllFoldersRaw(childId);
+    const byParent = new Map<string, string[]>();
+    for (const f of all) {
+      if (!f.parent_id) continue;
+      const list = byParent.get(f.parent_id) || [];
+      list.push(f.id);
+      byParent.set(f.parent_id, list);
+    }
+    const queue = [...direct];
+    while (queue.length) {
+      const id = queue.shift()!;
+      if (out.has(id)) continue;
+      out.add(id);
+      for (const c of byParent.get(id) || []) queue.push(c);
+    }
+  }
+  if (options?.includeArchived !== false) {
+    for (const id of archivedFolderIds(childId)) out.add(id);
   }
   return out;
 }
@@ -2224,7 +2362,11 @@ export function getFoldersWithStats(childId?: string): FolderWithStats[] {
   }
 
   const hiddenDirect = new Set(childId ? getHiddenFolderIds(childId) : []);
-  const hiddenSet = childId ? effectiveHiddenFolderIds(childId) : new Set<string>();
+  const hiddenSet = childId
+    ? effectiveHiddenFolderIds(childId, { includeArchived: false })
+    : new Set<string>();
+  const archivedSet = childId ? archivedFolderIds(childId) : new Set<string>();
+  const folderTerms = effectiveFolderTerms(all);
   // Descendants from the in-memory children map — previously this reloaded
   // the whole folders table once per folder (315 full scans per request).
   const descendantsOf = (rootId: string): string[] => {
@@ -2266,6 +2408,8 @@ export function getFoldersWithStats(childId?: string): FolderWithStats[] {
         : null,
       hidden: hiddenSet.has(folder.id),
       hidden_direct: hiddenDirect.has(folder.id),
+      term: folderTerms.get(folder.id) || "first",
+      archived: archivedSet.has(folder.id),
       shared: isLibraryOwnerId(folder.child_id),
       words_count,
       mastered_words_count,
@@ -2526,6 +2670,7 @@ export function createFolder(input: {
   color: string;
   icon: string;
   description: string;
+  term?: Term;
 }): Folder {
   const db = getDb();
   const id = `fld-${crypto.randomUUID().slice(0, 8)}`;
@@ -2550,9 +2695,13 @@ export function createFolder(input: {
     )
     .get(effectiveChildId, input.parent_id) as { m: number };
 
+  const term: Term =
+    isFoundationLibraryId(effectiveChildId) || input.kind === "grade"
+      ? "general"
+      : normalizeTerm(input.term);
   db.prepare(
-    `INSERT INTO folders (id, parent_id, child_id, name, kind, subject_type, grade_level, color, icon, description, sort_order, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO folders (id, parent_id, child_id, name, kind, subject_type, grade_level, color, icon, description, sort_order, created_at, term)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     id,
     input.parent_id,
@@ -2565,7 +2714,8 @@ export function createFolder(input: {
     input.icon || "book",
     input.description.trim(),
     Number(maxOrderRow.m) + 1,
-    now
+    now,
+    term
   );
   invalidateFoldersCache();
   return db.prepare("SELECT * FROM folders WHERE id = ?").get(id) as unknown as Folder;

@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import {
+  archivedFolderIds,
   childMayAccessOwner,
   getCardOwnerChildId,
   getChildById,
@@ -583,6 +584,18 @@ export async function requireFolderAccess(
     return {
       access,
       error: NextResponse.json({ error: "لا يمكنك عرض ملفات طالب آخر" }, { status: 403 }),
+    };
+  }
+
+  // Term-archived folder: hidden from the student even by direct link
+  // (parent access above is unaffected). Archiving deletes nothing.
+  if (!access.isParent && access.childId && archivedFolderIds(access.childId).has(folderId)) {
+    return {
+      access,
+      error: NextResponse.json(
+        { error: "المادة دي من الترم الأول واتأرشفت بعد بدء الترم الثاني", archived: true },
+        { status: 404 }
+      ),
     };
   }
 

@@ -58,6 +58,34 @@ const DEMO_QUESTIONS := {
 }
 
 
+
+## Demo family (phase 2): labelled demo siblings so the courtyard shows the
+## real-student system without any real child data. Never saved anywhere.
+const DEMO_FAMILY := {
+	"player": {
+		"name": "طالب تجريبي", "gender": "boy", "ageBand": "medium", "level": 3,
+		"appearance": { "skinTone": "light", "hairStyle": "short", "hairColor": "black", "eyes": "brown", "glasses": "none", "outfit": "teal" },
+		"isPlayer": true,
+	},
+	"siblings": [
+		{
+			"name": "نورة", "gender": "girl", "ageBand": "medium", "level": 5,
+			"appearance": { "skinTone": "medium", "hairStyle": "long", "hairColor": "brown", "eyes": "brown", "glasses": "round", "outfit": "pink" },
+			"isPlayer": false,
+		},
+		{
+			"name": "يوسف", "gender": "boy", "ageBand": "medium", "level": 4,
+			"appearance": { "skinTone": "tan", "hairStyle": "spiky", "hairColor": "black", "eyes": "black", "glasses": "none", "outfit": "blue" },
+			"isPlayer": false,
+		},
+		{
+			"name": "مصعب", "gender": "boy", "ageBand": "small", "level": 2,
+			"appearance": { "skinTone": "light", "hairStyle": "curly", "hairColor": "brown", "eyes": "hazel", "glasses": "none", "outfit": "yellow" },
+			"isPlayer": false,
+		},
+	],
+}
+
 func _ready() -> void:
 	demo_mode = _detect_demo_mode()
 	if OS.has_feature("web"):
@@ -193,7 +221,11 @@ func _request(method: String, path: String, payload: Dictionary, callback: Calla
 		callback.call(response_code, parsed)
 	)
 
-	var http_method := HTTPClient.METHOD_POST if method == "POST" else HTTPClient.METHOD_GET
+	var http_method := HTTPClient.METHOD_GET
+	if method == "POST":
+		http_method = HTTPClient.METHOD_POST
+	elif method == "PATCH":
+		http_method = HTTPClient.METHOD_PATCH
 	var err := http.request(url, headers, http_method, body_str)
 	if err != OK:
 		http.queue_free()
@@ -210,6 +242,7 @@ func fetch_session(callback: Callable) -> void:
 func _emit_demo_session(callback: Callable) -> void:
 	callback.call(200, {
 		"student": { "name": "طالب تجريبي" },
+		"family": DEMO_FAMILY.duplicate(true),
 		"xpTotal": 0,
 		"xpToday": 0,
 		"subjects": DEMO_SUBJECTS.duplicate(true),
@@ -313,6 +346,7 @@ func fetch_golden(callback: Callable) -> void:
 func _emit_demo_golden(callback: Callable) -> void:
 	callback.call(200, {
 		"student": { "name": "طالب تجريبي" },
+		"family": DEMO_FAMILY.duplicate(true),
 		"xpTotal": 0,
 		"xpToday": 0,
 		"subjects": DEMO_SUBJECTS.duplicate(true),
@@ -358,3 +392,15 @@ func _emit_demo_golden_answer(_question_id: String, choice: String, callback: Ca
 		"nextMission": null,
 		"demo": true,
 	})
+
+
+## --- Character editor (phase 3) ---
+## Saves the player's own appearance (catalog ids only) to their profile;
+## the server validates ids and only ever edits the session student.
+## Demo mode applies locally and never claims a saved profile.
+
+func save_appearance(appearance: Dictionary, callback: Callable) -> void:
+	if demo_mode:
+		callback.call(200, { "ok": true, "demo": true, "appearance": appearance.duplicate(true) })
+		return
+	_request("PATCH", "/api/children/me", { "appearance": appearance }, callback)

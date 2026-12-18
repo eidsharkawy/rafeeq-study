@@ -640,6 +640,12 @@ func _load_session() -> void:
 		var xp_today := int(data.get("xpToday", 0))
 		var subjects: Array = data.get("subjects", []) if typeof(data.get("subjects")) == TYPE_ARRAY else []
 		_hud.update_session(s_name, xp_total, xp_today)
+		# Phase 2: the player wears their own appearance/size here too
+		var fam: Variant = data.get("family", {})
+		if typeof(fam) == TYPE_DICTIONARY:
+			var player_data: Variant = (fam as Dictionary).get("player", {})
+			if typeof(player_data) == TYPE_DICTIONARY and not (player_data as Dictionary).is_empty():
+				_player.apply_student(player_data)
 		_world.apply_subjects(subjects)
 	)
 

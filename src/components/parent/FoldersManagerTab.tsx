@@ -33,6 +33,7 @@ import { useApp } from "../AppProvider";
 import { LessonMediaPlayer } from "../LessonMediaPlayer";
 import { SUBJECT_META } from "../SubjectBadge";
 import { SubjectSummaryBulkCard } from "../SubjectSummaryBulkCard";
+import { TermsManagerCard } from "./TermsManagerCard";
 
 export function FoldersManagerTab({
   folders,
@@ -488,6 +489,7 @@ export function FoldersManagerTab({
 
   return (
     <div className="space-y-5">
+      <TermsManagerCard onChanged={() => void onRefreshFolders()} />
       <SubjectSummaryBulkCard childId={activeChild?.id} />
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
       {/* Left Sidebar: Folder Tree */}

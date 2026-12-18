@@ -9,6 +9,7 @@ import { LibraryBookCover } from "@/components/LibraryBookCover";
 import { RetryCard } from "@/components/RetryCard";
 import { MAX_BOOK_MB, uploadBookPdf } from "@/lib/book-upload-client";
 import { SUBJECT_LABELS, type HwBook } from "@/lib/homework-client";
+import { groupByTerm, normalizeTerm, TERM_BADGES } from "@/lib/term-core";
 
 const SUBJECT_ORDER = ["arabic", "english", "math", "science", "social", "religion", "other"];
 const SUBJECT_COLORS: Record<string, string> = {
@@ -60,14 +61,26 @@ export default function LibraryPage() {
     };
   }, [menuId]);
 
-  const groups = useMemo(() => {
-    const m = new Map<string, HwBook[]>();
-    for (const b of books || []) {
-      const k = b.subject_type || "other";
-      m.set(k, [...(m.get(k) || []), b]);
-    }
-    return [...m.entries()].sort((a, b) => SUBJECT_ORDER.indexOf(a[0]) - SUBJECT_ORDER.indexOf(b[0]));
-  }, [books]);
+  // Library organized by term first (الترم الأول / الترم الثاني / عام),
+  // then by subject inside each term. Archived-term books never arrive
+  // here for a student (the API filters them); parents see all terms.
+  const termGroups = useMemo(
+    () =>
+      groupByTerm(books || [], (b) => normalizeTerm(b.term)).map((g) => {
+        const m = new Map<string, HwBook[]>();
+        for (const b of g.items) {
+          const k = b.subject_type || "other";
+          m.set(k, [...(m.get(k) || []), b]);
+        }
+        return {
+          ...g,
+          subjectGroups: [...m.entries()].sort(
+            (a, b) => SUBJECT_ORDER.indexOf(a[0]) - SUBJECT_ORDER.indexOf(b[0])
+          ),
+        };
+      }),
+    [books]
+  );
 
   const pick = (file: File | undefined) => {
     setMsg("");
@@ -228,8 +241,15 @@ export default function LibraryPage() {
         </div>
       ) : (
         <div className="space-y-5 sm:space-y-7 pb-[104px] xl:pb-[72px]">
-          {groups.map(([subj, list]) => (
-            <section key={subj}>
+          {termGroups.map((tg) => (
+          <div key={tg.term} className="space-y-5 sm:space-y-7">
+          {termGroups.length > 1 && (
+            <h2 className="text-lg sm:text-xl font-extrabold text-[#146B5E]" data-testid={`library-term-${tg.term}`}>
+              {tg.label}
+            </h2>
+          )}
+          {tg.subjectGroups.map(([subj, list]) => (
+            <section key={`${tg.term}-${subj}`}>
               <h2 className="text-base sm:text-lg font-extrabold mb-2 sm:mb-3 flex items-center gap-2" style={{ color: SUBJECT_COLORS[subj] || "#5C6370" }}>
                 <BookOpen className="w-5 h-5" />
                 <span>{subj === "other" ? "كتب تانية" : SUBJECT_LABELS[subj] || "كتب تانية"}</span>
@@ -298,7 +318,7 @@ export default function LibraryPage() {
                           <div>
                             <div className="font-extrabold text-[#1F242B] text-[15px] md:text-[14px] leading-[21px] md:leading-[20px] md:min-h-[40px] line-clamp-2 [overflow-wrap:anywhere]" title={b.title}>{b.title}</div>
                             <div className="text-[11px] sm:text-xs text-[#5C6370] mt-0.5 truncate">
-                              {b.page_count} صفحة • {b.size_mb} ميجا
+                              {b.page_count} صفحة • {b.size_mb} ميجا • {TERM_BADGES[normalizeTerm(b.term)]}
                             </div>
                           </div>
                           <div className="rafiq-library-actions relative flex gap-[6px] mt-auto pt-[4px]" data-book-menu>
@@ -377,6 +397,8 @@ export default function LibraryPage() {
                 })}
               </div>
             </section>
+          ))}
+          </div>
           ))}
         </div>
       )}
