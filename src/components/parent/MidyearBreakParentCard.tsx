@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { DateField } from "@/components/DateField";
 import { Palmtree } from "lucide-react";
 import { AR_WEEKDAYS, MIDYEAR_PICKABLE_DAYS, weekdayOf } from "@/lib/midyear-break-core";
 
@@ -176,13 +177,12 @@ export function MidyearBreakParentCard() {
             <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#5C6370]">
               <label className="flex flex-wrap items-center gap-1.5 max-w-full">
                 نهاية الخطة (اختياري)
-                <input
-                  type="date"
-                  min={plan.settings.startDate}
+                <DateField
                   value={plan.settings.endDate || ""}
-                  disabled={busyChild === plan.child.id}
-                  onChange={(e) => void update(plan.child.id, { endDate: e.target.value || null })}
-                  className="px-2 py-1 rounded-lg border border-[#E4D9C8] bg-[#FFFDF9] text-[#1F242B] font-bold max-w-full min-h-[40px]"
+                  onChange={(v) => void update(plan.child.id, { endDate: v || null })}
+                  yearFrom={Number(plan.settings.startDate.slice(0, 4)) || 2026}
+                  yearTo={(Number(plan.settings.startDate.slice(0, 4)) || 2026) + 2}
+                  selectClassName="px-2 py-1 rounded-lg border border-[#E4D9C8] bg-[#FFFDF9] text-[#1F242B] font-bold min-h-[40px] cursor-pointer"
                 />
               </label>
               {plan.settings.endDate && (

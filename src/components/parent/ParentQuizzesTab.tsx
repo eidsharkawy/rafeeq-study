@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { DateField } from "@/components/DateField";
 import { Camera, CheckCircle2, CheckSquare, ChevronDown, ChevronUp, ClipboardList, Clock, Eye, EyeOff, Plus, Printer, Send, Square, Trash2, XCircle, BookOpen, CalendarClock, HelpCircle, PenLine } from "lucide-react";
 import { formatClock } from "@/lib/learn-shared";
 import { useApp } from "../AppProvider";
@@ -387,7 +388,7 @@ function CreateForm({ kids, defaultChildId, onCreated, onCancel }: { kids: Child
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="space-y-1">
             <span className="text-xs font-bold text-[#5C6370]">آخر موعد للتسليم</span>
-            <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className={inputCls} data-testid="quiz-due" />
+            <DateField testId="quiz-due" value={dueDate} onChange={setDueDate} yearFrom={2025} yearTo={2028} selectClassName={inputCls} />
           </label>
           <label className="space-y-1">
             <span className="text-xs font-bold text-[#5C6370]">الوقت المحدد بالدقائق (فارغ = بلا وقت)</span>
