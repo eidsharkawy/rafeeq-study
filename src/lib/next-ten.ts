@@ -11,7 +11,7 @@ import {
   type AssistantAnswer, type ScheduleBlock, type SeasonStats,
 } from "./next-ten-core";
 import { getOrCreateVapidKeys, sendWebPush } from "./push-server";
-import { competitionActivityFor } from "./competition-activity";
+import { competitionActivityForMany } from "./competition-activity";
 import { competitionDays, scoreChildWeek } from "./sibling-competition-core";
 import { rankFamily } from "./family-challenge-core";
 import { isFemaleHonorChild } from "./wow-core";
@@ -628,11 +628,14 @@ export function honorBoard(parentId: string, today = dayKey()) {
   // Same source + scoring as the family competition (sessions, challenges,
   // homework, Word Sprint, KG, 3D game, listening bonus): cards are ranked
   // by week result /100, champion first — never in family-list order.
+  // One batched read for every child (competitionActivityForMany) instead
+  // of a per-child competitionActivityFor loop.
+  const activity = competitionActivityForMany(kids.map((k) => k.id), days[0], days[5]);
   const ranked = rankFamily(kids.map((k) => ({
     child: k,
     score: scoreChildWeek(
       k.id, k.grade_level, saturday,
-      competitionActivityFor(k.id, days[0], days[5]),
+      activity.get(k.id) ?? [],
       elapsed, k.daily_goal_questions, today
     ),
   })));

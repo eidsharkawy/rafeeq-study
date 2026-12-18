@@ -21,6 +21,7 @@ import {
 } from "@/lib/db";
 import type { FolderKind, SubjectType } from "@/lib/types";
 import { ensureFolderCoverBackfill } from "@/lib/book-covers";
+import { toPublicLearnQuestion } from "@/lib/server-grading";
 
 export async function GET(
   request: Request,
@@ -64,7 +65,12 @@ export async function GET(
   const availablePages = getFolderPageBreakdown(id, true, viewerChildId);
   const words = getWordsByFolder(id, true, activeFilter, viewerChildId);
   const cards = getCardsByFolder(id, true, activeFilter, viewerChildId);
-  const questions = getQuestionsByFolder(id, true, activeFilter);
+  const rawQuestions = getQuestionsByFolder(id, true, activeFilter);
+  // Students never receive correct answers before answering (audit A3);
+  // parents keep the full rows for their management tools.
+  const questions = access.isParent
+    ? rawQuestions
+    : rawQuestions.map(toPublicLearnQuestion);
   const sources = getSourcesByFolder(id);
   const media = getMediaByFolder(id, true, activeFilter);
   const folderNames: Record<string, string> = {};

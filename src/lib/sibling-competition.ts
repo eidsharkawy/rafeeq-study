@@ -1,5 +1,5 @@
 import { getChildById, getDb } from "./db";
-import { competitionActivityFor } from "./competition-activity";
+import { competitionActivityFor, competitionActivityForMany } from "./competition-activity";
 import { dayKey } from "./dates";
 import { ensureLearningSchema } from "./learning";
 import { ensureTimesSchema } from "./times-tables";
@@ -14,6 +14,7 @@ import {
   weekOutcome,
   weekStatus,
   type ChildWeekScore,
+  type DayActivity,
 } from "./sibling-competition-core";
 
 /**
@@ -99,14 +100,17 @@ function publicKid(k: Kid, s: ChildWeekScore, today: string) {
   };
 }
 
-function computeWeek(pair: [Kid, Kid], weekKey: string) {
+function computeWeek(pair: [Kid, Kid], weekKey: string, batch?: Map<string, DayActivity[]>) {
   const days = competitionDays(weekKey);
   const from = days[0];
   const to = days[days.length - 1];
   const [a, b] = pair;
   const elapsed = elapsedCompetitionDays(weekKey);
-  const sa = scoreChildWeek(a.id, a.grade_level, weekKey, competitionActivityFor(a.id, from, to), elapsed, a.daily_goal_questions);
-  const sb = scoreChildWeek(b.id, b.grade_level, weekKey, competitionActivityFor(b.id, from, to), elapsed, b.daily_goal_questions);
+  // Batched activity covers a wider range; scoreChildWeek reads only this
+  // week's six days, so the extra days are ignored by construction.
+  const actFor = (kid: Kid) => batch?.get(kid.id) ?? competitionActivityFor(kid.id, from, to);
+  const sa = scoreChildWeek(a.id, a.grade_level, weekKey, actFor(a), elapsed, a.daily_goal_questions);
+  const sb = scoreChildWeek(b.id, b.grade_level, weekKey, actFor(b), elapsed, b.daily_goal_questions);
   const outcome = weekOutcome(sa, sb);
   const finished = isWeekFinished(weekKey);
   return {
@@ -159,12 +163,20 @@ function buildCompetition(parentId: string, meId: string | null) {
   const pair = pickPair(kids);
   if (!pair) return null;
   const status = weekStatus();
-  const current = computeWeek(pair, status.week_key);
+  // One batched read for the current week + all 4 history weeks (they are
+  // contiguous), instead of 2 children x 5 weeks of per-week reads.
+  const currentDays = competitionDays(status.week_key);
+  const batch = competitionActivityForMany(
+    pair.map((k) => k.id),
+    addDays(status.week_key, -28),
+    currentDays[currentDays.length - 1]
+  );
+  const current = computeWeek(pair, status.week_key, batch);
   settleWeek(parentId, current);
   // Past weeks: recomputed deterministically from activity (and snapshotted
   // once finished), newest first, so history is viewable immediately.
   const history = [1, 2, 3, 4].map((n) => {
-    const wk = computeWeek(pair, addDays(status.week_key, -7 * n));
+    const wk = computeWeek(pair, addDays(status.week_key, -7 * n), batch);
     settleWeek(parentId, wk);
     return stripInternal(wk);
   });

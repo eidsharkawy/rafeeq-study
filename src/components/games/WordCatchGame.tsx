@@ -20,6 +20,7 @@ interface BubbleOption {
 interface CatchRound {
   key: string;
   wordId?: string;
+  questionId?: string;
   prompt: string;
   speakText?: string;
   emoji: string;
@@ -71,6 +72,7 @@ function buildRounds(words: VocabWord[], questions: QuizQuestion[], seed: number
     .slice(0, 12)
     .map((q) => ({
       key: q.id,
+      questionId: q.id,
       prompt: q.prompt,
       emoji: "🎯",
       answerLabel: q.correct_answer,
@@ -117,15 +119,51 @@ export function WordCatchGame({
 
   const current = rounds[index];
   const currentOpt = pickedId && current ? current.options.find((o) => o.id === pickedId) : undefined;
+  // Question rounds arrive without answers (server grading, audit A3):
+  // grading result for the picked bubble arrives from /api/learn/answer.
+  const [gradedPick, setGradedPick] = useState<{ correct: boolean; correctAnswer: string } | null>(null);
+  const [grading, setGrading] = useState(false);
+  const optCorrect = (opt: BubbleOption): boolean => {
+    if (current?.questionId && gradedPick) {
+      return opt.label.trim().toLowerCase() === gradedPick.correctAnswer.trim().toLowerCase();
+    }
+    return opt.isCorrect;
+  };
+  const pickedCorrect = currentOpt
+    ? current?.questionId && gradedPick
+      ? gradedPick.correct
+      : currentOpt.isCorrect
+    : false;
 
-  const handleCatch = (opt: BubbleOption) => {
-    if (pickedId || !current) return;
+  const handleCatch = async (opt: BubbleOption) => {
+    if (pickedId || grading || !current) return;
     setPickedId(opt.id);
-    playFeedbackSound(opt.isCorrect ? "correct" : "wrong", !soundMuted);
+    let correct = opt.isCorrect;
+    if (current.questionId && !current.answerLabel) {
+      setGrading(true);
+      try {
+        const res = await fetch("/api/learn/answer", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: current.questionId, answer: opt.label }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          correct = Boolean(data.correct);
+          setGradedPick({ correct, correctAnswer: String(data.correct_answer || "") });
+        } else {
+          setGradedPick({ correct: false, correctAnswer: "" });
+        }
+      } catch {
+        setGradedPick({ correct: false, correctAnswer: "" });
+      }
+      setGrading(false);
+    }
+    playFeedbackSound(correct ? "correct" : "wrong", !soundMuted);
     if (current.speakText) {
       speakWordAuto(current.speakText, { accent: settings.ttsAccent });
     }
-    if (opt.isCorrect) {
+    if (correct) {
       setScore((s) => s + 1);
       setStreak((st) => st + 1);
     } else {
@@ -135,7 +173,7 @@ export function WordCatchGame({
       fetch(`/api/words/${current.wordId}/progress`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ correct: opt.isCorrect, mode: "word-catch" }),
+        body: JSON.stringify({ correct, mode: "word-catch" }),
       }).catch(() => {});
     }
   };
@@ -164,6 +202,7 @@ export function WordCatchGame({
       return;
     }
     setPickedId(null);
+    setGradedPick(null);
     setIndex((i) => i + 1);
   };
 
@@ -171,6 +210,7 @@ export function WordCatchGame({
     setSeed((s) => s + 1);
     setIndex(0);
     setPickedId(null);
+    setGradedPick(null);
     setScore(0);
     setStreak(0);
     setFinished(false);
@@ -219,7 +259,7 @@ export function WordCatchGame({
         setKey={`word-catch:${folderId || "v"}:${seed}`}
         lastResult={
           currentOpt
-            ? { key: `wc:${seed}:${index}:${current.key}`, correct: currentOpt.isCorrect }
+            ? { key: `wc:${seed}:${index}:${current.key}`, correct: pickedCorrect }
             : null
         }
       />
@@ -258,7 +298,7 @@ export function WordCatchGame({
             const picked = pickedId === opt.id;
             let cls = BUBBLE_TONES[oi % BUBBLE_TONES.length];
             if (pickedId) {
-              if (opt.isCorrect) cls = "bg-[#146B5E] border-[#0F4E45] text-[#FFFDF9] scale-[1.02]";
+              if (optCorrect(opt)) cls = "bg-[#146B5E] border-[#0F4E45] text-[#FFFDF9] scale-[1.02]";
               else if (picked) cls = "bg-[#C93B3B] border-[#9E2B2B] text-[#FFFDF9] animate-shake";
               else cls = "bg-[#FFFDF9]/70 border-[#E4D9C8] text-[#5C6370] opacity-55";
             }
@@ -277,8 +317,8 @@ export function WordCatchGame({
                   <Sparkles className="w-4 h-4 shrink-0 opacity-75" aria-hidden="true" />
                   <span>{opt.label}</span>
                 </span>
-                {pickedId && opt.isCorrect && <CheckCircle2 className="w-5 h-5 shrink-0" />}
-                {pickedId && picked && !opt.isCorrect && <XCircle className="w-5 h-5 shrink-0" />}
+                {pickedId && optCorrect(opt) && <CheckCircle2 className="w-5 h-5 shrink-0" />}
+                {pickedId && picked && !optCorrect(opt) && <XCircle className="w-5 h-5 shrink-0" />}
               </button>
             );
           })}
@@ -286,8 +326,8 @@ export function WordCatchGame({
 
         {pickedId && (
           <div className="flex items-center justify-between gap-3 pt-1">
-            <span className={`text-sm font-extrabold ${currentOpt?.isCorrect ? "text-[#146B5E]" : "text-[#C93B3B]"}`}>
-              {currentOpt?.isCorrect ? "صيدة ممتازة! 🎉" : `الإجابة الصح: ${current.answerLabel}`}
+            <span className={`text-sm font-extrabold ${pickedCorrect ? "text-[#146B5E]" : "text-[#C93B3B]"}`}>
+              {pickedCorrect ? "صيدة ممتازة! 🎉" : `الإجابة الصح: ${gradedPick?.correctAnswer || current.answerLabel}`}
             </span>
             <button
               type="button"

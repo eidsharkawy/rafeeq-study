@@ -141,6 +141,7 @@ function hashPinWithSalt(pin: string, salt: string): string {
 function createSchema(db: DatabaseSync) {
   db.exec(`
     PRAGMA journal_mode = WAL;
+    PRAGMA synchronous = NORMAL;
     PRAGMA foreign_keys = ON;
     PRAGMA busy_timeout = 5000;
 
@@ -187,6 +188,7 @@ function createSchema(db: DatabaseSync) {
       created_at TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_xp_child_day ON xp_events(child_id, day);
+    CREATE INDEX IF NOT EXISTS idx_xp_child_kind_ref_day ON xp_events(child_id, kind, ref, day);
 
     CREATE TABLE IF NOT EXISTS child_rewards (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1229,20 +1231,14 @@ export function upsertGoogleParent(input: {
     return { ok: true, parent: updated, isNew: false };
   }
 
-  // Link unclaimed 'parent-owner' slot seamlessly when appropriate
+  // Link the unclaimed 'parent-owner' slot ONLY to the configured owner
+  // email. Never fall back to "first Google sign-in wins": if OWNER_EMAIL is
+  // not configured, nobody is auto-promoted to owner through this path.
   const ownerRow = db.prepare("SELECT * FROM parents WHERE id = 'parent-owner'").get() as
     | Record<string, unknown>
     | undefined;
-  const anyLinkedOwner = db
-    .prepare("SELECT id FROM parents WHERE role = 'owner' AND google_sub IS NOT NULL LIMIT 1")
-    .get() as { id: string } | undefined;
 
-  if (
-    ownerRow &&
-    !ownerRow.google_sub &&
-    ((configuredOwnerEmail && configuredOwnerEmail === email) ||
-      (!configuredOwnerEmail && !anyLinkedOwner))
-  ) {
+  if (ownerRow && !ownerRow.google_sub && configuredOwnerEmail && configuredOwnerEmail === email) {
     db.prepare(
       `UPDATE parents
        SET google_sub = ?, email = ?, name = ?, avatar_url = ?, role = 'owner', last_login_at = ?

@@ -9,8 +9,11 @@ import { splitTextForOpenAiTts } from "./openai-tts-core";
  * fine while Rafiq is a free family app; revisit if it ever monetizes.
  *
  * PHONON_TTS_URL overrides the endpoint; set it to "off" to disable.
- * Any failure returns null and arms a 60s cooldown so callers fall
- * through to OpenAI -> ElevenLabs -> Gemini -> Edge untouched.
+ * POLICY (2026-12-17 audit): Arabic voice is Phonon ONLY. Any failure
+ * returns null and arms a 60s cooldown; callers must surface a
+ * pending/retry state — they must NEVER fall back to OpenAI, ElevenLabs,
+ * Gemini, Edge, or browser robot voices for Arabic. The only exception
+ * anywhere in the app is actual English pronunciation.
  */
 
 export const PHONON_MODEL_LABEL = "phonon-40m-ar";

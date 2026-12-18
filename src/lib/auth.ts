@@ -258,6 +258,15 @@ export async function requireParentAuth(): Promise<NextResponse | null> {
   return error;
 }
 
+/**
+ * Session cookies are Secure in production by default. COOKIE_SECURE=false
+ * is an explicit opt-out for local HTTP testing only — a missing variable
+ * must never silently downgrade production cookies to plain HTTP.
+ */
+export function cookieSecure(): boolean {
+  return process.env.NODE_ENV === "production" && process.env.COOKIE_SECURE !== "false";
+}
+
 export function attachParentSessionCookie(res: NextResponse, parentId = "parent-owner") {
   const token = createSessionToken(parentId);
   res.cookies.set(PARENT_COOKIE_NAME, token, {
@@ -265,7 +274,7 @@ export function attachParentSessionCookie(res: NextResponse, parentId = "parent-
     sameSite: "lax",
     path: "/",
     maxAge: Math.floor(SESSION_TTL_MS / 1000),
-    secure: process.env.NODE_ENV === "production" && process.env.COOKIE_SECURE === "true",
+    secure: cookieSecure(),
   });
 }
 
@@ -359,7 +368,7 @@ export function attachOAuthStateCookie(res: NextResponse, state: string, codeVer
     sameSite: "lax",
     path: "/",
     maxAge: Math.floor(OAUTH_STATE_TTL_MS / 1000),
-    secure: process.env.NODE_ENV === "production" && process.env.COOKIE_SECURE === "true",
+    secure: cookieSecure(),
   });
 }
 
@@ -451,7 +460,7 @@ export function attachStudentSessionCookie(
     sameSite: "lax",
     path: "/",
     maxAge: Math.floor(STUDENT_SESSION_TTL_MS / 1000),
-    secure: process.env.NODE_ENV === "production" && process.env.COOKIE_SECURE === "true",
+    secure: cookieSecure(),
   });
 }
 

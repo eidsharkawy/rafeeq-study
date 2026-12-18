@@ -4,9 +4,10 @@ import { requireMayAddSources } from "@/lib/source-access";
 import { addQuestions, getQuestionsByFolder } from "@/lib/db";
 import type { QuestionType } from "@/lib/types";
 import { enqueueForVerification } from "@/lib/content-verify";
+import { toPublicLearnQuestion } from "@/lib/server-grading";
 
 export async function GET(request: Request) {
-  const { error } = await requireChildAccess(request);
+  const { access, error } = await requireChildAccess(request);
   if (error) return error;
 
   const { searchParams } = new URL(request.url);
@@ -17,7 +18,12 @@ export async function GET(request: Request) {
   const folderCheck = await requireFolderAccess(folderId, request);
   if (folderCheck.error) return folderCheck.error;
 
-  return NextResponse.json({ questions: getQuestionsByFolder(folderId, true) });
+  const questions = getQuestionsByFolder(folderId, true);
+  // Students never receive correct answers before answering (audit A3);
+  // parents keep the full rows for their management/AI tools.
+  return NextResponse.json({
+    questions: access.isParent ? questions : questions.map(toPublicLearnQuestion),
+  });
 }
 
 export async function POST(request: Request) {

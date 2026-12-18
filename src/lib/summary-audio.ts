@@ -135,11 +135,13 @@ export interface SummaryAudioInfo {
   state: SummaryAudioState;
   durationSec: number | null;
   updatedAt: string | null;
-  /** Stored voice label, e.g. "elevenlabs:eleven_v3:…" or "ar-EG-SalmaNeural+…". */
+  /** Stored voice label. Arabic summaries are Phonon ("phonon:…"); legacy
+   * labels from before the Phonon-only policy may still exist on old rows. */
   voice: string | null;
-  /** True only when the playable file is the natural ElevenLabs voice. */
+  /** True only when the playable file is the natural Phonon voice.
+   * Arabic audio is Phonon-only by policy — there is no fallback voice. */
   naturalVoice: boolean;
-  /** Why the natural voice is not in use yet (quota etc.) — never silent. */
+  /** Why the Phonon voice is not ready yet (pending/retry) — never silent. */
   fallbackReason: string | null;
   /** A natural-voice regeneration is queued/running; old audio keeps playing. */
   regenerating: boolean;
