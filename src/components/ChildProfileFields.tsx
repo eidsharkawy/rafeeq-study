@@ -7,6 +7,7 @@ import {
   suggestGenderFromName,
   type ChildGender,
 } from "@/lib/child-profile-core";
+import { DateField } from "./DateField";
 
 /**
  * Phase 1 student-profile fields: gender (ولد/بنت) + birth date with the age
@@ -81,19 +82,16 @@ export function ChildProfileFields({
         </p>
       </div>
       <div>
-        <label htmlFor={`${idPrefix}-birth-date`} className="block text-xs font-extrabold text-[#1F242B] mb-1.5">
+        <span className="block text-xs font-extrabold text-[#1F242B] mb-1.5">
           تاريخ الميلاد (اختياري)
-        </label>
+        </span>
         <div className="flex flex-wrap items-center gap-2">
-          <input
-            id={`${idPrefix}-birth-date`}
-            data-testid={`${idPrefix}-birth-date`}
-            type="date"
-            dir="ltr"
-            max={today}
+          <DateField
+            testId={`${idPrefix}-birth-date`}
             value={birthDate}
-            onChange={(e) => onBirthDateChange(e.target.value)}
-            className="px-3.5 py-2.5 min-h-[44px] rounded-xl bg-[#FFFDF9] border border-[#E4D9C8] text-sm font-bold outline-none focus:border-[#2457A7]"
+            onChange={onBirthDateChange}
+            yearFrom={Number(today.slice(0, 4)) - 30}
+            yearTo={Number(today.slice(0, 4))}
           />
           {age ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#146B5E]/12 px-3 py-1.5 text-xs font-extrabold text-[#146B5E]">

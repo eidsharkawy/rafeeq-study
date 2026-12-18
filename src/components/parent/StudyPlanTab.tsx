@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { DateField } from "@/components/DateField";
 import { AlertTriangle, ArrowDown, ArrowUp, CalendarCheck, CheckCircle2, Eye, EyeOff, Flame, Lock, Plus, Repeat, RotateCcw, SkipForward, X, CalendarDays, Sun } from "lucide-react";
 import type { ItemProgress, PlanItemView, PlanSettings, TodayPayload } from "@/lib/study-plan";
 import { useApp } from "../AppProvider";
@@ -342,7 +343,7 @@ function SettingsForm({ data, onSaved, onError }: { data: PlanData; onSaved: () 
         </div>
 
         <div className="flex flex-wrap items-center gap-4">
-          <label className="text-xs font-bold flex flex-wrap items-center gap-2 max-w-full">تاريخ البداية <input type="date" min={today} value={start} onChange={(e) => setStart(e.target.value)} className={sel} /></label>
+          <span className="text-xs font-bold flex flex-wrap items-center gap-2 max-w-full">تاريخ البداية <DateField value={start} onChange={setStart} yearFrom={Number(today.slice(0, 4))} yearTo={Number(today.slice(0, 4)) + 2} selectClassName={sel} /></span>
           <label className="text-xs font-bold flex items-center gap-2">نسبة النجاح في أسئلة الدرس
             <select className={sel} value={threshold} onChange={(e) => setThreshold(Number(e.target.value))}>{[40, 50, 60, 70, 80, 90, 100].map((n) => <option key={n} value={n}>{n}%</option>)}</select>
           </label>
