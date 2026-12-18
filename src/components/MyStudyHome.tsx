@@ -455,8 +455,8 @@ export function MyStudyHome({
       <section className="mb-3" data-testid="home-greeting">
         <h1 className="flex items-center gap-2 min-w-0">
           {activeChild?.avatar && <ChildAvatarBadge avatar={activeChild.avatar} size="md" />}
-          <span className="min-w-0 flex items-baseline gap-2">
-            <span className={`truncate font-extrabold text-[#1F242B] leading-snug ${kidsMode ? "text-lg" : "text-[17px] sm:text-lg"}`}>
+          <span className="min-w-0 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <span className={`font-extrabold text-[#1F242B] leading-snug ${kidsMode ? "text-lg" : "text-[17px] sm:text-lg"}`}>
               أهلاً يا {activeChild?.name || settings.childName}!
             </span>
             {activeChild?.grade_level && (

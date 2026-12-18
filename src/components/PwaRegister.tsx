@@ -15,8 +15,28 @@ export function PwaRegister() {
   const [pending, setPending] = useState(0);
 
   useEffect(() => {
+    let onControllerChange: (() => void) | undefined;
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+      navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => {});
+      // A new service worker taking over means a new build was deployed
+      // while this tab was open (or restored from a snapshot). Reload
+      // once so the page itself — not just future navigations — runs
+      // the new build; otherwise open/restored tabs keep rendering the
+      // old shell indefinitely. Guarded against reload loops.
+      const hadController = Boolean(navigator.serviceWorker.controller);
+      onControllerChange = () => {
+        if (!hadController) return;
+        try {
+          const KEY = "rafeeq-sw-reload-at";
+          const last = Number(sessionStorage.getItem(KEY) || 0);
+          if (Date.now() - last < 60_000) return;
+          sessionStorage.setItem(KEY, String(Date.now()));
+        } catch {
+          /* sessionStorage unavailable: still reload once per event */
+        }
+        window.location.reload();
+      };
+      navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
     }
     const onMessage = (event: MessageEvent) => {
       if (event.data?.type === "outbox" && typeof event.data.pending === "number") {
@@ -43,6 +63,9 @@ export function PwaRegister() {
       window.removeEventListener("offline", update);
       document.removeEventListener("visibilitychange", onVisible);
       navigator.serviceWorker?.removeEventListener?.("message", onMessage);
+      if (onControllerChange) {
+        navigator.serviceWorker?.removeEventListener?.("controllerchange", onControllerChange);
+      }
     };
   }, []);
 

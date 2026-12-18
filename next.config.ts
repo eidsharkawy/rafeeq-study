@@ -1,6 +1,15 @@
 import type { NextConfig } from "next";
 
+// One build identity shared by the server (.next/BUILD_ID, read back by
+// /api/version) and the client bundle (NEXT_PUBLIC_BUILD_ID, checked by
+// BuildUpdateGuard). Deploys may pin it via RAFIQ_BUILD_ID; otherwise a
+// per-build timestamp still makes every deploy distinct, so an open or
+// restored tab can always tell it is running an older build.
+const BUILD_ID = process.env.RAFIQ_BUILD_ID || `b${Date.now()}`;
+
 const nextConfig: NextConfig = {
+  generateBuildId: async () => BUILD_ID,
+  env: { NEXT_PUBLIC_BUILD_ID: BUILD_ID },
   experimental: { optimizePackageImports: ["lucide-react"] },
   output: "standalone",
   serverExternalPackages: ["node:sqlite", "@napi-rs/canvas", "pdfjs-dist"],
