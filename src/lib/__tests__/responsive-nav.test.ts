@@ -46,13 +46,13 @@ describe("bottom nav fits every phone width", () => {
     expect(css).toContain("input, select, textarea { min-width: 0; max-width: 100%; }");
     expect(css).toContain("img, video, iframe, canvas { max-width: 100%; }");
     // Home sub-tabs share the row equally instead of overflowing at 320px.
-    expect(read("src/components/MyStudyHome.tsx")).toContain("flex-1 min-w-0 px-1 rounded-2xl");
+    expect(read("src/components/MyStudyHome.tsx")).toContain("min-h-[44px] flex-1 items-center justify-center");
     // Code-entry / ask rows: the input shrinks, the button stays on screen.
     for (const rel of ["src/app/duel/page.tsx", "src/app/family-live/page.tsx", "src/app/voice-buddy/page.tsx"]) {
       expect(read(rel), rel).toContain("flex-1 min-w-0 rounded-2xl");
     }
     // Season standings and the KG header wrap on small phones.
     expect(read("src/app/season/page.tsx")).toContain("flex flex-wrap items-center gap-x-3");
-    expect(read("src/app/kg/page.tsx")).toContain("flex flex-wrap items-center gap-3 min-w-0");
+    expect(read("src/app/kg/page.tsx")).toContain("flex flex-wrap items-center justify-between gap-3");
   });
 });

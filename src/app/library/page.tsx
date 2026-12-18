@@ -10,6 +10,7 @@ import { RetryCard } from "@/components/RetryCard";
 import { MAX_BOOK_MB, uploadBookPdf } from "@/lib/book-upload-client";
 import { SUBJECT_LABELS, type HwBook } from "@/lib/homework-client";
 import { groupByTerm, normalizeTerm, TERM_BADGES } from "@/lib/term-core";
+import "../mobile-screens.css";
 
 const SUBJECT_ORDER = ["arabic", "english", "math", "science", "social", "religion", "other"];
 const SUBJECT_COLORS: Record<string, string> = {
@@ -22,6 +23,13 @@ const SUBJECT_COLORS: Record<string, string> = {
   other: "#5C6370",
 };
 
+/**
+ * «المكتبة» as compact visual book rows: on a phone exactly one short
+ * horizontal book per row (Abu Hazem's standing rule — cover thumb +
+ * two-line clamped title + small meta + small «افتح»), two/three
+ * columns on a tablet. Long file names clamp visually; the full title
+ * stays in `title`/aria-labels.
+ */
 export default function LibraryPage() {
   const { activeChild } = useApp();
   const [books, setBooks] = useState<HwBook[] | null>(null);
@@ -128,39 +136,37 @@ export default function LibraryPage() {
 
   return (
     <AppShell>
-      <section className="tactile-card rounded-3xl p-4 sm:p-8 mb-4 sm:mb-6">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#146B5E]/10 text-[#146B5E] text-xs font-bold mb-2">
-          <Library className="w-3.5 h-3.5" />
-          <span>المكتبة</span>
-        </div>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-xl sm:text-3xl font-extrabold text-[#1F242B] [overflow-wrap:anywhere]">
+      <div className="ms-page">
+      <section className="tactile-card ms-lib-head">
+        <div className="ms-head">
+          <span className="ms-head-icon" aria-hidden="true">
+            <Library className="h-6 w-6" />
+          </span>
+          <div className="min-w-0">
+            <h1 className="ms-head-title ms-clamp2">
               كتب {activeChild?.grade_level ? activeChild.grade_level : "الصف"}
             </h1>
-            <p className="text-[13px] sm:text-sm text-[#5C6370] leading-relaxed mt-1.5">
-              كل كتاب PDF بيترفع بيتحفظ هنا مرة واحدة لطلاب نفس الصف، وكل طالب يختار من «اختيار كتبي» الكتب اللي تظهر عنده. تقدر تفتح كتابك أو تنزّله، أو تحل واجب من صفحاته على طول.
-            </p>
+            <p className="ms-head-sub">افتح كتابك، نزّله، أو حل واجب من صفحاته</p>
           </div>
-          <div className="flex flex-wrap gap-2 min-w-0 max-w-full">
+        </div>
+        <div className="ms-lib-actions">
           <Link
             href="/my-books"
             data-testid="my-books-link-library"
-            className="tactile-btn tactile-btn-teal min-h-[48px] px-4 sm:px-5 rounded-2xl text-sm font-extrabold inline-flex items-center gap-2"
+            className="tactile-btn tactile-btn-teal ms-lib-btn"
           >
-            <BookOpenCheck className="w-4 h-4" aria-hidden="true" />
+            <BookOpenCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>اختيار كتبي</span>
           </Link>
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
             disabled={pct !== null}
-            className="tactile-btn tactile-btn-primary min-h-[48px] px-4 sm:px-5 rounded-2xl text-sm font-extrabold inline-flex items-center gap-2 disabled:opacity-60 cursor-pointer shrink-0"
+            className="tactile-btn tactile-btn-primary ms-lib-btn disabled:opacity-60"
           >
-            {pct !== null ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileUp className="w-4 h-4" />}
+            {pct !== null ? <Loader2 className="w-4 h-4 shrink-0 animate-spin" /> : <FileUp className="w-4 h-4 shrink-0" />}
             <span>{pct !== null ? `بيرفع ${pct}%` : "ضيف كتاب PDF"}</span>
           </button>
-          </div>
         </div>
         <input
           ref={fileRef}
@@ -174,26 +180,26 @@ export default function LibraryPage() {
         />
 
         {pending && (
-          <div className="mt-4 rounded-2xl border-2 border-[#E4D9C8] bg-[#FAF6EE] p-3 sm:p-4 space-y-3">
-            <div className="text-xs font-bold text-[#5C6370] [overflow-wrap:anywhere]">
+          <div className="ms-panel space-y-3">
+            <div className="text-xs font-bold text-[var(--ink-muted)] [overflow-wrap:anywhere]">
               {pending.file.name} — {(pending.file.size / (1024 * 1024)).toFixed(1)} ميجا
             </div>
             <div className="flex flex-wrap gap-3">
-              <label className="flex flex-col gap-1 text-xs font-bold text-[#5C6370] flex-1 min-w-0 basis-[180px]">
+              <label className="flex flex-col gap-1 text-xs font-bold text-[var(--ink-muted)] flex-1 min-w-0 basis-[180px]">
                 <span>اسم الكتاب</span>
                 <input
                   value={pending.title}
                   maxLength={120}
                   onChange={(e) => setPending({ ...pending, title: e.target.value })}
-                  className="min-h-[48px] rounded-xl border-2 border-[#E4D9C8] bg-[#FFFDF9] px-3 text-base font-bold text-[#1F242B] focus:outline-none focus:border-[#C44A20]"
+                  className="ms-field"
                 />
               </label>
-              <label className="flex flex-col gap-1 text-xs font-bold text-[#5C6370]">
+              <label className="flex flex-col gap-1 text-xs font-bold text-[var(--ink-muted)]">
                 <span>المادة</span>
                 <select
                   value={pending.subject}
                   onChange={(e) => setPending({ ...pending, subject: e.target.value })}
-                  className="min-h-[48px] rounded-xl border-2 border-[#E4D9C8] bg-[#FFFDF9] px-3 text-base font-bold text-[#1F242B]"
+                  className="ms-field"
                 >
                   {SUBJECT_ORDER.map((s) => (
                     <option key={s} value={s}>
@@ -208,24 +214,24 @@ export default function LibraryPage() {
                 type="button"
                 onClick={upload}
                 disabled={pct !== null}
-                className="tactile-btn tactile-btn-teal min-h-[48px] px-5 rounded-xl text-sm font-extrabold inline-flex items-center gap-2 disabled:opacity-60 cursor-pointer"
+                className="tactile-btn tactile-btn-teal ms-lib-btn disabled:opacity-60"
               >
-                {pct !== null ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileUp className="w-4 h-4" />}
+                {pct !== null ? <Loader2 className="w-4 h-4 shrink-0 animate-spin" /> : <FileUp className="w-4 h-4 shrink-0" />}
                 <span>{pct !== null ? `بيرفع ${pct}%` : "احفظ في المكتبة"}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setPending(null)}
                 disabled={pct !== null}
-                className="tactile-btn tactile-btn-soft min-h-[48px] px-4 rounded-xl text-sm font-bold cursor-pointer disabled:opacity-60 inline-flex items-center gap-2"
+                className="tactile-btn tactile-btn-soft ms-lib-btn disabled:opacity-60"
               >
-                <X className="w-4 h-4" aria-hidden="true" /> إلغاء
+                <X className="w-4 h-4 shrink-0" aria-hidden="true" /> إلغاء
               </button>
             </div>
           </div>
         )}
         {msg && (
-          <div role="alert" className="mt-4 rounded-2xl bg-[#C93B3B]/10 border border-[#C93B3B]/30 px-4 py-3 text-sm font-bold text-[#A12F2F]">
+          <div role="alert" className="ms-alert">
             {msg}
           </div>
         )}
@@ -234,53 +240,51 @@ export default function LibraryPage() {
       {failed ? (
         <RetryCard title="المكتبة" onRetry={load} />
       ) : books === null ? (
-        <div className="h-32 rounded-3xl bg-[#F2EADB] animate-pulse" />
+        <div className="h-28 rounded-3xl bg-[var(--bg-recessed)] animate-pulse" />
       ) : books.length === 0 ? (
-        <div className="tactile-card rounded-3xl p-8 text-center text-sm text-[#5C6370]">
+        <div className="tactile-card rounded-3xl p-8 text-center text-sm font-bold text-[var(--ink-muted)]">
           لسه مفيش كتب في مكتبة الصف. ضيف أول كتاب PDF 📚
         </div>
       ) : (
-        <div className="space-y-5 sm:space-y-7 pb-[104px] xl:pb-[72px]">
+        <div className="space-y-5 pb-4">
           {termGroups.map((tg) => (
-          <div key={tg.term} className="space-y-5 sm:space-y-7">
+          <div key={tg.term} className="space-y-5">
           {termGroups.length > 1 && (
-            <h2 className="text-lg sm:text-xl font-extrabold text-[#146B5E]" data-testid={`library-term-${tg.term}`}>
+            <h2 className="ms-section-head" style={{ fontSize: 16 }} data-testid={`library-term-${tg.term}`}>
               {tg.label}
             </h2>
           )}
           {tg.subjectGroups.map(([subj, list]) => (
-            <section key={`${tg.term}-${subj}`}>
-              <h2 className="text-base sm:text-lg font-extrabold mb-2 sm:mb-3 flex items-center gap-2" style={{ color: SUBJECT_COLORS[subj] || "#5C6370" }}>
-                <BookOpen className="w-5 h-5" />
-                <span>{subj === "other" ? "كتب تانية" : SUBJECT_LABELS[subj] || "كتب تانية"}</span>
-                <span className="text-xs font-bold text-[#5C6370]">({list.length})</span>
+            <section key={`${tg.term}-${subj}`} className="space-y-2.5">
+              <h2 className="ms-section-head" style={{ color: SUBJECT_COLORS[subj] || "var(--ink-muted)" }}>
+                <BookOpen className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
+                <span className="truncate">{subj === "other" ? "كتب تانية" : SUBJECT_LABELS[subj] || "كتب تانية"}</span>
+                <span className="ms-count">{list.length}</span>
               </h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-[10px] sm:gap-[12px] items-stretch">
-                {list.map((b) => {
-                  const single = list.length === 1;
-                  return (
-                  <div key={b.id} className={`tactile-card rounded-2xl p-[10px] sm:p-[12px] flex flex-row gap-[10px] min-w-0 h-full ${single ? "md:col-span-2" : "md:flex-col"}`}>
+              <div className="ms-book-grid">
+                {list.map((b) => (
+                  <div key={b.id} className="tactile-card ms-book">
                     <LibraryBookCover
                       bookId={b.id}
                       title={b.title}
                       subjectLabel={subj === "other" ? "كتب تانية" : SUBJECT_LABELS[subj] || "كتب تانية"}
                       color={SUBJECT_COLORS[subj] || "#5C6370"}
-                      single={single}
+                      single
                     />
-                    <div className="min-w-0 flex-1 flex flex-col gap-[6px]">
+                    <div className="ms-book-main">
                       {editing?.id === b.id ? (
                         <div className="space-y-2">
                           <input
                             value={editing.title}
                             maxLength={120}
                             onChange={(e) => setEditing({ ...editing, title: e.target.value })}
-                            className="w-full min-h-[44px] rounded-xl border-2 border-[#E4D9C8] bg-[#FFFDF9] px-3 text-sm font-bold"
+                            className="ms-field"
                           />
                           <div className="flex flex-wrap gap-2 items-center">
                             <select
                               value={editing.subject}
                               onChange={(e) => setEditing({ ...editing, subject: e.target.value })}
-                              className="min-h-[44px] rounded-xl border-2 border-[#E4D9C8] bg-[#FFFDF9] px-2 text-sm font-bold"
+                              className="ms-field" style={{ width: "auto" }}
                             >
                               {SUBJECT_ORDER.map((s) => (
                                 <option key={s} value={s}>
@@ -288,26 +292,26 @@ export default function LibraryPage() {
                                 </option>
                               ))}
                             </select>
-                            <label className="flex items-center gap-1 text-xs font-bold text-[#5C6370]">
+                            <label className="flex items-center gap-1 text-xs font-bold text-[var(--ink-muted)]">
                               <span>صفحة 1 في الكتاب = صفحة الملف</span>
                               <input
                                 type="number"
                                 min={1}
                                 value={editing.first}
                                 onChange={(e) => setEditing({ ...editing, first: e.target.value })}
-                                className="w-16 min-h-[44px] rounded-xl border-2 border-[#E4D9C8] bg-[#FFFDF9] px-2 text-sm font-bold text-center"
+                                className="ms-field text-center" style={{ width: 64 }}
                               />
                             </label>
                           </div>
                           <div className="flex gap-2">
-                            <button type="button" onClick={saveEdit} className="tactile-btn tactile-btn-teal min-h-[44px] px-4 rounded-xl text-sm font-bold cursor-pointer inline-flex items-center gap-2">
-                              <Save className="w-4 h-4" aria-hidden="true" /> حفظ
+                            <button type="button" onClick={saveEdit} className="tactile-btn tactile-btn-teal ms-book-btn">
+                              <Save className="w-4 h-4 shrink-0" aria-hidden="true" /> حفظ
                             </button>
                             <button
                               type="button"
                               onClick={() => setEditing(null)}
                               aria-label="إلغاء"
-                              className="tactile-btn tactile-btn-soft min-h-[42px] px-2 rounded-xl text-[13px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                              className="tactile-btn tactile-btn-soft ms-book-btn"
                             >
                               <X className="w-4 h-4" />
                             </button>
@@ -315,29 +319,30 @@ export default function LibraryPage() {
                         </div>
                       ) : (
                         <>
-                          <div>
-                            <div className="font-extrabold text-[#1F242B] text-[15px] md:text-[14px] leading-[21px] md:leading-[20px] md:min-h-[40px] line-clamp-2 [overflow-wrap:anywhere]" title={b.title}>{b.title}</div>
-                            <div className="text-[11px] sm:text-xs text-[#5C6370] mt-0.5 truncate">
+                          <div className="min-w-0">
+                            <div className="ms-book-title ms-clamp2" title={b.title}>{b.title}</div>
+                            <div className="ms-book-meta">
                               {b.page_count} صفحة • {b.size_mb} ميجا • {TERM_BADGES[normalizeTerm(b.term)]}
                             </div>
                           </div>
-                          <div className="rafiq-library-actions relative flex gap-[6px] mt-auto pt-[4px]" data-book-menu>
+                          <div className="rafiq-library-actions ms-book-actions" data-book-menu>
                             <a
                               href={`/api/books/${b.id}/file`}
                               target="_blank"
                               rel="noopener"
-                              className="tactile-btn tactile-btn-primary min-h-[42px] px-2 rounded-xl text-[13px] font-bold inline-flex items-center justify-center gap-1 flex-1 min-w-0"
+                              aria-label={`افتح ${b.title}`}
+                              className="tactile-btn tactile-btn-primary ms-book-btn ms-book-open"
                             >
-                              <ExternalLink className="w-4 h-4 shrink-0" />
+                              <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
                               <span>افتح</span>
                             </a>
                             <a
                               href={`/api/books/${b.id}/file?download=1`}
                               aria-label={`نزّل ${b.title}`}
                               title="نزّل"
-                              className="tactile-btn tactile-btn-soft min-h-[42px] px-3 md:px-0 md:w-[42px] shrink-0 rounded-xl text-[13px] font-bold inline-flex items-center justify-center gap-1"
+                              className="tactile-btn tactile-btn-soft ms-book-btn"
                             >
-                              <Download className="w-4 h-4 shrink-0" />
+                              <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
                               <span className="md:hidden">نزّل</span>
                             </a>
                             <button
@@ -346,19 +351,19 @@ export default function LibraryPage() {
                               aria-haspopup="menu"
                               aria-expanded={menuId === b.id}
                               onClick={() => setMenuId(menuId === b.id ? null : b.id)}
-                              className="tactile-btn tactile-btn-soft min-h-[42px] w-[42px] shrink-0 rounded-xl inline-flex items-center justify-center cursor-pointer"
+                              className="tactile-btn tactile-btn-soft ms-book-btn"
                             >
-                              <MoreVertical className="w-4 h-4" />
+                              <MoreVertical className="w-4 h-4" aria-hidden="true" />
                             </button>
                             {menuId === b.id && (
-                              <div role="menu" className="absolute bottom-[calc(100%+6px)] inset-x-0 sm:inset-x-auto sm:end-0 sm:w-[190px] z-20 rounded-2xl border border-[#E4D9C8] bg-[#FFFDF9] p-1.5 shadow-lg">
+                              <div role="menu" className="ms-book-menu">
                                 <Link
                                   href={`/homework?book=${encodeURIComponent(b.id)}`}
                                   role="menuitem"
                                   onClick={() => setMenuId(null)}
-                                  className="flex min-h-[42px] items-center gap-1.5 rounded-xl px-2 text-[13px] font-extrabold whitespace-nowrap text-[#1F242B] hover:bg-[#FAF6EE]"
+                                  className="ms-book-menu-item"
                                 >
-                                  <NotebookPen className="w-4 h-4 shrink-0" /> حل واجب منه
+                                  <NotebookPen className="w-4 h-4 shrink-0" aria-hidden="true" /> حل واجب منه
                                 </Link>
                                 {b.can_manage && (
                                   <>
@@ -369,9 +374,9 @@ export default function LibraryPage() {
                                         setMenuId(null);
                                         setEditing({ id: b.id, title: b.title, subject: b.subject_type || "other", first: String((b.page_offset || 0) + 1) });
                                       }}
-                                      className="flex w-full min-h-[42px] items-center gap-1.5 rounded-xl px-2 text-[13px] font-extrabold whitespace-nowrap text-[#1F242B] hover:bg-[#FAF6EE] cursor-pointer"
+                                      className="ms-book-menu-item"
                                     >
-                                      <Pencil className="w-4 h-4 shrink-0" /> تعديل
+                                      <Pencil className="w-4 h-4 shrink-0" aria-hidden="true" /> تعديل
                                     </button>
                                     <button
                                       type="button"
@@ -380,9 +385,9 @@ export default function LibraryPage() {
                                         setMenuId(null);
                                         remove(b);
                                       }}
-                                      className="flex w-full min-h-[42px] items-center gap-1.5 rounded-xl px-2 text-[13px] font-extrabold whitespace-nowrap text-[#C93B3B] hover:bg-[#FAF6EE] cursor-pointer"
+                                      className="ms-book-menu-item ms-book-menu-danger"
                                     >
-                                      <Trash2 className="w-4 h-4 shrink-0" /> حذف
+                                      <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" /> حذف
                                     </button>
                                   </>
                                 )}
@@ -393,8 +398,7 @@ export default function LibraryPage() {
                       )}
                     </div>
                   </div>
-                  );
-                })}
+                ))}
               </div>
             </section>
           ))}
@@ -402,6 +406,7 @@ export default function LibraryPage() {
           ))}
         </div>
       )}
+      </div>
     </AppShell>
   );
 }
