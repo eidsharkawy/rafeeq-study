@@ -26,7 +26,9 @@ import {
   Moon,
   Settings,
   Sun,
+  TrendingUp,
   Type,
+  Users,
 } from "lucide-react";
 import { isKgGrade } from "@/lib/grades";
 import { featureForPathname } from "@/lib/feature-catalog";
@@ -37,6 +39,7 @@ import { RafiqBrandMark } from "./RafiqBrandMark";
 import { ChildAvatarBadge } from "./ChildAvatarBadge";
 import { PullToRefresh } from "./PullToRefresh";
 import "@/app/mobile-app.css";
+import "@/app/app-shell.css";
 
 /**
  * Header sizing note: every size in the top bar (and the shared
@@ -182,6 +185,33 @@ export function AppShell({
   ];
   const navItems = isKgStudent ? kgNavItems : allNavItems;
 
+  // Tablet/desktop app shell (approved prototype, generalized
+  // 2026-12-18): side navigation replaces the website header and the
+  // bottom nav from 768px up — an icon rail on tablets, a full
+  // labelled sidebar on laptops. «تقدمي» and «إعداداتي» join the five
+  // fixed items there; phones keep the current bottom-nav design.
+  const sideNavItems = [
+    ...navItems,
+    {
+      href: "/levels",
+      label: "تقدمي",
+      icon: TrendingUp,
+      active: pathname.startsWith("/levels"),
+    },
+    {
+      href: "/levels#student-settings",
+      label: "إعداداتي",
+      icon: Settings,
+      active: false,
+    },
+  ];
+
+  // Question/exam screens run full-screen with no shell chrome at any
+  // width: the play modes, the exam runner and the exam simulator.
+  const isFullscreenScreen = ["/play/", "/exam/", "/exam-simulator"].some(
+    (p) => pathname === p.slice(0, -1) || pathname.startsWith(p)
+  );
+
   const handlePickChild = async (childId: string) => {
     setSwitcherOpen(false);
     await selectChild(childId);
@@ -205,7 +235,7 @@ export function AppShell({
     ) : null;
 
   return (
-    <div className={`rafiq-shell min-h-dvh flex flex-col ${isParentShell ? "pb-[32px]" : "pb-[104px] xl:pb-[32px]"}`}>
+    <div className={`rafiq-shell min-h-dvh flex flex-col ${isParentShell ? "pb-[32px]" : `pb-[104px] xl:pb-[32px] rafiq-shell-app${isFullscreenScreen ? " rafiq-shell-full" : ""}`}`}>
       {/* Top Desktop/Tablet Navigation */}
       <header
         className={`rafiq-topbar sticky top-0 z-40 backdrop-blur-md border-b ${
@@ -478,10 +508,114 @@ export function AppShell({
         </div>
       </header>
 
+      {/* Tablet/desktop side navigation (kid shell only): rail from
+          768px, full sidebar from 1280px — styled in app-shell.css,
+          which also hides the header and bottom nav at those widths. */}
+      {!isParentShell && (
+        <aside className="rafiq-sidenav" aria-label="التنقل الجانبي">
+          <Link href="/" className="rafiq-sidenav-brand" aria-label="رفيق — الرئيسية">
+            <RafiqBrandMark size="sm" alt="رفيق المذاكرة" />
+            <span className="rafiq-sidenav-brand-text">
+              <span className="rafiq-sidenav-brand-name">رفيق</span>
+              <span className="rafiq-sidenav-brand-tag">رفيقك في المذاكرة</span>
+            </span>
+          </Link>
+          <nav className="rafiq-sidenav-nav" aria-label="التنقل الرئيسي">
+            {sideNavItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="rafiq-sidenav-item"
+                  data-active={item.active ? "true" : undefined}
+                  aria-current={item.active ? "page" : undefined}
+                >
+                  <Icon className="rafiq-sidenav-icon" aria-hidden="true" />
+                  <span className="rafiq-sidenav-label">{item.label}</span>
+                  {"badge" in item && item.badge !== undefined && (
+                    <span className="rafiq-sidenav-badge">{item.badge}</span>
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="rafiq-sidenav-footer">
+            {!authenticated && studentAuthenticated && activeChild && (
+              <>
+                <Link
+                  href="/levels#student-settings"
+                  className="rafiq-sidenav-child"
+                  title="إعداداتي ومظهر رفيق"
+                  data-testid="student-settings-link-sidenav"
+                >
+                  <ChildAvatarBadge avatar={activeChild.avatar} size="sm" />
+                  <span className="rafiq-sidenav-child-meta">
+                    <span className="rafiq-sidenav-child-name">{activeChild.name}</span>
+                    <span className="rafiq-sidenav-child-stars">
+                      <Star className="w-[13px] h-[13px] text-[#E6A817] fill-[#E6A817]" aria-hidden="true" />
+                      {stats.totalStars}
+                    </span>
+                  </span>
+                </Link>
+                <div className="rafiq-sidenav-actions">
+                  <button
+                    type="button"
+                    onClick={toggleTheme}
+                    title={theme === "dark" ? "الوضع النهاري" : "الوضع الليلي"}
+                    aria-label="الوضع الليلي"
+                    className="rafiq-sidenav-iconbtn"
+                  >
+                    {theme === "dark" ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={toggleMute}
+                    title={soundMuted ? "تشغيل المؤثرات الصوتية" : "كتم المؤثرات الصوتية"}
+                    aria-label={soundMuted ? "تشغيل الصوت" : "كتم الصوت"}
+                    className="rafiq-sidenav-iconbtn"
+                  >
+                    {soundMuted ? <VolumeX className="w-[18px] h-[18px]" /> : <Volume2 className="w-[18px] h-[18px]" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={studentLogout}
+                    title="تسجيل الخروج"
+                    aria-label="تسجيل الخروج"
+                    className="rafiq-sidenav-iconbtn rafiq-sidenav-iconbtn-danger"
+                  >
+                    <LogOut className="w-[18px] h-[18px] rtl:-scale-x-100" />
+                  </button>
+                </div>
+              </>
+            )}
+            {authenticated && (
+              <>
+                <Link href="/parent?tab=children" className="rafiq-sidenav-item">
+                  <Users className="rafiq-sidenav-icon" aria-hidden="true" />
+                  <span className="rafiq-sidenav-label">تبديل الطفل</span>
+                </Link>
+                <div className="rafiq-sidenav-actions">
+                  <button
+                    type="button"
+                    onClick={parentLogout}
+                    title="تسجيل الخروج"
+                    aria-label="تسجيل الخروج"
+                    className="rafiq-sidenav-iconbtn rafiq-sidenav-iconbtn-danger"
+                  >
+                    <LogOut className="w-[18px] h-[18px] rtl:-scale-x-100" />
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </aside>
+      )}
+
       {/* Main Content — same fixed-px container as the header inner,
           so card edges align with the bar in both display modes. */}
-      {!isParentShell && <PlanBanner />}
-      {!isParentShell && <PullToRefresh />}
+      {!isParentShell && !isFullscreenScreen && <PlanBanner />}
+      {!isParentShell && !isFullscreenScreen && <PullToRefresh />}
       <main className="rafiq-main flex-1 max-w-[1200px] 2xl:max-w-[1488px] w-full mx-auto px-[12px] sm:px-[20px] xl:px-[24px] pt-[12px] sm:pt-[16px] xl:pt-[28px]">
         {/* زرار رجوع موحّد أعلى كل صفحة فرعية (مخفي في الرئيسية/الطباعة). */}
         <BackButton />
