@@ -793,8 +793,8 @@ body:has(.rafiq-library-actions) .rafiq-floating-companion {
   overflow: hidden;
 }
 .rafiq-bottom-nav-icon {
-  width: 20px;
-  height: 20px;
+  width: 23px;
+  height: 23px;
   flex-shrink: 0;
 }
 .rafiq-bottom-nav-label {
@@ -821,8 +821,8 @@ html[data-display-mode="kids"] .rafiq-bottom-nav a {
   min-height: 60px;
 }
 html[data-display-mode="kids"] .rafiq-bottom-nav-icon {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
 }
 @media (max-width: 479px) {
   /* Reserve two label lines so icons line up whether a label wraps. */
@@ -2740,7 +2740,11 @@ button, a, [role="button"] { touch-action: manipulation; }
   .rafiq-main { padding-top: 14px !important; }
 }
 
-/* تنقل سفلي: حبة نشطة واضحة ومساحة آمنة وظل تطبيق */
+/* تنقل سفلي: حبة نشطة واضحة ومساحة آمنة وظل تطبيق.
+   B7 unification: layout/size for .rafiq-bottom-nav, its icon and its label
+   live ONLY in the main bottom-nav block (~line 777) — this block and
+   mobile-app.css (floating dock shell) add decoration/positioning only and
+   must never re-declare display, icon size, or label size. */
 .rafiq-bottom-nav {
   box-shadow: 0 -6px 24px rgba(31, 36, 43, 0.10);
   border-top-left-radius: 20px;
@@ -2757,9 +2761,7 @@ button, a, [role="button"] { touch-action: manipulation; }
   background: rgba(196, 74, 32, 0.14);
   z-index: -1;
 }
-.rafiq-bottom-nav-item .rafiq-bottom-nav-icon { width: 23px; height: 23px; }
 .rafiq-bottom-nav-item[data-active="true"] .rafiq-bottom-nav-icon { transform: translateY(-1px) scale(1.08); }
-.rafiq-bottom-nav-label { font-size: 11px; font-weight: 700; line-height: 14px; }
 
 /* مؤشر السحب للتحديث */
 .rafiq-pull-refresh {
