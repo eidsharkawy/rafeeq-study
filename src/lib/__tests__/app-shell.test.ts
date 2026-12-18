@@ -7,11 +7,14 @@ const read = (rel: string) => readFileSync(join(root, rel), "utf8");
 
 /**
  * Tablet/desktop app shell (approved prototype generalized
- * 2026-12-18): from 768px up the kid shell uses side navigation —
+ * 2026-12-18): from 560px up the kid shell uses side navigation —
  * an icon rail on tablets and a full sidebar on laptops — the
  * website header and bottom nav hide, the main column fills the
  * width, question/exam screens run full-screen, and folder pages
- * become master-detail. Phones keep the bottom-nav design.
+ * become master-detail. Phones keep the bottom-nav design. The
+ * threshold was 768px at first, but real tablets in portrait (and
+ * foldables) report ~590–750px CSS viewports and kept the phone
+ * chrome — lowered to 560px after Abu Hazem's video proof.
  */
 describe("tablet/desktop app shell", () => {
   it("AppShell renders a sidenav with the seven items", () => {
@@ -26,9 +29,21 @@ describe("tablet/desktop app shell", () => {
     expect(shell).toContain("rafiq-sidenav-label");
   });
 
-  it("app-shell.css: rail at 768, sidebar at 1280, chrome hidden", () => {
+  it("AppShell sidenav carries the «أدوات المذاكرة» tools group", () => {
+    const shell = read("src/components/AppShell.tsx");
+    expect(shell).toContain("أدوات المذاكرة");
+    expect(shell).toContain("rafiq-sidenav-tools");
+    for (const label of ["بنك الأخطاء", "خطة المذاكرة", "مؤقت التركيز", "تحدي اليوم", "سجلي", "عالم المدرسة", "اللعبة 3D"]) {
+      expect(shell).toContain(label);
+    }
+    for (const href of ["/mistakes", "/exam-plan", "/focus-timer", "/challenges", "/my-history", "/school-world", "/game3d-golden/"]) {
+      expect(shell).toContain(href);
+    }
+  });
+
+  it("app-shell.css: rail at 560, sidebar at 1280, chrome hidden", () => {
     const css = read("src/app/app-shell.css");
-    expect(css).toContain("@media (min-width: 768px)");
+    expect(css).toContain("@media (min-width: 560px)");
     expect(css).toContain("@media (min-width: 1280px)");
     expect(css).toContain(".rafiq-shell-app .rafiq-topbar");
     expect(css).toContain(".rafiq-shell-app .rafiq-bottom-nav");

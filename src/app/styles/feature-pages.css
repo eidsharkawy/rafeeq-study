@@ -94,10 +94,13 @@ button, a, [role="button"] { touch-action: manipulation; }
 
 /* انتقال ناعم بين الشاشات */
 @keyframes rafiq-page-in {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0.4; }
+  to { opacity: 1; }
 }
-.rafiq-page-enter { animation: rafiq-page-in 240ms ease-out both; }
+/* Opacity only, short: a translateY slide over the whole page made
+   text render doubled («ghosting») while the incoming page painted,
+   which Abu Hazem caught on video 2026-12-18. */
+.rafiq-page-enter { animation: rafiq-page-in 120ms ease-out both; }
 
 /* لمس فوري: الكروت والأزرار تستجيب تحت الصباع */
 @media (hover: none) {
