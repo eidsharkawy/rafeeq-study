@@ -395,6 +395,9 @@ func _build_lab() -> void:
 
 	# Floor: warm lab tiles (base slab + alternating accent tiles + pads)
 	_box(root, Vector3(0.0, -0.08, 0.0), Vector3(WORLD_HALF_X * 2.0 + 2.0, 0.16, WORLD_HALF_Z * 2.0 + 2.0), Color(0.87, 0.85, 0.78), 0.9)
+	# Solid ground: the slab above is visual only — without this collider the
+	# player falls through the world forever (found in native harness test).
+	_collider(Vector3(0.0, -0.5, 0.0), Vector3(WORLD_HALF_X * 2.0 + 2.0, 1.0, WORLD_HALF_Z * 2.0 + 2.0))
 	var tile_a := Color(0.90, 0.88, 0.81)
 	var tile_b := Color(0.83, 0.84, 0.79)
 	var tx := -18
