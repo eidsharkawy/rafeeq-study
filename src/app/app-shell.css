@@ -399,6 +399,9 @@ body.rafiq-session-live .rafiq-main {
   width: auto !important;
   max-width: none;
 }
+body.rafiq-session-live [data-testid="plan-slim-banner"] {
+  display: none !important;
+}
 .rafiq-shell-full {
   padding-bottom: 0 !important;
 }

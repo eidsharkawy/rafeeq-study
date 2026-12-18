@@ -78,4 +78,25 @@ describe("tablet/desktop app shell", () => {
     expect(css).toContain(".rafiq-folder-layout:has(> .rafiq-folder-side)");
     expect(css).toContain("position: sticky");
   });
+
+  it("top row: back button and plan banner share one slim row INSIDE main", () => {
+    const shell = read("src/components/AppShell.tsx");
+    expect(shell).toContain("rafiq-top-row");
+    // Banner outside <main> lost the sidebar offset and clipped on the right.
+    expect(shell.indexOf("<main")).toBeLessThan(shell.indexOf("<PlanBanner"));
+    const back = read("src/components/BackButton.tsx");
+    expect(back).toContain("min-h-[38px]");
+    const plan = read("src/components/StudyPlanCard.tsx");
+    expect(plan).toContain("flex-1 min-w-0");
+  });
+
+  it("video fixes: session fullscreen, tools flyout, Arabic DateField", () => {
+    const css = read("src/app/app-shell.css");
+    expect(css).toContain("body.rafiq-session-live .rafiq-sidenav");
+    expect(css).toContain(".rafiq-sidenav-tools-list");
+    expect(css).toContain("position: fixed");
+    const arena = read("src/components/learn/BattleArena.tsx");
+    expect(arena).toContain("rafiq-session-live");
+    expect(read("src/components/DateField.tsx")).toContain("يناير");
+  });
 });

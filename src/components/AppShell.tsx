@@ -692,11 +692,19 @@ export function AppShell({
 
       {/* Main Content — same fixed-px container as the header inner,
           so card edges align with the bar in both display modes. */}
-      {!isParentShell && !isFullscreenScreen && <PlanBanner />}
       {!isParentShell && !isFullscreenScreen && <PullToRefresh />}
       <main className="rafiq-main flex-1 max-w-[1200px] 2xl:max-w-[1488px] w-full mx-auto px-[12px] sm:px-[20px] xl:px-[24px] pt-[12px] sm:pt-[16px] xl:pt-[28px]">
-        {/* زرار رجوع موحّد أعلى كل صفحة فرعية (مخفي في الرئيسية/الطباعة). */}
-        <BackButton />
+        {/* سطر علوي واحد مدمج: زرار رجوع صغير + شريط خطة النهارده جنبه،
+            بدل سطر مستقل لكل واحد (طلب أبو حازم 2026-12-18). الشريط لازم
+            يكون جوه main عشان ياخد إزاحة الـsidebar وإلا بيتقص من اليمين. */}
+        {!isParentShell && !isFullscreenScreen && (
+          <div className="rafiq-top-row flex items-stretch gap-2 mb-[12px] empty:hidden">
+            <BackButton />
+            <PlanBanner />
+          </div>
+        )}
+        {isParentShell && <BackButton />}
+        {!isParentShell && isFullscreenScreen && <BackButton />}
         {/* انتقال ناعم بين الشاشات بإحساس تطبيق، يحترم تقليل الحركة في CSS. */}
         <div key={pathname} className="rafiq-page-enter">
           {isParentShell ? children : <PlanLockGate>{children}</PlanLockGate>}
