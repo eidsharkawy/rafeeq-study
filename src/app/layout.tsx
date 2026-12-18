@@ -3,6 +3,7 @@ import { Cairo, Plus_Jakarta_Sans, Readex_Pro } from "next/font/google";
 import "./globals.css";
 import { AppProvider } from "@/components/AppProvider";
 import { PwaRegister } from "@/components/PwaRegister";
+import { BuildUpdateGuard } from "@/components/BuildUpdateGuard";
 import dynamic from "next/dynamic";
 import { PerfMonitor } from "@/components/PerfMonitor";
 
@@ -73,6 +74,7 @@ export default function RootLayout({
       <body className="antialiased selection:bg-[#C44A20]/20 selection:text-[#1F242B]">
         <AppProvider>{children}<FloatingCompanion /><GuidedTour /></AppProvider>
         <PwaRegister />
+        <BuildUpdateGuard />
         <PerfMonitor />
         <InstallPrompt />
       </body>

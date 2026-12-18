@@ -12,7 +12,7 @@
  * Rules mirror src/lib/offline-sync-core.ts; a vitest drift check keeps them in sync.
  * Bump VERSION on every behaviour change so old shells are dropped on activate.
  */
-const VERSION = "v7"; // google-play: precache icon path fix // offline lessons/cards/times-tables + outbox status + background sync // v7: queue exam submits + review finishes (server idempotency keys)
+const VERSION = "v8"; // google-play: precache icon path fix // offline lessons/cards/times-tables + outbox status + background sync // v7: queue exam submits + review finishes (server idempotency keys) // v8: activate drops stale pages + unversioned static cache so devices pick up new builds (app shell) without a manual cache clear
 const SHELL_CACHE = `rafeeq-shell-${VERSION}`;
 const STATIC_CACHE = "rafeeq-static";
 const PAGES_CACHE = "rafeeq-pages";
@@ -162,6 +162,12 @@ self.addEventListener("activate", (event) => {
       await Promise.all(
         keys.filter((k) => k.startsWith("rafeeq-shell-") && k !== SHELL_CACHE).map((k) => caches.delete(k))
       );
+      // v8: also drop cached pages and the unversioned static cache on
+      // activation. Both can keep a device rendering an older build's
+      // shell after a deploy (hashed assets simply refetch, and pages
+      // re-cache on the next online visit), so a new SW version must
+      // not inherit them.
+      await Promise.all([caches.delete(PAGES_CACHE), caches.delete(STATIC_CACHE)]);
       // Pages/TTS are only cached for a signed-in user; if nobody is signed in
       // (e.g. leftovers from an older SW version), drop them.
       if (!(await loadUser())) {
