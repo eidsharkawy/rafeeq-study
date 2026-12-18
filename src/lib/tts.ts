@@ -8,6 +8,7 @@ import {
   splitStoryParagraphsToChunks,
   type TtsAccent,
 } from "./tts-core";
+import { haptic } from "./haptics";
 
 const MAX_CACHE_ENTRIES = 200;
 const MAX_TTS_TEXT_LENGTH = 260;
@@ -801,6 +802,8 @@ export function playFeedbackSound(
   const nowMs = Date.now();
   if (lastFeedback && lastFeedback.type === type && nowMs - lastFeedback.at < 350) return;
   lastFeedback = { type, at: nowMs };
+  // إحساس تطبيق: اهتزاز خفيف مع صوت الصح/الغلط/الإكمال.
+  if (type !== "tap") haptic(type);
   primeAudioContextSync();
   const ctx = getAudioContext();
   if (!ctx) return;

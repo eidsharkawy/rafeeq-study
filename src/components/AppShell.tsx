@@ -35,6 +35,7 @@ import { useApp } from "./AppProvider";
 import { BackButton } from "./BackButton";
 import { RafiqBrandMark } from "./RafiqBrandMark";
 import { ChildAvatarBadge } from "./ChildAvatarBadge";
+import { PullToRefresh } from "./PullToRefresh";
 
 /**
  * Header sizing note: every size in the top bar (and the shared
@@ -206,11 +207,11 @@ export function AppShell({
     <div className={`rafiq-shell min-h-dvh flex flex-col ${isParentShell ? "pb-[32px]" : "pb-[92px] xl:pb-[32px]"}`}>
       {/* Top Desktop/Tablet Navigation */}
       <header
-        className={`sticky top-0 z-40 backdrop-blur-md border-b ${
+        className={`rafiq-topbar sticky top-0 z-40 backdrop-blur-md border-b ${
           isParentShell ? "bg-[#1F242B] border-[#1F242B]" : "bg-[#FAF6EE]/92 border-[#E4D9C8]"
         }`}
       >
-        <div className="max-w-[1200px] 2xl:max-w-[1488px] mx-auto px-[12px] sm:px-[24px] h-[68px] flex items-center justify-between gap-[8px]">
+        <div className="rafiq-topbar-inner max-w-[1200px] 2xl:max-w-[1488px] mx-auto px-[12px] sm:px-[24px] h-[68px] flex items-center justify-between gap-[8px]">
           {/* Brand: name always, tagline only where there is room. */}
           <Link href="/" className="flex items-center gap-[10px] group shrink-0 min-h-[44px] min-w-[44px]">
             <RafiqBrandMark
@@ -459,10 +460,14 @@ export function AppShell({
       {/* Main Content — same fixed-px container as the header inner,
           so card edges align with the bar in both display modes. */}
       {!isParentShell && <PlanBanner />}
+      {!isParentShell && <PullToRefresh />}
       <main className="rafiq-main flex-1 max-w-[1200px] 2xl:max-w-[1488px] w-full mx-auto px-[16px] sm:px-[24px] pt-[20px] sm:pt-[28px]">
         {/* زرار رجوع موحّد أعلى كل صفحة فرعية (مخفي في الرئيسية/الطباعة). */}
         <BackButton />
-        {isParentShell ? children : <PlanLockGate>{children}</PlanLockGate>}
+        {/* انتقال ناعم بين الشاشات بإحساس تطبيق، يحترم تقليل الحركة في CSS. */}
+        <div key={pathname} className="rafiq-page-enter">
+          {isParentShell ? children : <PlanLockGate>{children}</PlanLockGate>}
+        </div>
       </main>
 
       {/* Mobile Bottom Navigation (kid shell only): five fixed equal
@@ -476,7 +481,8 @@ export function AppShell({
               key={item.href}
               href={item.href}
               aria-current={item.active ? "page" : undefined}
-              className={`relative flex flex-col items-center justify-center gap-[2px] py-[6px] px-[2px] rounded-[12px] min-h-[52px] flex-1 min-w-0 transition-colors ${
+              data-active={item.active ? "true" : undefined}
+              className={`rafiq-bottom-nav-item relative flex flex-col items-center justify-center gap-[2px] py-[6px] px-[2px] rounded-[12px] min-h-[52px] flex-1 min-w-0 transition-colors ${
                 item.active ? "text-[#C44A20] bg-[#C44A20]/10" : "text-[#5C6370]"
               }`}
             >
