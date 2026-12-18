@@ -51,6 +51,10 @@ describe("tablet/desktop app shell", () => {
     expect(css).toContain("width: 240px");
     expect(css).toContain("margin-inline-start: 84px");
     expect(css).toContain("margin-inline-start: 240px");
+    // Main width shrinks by the sidenav width, or the 100%-wide main
+    // overflows past the inline-end edge and clips content.
+    expect(css).toContain("width: calc(100% - 84px)");
+    expect(css).toContain("width: calc(100% - 240px)");
     // Parent shell is out of scope: every chrome rule is scoped to
     // the kid shell class.
     expect(css).not.toContain(".rafiq-shell .rafiq-topbar");
