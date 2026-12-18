@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { DateField } from "@/components/DateField";
 import { CalendarDays, CheckCircle2, ClipboardList, PartyPopper, Trash2, BookOpen, ChevronLeft } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
@@ -265,13 +266,13 @@ export default function ExamPlanPage() {
           <div className="flex flex-wrap items-end gap-3">
             <label className="space-y-1">
               <span className="block text-xs font-bold text-[#5C6370]">تاريخ الامتحان</span>
-              <input
-                type="date"
+              <DateField
+                testId="exam-plan-date"
                 value={examDate}
-                min={todayKey}
-                onChange={(e) => setExamDate(e.target.value)}
-                className="min-h-[48px] px-3 rounded-2xl border-2 border-[#E4D9C8] bg-[#FFFDF9] font-bold text-[#1F242B]"
-                data-testid="exam-plan-date"
+                onChange={setExamDate}
+                yearFrom={Number(todayKey.slice(0, 4))}
+                yearTo={Number(todayKey.slice(0, 4)) + 2}
+                selectClassName="min-h-[48px] px-2.5 rounded-2xl border-2 border-[#E4D9C8] bg-[#FFFDF9] font-bold text-[#1F242B] cursor-pointer"
               />
             </label>
             <button

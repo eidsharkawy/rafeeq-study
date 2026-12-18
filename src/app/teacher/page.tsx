@@ -2,6 +2,7 @@
 
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { DateField } from "@/components/DateField";
 import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
@@ -1133,7 +1134,7 @@ function TeacherContent() {
                   </div>
                   <div>
                     <label className={labelCls} htmlFor="quiz-due">موعد التسليم</label>
-                    <input id="quiz-due" type="date" className={inputCls} value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+                    <DateField testId="quiz-due" value={dueDate} onChange={setDueDate} yearFrom={2025} yearTo={2028} selectClassName={inputCls} />
                   </div>
                   <div>
                     <label className={labelCls} htmlFor="quiz-time">الوقت (دقيقة)</label>

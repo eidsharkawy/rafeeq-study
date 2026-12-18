@@ -93,14 +93,11 @@ body { overscroll-behavior-y: none; }
 button, a, [role="button"] { touch-action: manipulation; }
 
 /* انتقال ناعم بين الشاشات */
-@keyframes rafiq-page-in {
-  from { opacity: 0.4; }
-  to { opacity: 1; }
-}
-/* Opacity only, short: a translateY slide over the whole page made
-   text render doubled («ghosting») while the incoming page painted,
-   which Abu Hazem caught on video 2026-12-18. */
-.rafiq-page-enter { animation: rafiq-page-in 120ms ease-out both; }
+/* No page-enter animation at all: even an opacity-only fade over the
+   whole page rendered as doubled/ghosted text during navigation on
+   Abu Hazem's tablet (videos 2026-12-18) while the incoming page
+   painted over the outgoing one. Instant swap is the fix. */
+.rafiq-page-enter { animation: none; }
 
 /* لمس فوري: الكروت والأزرار تستجيب تحت الصباع */
 @media (hover: none) {

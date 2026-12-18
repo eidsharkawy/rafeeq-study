@@ -232,6 +232,12 @@ export function AppShell({
   const [toolsOpen, setToolsOpen] = useState<boolean>(
     () => typeof window !== "undefined" && window.matchMedia("(min-width: 1280px)").matches
   );
+  // On the rail the tools are a flyout: close it after navigating.
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.matchMedia("(max-width: 1279px)").matches) {
+      setToolsOpen(false);
+    }
+  }, [pathname]);
 
   // Question/exam screens run full-screen with no shell chrome at any
   // width: the play modes, the exam runner and the exam simulator.

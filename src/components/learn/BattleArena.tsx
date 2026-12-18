@@ -447,6 +447,16 @@ export function BattleProvider({
   children?: React.ReactNode;
 }) {
   const { settings, soundMuted, character, activeChild, studentTheme } = useApp();
+  // An active chase session is a question screen: it runs full-screen
+  // with no shell chrome (the route-based list in AppShell only knows
+  // /play, /exam, /exam-simulator — chase sessions also live inside
+  // /daily-review, /bedtime-review, /challenges… where the sidebar
+  // crowded the question, Abu Hazem video 2026-12-18). The provider
+  // only mounts during a session, so it owns the body flag.
+  useEffect(() => {
+    document.body.classList.add("rafiq-session-live");
+    return () => document.body.classList.remove("rafiq-session-live");
+  }, []);
   const look = useEquippedLook();
   const { themeId, theme, setTheme } = useBattleTheme(activeChild?.id);
   const [initialTotal, setInitialTotal] = useState(total);
