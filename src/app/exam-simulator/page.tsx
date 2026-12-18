@@ -77,7 +77,7 @@ function Inner() {
     setBusy(true);
     const res = await fetch(`/api/learn/exam/${exam.id}`, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ answers: answersRef.current }),
+      body: JSON.stringify({ answers: answersRef.current, submission_key: `exam-submit-${exam.id}` }),
     }).catch(() => null);
     const j = await res?.json().catch(() => null);
     setBusy(false);

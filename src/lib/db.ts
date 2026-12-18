@@ -13,6 +13,7 @@ import {
   isUniversityGrade,
 } from "./grades";
 import { ensureFoundationSeed } from "./foundation-seed";
+import { runMigrations } from "./migrations";
 import { createTtlCache, type TtlCache } from "./perf-core";
 import { CONTENT_REPORTS_DDL } from "./content-reports-core";
 import { LESSON_SUMMARIES_DDL, type LessonSummaryContent } from "./lesson-summary-core";
@@ -1002,6 +1003,7 @@ export function getDb(): DatabaseSync {
     fs.mkdirSync(path.dirname(dbPath), { recursive: true });
     const db = new DatabaseSync(dbPath);
     createSchema(db);
+    runMigrations(db);
     ensureSearchIndex(db);
     seedInitialData(db);
     ensureFoundationSeed(db);

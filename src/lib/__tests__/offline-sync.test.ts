@@ -40,12 +40,16 @@ describe("offline cacheable/queueable rules", () => {
     }
   });
 
-  it("queues progress answers but not star/XP-awarding submissions", () => {
+  it("queues progress answers and (since B6) idempotent star/XP submissions", () => {
     for (const p of ["/api/words/w1/progress", "/api/cards/c1/progress", "/api/learn/answer", "/api/learn/daily", "/api/practice", "/api/times-tables", "/api/kg/u1/progress"]) {
       expect(isQueueablePost(p), p).toBe(true);
     }
-    // Not idempotent on the server: replaying could double-award stars/XP.
-    expect(isQueueablePost("/api/learn/daily/finish")).toBe(false);
+    // B6: exam submits and review finishes are idempotent on the server via
+    // submission_key, so replaying them from the outbox is safe now.
+    expect(isQueueablePost("/api/learn/daily/finish")).toBe(true);
+    expect(isQueueablePost("/api/learn/focus-review")).toBe(true);
+    expect(isQueueablePost("/api/learn/exam/e1")).toBe(true);
+    // The exam collection endpoint itself (creating an exam) stays online-only.
     expect(isQueueablePost("/api/learn/exam")).toBe(false);
     expect(isQueueablePost("/api/cards")).toBe(false);
   });
@@ -77,7 +81,7 @@ describe("outbox enqueue decisions", () => {
 
   it("rejects no-user, non-queueable and oversized bodies", () => {
     expect(decideEnqueue([], item({ user: "" }))).toBe("no-user");
-    expect(decideEnqueue([], item({ url: "/api/learn/daily/finish" }))).toBe("not-queueable");
+    expect(decideEnqueue([], item({ url: "/api/learn/exam" }))).toBe("not-queueable");
     expect(decideEnqueue([], item({ body: "x".repeat(4001) }))).toBe("too-large");
     // Times-tables legitimately sends bigger answer batches.
     expect(maxQueuedBodyBytes("/api/times-tables")).toBeGreaterThan(maxQueuedBodyBytes("/api/practice"));

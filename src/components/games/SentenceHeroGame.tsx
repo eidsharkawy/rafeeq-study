@@ -138,7 +138,7 @@ export function SentenceHeroGame({
       fetch(`/api/words/${current.wordId}/progress`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ correct: ok, mode: "sentence-hero" }),
+        body: JSON.stringify({ answer: opt, mode: "sentence-hero" }),
       }).catch(() => {});
     }
   };

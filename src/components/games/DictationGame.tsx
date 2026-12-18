@@ -101,7 +101,7 @@ export function DictationGame({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          correct: result.correct,
+          answer: typed,
           mode: current.lang === "ar" ? "dictation-ar" : "dictation",
         }),
       }).catch(() => {});

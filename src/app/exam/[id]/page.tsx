@@ -195,7 +195,7 @@ function Runner({ exam, onDone }: { exam: ExamPayload; onDone: (e: ExamPayload) 
     const res = await fetch(`/api/learn/exam/${exam.id}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ answers: answersRef.current }),
+      body: JSON.stringify({ answers: answersRef.current, submission_key: `exam-submit-${exam.id}` }),
     }).catch(() => null);
     if (res && res.ok) {
       const j = await res.json();

@@ -12,7 +12,7 @@
  * Rules mirror src/lib/offline-sync-core.ts; a vitest drift check keeps them in sync.
  * Bump VERSION on every behaviour change so old shells are dropped on activate.
  */
-const VERSION = "v6"; // google-play: precache icon path fix // offline lessons/cards/times-tables + outbox status + background sync
+const VERSION = "v7"; // google-play: precache icon path fix // offline lessons/cards/times-tables + outbox status + background sync // v7: queue exam submits + review finishes (server idempotency keys)
 const SHELL_CACHE = `rafeeq-shell-${VERSION}`;
 const STATIC_CACHE = "rafeeq-static";
 const PAGES_CACHE = "rafeeq-pages";
@@ -62,6 +62,9 @@ const QUEUEABLE_POST = [
   /^\/api\/cards\/[^/]+\/progress$/,
   /^\/api\/learn\/answer$/,
   /^\/api\/learn\/daily$/,
+  /^\/api\/learn\/daily\/finish$/,
+  /^\/api\/learn\/focus-review$/,
+  /^\/api\/learn\/exam\/[^/]+$/,
   /^\/api\/practice$/,
   /^\/api\/times-tables$/,
   /^\/api\/kg\/[^/]+\/progress$/,
@@ -93,7 +96,9 @@ const OFFLINE_PAGES = [
 ];
 
 function maxQueuedBodyBytes(pathname) {
-  return pathname === "/api/times-tables" ? 64000 : 4000;
+  if (pathname === "/api/times-tables" || /^\/api\/learn\/exam\/[^/]+$/.test(pathname)) return 64000;
+  if (pathname === "/api/learn/daily/finish" || pathname === "/api/learn/focus-review") return 16000;
+  return 4000;
 }
 
 let currentUser = null; // hashed identity, restored from META_CACHE after a restart
