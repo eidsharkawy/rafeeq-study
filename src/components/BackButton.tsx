@@ -65,15 +65,15 @@ export function BackButton() {
   };
 
   return (
-    <div className="rafiq-back-row no-print mb-[14px] flex">
+    <div className="rafiq-back-row no-print flex shrink-0">
       <button
         type="button"
         onClick={goBack}
         aria-label="رجوع خطوة لورا"
         data-testid="back-button"
-        className="rafiq-back-btn inline-flex items-center gap-[6px] min-h-[48px] px-[16px] rounded-[16px] bg-[#FFFDF9] border-2 border-[#E4D9C8] shadow-[0_3px_0_0_#E4D9C8] text-[15px] font-extrabold text-[#1F242B] hover:border-[#C44A20]/50 active:translate-y-[2px] active:shadow-none transition-all cursor-pointer"
+        className="rafiq-back-btn inline-flex items-center gap-[5px] min-h-[38px] px-[12px] rounded-full bg-[#FFFDF9] border-2 border-[#E4D9C8] shadow-[0_2px_0_0_#E4D9C8] text-[13px] font-extrabold text-[#1F242B] hover:border-[#C44A20]/50 active:translate-y-[2px] active:shadow-none transition-all cursor-pointer"
       >
-        <ArrowRight className="w-[18px] h-[18px] shrink-0 text-[#C44A20]" aria-hidden="true" />
+        <ArrowRight className="w-[16px] h-[16px] shrink-0 text-[#C44A20]" aria-hidden="true" />
         <span>رجوع</span>
       </button>
     </div>

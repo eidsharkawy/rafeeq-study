@@ -184,10 +184,10 @@ export function PlanBanner() {
   const pathname = usePathname();
   if (!plan || plan.allDone || plan.total === 0 || pathname === "/") return null;
   return (
-    <div className="max-w-[1200px] 2xl:max-w-[1488px] w-full mx-auto px-[16px] sm:px-[24px] pt-[12px]" data-testid="plan-slim-banner">
-      <Link href="/" className="flex items-center justify-between gap-2 rounded-2xl bg-[#FFF1D6] border border-[#E38B1F]/40 px-4 py-2.5 text-xs sm:text-sm font-extrabold text-[#8A4B00]">
-        <span className="flex items-center gap-2"><CalendarCheck className="w-4 h-4" /> لسه فاضل {plan.total - plan.done} من خطة النهارده</span>
-        <span className="inline-flex items-center gap-1">افتح الخطة <ChevronLeft className="w-4 h-4" /></span>
+    <div className="flex-1 min-w-0" data-testid="plan-slim-banner">
+      <Link href="/" className="flex h-full min-h-[38px] items-center justify-between gap-2 rounded-full bg-[#FFF1D6] border border-[#E38B1F]/40 px-4 py-1.5 text-xs sm:text-sm font-extrabold text-[#8A4B00]">
+        <span className="flex items-center gap-2 min-w-0"><CalendarCheck className="w-4 h-4 shrink-0" /> لسه فاضل {plan.total - plan.done} من خطة النهارده</span>
+        <span className="inline-flex items-center gap-1 shrink-0">افتح الخطة <ChevronLeft className="w-4 h-4" /></span>
       </Link>
     </div>
   );
