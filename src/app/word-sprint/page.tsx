@@ -47,7 +47,6 @@ function Inner() {
 
   useEffect(() => {
     if (!deck) return;
-    setSecondsLeft(60);
     const started = Date.now();
     const timer = setInterval(() => {
       const left = 60 - Math.floor((Date.now() - started) / 1000);
@@ -70,7 +69,7 @@ function Inner() {
     const j = res?.ok ? await res.json().catch(() => null) : null;
     setBusy(false);
     if (!j?.ok) { setError(j?.error || "مش قادر أبدأ التحدي"); return; }
-    setSessionId(j.sessionId); setDeck(j.deck); setIdx(0); setAnswers([]); setRecord(j.record);
+    setSessionId(j.sessionId); setSecondsLeft(60); setDeck(j.deck); setIdx(0); setAnswers([]); setRecord(j.record);
   }
 
   function choose(meaning: string) {

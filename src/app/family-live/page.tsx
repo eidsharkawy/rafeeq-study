@@ -18,6 +18,11 @@ interface Room {
  *  room code, same questions, Rafiq referees. Family-only: the server checks
  *  the joining child belongs to the same family as the room owner — the code
  *  alone never lets a stranger in. Live standings poll every 3 seconds. */
+/** Current time at the moment an event happens (kept out of render). */
+function nowMs(): number {
+  return Date.now();
+}
+
 function Inner() {
   const { activeChild } = useApp();
   const [subjects, setSubjects] = useState<Array<{ name: string; questions: number }>>([]);
@@ -34,10 +39,17 @@ function Inner() {
   const startRef = useRef(0);
   const { speaking, speak, stop } = useRafiqVoice();
 
+  // The name field follows the active child (it stays editable after).
+  const childName = activeChild?.name || "";
+  const [prevChildName, setPrevChildName] = useState<string | null>(null);
+  if (prevChildName !== childName) {
+    setPrevChildName(childName);
+    if (childName) setName(childName);
+  }
+
   useEffect(() => {
     void wowGet("family-subjects").then((j) => setSubjects(j?.subjects || []));
-    if (activeChild?.name) setName(activeChild.name);
-  }, [activeChild?.id, activeChild?.name]);
+  }, [activeChild?.id]);
 
   const refresh = useCallback(async (code: string) => {
     const j = await wowGet("family-room", `&code=${encodeURIComponent(code)}`);
@@ -76,7 +88,7 @@ function Inner() {
     setPlaying(false);
     const json = await post({
       action: "family-submit", code: room.code, playerKey, answers: next,
-      seconds: Math.round((Date.now() - startRef.current) / 1000),
+      seconds: Math.round((nowMs() - startRef.current) / 1000),
     });
     if (json?.room?.referee) void speak(json.room.referee);
   }

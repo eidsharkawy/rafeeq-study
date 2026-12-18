@@ -35,21 +35,34 @@ function LecturesLibrary() {
   const [uploadFolder, setUploadFolder] = useState(scopeFolder);
   const [folderOptions, setFolderOptions] = useState<Array<{ id: string; label: string }>>([]);
 
-  const load = useCallback(() => {
-    setFailed(false);
+  const fetchLectures = useCallback(() => {
     const url = scopeFolder ? `/api/lectures?folderId=${encodeURIComponent(scopeFolder)}` : "/api/lectures";
-    fetch(url, { cache: "no-store" })
+    return fetch(url, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((j) => {
-        setLectures(j.lectures || []);
-        setCanUpload(Boolean(j.canUpload));
-      })
-      .catch(() => setFailed(true));
+      .then((j) => ({ lectures: (j.lectures || []) as PublicLecture[], canUpload: Boolean(j.canUpload) }));
   }, [scopeFolder]);
 
-  useEffect(() => {
+  const applyLectures = useCallback((result: { lectures: PublicLecture[]; canUpload: boolean }) => {
+    setLectures(result.lectures);
+    setCanUpload(result.canUpload);
+  }, []);
+
+  const load = useCallback(() => {
+    setFailed(false);
+    fetchLectures()
+      .then((result) => applyLectures(result))
+      .catch(() => setFailed(true));
+  }, [fetchLectures, applyLectures]);
+
+  // The upload target follows the folder in the URL, and a stale failure
+  // banner clears when the scope or child changes (render-time reset).
+  const scopeKey = `${scopeFolder}|${activeChild?.id ?? ""}`;
+  const [prevScopeKey, setPrevScopeKey] = useState(scopeKey);
+  if (prevScopeKey !== scopeKey) {
+    setPrevScopeKey(scopeKey);
     setUploadFolder(scopeFolder);
-  }, [scopeFolder]);
+    setFailed(false);
+  }
 
   useEffect(() => {
     if (!canUpload) return;
@@ -69,8 +82,18 @@ function LecturesLibrary() {
   }, [canUpload, activeChild?.id]);
 
   useEffect(() => {
-    load();
-  }, [load, activeChild?.id]);
+    let cancelled = false;
+    fetchLectures()
+      .then((result) => {
+        if (!cancelled) applyLectures(result);
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchLectures, applyLectures, activeChild?.id]);
 
   const anyWorking = (lectures || []).some(isLectureWorking);
   useEffect(() => {

@@ -305,7 +305,9 @@ export function KgHandwritingStudio() {
   const effectiveGlyphRef = useRef<string>("");
   const maskRef = useRef<{ mask: Uint8Array; dilated: Uint8Array; w: number; h: number } | null>(null);
   const showGuideRef = useRef(showGuide);
-  showGuideRef.current = showGuide;
+  useEffect(() => {
+    showGuideRef.current = showGuide;
+  }, [showGuide]);
 
   useEffect(() => {
     if (!authLoaded) return;
@@ -346,8 +348,9 @@ export function KgHandwritingStudio() {
       ? `rafeeq:kg-write:${activeChild?.id || (isPreview ? "preview" : "guest")}:${grade}`
       : null;
 
-  useEffect(() => {
-    if (!writeStorageKey) return;
+  const [prevWriteKey, setPrevWriteKey] = useState<string | null>(null);
+  if (writeStorageKey && prevWriteKey !== writeStorageKey) {
+    setPrevWriteKey(writeStorageKey);
     try {
       const raw = window.localStorage.getItem(writeStorageKey);
       const parsed = raw ? JSON.parse(raw) : [];
@@ -358,7 +361,7 @@ export function KgHandwritingStudio() {
       setCompletedKeys([]);
     }
     setHydratedStorageKey(writeStorageKey);
-  }, [writeStorageKey]);
+  }
 
   useEffect(() => {
     if (!writeStorageKey || hydratedStorageKey !== writeStorageKey) return;
@@ -544,17 +547,33 @@ export function KgHandwritingStudio() {
     }
   }, [boardSize]);
 
-  useEffect(() => {
-    if (!current || gateStatus !== "ready") return;
-    let alive = true;
-    clearBoard();
+  const boardResetKey = `${current?.glyph ?? ""}|${current?.lang ?? ""}|${tab}|${gateStatus}|${boardSize.w}x${boardSize.h}|${isWideCanvas ? "w" : "s"}`;
+  const [prevBoardKey, setPrevBoardKey] = useState<string | null>(null);
+  if (current && gateStatus === "ready" && prevBoardKey !== boardResetKey) {
+    setPrevBoardKey(boardResetKey);
+    setStrokeCount(0);
+    setJustSolved(false);
     setAnimating(false);
-    if (rafRef.current) cancelAnimationFrame(rafRef.current);
     setStatusMsg(
       tab === "free"
         ? "ارسم واكتب أي حاجة تحبها بحرية 🎨"
         : "ارسم بإصبعك على الشاشة أو بالماوس ✍️"
     );
+  }
+
+  useEffect(() => {
+    if (!current || gateStatus !== "ready") return;
+    let alive = true;
+    if (evalTimerRef.current) {
+      clearTimeout(evalTimerRef.current);
+      evalTimerRef.current = null;
+    }
+    strokesRef.current = [];
+    activeStrokeRef.current = null;
+    if (inkCanvasRef.current) {
+      renderInk(inkCanvasRef.current, boardSize.w, boardSize.h, [], null);
+    }
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
 
     if (tab === "free") {
       effectiveGlyphRef.current = "";
@@ -603,7 +622,7 @@ export function KgHandwritingStudio() {
       if (evalTimerRef.current) clearTimeout(evalTimerRef.current);
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
-  }, [current, gateStatus, tab, isWideCanvas, clearBoard, drawGuide]);
+  }, [current, gateStatus, tab, isWideCanvas, boardSize, drawGuide]);
 
   const evaluateWriting = useCallback(() => {
     if (tab === "free" || justSolved || !current || strokesRef.current.length === 0) return;

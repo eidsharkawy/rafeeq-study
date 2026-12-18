@@ -112,37 +112,64 @@ export default function HomeworkSessionPage() {
   const [session, setSession] = useState<HwSession | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState<string>("");
-  const [error, setError] = useState<ApiError | null>(null);
-  const [hasWriting, setHasWriting] = useState(false);
-  const [showPad, setShowPad] = useState<boolean | null>(null);
-
-  const load = useCallback(() => {
-    setLoadFailed(false);
-    fetch(`/api/homework/${id}`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((j) => {
-        setSession(j.session);
-        const s = j.session as HwSession;
-        const writing = Object.values(s.annotations?.pages || {}).some((l) => l.length > 0);
-        setHasWriting(writing);
-        setShowPad((v) => (v === null ? writing || s.mode === "solo" || s.status === "new" : v));
-      })
-      .catch(() => setLoadFailed(true));
-  }, [id]);
-
-  useEffect(() => {
-    load();
-    // Error from the first read attempt (right after upload), handed over by the upload page.
+  const [error, setError] = useState<ApiError | null>(() => {
+    // Error from the first read attempt (right after upload), handed over
+    // by the upload page through sessionStorage (consumed once, here).
     try {
       const raw = sessionStorage.getItem(`hw-err-${id}`);
       if (raw) {
         sessionStorage.removeItem(`hw-err-${id}`);
-        setError(JSON.parse(raw) as ApiError);
+        return JSON.parse(raw) as ApiError;
       }
     } catch {
       // ignore storage errors
     }
-  }, [load, id]);
+    return null;
+  });
+  const [hasWriting, setHasWriting] = useState(false);
+  const [showPad, setShowPad] = useState<boolean | null>(null);
+
+  const fetchSession = useCallback(
+    () =>
+      fetch(`/api/homework/${id}`, { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : Promise.reject()))
+        .then((j) => j.session as HwSession),
+    [id]
+  );
+
+  const applySession = useCallback((s: HwSession) => {
+    setSession(s);
+    const writing = Object.values(s.annotations?.pages || {}).some((l) => l.length > 0);
+    setHasWriting(writing);
+    setShowPad((v) => (v === null ? writing || s.mode === "solo" || s.status === "new" : v));
+  }, []);
+
+  const load = useCallback(() => {
+    setLoadFailed(false);
+    fetchSession()
+      .then((s) => applySession(s))
+      .catch(() => setLoadFailed(true));
+  }, [fetchSession, applySession]);
+
+  const [prevIdKey, setPrevIdKey] = useState(id);
+  if (prevIdKey !== id) {
+    setPrevIdKey(id);
+    setLoadFailed(false);
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchSession()
+      .then((s) => {
+        if (!cancelled) applySession(s);
+      })
+      .catch(() => {
+        if (!cancelled) setLoadFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchSession, applySession]);
 
   const act = useCallback(
     async (action: string, extra: Record<string, unknown> = {}, busyKey = action): Promise<boolean> => {

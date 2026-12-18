@@ -282,6 +282,12 @@ export function AppShell({
                     <button
                       type="button"
                       onClick={() => setSwitcherOpen((v) => !v)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") setSwitcherOpen(false);
+                      }}
+                      aria-expanded={switcherOpen}
+                      aria-haspopup="listbox"
+                      aria-controls="child-switcher-menu"
                       className="flex items-center gap-[6px] px-[8px] min-h-[44px] rounded-[12px] bg-[#FFFDF9] border border-[#E4D9C8] hover:border-[#2457A7] text-[13px] sm:text-[14px] font-bold text-[#1F242B] cursor-pointer"
                       title={activeChild.name}
                     >
@@ -296,7 +302,15 @@ export function AppShell({
                           className="fixed inset-0 z-40"
                           onClick={() => setSwitcherOpen(false)}
                         />
-                        <div className="absolute left-0 mt-[8px] w-[240px] rounded-[16px] bg-[#FFFDF9] border border-[#E4D9C8] shadow-xl p-[8px] z-50 space-y-[4px]">
+                        <div
+                          id="child-switcher-menu"
+                          role="listbox"
+                          aria-label="اختر ملف الطفل"
+                          onKeyDown={(e) => {
+                            if (e.key === "Escape") setSwitcherOpen(false);
+                          }}
+                          className="absolute left-0 mt-[8px] w-[240px] rounded-[16px] bg-[#FFFDF9] border border-[#E4D9C8] shadow-xl p-[8px] z-50 space-y-[4px]"
+                        >
                           <div className="px-[10px] py-[4px] text-[11px] font-bold text-[#5C6370]">
                             اختر ملف الطفل:
                           </div>
@@ -306,6 +320,8 @@ export function AppShell({
                               <button
                                 key={ch.id}
                                 type="button"
+                                role="option"
+                                aria-selected={isCurrent}
                                 onClick={() => handlePickChild(ch.id)}
                                 className={`w-full px-[10px] py-[8px] min-h-[42px] rounded-[12px] flex items-center justify-between gap-[8px] text-right transition-colors cursor-pointer ${
                                   isCurrent

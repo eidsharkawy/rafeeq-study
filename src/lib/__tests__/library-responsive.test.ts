@@ -4,6 +4,18 @@ import { describe, expect, it } from "vitest";
 
 const root = join(__dirname, "..", "..", "..");
 const read = (rel: string) => readFileSync(join(root, rel), "utf8");
+// globals.css was split into ordered parts (Wonder audit round 3);
+// the global stylesheet under test is their concatenation in import order.
+const GLOBAL_CSS_PARTS = [
+  "src/app/styles/foundation.css",
+  "src/app/styles/dark-mode.css",
+  "src/app/styles/design-system.css",
+  "src/app/styles/student-themes.css",
+  "src/app/styles/school-world.css",
+  "src/app/styles/feature-pages.css",
+];
+const readGlobalCss = () => GLOBAL_CSS_PARTS.map((p) => read(p)).join("\n");
+
 
 /**
  * صفحة المكتبة على الجوال: عنوان كتاب طويل من غير مسافات (اسم ملف)
@@ -14,7 +26,7 @@ const read = (rel: string) => readFileSync(join(root, rel), "utf8");
  */
 describe("library page fits the phone without sideways pan", () => {
   it("globals.css: overflow-x clip on html and body (RTL/TWA pan fix)", () => {
-    const css = read("src/app/globals.css");
+    const css = readGlobalCss();
     expect(css.match(/overflow-x: clip;/g)?.length).toBeGreaterThanOrEqual(2);
   });
 
@@ -34,7 +46,7 @@ describe("library page fits the phone without sideways pan", () => {
     expect(page).toContain("حل واجب منه");
     expect(page).toContain("{b.can_manage && (");
     expect(page).toContain('<span className="md:hidden">نزّل</span>');
-    expect(read("src/app/globals.css")).toContain(
+    expect(readGlobalCss()).toContain(
       "body:has(.rafiq-library-actions) .rafiq-floating-companion"
     );
     expect(page).not.toContain("grid grid-cols-2 md:grid-cols-3");

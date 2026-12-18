@@ -96,6 +96,9 @@ function desktopSnapshot() {
 function foldedSnapshot() {
   return false;
 }
+function noSubscribe() {
+  return () => {};
+}
 
 const TASK_ICONS: Record<HomeTask["kind"], { Icon: typeof CalendarCheck; cls: string }> = {
   "parent-quiz": { Icon: ClipboardCheck, cls: "bg-[#7A4FB5]/12 text-[#7A4FB5]" },
@@ -146,7 +149,16 @@ export function MyStudyHome({
     toggleKidsMode,
     setGameMode,
   } = useApp();
-  const [tab, setTab] = useState<"today" | "progress">("today");
+  // The deep-link tab (?tab= / #hash) is an external (URL) value: read it
+  // as an external store; explicit tab clicks override it for the session.
+  const urlTab = useSyncExternalStore(
+    noSubscribe,
+    () => parseHomeTab(new URLSearchParams(window.location.search).get("tab") || window.location.hash),
+    () => "today" as const
+  );
+  const [tabOverride, setTabOverride] = useState<"today" | "progress" | null>(null);
+  const tab: "today" | "progress" = tabOverride ?? (urlTab === "progress" ? "progress" : "today");
+  const setTab = (next: "today" | "progress") => setTabOverride(next);
   const tabsRef = useRef<HTMLDivElement>(null);
   const subjectsRef = useRef<HTMLElement>(null);
   // Secondary cards: folded on phone/tablet, open on desktop (xl+),
@@ -189,15 +201,11 @@ export function MyStudyHome({
   // part of the dashboard now, not a panel), /?tab=progress opens
   // «تقدمي», anything else lands on today's tasks.
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const initial = parseHomeTab(params.get("tab") || window.location.hash);
-    if (initial === "progress") setTab("progress");
-    else if (initial === "subjects") {
-      requestAnimationFrame(() =>
-        subjectsRef.current?.scrollIntoView({ block: "start" })
-      );
-    }
-  }, []);
+    if (urlTab !== "subjects") return;
+    requestAnimationFrame(() =>
+      subjectsRef.current?.scrollIntoView({ block: "start" })
+    );
+  }, [urlTab]);
 
   const selectTab = (next: "today" | "progress") => {
     setTab(next);

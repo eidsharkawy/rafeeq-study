@@ -40,11 +40,15 @@ export default function QuizPrintPage() {
   const [loading, setLoading] = useState(true);
   const [answerKey, setAnswerKey] = useState(true);
 
+  const loadKey = `${id}|${authenticated}`;
+  const [prevLoadKey, setPrevLoadKey] = useState(loadKey);
+  if (prevLoadKey !== loadKey) {
+    setPrevLoadKey(loadKey);
+    setLoading(true);
+  }
+
   useEffect(() => {
-    if (!authenticated) {
-      setLoading(false);
-      return;
-    }
+    if (!authenticated) return;
     fetch(`/api/parent-quizzes/${encodeURIComponent(id)}/print`, { cache: "no-store" })
       .then(async (r) => {
         const json = await r.json().catch(() => ({}));

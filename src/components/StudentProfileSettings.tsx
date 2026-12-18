@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Check, UserRound } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { ChildProfileFields } from "./ChildProfileFields";
@@ -21,11 +21,17 @@ export function StudentProfileSettings() {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => {
+  // Follow the active child's saved profile: when it changes (another
+  // child, or a server refresh), re-derive the form during render
+  // (prev-prop pattern) instead of resetting it inside an effect.
+  const profileKey = `${activeChild?.id || ""}|${activeChild?.gender ?? ""}|${activeChild?.birth_date || ""}`;
+  const [prevProfileKey, setPrevProfileKey] = useState(profileKey);
+  if (prevProfileKey !== profileKey) {
+    setPrevProfileKey(profileKey);
     setGender(activeChild?.gender ?? null);
     setBirthDate(activeChild?.birth_date || "");
     setSaved(false);
-  }, [activeChild?.id, activeChild?.gender, activeChild?.birth_date]);
+  }
 
   if (!activeChild) return null;
 

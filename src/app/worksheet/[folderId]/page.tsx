@@ -60,16 +60,15 @@ function WorksheetInner() {
   const [seed, setSeed] = useState(1);
   const [answerKey, setAnswerKey] = useState(true);
 
-  useEffect(() => {
-    setSeed(Math.floor(Math.random() * 1e9));
-  }, []);
+  const loadKey = `${folderId}|${pagesParam}|${authenticated}`;
+  const [prevLoadKey, setPrevLoadKey] = useState(loadKey);
+  if (prevLoadKey !== loadKey) {
+    setPrevLoadKey(loadKey);
+    setLoading(true);
+  }
 
   useEffect(() => {
-    if (!authenticated) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
+    if (!authenticated) return;
     fetch(`/api/folders/${encodeURIComponent(folderId)}${pagesParam ? `?pages=${encodeURIComponent(pagesParam)}` : ""}`, {
       cache: "no-store",
     })
@@ -79,6 +78,9 @@ function WorksheetInner() {
         return json;
       })
       .then((json) => {
+        // One random shuffle seed per loaded sheet (was set on mount;
+        // the sheet only renders after this load, so timing is the same).
+        setSeed(Math.floor(Math.random() * 1e9));
         setTitle(json.folder?.name || "");
         const seen = new Set<string>();
         const list = ((json.words || []) as VocabWord[]).filter((w) => {

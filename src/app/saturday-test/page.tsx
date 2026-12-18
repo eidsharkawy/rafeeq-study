@@ -1,5 +1,5 @@
 "use client";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { CalendarCheck, Home } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
@@ -29,22 +29,35 @@ function Inner() {
   const [reveal, setReveal] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
-    const peek = await fetch("/api/learn/ten-more?view=saturday", { cache: "no-store" }).catch(() => null);
-    let payload = peek?.ok ? ((await peek.json()) as Payload) : null;
-    // Build the snapshot only on Saturday itself.
-    if (payload?.isSaturday && !payload.started && payload.available > 0) {
-      const started = await fetch("/api/learn/ten-more?view=saturday&start=1", { cache: "no-store" }).catch(() => null);
-      if (started?.ok) payload = (await started.json()) as Payload;
-    }
-    setData(payload);
-    if (payload) {
-      const firstOpen = payload.items.findIndex((i) => !i.answered);
-      setIndex(firstOpen === -1 ? payload.items.length : firstOpen);
-      setValue(""); setReveal(undefined);
-    }
-  }, []);
-  useEffect(() => { setData(null); void load(); }, [load, activeChild?.id]);
+  const childKey = activeChild?.id ?? "";
+  const [prevChildKey, setPrevChildKey] = useState(childKey);
+  if (prevChildKey !== childKey) {
+    setPrevChildKey(childKey);
+    setData(null);
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const peek = await fetch("/api/learn/ten-more?view=saturday", { cache: "no-store" }).catch(() => null);
+      let payload = peek?.ok ? ((await peek.json()) as Payload) : null;
+      // Build the snapshot only on Saturday itself.
+      if (payload?.isSaturday && !payload.started && payload.available > 0) {
+        const started = await fetch("/api/learn/ten-more?view=saturday&start=1", { cache: "no-store" }).catch(() => null);
+        if (started?.ok) payload = (await started.json()) as Payload;
+      }
+      if (cancelled) return;
+      setData(payload);
+      if (payload) {
+        const firstOpen = payload.items.findIndex((i) => !i.answered);
+        setIndex(firstOpen === -1 ? payload.items.length : firstOpen);
+        setValue(""); setReveal(undefined);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeChild?.id]);
 
   async function answer(v: string) {
     const item = data?.items[index];

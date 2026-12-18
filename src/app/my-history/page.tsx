@@ -164,18 +164,33 @@ function MyHistoryInner() {
   const [filter, setFilter] = useState<Filter>("all");
   const [visible, setVisible] = useState(40);
 
-  const load = useCallback(async () => {
+  const fetchHistory = useCallback(async (): Promise<StudentHistory | null> => {
     const res = await fetch("/api/student-history", { cache: "no-store" }).catch(() => null);
-    if (!res?.ok) {
+    if (!res?.ok) return null;
+    return (await res.json()) as StudentHistory;
+  }, []);
+
+  const applyHistory = useCallback((history: StudentHistory | null) => {
+    if (history === null) {
       setFailed(true);
       return;
     }
-    setData((await res.json()) as StudentHistory);
+    setData(history);
   }, []);
 
+  const load = useCallback(async () => {
+    applyHistory(await fetchHistory());
+  }, [fetchHistory, applyHistory]);
+
   useEffect(() => {
-    void load();
-  }, [load]);
+    let cancelled = false;
+    fetchHistory().then((history) => {
+      if (!cancelled) applyHistory(history);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchHistory, applyHistory]);
 
   const filtered = useMemo(
     () => (data?.entries || []).filter((e) => filter === "all" || e.category === filter),

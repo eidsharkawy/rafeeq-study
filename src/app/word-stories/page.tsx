@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import confetti from "canvas-confetti";
 import { ArrowLeft, BookOpenText, Home, Volume2 } from "lucide-react";
@@ -46,32 +46,37 @@ function WordStoryInner() {
   const stopReadRef = React.useRef(false);
   const [lastBattle, setLastBattle] = useState<{ key: string; correct: boolean } | null>(null);
 
-  const load = useCallback(async () => {
-    const res = await fetch("/api/learn/word-stories", {
+  const childKey = activeChild?.id ?? "";
+  const [prevChildKey, setPrevChildKey] = useState(childKey);
+  if (prevChildKey !== childKey) {
+    setPrevChildKey(childKey);
+    setData(null);
+  }
+
+  useEffect(() => {
+    fetch("/api/learn/word-stories", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "start" }),
-    }).catch(() => null);
-    if (!res?.ok) {
-      setData(null);
-      return;
-    }
-    const payload = (await res.json()) as StoryPayload;
-    setData(payload);
-    const firstOpen = payload.questions.findIndex((q) => !q.answered);
-    setIndex(firstOpen === -1 ? payload.questions.length : firstOpen);
-    setValue("");
-    setReveal(undefined);
-  }, []);
-
-  useEffect(() => {
-    setData(null);
-    void load();
+    })
+      .catch(() => null)
+      .then(async (res) => {
+        if (!res?.ok) {
+          setData(null);
+          return;
+        }
+        const payload = (await res.json()) as StoryPayload;
+        setData(payload);
+        const firstOpen = payload.questions.findIndex((q) => !q.answered);
+        setIndex(firstOpen === -1 ? payload.questions.length : firstOpen);
+        setValue("");
+        setReveal(undefined);
+      });
     return () => {
       stopReadRef.current = true;
       stopSpeaking();
     };
-  }, [activeChild?.id, load]);
+  }, [activeChild?.id]);
 
   const current = data?.questions[index];
   const done = Boolean(data && data.questions.length > 0 && index >= data.questions.length);

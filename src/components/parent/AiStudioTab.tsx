@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -37,9 +37,19 @@ export function AiStudioTab({
   onSaved: (folderId: string) => Promise<void>;
 }) {
   const { settings, activeChild } = useApp();
-  const [targetFolderId, setTargetFolderId] = useState(
+  const [pickedFolderId, setPickedFolderId] = useState(
     initialFolderId || folders.find((f) => f.kind === "unit")?.id || folders[0]?.id || ""
   );
+  const setTargetFolderId = (id: string) => setPickedFolderId(id);
+  // Derived selection (was an effect re-asserting it): a valid
+  // initialFolderId always wins; otherwise the user's pick while it is
+  // still in the list; otherwise the first unit / first folder.
+  const targetFolderId =
+    initialFolderId && folders.some((f) => f.id === initialFolderId)
+      ? initialFolderId
+      : pickedFolderId && folders.some((f) => f.id === pickedFolderId)
+        ? pickedFolderId
+        : folders.find((f) => f.kind === "unit")?.id || folders[0]?.id || "";
   const [inputType, setInputType] = useState<"book" | "pdf" | "images" | "manual">("book");
   const [questionCount, setQuestionCount] = useState(6);
 
@@ -73,14 +83,6 @@ export function AiStudioTab({
   // Quick inline new unit creator
   const [newUnitName, setNewUnitName] = useState("");
   const [creatingUnit, setCreatingUnit] = useState(false);
-
-  useEffect(() => {
-    if (initialFolderId && folders.some((f) => f.id === initialFolderId)) {
-      setTargetFolderId(initialFolderId);
-    } else if (!targetFolderId || !folders.some((f) => f.id === targetFolderId)) {
-      setTargetFolderId(folders.find((f) => f.kind === "unit")?.id || folders[0]?.id || "");
-    }
-  }, [initialFolderId, folders, targetFolderId]);
 
   const folderNameMap = useMemo(() => {
     const map = new Map<string, string>();

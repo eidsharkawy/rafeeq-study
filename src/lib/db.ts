@@ -30,6 +30,92 @@ export {
   getMediaOwnerParentId,
   getParentMediaBytes,
 } from "./db-media";
+// A7 round 3: settings/AI-usage, terms, ownership resolvers and review/
+// summary accessors live in their own modules and are re-exported here
+// under the same rule as db-media (existing "@/lib/db" imports unchanged).
+import {
+  bumpParentSessionVersion,
+  consumeAiCall,
+  getAiUsageToday,
+  getParentSessionVersion,
+  getSetting,
+  setSetting,
+} from "./db-settings";
+export {
+  bumpParentSessionVersion,
+  consumeAiCall,
+  getAiUsageToday,
+  getParentSessionVersion,
+  getSetting,
+  setSetting,
+} from "./db-settings";
+import {
+  archivedFolderIds,
+  effectiveFolderTerms,
+  effectiveHiddenFolderIds,
+  getChildTermState,
+  hiddenFolderExclusion,
+  setChildTermState,
+  setFolderTerm,
+} from "./db-terms";
+export {
+  archivedFolderIds,
+  effectiveFolderTerms,
+  effectiveHiddenFolderIds,
+  getChildTermState,
+  hiddenFolderExclusion,
+  setChildTermState,
+  setFolderTerm,
+} from "./db-terms";
+import {
+  getCardOwnerChildId,
+  getCardOwnerParentId,
+  getChildOwnerParentId,
+  getFolderOwnerChildId,
+  getFolderOwnerParentId,
+  getFolderSubjectType,
+  getQuestionOwnerChildId,
+  getQuestionOwnerParentId,
+  getWordOwnerChildId,
+  getWordOwnerParentId,
+  resolveChildId,
+} from "./db-owners";
+export {
+  getCardOwnerChildId,
+  getCardOwnerParentId,
+  getChildOwnerParentId,
+  getFolderOwnerChildId,
+  getFolderOwnerParentId,
+  getFolderSubjectType,
+  getQuestionOwnerChildId,
+  getQuestionOwnerParentId,
+  getWordOwnerChildId,
+  getWordOwnerParentId,
+  resolveChildId,
+} from "./db-owners";
+import {
+  computeStreak,
+  deleteLessonSummary,
+  getActivityDays,
+  getDueWords,
+  getLessonSummary,
+  getRecentMistakes,
+  getReviewSummary,
+  getWordText,
+  saveLessonSummary,
+} from "./db-review";
+export {
+  computeStreak,
+  deleteLessonSummary,
+  getActivityDays,
+  getDueWords,
+  getLessonSummary,
+  getRecentMistakes,
+  getReviewSummary,
+  getWordText,
+  saveLessonSummary,
+  type LessonSummaryRecord,
+} from "./db-review";
 import { createTtlCache, type TtlCache } from "./perf-core";
 import { CONTENT_REPORTS_DDL } from "./content-reports-core";
 import { LESSON_SUMMARIES_DDL, type LessonSummaryContent } from "./lesson-summary-core";
@@ -1043,23 +1129,6 @@ export function closeDb(): void {
   globalThis.__rafeeqSearchFtsReady = undefined;
 }
 
-export function getSetting(key: string): string | null {
-  const db = getDb();
-  const row = db.prepare("SELECT value FROM app_settings WHERE key = ?").get(key) as
-    | { value: string }
-    | undefined;
-  return row ? row.value : null;
-}
-
-export function setSetting(key: string, value: string) {
-  const db = getDb();
-  const now = new Date().toISOString();
-  db.prepare(
-    `INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?)
-     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
-  ).run(key, value, now);
-}
-
 function toPublicParentAccount(row: Record<string, unknown>): ParentAccount {
   return {
     id: String(row.id),
@@ -1613,145 +1682,6 @@ export function setBookHidden(childId: string, bookId: string, hidden: boolean) 
   }
 }
 
-// ---------------------------------------------------------------- terms & archiving (phase 4)
-//
-// Archiving is visibility only, per student: after the parent starts term
-// two, first-term subjects (and everything under them) are hidden from
-// that student everywhere content is listed — subjects, library, search,
-// today's tasks, study plans, mistake notebook, game. Nothing is deleted
-// and points/XP/competition/honor/history/certificates/progress are never
-// touched. «اختيار كتبي» hidden rows are a separate, independent choice:
-// un-archiving never un-hides a book the student unchecked, and vice versa.
-
-export function getChildTermState(childId: string): ChildTermState {
-  const row = getDb()
-    .prepare("SELECT current_term, show_first_term FROM children WHERE id = ?")
-    .get(childId) as { current_term: number; show_first_term: number } | undefined;
-  return normalizeTermState(row?.current_term, row?.show_first_term);
-}
-
-/** Parent-only state change (enforced by the API route). Returns the new state. */
-export function setChildTermState(
-  childId: string,
-  patch: Partial<ChildTermState>
-): ChildTermState {
-  const next = { ...getChildTermState(childId), ...patch };
-  if (next.currentTerm === 1) next.showFirstTerm = false;
-  getDb()
-    .prepare("UPDATE children SET current_term = ?, show_first_term = ? WHERE id = ?")
-    .run(next.currentTerm, next.showFirstTerm ? 1 : 0, childId);
-  return next;
-}
-
-/**
- * Effective term of every folder in a list: foundation content and grade
- * folders are always general; a unit inherits its subject book's term;
- * a subject carries its own. (Units keep a stored term too, used only
- * when a unit has no subject ancestor.)
- */
-export function effectiveFolderTerms(
-  folders: Array<Pick<Folder, "id" | "parent_id" | "child_id" | "kind"> & { term?: string }>
-): Map<string, Term> {
-  const byId = new Map(folders.map((f) => [f.id, f]));
-  const out = new Map<string, Term>();
-  const resolve = (f: (typeof folders)[number], guard: Set<string>): Term => {
-    const hit = out.get(f.id);
-    if (hit) return hit;
-    let term: Term;
-    if (isFoundationLibraryId(f.child_id) || f.kind === "grade") {
-      term = "general";
-    } else if (f.kind === "subject") {
-      term = normalizeTerm(f.term);
-    } else {
-      const parent = f.parent_id ? byId.get(f.parent_id) : undefined;
-      term =
-        parent && !guard.has(parent.id)
-          ? resolve(parent, new Set([...guard, f.id]))
-          : normalizeTerm(f.term);
-      // A unit directly under a grade folder keeps its own term.
-      if (parent?.kind === "grade") term = normalizeTerm(f.term);
-    }
-    out.set(f.id, term);
-    return term;
-  };
-  for (const f of folders) resolve(f, new Set());
-  return out;
-}
-
-/** Folder ids archived for this student by the term switch (descendants included via inheritance). */
-export function archivedFolderIds(childId: string): Set<string> {
-  const state = getChildTermState(childId);
-  if (state.currentTerm === 1) return new Set();
-  const folders = getAllFoldersRaw(childId);
-  const terms = effectiveFolderTerms(folders);
-  const out = new Set<string>();
-  for (const f of folders) {
-    if (isTermArchived(terms.get(f.id) || "first", state)) out.add(f.id);
-  }
-  return out;
-}
-
-/** Classify a subject folder (or standalone unit) into a term. Foundation/grade stay general. */
-export function setFolderTerm(folderId: string, term: Term): boolean {
-  const row = getDb()
-    .prepare("SELECT child_id, kind FROM folders WHERE id = ?")
-    .get(folderId) as { child_id: string; kind: string } | undefined;
-  if (!row) return false;
-  const effective: Term =
-    isFoundationLibraryId(row.child_id) || row.kind === "grade" ? "general" : term;
-  getDb().prepare("UPDATE folders SET term = ? WHERE id = ?").run(effective, folderId);
-  invalidateFoldersCache();
-  return true;
-}
-
-/**
- * Folder ids effectively hidden for a child: directly hidden folders plus
- * every descendant below them, plus (by default) term-archived folders.
- * Single source for search / weak words / due words / library filtering
- * so an unchecked or archived book never leaks through a unit.
- * Pass includeArchived=false for the «اختيار كتبي» choice alone (the
- * subjects page shows those behind its own toggle, archived never).
- */
-export function effectiveHiddenFolderIds(
-  childId: string,
-  options?: { includeArchived?: boolean }
-): Set<string> {
-  const direct = new Set(getHiddenFolderIds(childId));
-  const out = new Set<string>();
-  if (direct.size > 0) {
-    const all = getAllFoldersRaw(childId);
-    const byParent = new Map<string, string[]>();
-    for (const f of all) {
-      if (!f.parent_id) continue;
-      const list = byParent.get(f.parent_id) || [];
-      list.push(f.id);
-      byParent.set(f.parent_id, list);
-    }
-    const queue = [...direct];
-    while (queue.length) {
-      const id = queue.shift()!;
-      if (out.has(id)) continue;
-      out.add(id);
-      for (const c of byParent.get(id) || []) queue.push(c);
-    }
-  }
-  if (options?.includeArchived !== false) {
-    for (const id of archivedFolderIds(childId)) out.add(id);
-  }
-  return out;
-}
-
-/** SQL fragment excluding effectively-hidden folders on `column` ('' when none). */
-export function hiddenFolderExclusion(
-  childId: string | null | undefined,
-  column: string
-): { clause: string; params: string[] } {
-  if (!childId) return { clause: "", params: [] };
-  const ids = [...effectiveHiddenFolderIds(childId)];
-  if (ids.length === 0) return { clause: "", params: [] };
-  return { clause: ` AND ${column} NOT IN (${ids.map(() => "?").join(",")})`, params: ids };
-}
-
 const WORD_CONTENT_COLS = [
   "id", "folder_id", "word", "meaning_ar", "phonetic_ar", "syllables", "part_of_speech",
   "example_en", "example_ar", "emoji", "difficulty", "source_page", "created_at",
@@ -1790,149 +1720,6 @@ export function setCardMastery(childId: string, cardId: string, level: number) {
        ON CONFLICT(child_id, card_id) DO UPDATE SET mastery_level = excluded.mastery_level, updated_at = excluded.updated_at`
     )
     .run(childId, cardId, level, new Date().toISOString());
-}
-
-export function getQuestionOwnerChildId(questionId: string): string | null {
-  const row = getDb()
-    .prepare("SELECT f.child_id AS child_id FROM questions q JOIN folders f ON q.folder_id = f.id WHERE q.id = ?")
-    .get(questionId) as { child_id: string } | undefined;
-  return row ? row.child_id : null;
-}
-
-/** Subject of a folder, read from the nearest ancestor (or itself) that has one. */
-export function getFolderSubjectType(folderId: string): string {
-  const db = getDb();
-  let id: string | null = folderId;
-  for (let i = 0; id && i < 8; i++) {
-    const row = db.prepare("SELECT parent_id, subject_type FROM folders WHERE id = ?").get(id) as
-      | { parent_id: string | null; subject_type: string | null }
-      | undefined;
-    if (!row) return "";
-    if (row.subject_type && row.subject_type !== "other") return row.subject_type;
-    id = row.parent_id;
-  }
-  return "";
-}
-
-export function getFolderOwnerChildId(folderId: string): string | null {
-  const db = getDb();
-  const row = db.prepare("SELECT child_id FROM folders WHERE id = ?").get(folderId) as
-    | { child_id: string }
-    | undefined;
-  return row ? row.child_id : null;
-}
-
-export function getWordOwnerChildId(wordId: string): string | null {
-  const db = getDb();
-  const row = db
-    .prepare(
-      `SELECT f.child_id AS child_id
-       FROM vocab_words w
-       JOIN folders f ON w.folder_id = f.id
-       WHERE w.id = ?`
-    )
-    .get(wordId) as { child_id: string } | undefined;
-  return row ? row.child_id : null;
-}
-
-export function getCardOwnerChildId(cardId: string): string | null {
-  const db = getDb();
-  const row = db
-    .prepare(
-      `SELECT f.child_id AS child_id
-       FROM study_cards c
-       JOIN folders f ON c.folder_id = f.id
-       WHERE c.id = ?`
-    )
-    .get(cardId) as { child_id: string } | undefined;
-  return row ? row.child_id : null;
-}
-
-export function getChildOwnerParentId(childId: string): string | null {
-  const db = getDb();
-  const row = db.prepare("SELECT parent_id FROM children WHERE id = ?").get(childId) as
-    | { parent_id?: string | null }
-    | undefined;
-  return row ? row.parent_id || "parent-owner" : null;
-}
-
-export function getFolderOwnerParentId(folderId: string): string | null {
-  const db = getDb();
-  const row = db
-    .prepare(
-      `SELECT c.parent_id AS parent_id
-       FROM folders f
-       JOIN children c ON f.child_id = c.id
-       WHERE f.id = ?`
-    )
-    .get(folderId) as { parent_id?: string | null } | undefined;
-  return row ? row.parent_id || "parent-owner" : null;
-}
-
-export function getWordOwnerParentId(wordId: string): string | null {
-  const db = getDb();
-  const row = db
-    .prepare(
-      `SELECT c.parent_id AS parent_id
-       FROM vocab_words w
-       JOIN folders f ON w.folder_id = f.id
-       JOIN children c ON f.child_id = c.id
-       WHERE w.id = ?`
-    )
-    .get(wordId) as { parent_id?: string | null } | undefined;
-  return row ? row.parent_id || "parent-owner" : null;
-}
-
-export function getCardOwnerParentId(cardId: string): string | null {
-  const db = getDb();
-  const row = db
-    .prepare(
-      `SELECT c.parent_id AS parent_id
-       FROM study_cards sc
-       JOIN folders f ON sc.folder_id = f.id
-       JOIN children c ON f.child_id = c.id
-       WHERE sc.id = ?`
-    )
-    .get(cardId) as { parent_id?: string | null } | undefined;
-  return row ? row.parent_id || "parent-owner" : null;
-}
-
-export function getQuestionOwnerParentId(questionId: string): string | null {
-  const db = getDb();
-  const row = db
-    .prepare(
-      `SELECT c.parent_id AS parent_id
-       FROM questions q
-       JOIN folders f ON q.folder_id = f.id
-       JOIN children c ON f.child_id = c.id
-       WHERE q.id = ?`
-    )
-    .get(questionId) as { parent_id?: string | null } | undefined;
-  return row ? row.parent_id || "parent-owner" : null;
-}
-
-export function resolveChildId(requestedId?: string | null, parentId?: string): string {
-  const db = getDb();
-  if (requestedId) {
-    const found = parentId
-      ? (db
-          .prepare("SELECT id FROM children WHERE id = ? AND parent_id = ?")
-          .get(requestedId, parentId) as { id: string } | undefined)
-      : (db.prepare("SELECT id FROM children WHERE id = ?").get(requestedId) as
-          | { id: string }
-          | undefined);
-    if (found) return found.id;
-  }
-  if (parentId) {
-    const first = db
-      .prepare("SELECT id FROM children WHERE parent_id = ? ORDER BY sort_order ASC, created_at ASC LIMIT 1")
-      .get(parentId) as { id: string } | undefined;
-    return first?.id || "";
-  }
-  const first = db
-    .prepare("SELECT id FROM children ORDER BY sort_order ASC, created_at ASC LIMIT 1")
-    .get() as { id: string } | undefined;
-  return first?.id || "child-default";
 }
 
 export function createChild(input: {
@@ -3424,252 +3211,4 @@ export function searchStudyContent(
     ) as unknown as SearchCardHit[];
 
   return { words, cards };
-}
-
-export function getParentSessionVersion(parentId: string): number {
-  const db = getDb();
-  const row = db.prepare("SELECT session_version FROM parents WHERE id = ?").get(parentId) as
-    | { session_version?: number }
-    | undefined;
-  return Number(row?.session_version || 0);
-}
-
-export function bumpParentSessionVersion(parentId: string): number {
-  const db = getDb();
-  db.prepare("UPDATE parents SET session_version = session_version + 1 WHERE id = ?").run(parentId);
-  return getParentSessionVersion(parentId);
-}
-
-function riyadhDay(): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(new Date());
-}
-
-export function getAiUsageToday(parentId: string): number {
-  const db = getDb();
-  const row = db
-    .prepare("SELECT count FROM ai_usage WHERE parent_id = ? AND day = ?")
-    .get(parentId, riyadhDay()) as { count: number } | undefined;
-  return Number(row?.count || 0);
-}
-
-/** Atomically reserve one AI call for today. Returns false when the daily cap is reached. */
-export function consumeAiCall(parentId: string, dailyLimit: number): { ok: boolean; used: number } {
-  const db = getDb();
-  const day = riyadhDay();
-  const used = getAiUsageToday(parentId);
-  if (used >= dailyLimit) return { ok: false, used };
-  db.prepare(
-    `INSERT INTO ai_usage (parent_id, day, count) VALUES (?, ?, 1)
-     ON CONFLICT(parent_id, day) DO UPDATE SET count = count + 1`
-  ).run(parentId, day);
-  db.prepare("DELETE FROM ai_usage WHERE day < ?").run(
-    new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(
-      new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
-    )
-  );
-  return { ok: true, used: used + 1 };
-}
-
-/** Words due for review today (Leitner schedule) plus a few never-reviewed words. */
-export function getDueWords(childId: string, limit = 20, newLimit = 5): VocabWord[] {
-  const db = getDb();
-  const hidden = hiddenFolderExclusion(childId, "w.folder_id");
-  const due = db
-    .prepare(
-      `SELECT w.* FROM ${wordsWithProgressSql()} w
-       JOIN folders f ON w.folder_id = f.id
-       WHERE f.child_id IN (?, ?) AND w.next_review_at IS NOT NULL AND w.next_review_at <= ?${hidden.clause}
-       ORDER BY w.next_review_at ASC, w.mastery_level ASC
-       LIMIT ?`
-    )
-    .all(childId, childId, libraryIdForChild(childId) || childId, endOfTodayIso(), ...hidden.params, limit) as unknown as VocabWord[];
-  const room = Math.min(newLimit, Math.max(0, limit - due.length));
-  if (room === 0) return due;
-  const fresh = db
-    .prepare(
-      `SELECT w.* FROM ${wordsWithProgressSql()} w
-       JOIN folders f ON w.folder_id = f.id
-       WHERE f.child_id IN (?, ?) AND w.next_review_at IS NULL${hidden.clause}
-       ORDER BY w.created_at ASC
-       LIMIT ?`
-    )
-    .all(childId, childId, libraryIdForChild(childId) || childId, ...hidden.params, room) as unknown as VocabWord[];
-  return [...due, ...fresh];
-}
-
-export function getReviewSummary(childId: string) {
-  const db = getDb();
-  const hidden = hiddenFolderExclusion(childId, "w.folder_id");
-  const dueRow = db
-    .prepare(
-      `SELECT COUNT(*) AS n FROM ${wordsWithProgressSql()} w
-       JOIN folders f ON w.folder_id = f.id
-       WHERE f.child_id IN (?, ?) AND w.next_review_at IS NOT NULL AND w.next_review_at <= ?${hidden.clause}`
-    )
-    .get(childId, childId, libraryIdForChild(childId) || childId, endOfTodayIso(), ...hidden.params) as { n: number };
-  const newRow = db
-    .prepare(
-      `SELECT COUNT(*) AS n FROM ${wordsWithProgressSql()} w
-       JOIN folders f ON w.folder_id = f.id
-       WHERE f.child_id IN (?, ?) AND w.next_review_at IS NULL
-         ${hidden.clause}`
-    )
-    .get(childId, childId, libraryIdForChild(childId) || childId, ...hidden.params) as { n: number };
-  const todayRow = db
-    .prepare(
-      `SELECT COUNT(DISTINCT word_id) AS words, COALESCE(SUM(correct), 0) AS correct, COUNT(*) AS attempts
-       FROM word_attempts WHERE child_id = ? AND day = ?`
-    )
-    .get(childId, dayKey()) as { words: number; correct: number; attempts: number };
-  return {
-    dueCount: Number(dueRow.n || 0),
-    newCount: Number(newRow.n || 0),
-    reviewedToday: Number(todayRow.words || 0),
-    attemptsToday: Number(todayRow.attempts || 0),
-    correctToday: Number(todayRow.correct || 0),
-  };
-}
-
-/** Words the child got wrong most often in the last N days (from logged attempts). */
-export function getRecentMistakes(childId: string, days = 14, limit = 15) {
-  const db = getDb();
-  return db
-    .prepare(
-      `SELECT w.*, SUM(CASE WHEN a.correct = 0 THEN 1 ELSE 0 END) AS recent_wrong, COUNT(*) AS recent_attempts
-       FROM word_attempts a
-       JOIN ${wordsWithProgressSql()} w ON w.id = a.word_id
-       WHERE a.child_id = ? AND a.day >= ?
-       GROUP BY w.id
-       HAVING recent_wrong > 0
-       ORDER BY recent_wrong DESC, recent_attempts DESC
-       LIMIT ?`
-    )
-    .all(childId, childId, dayKeyFromOffset(days), limit) as unknown as Array<
-    VocabWord & { recent_wrong: number; recent_attempts: number }
-  >;
-}
-
-function dayKeyFromOffset(days: number): string {
-  return dayKey(Date.now() - days * 24 * 60 * 60 * 1000);
-}
-
-/** Distinct active days (Riyadh calendar) for a child, newest first. */
-export function getActivityDays(childId: string, maxDays = 400): string[] {
-  const db = getDb();
-  const days = new Set<string>();
-  const xpDays = db
-    .prepare("SELECT DISTINCT day FROM xp_events WHERE child_id = ? ORDER BY day DESC LIMIT ?")
-    .all(childId, maxDays) as Array<{ day: string }>;
-  for (const r of xpDays) days.add(r.day);
-  const attemptDays = db
-    .prepare("SELECT DISTINCT day FROM word_attempts WHERE child_id = ? ORDER BY day DESC LIMIT ?")
-    .all(childId, maxDays) as Array<{ day: string }>;
-  for (const r of attemptDays) days.add(r.day);
-  // Sessions recorded before XP tracking existed only have a UTC timestamp.
-  const sessionRows = db
-    .prepare("SELECT created_at FROM practice_sessions WHERE child_id = ? ORDER BY created_at DESC LIMIT 2000")
-    .all(childId) as Array<{ created_at: string }>;
-  for (const r of sessionRows) {
-    const t = Date.parse(r.created_at);
-    if (Number.isFinite(t)) days.add(dayKey(t));
-  }
-  return Array.from(days).sort().reverse();
-}
-
-/** Current streak (alive if the child was active today or yesterday) and the best streak. */
-export function computeStreak(childId: string): { current: number; best: number; activeToday: boolean } {
-  const days = getActivityDays(childId);
-  if (days.length === 0) return { current: 0, best: 0, activeToday: false };
-  const set = new Set(days);
-  const prevDay = (d: string) => {
-    const t = Date.parse(`${d}T12:00:00+03:00`) - 24 * 60 * 60 * 1000;
-    return dayKey(t);
-  };
-  const today = dayKey();
-  const activeToday = set.has(today);
-  let cursor: string | null = activeToday ? today : set.has(prevDay(today)) ? prevDay(today) : null;
-  let current = 0;
-  while (cursor && set.has(cursor)) {
-    current += 1;
-    cursor = prevDay(cursor);
-  }
-  let best = 0;
-  let run = 0;
-  let last = "";
-  for (const d of [...days].reverse()) {
-    run = last && prevDay(d) === last ? run + 1 : 1;
-    best = Math.max(best, run);
-    last = d;
-  }
-  return { current, best: Math.max(best, current), activeToday };
-}
-
-export function getWordText(wordId: string): string | null {
-  const row = getDb().prepare("SELECT word FROM vocab_words WHERE id = ?").get(wordId) as
-    | { word: string }
-    | undefined;
-  return row?.word ?? null;
-}
-
-
-// ---------- Lesson explanatory summaries (ملخص الدرس) ----------
-
-export interface LessonSummaryRecord {
-  folder_id: string;
-  content: LessonSummaryContent;
-  model: string;
-  generated_by: string;
-  created_at: string;
-  updated_at: string;
-}
-
-export function getLessonSummary(folderId: string): LessonSummaryRecord | null {
-  const row = getDb()
-    .prepare("SELECT * FROM lesson_summaries WHERE folder_id = ?")
-    .get(folderId) as
-    | { folder_id: string; content_json: string; model: string; generated_by: string; created_at: string; updated_at: string }
-    | undefined;
-  if (!row) return null;
-  try {
-    return {
-      folder_id: row.folder_id,
-      content: JSON.parse(row.content_json) as LessonSummaryContent,
-      model: row.model,
-      generated_by: row.generated_by,
-      created_at: row.created_at,
-      updated_at: row.updated_at,
-    };
-  } catch {
-    return null;
-  }
-}
-
-export function saveLessonSummary(input: {
-  folderId: string;
-  content: LessonSummaryContent;
-  model: string;
-  sourceChars: number;
-  generatedBy: string;
-}) {
-  const now = new Date().toISOString();
-  getDb()
-    .prepare(
-      `INSERT INTO lesson_summaries (folder_id, content_json, model, source_chars, generated_by, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(folder_id) DO UPDATE SET
-         content_json = excluded.content_json,
-         model = excluded.model,
-         source_chars = excluded.source_chars,
-         generated_by = excluded.generated_by,
-         updated_at = excluded.updated_at`
-    )
-    .run(input.folderId, JSON.stringify(input.content), input.model, input.sourceChars, input.generatedBy, now, now);
-  // A new or changed summary gets its spoken (free Edge TTS) version in the background.
-  void import("./summary-audio")
-    .then((m) => m.queueSummaryAudio(input.folderId))
-    .catch(() => {});
-}
-
-export function deleteLessonSummary(folderId: string) {
-  getDb().prepare("DELETE FROM lesson_summaries WHERE folder_id = ?").run(folderId);
 }

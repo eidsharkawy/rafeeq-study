@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -32,17 +32,20 @@ import {
   type Point,
 } from "@/lib/school-world";
 
+function subscribeReducedMotion(onChange: () => void): () => void {
+  if (typeof window === "undefined" || !window.matchMedia) return () => {};
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  mq.addEventListener?.("change", onChange);
+  return () => mq.removeEventListener?.("change", onChange);
+}
+
+function getReducedMotionSnapshot(): boolean {
+  if (typeof window === "undefined" || !window.matchMedia) return false;
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return;
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReduced(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setReduced(e.matches);
-    mq.addEventListener?.("change", onChange);
-    return () => mq.removeEventListener?.("change", onChange);
-  }, []);
-  return reduced;
+  return useSyncExternalStore(subscribeReducedMotion, getReducedMotionSnapshot, () => false);
 }
 
 function summarizeFolderCounts(folder: FolderWithStats): string {
@@ -94,15 +97,24 @@ export function SchoolWorldScene() {
     };
   }, []);
 
+  const activeChildId = activeChild?.id;
+  const [prevChildId, setPrevChildId] = useState(activeChildId);
+  if (prevChildId !== activeChildId) {
+    setPrevChildId(activeChildId);
+    if (!activeChildId) {
+      setFolders([]);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+  }
+
   // Load the exact same folders source as HomePage.
   useEffect(() => {
     if (!activeChild?.id) {
-      setFolders([]);
-      setLoading(false);
       return;
     }
     let alive = true;
-    setLoading(true);
     const query = `?childId=${encodeURIComponent(activeChild.id)}`;
     fetch(`/api/folders${query}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : { folders: [] }))

@@ -46,16 +46,23 @@ async function post(url: string, body: unknown, method = "POST") {
 export function StudyPlanTab() {
   const { childrenList, activeChild, isOwner } = useApp();
   const [childId, setChildId] = useState<string>("");
-  const [data, setData] = useState<PlanData | null>(null);
+  // Default to the active / first child as soon as one is known: adjust
+  // during render (prev-prop pattern) instead of inside an effect. Once
+  // a child is chosen (here or by click) the default no longer applies.
+  if (!childId && (activeChild?.id || childrenList[0]?.id)) {
+    setChildId(activeChild?.id || childrenList[0]?.id);
+  }
+  // Plan payload is tagged with its child, and "loading" means the
+  // current child's fetch has not settled yet: both derived during
+  // render instead of an effect resetting them on every child switch.
+  const [loadedData, setLoadedData] = useState<{ childId: string; data: PlanData } | null>(null);
+  const data = loadedData && loadedData.childId === childId ? loadedData.data : null;
+  const [settledFor, setSettledFor] = useState("");
+  const loading = childId ? settledFor !== childId : true;
   const [flag, setFlag] = useState<string | undefined>(undefined);
   const [flagBusy, setFlagBusy] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState("");
   const [picker, setPicker] = useState<null | { mode: "swap"; item: PlanItemView } | { mode: "add"; day: string }>(null);
-
-  useEffect(() => {
-    if (!childId && (activeChild?.id || childrenList[0]?.id)) setChildId(activeChild?.id || childrenList[0].id);
-  }, [activeChild?.id, childrenList, childId]);
 
   useEffect(() => {
     if (!isOwner) return;
@@ -65,17 +72,35 @@ export function StudyPlanTab() {
       .catch(() => {});
   }, [isOwner]);
 
+  const fetchPlan = useCallback(async (): Promise<PlanData | null> => {
+    if (!childId) return null;
+    const res = await fetch(`/api/study-plan?childId=${encodeURIComponent(childId)}`, { cache: "no-store" });
+    return res.ok ? ((await res.json()) as PlanData) : null;
+  }, [childId]);
+
   const load = useCallback(async () => {
     if (!childId) return;
-    const res = await fetch(`/api/study-plan?childId=${encodeURIComponent(childId)}`, { cache: "no-store" });
-    if (res.ok) setData(await res.json());
-    setLoading(false);
-  }, [childId]);
+    const plan = await fetchPlan();
+    if (plan) setLoadedData({ childId, data: plan });
+    setSettledFor(childId);
+  }, [childId, fetchPlan]);
+
   useEffect(() => {
-    setLoading(true);
-    setData(null);
-    load();
-  }, [load]);
+    if (!childId) return;
+    let alive = true;
+    fetchPlan()
+      .then((plan) => {
+        if (!alive) return;
+        if (plan) setLoadedData({ childId, data: plan });
+        setSettledFor(childId);
+      })
+      .catch(() => {
+        if (alive) setSettledFor(childId);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [childId, fetchPlan]);
 
   async function toggleEveryone(on: boolean) {
     setFlagBusy(true);
@@ -336,19 +361,22 @@ function SettingsForm({ data, onSaved, onError }: { data: PlanData; onSaved: () 
 
 function LessonPicker({ childId, subjects, fixedSubjectId, title, onClose, onPick }: { childId: string; subjects: SubjectView[]; fixedSubjectId?: string; title: string; onClose: () => void; onPick: (folderId: string) => void }) {
   const [subjectId, setSubjectId] = useState(fixedSubjectId || subjects[0]?.id || "");
-  const [lessons, setLessons] = useState<LessonOpt[] | null>(null);
+  // Lessons are tagged with child+subject: switching either derives
+  // back to "loading" during render instead of an effect clearing them.
+  const lessonsKey = `${childId}|${subjectId}`;
+  const [lessonsState, setLessonsState] = useState<{ key: string; list: LessonOpt[] } | null>(null);
+  const lessons = subjectId && lessonsState && lessonsState.key === lessonsKey ? lessonsState.list : null;
   useEffect(() => {
     if (!subjectId) return;
     let active = true;
-    setLessons(null);
     fetch(`/api/study-plan/lessons?childId=${encodeURIComponent(childId)}&subjectId=${encodeURIComponent(subjectId)}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j) => active && setLessons(j?.lessons || []))
-      .catch(() => active && setLessons([]));
+      .then((j) => active && setLessonsState({ key: lessonsKey, list: j?.lessons || [] }))
+      .catch(() => active && setLessonsState({ key: lessonsKey, list: [] }));
     return () => {
       active = false;
     };
-  }, [childId, subjectId]);
+  }, [childId, subjectId, lessonsKey]);
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-3" role="dialog" aria-modal="true" data-testid="plan-picker">
       <div className="bg-[#FFFDF9] rounded-3xl w-full max-w-lg max-h-[85dvh] flex flex-col shadow-xl">

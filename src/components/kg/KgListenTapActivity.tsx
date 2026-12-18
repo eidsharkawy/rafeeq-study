@@ -60,13 +60,23 @@ export function KgListenTapActivity({
     }
   }, [current, soundMuted, ttsAccent, onNoArabicVoice]);
 
-  useEffect(() => {
-    if (!current) return;
+  const [prevCurrent, setPrevCurrent] = useState(current);
+  if (prevCurrent !== current) {
+    setPrevCurrent(current);
+    if (current) {
     setRoundWrong(0);
     setSolved(false);
     setFeedback(null);
     setShakingId(null);
-    speakTarget();
+    }
+  }
+
+  // النطق يبدأ بعد رسم الجولة مباشرة (جدولة زمنية زي باقي الألعاب)،
+  // فحالة «بيتكلم» ما تتحدثش بشكل متزامن جوه جسم الـeffect نفسه.
+  useEffect(() => {
+    if (!current) return;
+    const t = setTimeout(() => speakTarget(), 0);
+    return () => clearTimeout(t);
   }, [current, speakTarget]);
 
   if (!current) return null;

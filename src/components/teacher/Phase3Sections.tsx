@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Award,
   Ban,
@@ -84,29 +84,30 @@ export function Phase3Sections({
   refreshKey: string;
 }) {
   const school = schools[0] || null;
-  const [overview, setOverview] = useState<SchoolOverview | null>(null);
+  const schoolId = school?.id;
+  const [overviewState, setOverviewState] = useState<SchoolOverview | null>(null);
+  // No school selected derives to no overview (the component renders
+  // nothing then anyway) instead of an effect clearing the state.
+  const overview = school ? overviewState : null;
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [confirmRemoveId, setConfirmRemoveId] = useState("");
   const [copied, setCopied] = useState(false);
 
-  const loadOverview = useCallback(async () => {
-    if (!school) {
-      setOverview(null);
-      return;
-    }
-    try {
-      const res = await fetch(`/api/teacher/school?school_id=${encodeURIComponent(school.id)}`, {
-        cache: "no-store",
-      });
-      setOverview(res.ok ? ((await res.json()) as SchoolOverview) : null);
-    } catch {
-      setOverview(null);
-    }
-  }, [school?.id, refreshKey]);
-
   useEffect(() => {
-    loadOverview();
-  }, [loadOverview]);
+    if (!schoolId) return;
+    let alive = true;
+    fetch(`/api/teacher/school?school_id=${encodeURIComponent(schoolId)}`, { cache: "no-store" })
+      .then((res) => (res.ok ? (res.json() as Promise<SchoolOverview>) : null))
+      .then((j) => {
+        if (alive) setOverviewState(j);
+      })
+      .catch(() => {
+        if (alive) setOverviewState(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [schoolId, refreshKey]);
 
   if (!school) return null;
 

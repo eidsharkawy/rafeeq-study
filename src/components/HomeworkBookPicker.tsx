@@ -30,32 +30,54 @@ export function HomeworkBookPicker({
   const [msg, setMsg] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
+  const applyBooks = useCallback(
+    (list: HwBook[]) => {
+      setBooks(list);
+      setBookId((cur) =>
+        cur && list.some((b) => b.id === cur) ? cur : list.some((b) => b.id === initialBookId) ? initialBookId : list[0]?.id || ""
+      );
+    },
+    [initialBookId]
+  );
+
   const load = useCallback(async () => {
     setFailed(false);
     try {
       const r = await fetch("/api/books", { cache: "no-store" });
       if (!r.ok) throw new Error();
-      const list = ((await r.json()).books || []) as HwBook[];
-      setBooks(list);
-      setBookId((cur) =>
-        cur && list.some((b) => b.id === cur) ? cur : list.some((b) => b.id === initialBookId) ? initialBookId : list[0]?.id || ""
-      );
+      applyBooks(((await r.json()).books || []) as HwBook[]);
     } catch {
       setFailed(true);
     }
-  }, [initialBookId]);
+  }, [applyBooks]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let alive = true;
+    fetch("/api/books", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("books"))))
+      .then((j) => {
+        if (alive) applyBooks((j.books || []) as HwBook[]);
+      })
+      .catch(() => {
+        if (alive) setFailed(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [applyBooks]);
 
   const book = books?.find((b) => b.id === bookId) || null;
   const printed = (pdfPage: number) => pdfPage - (book?.page_offset || 0);
 
-  useEffect(() => {
+  // Switching books resets the page selection: re-derive during render
+  // (prev-prop pattern) instead of resetting inside an effect.
+  const bookKey = `${bookId}|${book?.page_offset || 0}|${book?.page_count || 0}`;
+  const [prevBookKey, setPrevBookKey] = useState(bookKey);
+  if (prevBookKey !== bookKey) {
+    setPrevBookKey(bookKey);
     setPicked([]);
     setStart(Math.min(Math.max(1, 1 + (book?.page_offset || 0)), book?.page_count || 1));
-  }, [bookId, book?.page_offset, book?.page_count]);
+  }
 
   const goTo = () => {
     if (!book) return;

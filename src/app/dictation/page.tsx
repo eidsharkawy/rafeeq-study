@@ -24,20 +24,29 @@ function DictationInner() {
   const [items, setItems] = useState<DictationItem[] | null>(null);
   const [round, setRound] = useState(0);
 
-  const load = useCallback(async (nextLang: DictationLang) => {
+  const loadKey = `${activeChild?.id ?? ""}|${lang}|${round}`;
+  const [prevLoadKey, setPrevLoadKey] = useState(loadKey);
+  if (prevLoadKey !== loadKey) {
+    setPrevLoadKey(loadKey);
     setItems(null);
-    const res = await fetch(`/api/learn/dictation?lang=${nextLang}`, { cache: "no-store" }).catch(() => null);
-    if (!res?.ok) {
-      setItems([]);
-      return;
-    }
-    const data = await res.json();
-    setItems((data.items || []) as DictationItem[]);
-  }, []);
+  }
 
   useEffect(() => {
-    void load(lang);
-  }, [activeChild?.id, lang, load, round]);
+    let cancelled = false;
+    void (async () => {
+      const res = await fetch(`/api/learn/dictation?lang=${lang}`, { cache: "no-store" }).catch(() => null);
+      if (cancelled) return;
+      if (!res?.ok) {
+        setItems([]);
+        return;
+      }
+      const data = await res.json();
+      if (!cancelled) setItems((data.items || []) as DictationItem[]);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeChild?.id, lang, round]);
 
   const onAnswer = useCallback((item: DictationItem, _correct: boolean, typed: string) => {
     fetch("/api/learn/dictation", {

@@ -68,26 +68,44 @@ function MyClassContent() {
   const [notice, setNotice] = useState("");
   const [printingCert, setPrintingCert] = useState("");
 
-  const load = useCallback(async () => {
+  type ClassOutcome =
+    | { ok: true; memberships: Membership[] }
+    | { ok: false; gate: string };
+
+  const fetchClass = useCallback(async (): Promise<ClassOutcome> => {
     try {
       const res = await fetch("/api/my-class", { cache: "no-store" });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setGate(String(json.error || "تعذر التحميل"));
-        setMemberships([]);
-        return;
-      }
-      setGate("");
-      setMemberships(Array.isArray(json.memberships) ? json.memberships : []);
+      if (!res.ok) return { ok: false, gate: String(json.error || "تعذر التحميل") };
+      return { ok: true, memberships: (Array.isArray(json.memberships) ? json.memberships : []) as Membership[] };
     } catch {
-      setGate("تعذر الاتصال بالسيرفر");
-      setMemberships([]);
+      return { ok: false, gate: "تعذر الاتصال بالسيرفر" };
     }
   }, []);
 
+  const applyClass = useCallback((outcome: ClassOutcome) => {
+    if (!outcome.ok) {
+      setGate(outcome.gate);
+      setMemberships([]);
+      return;
+    }
+    setGate("");
+    setMemberships(outcome.memberships);
+  }, []);
+
+  const load = useCallback(async () => {
+    applyClass(await fetchClass());
+  }, [fetchClass, applyClass]);
+
   useEffect(() => {
-    load();
-  }, [load]);
+    let cancelled = false;
+    fetchClass().then((outcome) => {
+      if (!cancelled) applyClass(outcome);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchClass, applyClass]);
 
   const post = async (body: Record<string, unknown>, okMsg: string) => {
     setBusy(true);

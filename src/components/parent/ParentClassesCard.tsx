@@ -38,23 +38,30 @@ export function ParentClassesCard() {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
 
-  const load = useCallback(async () => {
+  const fetchMemberships = useCallback(async (): Promise<Membership[]> => {
     try {
       const res = await fetch("/api/parent/classes", { cache: "no-store" });
-      if (!res.ok) {
-        setMemberships([]);
-        return;
-      }
+      if (!res.ok) return [];
       const json = await res.json();
-      setMemberships(Array.isArray(json.memberships) ? json.memberships : []);
+      return Array.isArray(json.memberships) ? json.memberships : [];
     } catch {
-      setMemberships([]);
+      return [];
     }
   }, []);
 
+  const load = useCallback(async () => {
+    setMemberships(await fetchMemberships());
+  }, [fetchMemberships]);
+
   useEffect(() => {
-    load();
-  }, [load]);
+    let alive = true;
+    fetchMemberships().then((list) => {
+      if (alive) setMemberships(list);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [fetchMemberships]);
 
   const act = async (m: Membership, action: "withdraw" | "unblock" | "seen") => {
     setBusy(`${m.class_id}:${m.child_id}:${action}`);

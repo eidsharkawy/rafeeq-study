@@ -5,6 +5,18 @@ import { VILLAIN_TIERS } from "../battle-core";
 
 const root = join(__dirname, "..", "..", "..");
 const read = (rel: string) => readFileSync(join(root, rel), "utf8");
+// globals.css was split into ordered parts (Wonder audit round 3);
+// the global stylesheet under test is their concatenation in import order.
+const GLOBAL_CSS_PARTS = [
+  "src/app/styles/foundation.css",
+  "src/app/styles/dark-mode.css",
+  "src/app/styles/design-system.css",
+  "src/app/styles/student-themes.css",
+  "src/app/styles/school-world.css",
+  "src/app/styles/feature-pages.css",
+];
+const readGlobalCss = () => GLOBAL_CSS_PARTS.map((p) => read(p)).join("\n");
+
 
 /**
  * مطاردة القط والفأر الكوميدية بدل معركة رفيق والشرير:
@@ -59,6 +71,6 @@ describe("cat-and-mouse chase replaces the old battle", () => {
     expect(arena).toContain('<NewBadge featureId="cat-mouse-chase" />');
     expect(read("src/components/parent/SettingsTab.tsx")).toContain("مطاردة القط والفأر في الأسئلة");
     expect(read("src/lib/tts.ts")).toContain("playChaseSound");
-    expect(read("src/app/globals.css")).toContain(".chase-victory");
+    expect(readGlobalCss()).toContain(".chase-victory");
   });
 });

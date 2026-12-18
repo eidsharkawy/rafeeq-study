@@ -16,10 +16,17 @@ export function useMemoryPreview(previewKey: string | number) {
   const [previewing, setPreviewing] = useState(true);
   const keyRef = useRef(previewKey);
 
-  useEffect(() => {
-    keyRef.current = previewKey;
+  // A new previewKey restarts the preview: reset during render (prev-prop
+  // pattern) instead of synchronously inside the effect below.
+  const [prevKey, setPrevKey] = useState(previewKey);
+  if (prevKey !== previewKey) {
+    setPrevKey(previewKey);
     setSecondsLeft(MEMORY_PREVIEW_SECONDS);
     setPreviewing(true);
+  }
+
+  useEffect(() => {
+    keyRef.current = previewKey;
     const startedAt = Date.now();
     const timer = window.setInterval(() => {
       if (keyRef.current !== previewKey) return;

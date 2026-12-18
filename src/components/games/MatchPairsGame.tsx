@@ -8,6 +8,7 @@ import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
 import { RafiqFace } from "../learn/RafiqFace";
 import { BattleProvider } from "../learn/BattleArena";
+import { shuffleDeterministic } from "@/lib/game-characters";
 
 function chunkArray<T>(arr: T[], size: number): T[][] {
   const res: T[][] = [];
@@ -30,21 +31,21 @@ export function MatchPairsGame({
   const [seed, setSeed] = useState(0);
 
   const rounds = useMemo(() => {
-    void seed;
-    const shuffled = [...words].sort(() => Math.random() - 0.5);
+    const shuffled = shuffleDeterministic(words, `mp:${seed}:${words.map((w) => w.id).join(",")}`);
     return chunkArray(shuffled, 6);
   }, [words, seed]);
 
   const [roundIdx, setRoundIdx] = useState(0);
   const currentGroup = useMemo(() => rounds[roundIdx] || [], [rounds, roundIdx]);
 
+  const groupKey = currentGroup.map((w) => w.id).join(",");
   const leftTiles = useMemo(
-    () => [...currentGroup].sort(() => Math.random() - 0.5),
-    [currentGroup]
+    () => shuffleDeterministic(currentGroup, `mp-l:${seed}:${roundIdx}:${groupKey}`),
+    [currentGroup, seed, roundIdx, groupKey]
   );
   const rightTiles = useMemo(
-    () => [...currentGroup].sort(() => Math.random() - 0.5),
-    [currentGroup]
+    () => shuffleDeterministic(currentGroup, `mp-r:${seed}:${roundIdx}:${groupKey}`),
+    [currentGroup, seed, roundIdx, groupKey]
   );
 
   const [selectedEnId, setSelectedEnId] = useState<string | null>(null);

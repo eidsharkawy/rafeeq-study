@@ -45,19 +45,29 @@ const MODE_NAMES: Record<string, string> = {
 
 export function ProgressReportTab() {
   const { settings, activeChild } = useApp();
-  const [data, setData] = useState<ReportPayload | null>(null);
-  const [loading, setLoading] = useState(true);
+  const childId = activeChild?.id || "";
+  // Payload is tagged with its child: switching children derives back
+  // to the loading skeleton during render instead of an effect reset.
+  const [loaded, setLoaded] = useState<{ childId: string; data: ReportPayload } | null>(null);
+  const data = loaded && loaded.childId === childId ? loaded.data : null;
 
   useEffect(() => {
-    setLoading(true);
-    const query = activeChild?.id ? `?childId=${encodeURIComponent(activeChild.id)}` : "";
+    let alive = true;
+    const query = childId ? `?childId=${encodeURIComponent(childId)}` : "";
     fetch(`/api/practice${query}`, { cache: "no-store" })
       .then((r) => r.json())
-      .then((json) => setData(json))
-      .finally(() => setLoading(false));
-  }, [activeChild?.id]);
+      .then((json) => {
+        if (alive) setLoaded({ childId, data: json as ReportPayload });
+      })
+      .catch(() => {
+        // stays on the loading skeleton, as before
+      });
+    return () => {
+      alive = false;
+    };
+  }, [childId]);
 
-  if (loading || !data) {
+  if (!data) {
     return <div className="h-64 rounded-3xl bg-[#F2EADB] animate-pulse" />;
   }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import {
@@ -97,7 +97,7 @@ function FolderDetailInner() {
   const fromSchoolWorld = isFromSchoolWorld(searchParams.get("from"));
 
   const [data, setData] = useState<FolderPayload | null>(null);
-  const loadedFolderIdRef = useRef<string | null>(null);
+  const [loadedFolderId, setLoadedFolderId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [wordFilter, setWordFilter] = useState<"all" | "weak" | "mastered">("all");
@@ -129,16 +129,24 @@ function FolderDetailInner() {
       : []
   );
 
-  useEffect(() => {
+  // Folder change resets the local browsing state (was an effect).
+  const [prevFolderKey, setPrevFolderKey] = useState(folderId);
+  if (prevFolderKey !== folderId) {
+    setPrevFolderKey(folderId);
     setShowPages(false);
     setSearchQuery("");
     setAiQuizStatus("");
-  }, [folderId]);
+  }
 
-  useEffect(() => {
-    const raw = (searchParams.get("pages") || "").trim();
-    const fromUrl = raw
-      ? raw
+  // URL-driven state (was two effects on [folderId, searchParams]): the
+  // selected pages follow the ?pages= param, and a ?add=1 deep link opens
+  // the source importer. Runs on mount too (prev starts null).
+  const searchKey = `${folderId}|${searchParams.toString()}`;
+  const [prevSearchKey, setPrevSearchKey] = useState<string | null>(null);
+  if (prevSearchKey !== searchKey) {
+    setPrevSearchKey(searchKey);
+    const fromUrl = initialPagesParam
+      ? initialPagesParam
           .split(",")
           .map((s) => s.trim())
           .filter((s) => s.length > 0)
@@ -146,16 +154,18 @@ function FolderDetailInner() {
           .filter((n) => Number.isInteger(n) && n >= 0 && n <= 5000)
       : [];
     setSelectedPages(Array.from(new Set(fromUrl)));
-  }, [folderId, searchParams]);
-
-  useEffect(() => {
     if (searchParams.get("add") === "1") setShowSourceImporter(true);
-  }, [folderId, searchParams]);
+  }
+
+  const loadKey = `${folderId}|${refreshNonce}`;
+  const [prevLoadKey, setPrevLoadKey] = useState(loadKey);
+  if (prevLoadKey !== loadKey) {
+    setPrevLoadKey(loadKey);
+    if (loadedFolderId !== folderId) setLoading(true);
+  }
 
   useEffect(() => {
     let active = true;
-    const fullLoad = loadedFolderIdRef.current !== folderId;
-    if (fullLoad) setLoading(true);
     fetch(`/api/folders/${folderId}`, { cache: "no-store" })
       .then(async (res) => {
         if (!res.ok) throw new Error("لم يتم العثور على المجلد");
@@ -163,7 +173,7 @@ function FolderDetailInner() {
       })
       .then((json) => {
         if (active) {
-          loadedFolderIdRef.current = folderId;
+          setLoadedFolderId(folderId);
           setData(json);
         }
       })

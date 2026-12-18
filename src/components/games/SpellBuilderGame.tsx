@@ -10,6 +10,7 @@ import { ReportButton } from "@/components/ReportButton";
 import { RafiqFace } from "../learn/RafiqFace";
 import { BattleProvider } from "../learn/BattleArena";
 import { MistakeExplanation } from "../learn/MistakeExplanation";
+import { shuffleDeterministic } from "@/lib/game-characters";
 
 interface LetterTile {
   id: number;
@@ -48,10 +49,9 @@ export function SpellBuilderGame({
   }, [current]);
 
   const scrambledTiles: LetterTile[] = useMemo(() => {
-    void index;
     const chars = targetLetters.split("").map((char, idx) => ({ id: idx, char }));
-    return chars.sort(() => Math.random() - 0.5);
-  }, [targetLetters, index]);
+    return shuffleDeterministic(chars, `sb:${seed}:${index}:${targetLetters}`);
+  }, [targetLetters, index, seed]);
 
   useEffect(() => {
     if (!finished && current) {

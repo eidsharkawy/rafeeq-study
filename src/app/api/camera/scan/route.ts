@@ -15,6 +15,27 @@ const MAX_IMAGES = 8;
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const OCR_MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
 
+/** Image type from magic bytes (JPEG/PNG/WebP/GIF/HEIC/AVIF), else null. */
+export function sniffImageMime(buf: Buffer): string | null {
+  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "image/jpeg";
+  if (
+    buf.length >= 8 &&
+    buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47 &&
+    buf[4] === 0x0d && buf[5] === 0x0a && buf[6] === 0x1a && buf[7] === 0x0a
+  ) return "image/png";
+  if (
+    buf.length >= 12 &&
+    buf.toString("ascii", 0, 4) === "RIFF" && buf.toString("ascii", 8, 12) === "WEBP"
+  ) return "image/webp";
+  if (buf.length >= 6 && buf.toString("ascii", 0, 6).startsWith("GIF8")) return "image/gif";
+  if (buf.length >= 12 && buf.toString("ascii", 4, 8) === "ftyp") {
+    const brand = buf.toString("ascii", 8, 12);
+    if (["heic", "heix", "hevc", "mif1", "msf1"].includes(brand)) return "image/heic";
+    if (brand === "avif" || brand === "avis") return "image/avif";
+  }
+  return null;
+}
+
 interface ScanResult {
   pages: Array<{ page_number: number; text: string }>;
   code: string;
@@ -81,6 +102,16 @@ export async function POST(request: Request) {
       if (!f.type.startsWith("image/")) return NextResponse.json({ error: "لازم تكون صور" }, { status: 400 });
       if (f.size > MAX_IMAGE_BYTES) return NextResponse.json({ error: "صورة كبيرة قوي، صوّرها تاني" }, { status: 400 });
     }
+    // Verify the actual bytes, not just the declared MIME (Wonder audit
+    // round 3): sniff the image signature and send the sniffed type to
+    // Gemini. Unknown signatures are rejected.
+    const sniffed: Array<{ buf: Buffer; mime: string }> = [];
+    for (const f of files) {
+      const buf = Buffer.from(await f.arrayBuffer());
+      const mime = sniffImageMime(buf);
+      if (!mime) return NextResponse.json({ error: "فيه ملف مش صورة حقيقية" }, { status: 400 });
+      sniffed.push({ buf, mime });
+    }
 
     if (!allowRequest(`camera:${gate.parent.id}`, 30, 60 * 60 * 1000)) {
       return NextResponse.json({ error: "صوّرت صفحات كتير في وقت قصير. استنى شوية وجرّب تاني." }, { status: 429 });
@@ -104,8 +135,8 @@ export async function POST(request: Request) {
       };
     } else {
       const parts: Array<Record<string, unknown>> = [];
-      for (const f of files) {
-        parts.push({ inlineData: { mimeType: f.type, data: Buffer.from(await f.arrayBuffer()).toString("base64") } });
+      for (const s of sniffed) {
+        parts.push({ inlineData: { mimeType: s.mime, data: s.buf.toString("base64") } });
       }
       parts.push({
         text: `دي صور صفحات من كتاب مدرسي (${gradeLevel}). لكل صورة بالترتيب:

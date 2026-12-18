@@ -36,7 +36,9 @@ export function useLabDrag(opts: {
   const dragRef = useRef<DragState | null>(null);
   const zonesRef = useRef<Map<string, HTMLElement>>(new Map());
   const callbacksRef = useRef(opts);
-  callbacksRef.current = opts;
+  useEffect(() => {
+    callbacksRef.current = opts;
+  }, [opts]);
 
   const registerZone = useCallback((zoneId: string, el: HTMLElement | null) => {
     if (el) zonesRef.current.set(zoneId, el);

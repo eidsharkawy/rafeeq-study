@@ -71,9 +71,15 @@ function PlayPageInner() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const loadKey = `${folderId}|${pagesParam}`;
+  const [prevLoadKey, setPrevLoadKey] = useState(loadKey);
+  if (prevLoadKey !== loadKey) {
+    setPrevLoadKey(loadKey);
+    setLoading(true);
+  }
+
   useEffect(() => {
     let active = true;
-    setLoading(true);
 
     if (isVirtualFolder) {
       const endpoint = isReviewMode

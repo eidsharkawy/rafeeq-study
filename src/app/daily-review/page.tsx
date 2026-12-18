@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useEffect, useRef, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import confetti from "canvas-confetti";
@@ -59,11 +59,17 @@ function DailyReviewInner() {
   const [results, setResults] = useState<Array<{ item: ReviewItem; ok: boolean; given: string; correctAnswer: string }>>([]);
   const [revealInfo, setRevealInfo] = useState<{ correct: boolean; correctAnswer: string } | null>(null);
   const [finished, setFinished] = useState<{ xp: number } | null>(null);
-  const startedAt = useRef(Date.now());
-  const submissionKey = useRef(`daily-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
+  const [startedAt] = useState(() => Date.now());
+  const [submissionKey] = useState(() => `daily-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
+
+  const loadKey = `${activeChild?.id ?? ""}|${examId ?? ""}`;
+  const [prevLoadKey, setPrevLoadKey] = useState(loadKey);
+  if (prevLoadKey !== loadKey) {
+    setPrevLoadKey(loadKey);
+    setItems(null);
+  }
 
   useEffect(() => {
-    setItems(null);
     fetch(`/api/learn/daily${examId ? `?exam=${encodeURIComponent(examId)}` : ""}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : { items: [] }))
       .then((j) => {
@@ -119,8 +125,8 @@ function DailyReviewInner() {
             answer: r.given,
             ...(r.item.kind === "card" ? { correct: r.ok } : {}),
           })),
-          submission_key: submissionKey.current,
-          duration_sec: Math.round((Date.now() - startedAt.current) / 1000),
+          submission_key: submissionKey,
+          duration_sec: Math.round((Date.now() - startedAt) / 1000),
         }),
       }).catch(() => null);
       const j = res && res.ok ? await res.json() : { xp: 0 };

@@ -51,7 +51,9 @@ export function HomeworkPhotoQuestions({
   const isBoard = variant === "board";
   const photoLabel = isBoard ? "سبورة الفصل" : "صفحة الواجب";
   const [childIds, setChildIds] = useState<string[]>(defaultChildId ? [defaultChildId] : []);
-  const [subjects, setSubjects] = useState<SubjectOpt[] | null>(null);
+  // Subjects are tagged with the library they were fetched for: another
+  // library derives back to "not loaded" during render.
+  const [subjectsState, setSubjectsState] = useState<{ key: string; list: SubjectOpt[] } | null>(null);
   const [subjectId, setSubjectId] = useState("");
   const [title, setTitle] = useState(isBoard ? "أسئلة مراجعة من سبورة النهارده" : "أسئلة من صورة الواجب");
   const [mode, setMode] = useState<"image" | "text">("image");
@@ -69,20 +71,26 @@ export function HomeworkPhotoQuestions({
   const lib = useMemo(() => kids.find((c) => c.id === childIds[0])?.library_id || "", [kids, childIds]);
   const firstChild = childIds[0] || "";
 
+  const subjects =
+    firstChild && subjectsState && subjectsState.key === lib ? subjectsState.list : null;
+
   useEffect(() => {
-    if (!firstChild) {
-      setSubjects(null);
-      return;
-    }
-    setSubjects(null);
+    if (!firstChild) return;
+    let alive = true;
     fetch(`/api/parent-quizzes/options?childId=${encodeURIComponent(firstChild)}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : { subjects: [] }))
       .then((j) => {
+        if (!alive) return;
         const list = (j.subjects || []) as SubjectOpt[];
-        setSubjects(list);
+        setSubjectsState({ key: lib, list });
         setSubjectId((cur) => (list.some((s) => s.id === cur) ? cur : list[0]?.id || ""));
       })
-      .catch(() => setSubjects([]));
+      .catch(() => {
+        if (alive) setSubjectsState({ key: lib, list: [] });
+      });
+    return () => {
+      alive = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lib]);
 

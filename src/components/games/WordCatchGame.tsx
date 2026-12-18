@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { ArrowLeft, CheckCircle2, Flame, Sparkles, Volume2, XCircle } from "lucide-react";
 import { playFeedbackSound, speakWordAuto } from "@/lib/tts";
 import { shuffleDeterministic } from "@/lib/game-characters";
@@ -111,11 +111,7 @@ export function WordCatchGame({
   const [streak, setStreak] = useState(0);
   const [finished, setFinished] = useState(false);
   const [starsEarned, setStarsEarned] = useState(0);
-  const startedAtRef = useRef<number>(0);
-
-  if (startedAtRef.current === 0 && typeof window !== "undefined") {
-    startedAtRef.current = Date.now();
-  }
+  const [startedAt, setStartedAt] = useState(() => Date.now());
 
   const current = rounds[index];
   const currentOpt = pickedId && current ? current.options.find((o) => o.id === pickedId) : undefined;
@@ -191,7 +187,7 @@ export function WordCatchGame({
           score,
           total: rounds.length,
           set_key: rounds.map((x) => x.key).join(","),
-          duration_sec: Math.max(1, Math.round((Date.now() - (startedAtRef.current || Date.now())) / 1000)),
+          duration_sec: Math.max(1, Math.round((Date.now() - (startedAt || Date.now())) / 1000)),
         }),
       }).catch(() => null);
       if (res?.ok) {
@@ -214,7 +210,7 @@ export function WordCatchGame({
     setScore(0);
     setStreak(0);
     setFinished(false);
-    startedAtRef.current = Date.now();
+    setStartedAt(Date.now());
   };
 
   if (finished) {

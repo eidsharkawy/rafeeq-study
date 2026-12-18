@@ -81,29 +81,46 @@ function ParentContent() {
   const [folders, setFolders] = useState<FolderWithStats[]>([]);
   const [selectedFolderId, setSelectedFolderId] = useState<string>(initialFolderParam);
 
-  useEffect(() => {
+  // «unlocked» follows the auth state whenever it changes (local lock /
+  // unlock actions still set it directly between auth changes).
+  const [prevAuthenticated, setPrevAuthenticated] = useState(authenticated);
+  if (prevAuthenticated !== authenticated) {
+    setPrevAuthenticated(authenticated);
     setUnlocked(authenticated);
-  }, [authenticated]);
+  }
+
+  const activeChildId = activeChild?.id;
+  const fetchFolders = useCallback(async (): Promise<FolderWithStats[] | null> => {
+    const query = activeChildId ? `?childId=${encodeURIComponent(activeChildId)}` : "";
+    const res = await fetch(`/api/folders${query}`, { cache: "no-store" });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return (data.folders || []) as FolderWithStats[];
+  }, [activeChildId]);
+
+  const applyFolders = useCallback((list: FolderWithStats[] | null) => {
+    if (list === null) return;
+    setFolders(list);
+    setSelectedFolderId((prev) => {
+      if (prev && list.some((f) => f.id === prev)) return prev;
+      return list.find((f) => f.kind === "unit")?.id || list[0]?.id || "";
+    });
+  }, []);
 
   const loadFolders = useCallback(async () => {
-    const query = activeChild?.id ? `?childId=${encodeURIComponent(activeChild.id)}` : "";
-    const res = await fetch(`/api/folders${query}`, { cache: "no-store" });
-    if (res.ok) {
-      const data = await res.json();
-      const list = (data.folders || []) as FolderWithStats[];
-      setFolders(list);
-      setSelectedFolderId((prev) => {
-        if (prev && list.some((f) => f.id === prev)) return prev;
-        return list.find((f) => f.kind === "unit")?.id || list[0]?.id || "";
-      });
-    }
-  }, [activeChild?.id]);
+    applyFolders(await fetchFolders());
+  }, [fetchFolders, applyFolders]);
 
   useEffect(() => {
-    if (unlocked) {
-      loadFolders();
-    }
-  }, [unlocked, loadFolders]);
+    if (!unlocked) return;
+    let cancelled = false;
+    fetchFolders().then((list) => {
+      if (!cancelled) applyFolders(list);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [unlocked, fetchFolders, applyFolders]);
 
   const handleLogout = async () => {
     postToServiceWorker({ type: "logout" });

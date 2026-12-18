@@ -241,11 +241,12 @@ function SpeedMode({ state, reload }: { state: State; reload: () => Promise<void
   const [result, setResult] = useState<RunResult | null>(null);
   const [err, setErr] = useState("");
 
+  const speedBest = state.speedBest;
   const finish = useCallback(
     async (answers: RunnerAnswer[]) => {
       setPhase("done");
       if (answers.length === 0) {
-        setResult({ correct: 0, total: 0, score: 0, best: state.speedBest, results: [] });
+        setResult({ correct: 0, total: 0, score: 0, best: speedBest, results: [] });
         return;
       }
       const r = await timesPost<RunResult & { attempted: number }>({ action: "speed", answers });
@@ -257,7 +258,7 @@ function SpeedMode({ state, reload }: { state: State; reload: () => Promise<void
       setResult({ ...d, correct: d.score ?? 0, total: d.attempted });
       await reload();
     },
-    [reload, state.speedBest]
+    [reload, speedBest, setPhase]
   );
 
   if (masteredTables.length === 0) {

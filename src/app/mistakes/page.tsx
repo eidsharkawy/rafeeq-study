@@ -58,17 +58,33 @@ function MistakesInner() {
   const [recoveredTotal, setRecoveredTotal] = useState(0);
   const [doneCount, setDoneCount] = useState(0);
 
-  const load = useCallback(async () => {
+  const fetchNotebook = useCallback(async (): Promise<Notebook> => {
     const res = await fetch("/api/learn/mistakes", { cache: "no-store" }).catch(() => null);
-    if (res?.ok) setData(await res.json());
-    else setData({ openCount: 0, masteredCount: 0, subjects: [], open: [], mastered: [] });
+    if (res?.ok) return (await res.json()) as Notebook;
+    return { openCount: 0, masteredCount: 0, subjects: [], open: [], mastered: [] };
   }, []);
 
-  useEffect(() => {
+  const load = useCallback(async () => {
+    setData(await fetchNotebook());
+  }, [fetchNotebook]);
+
+  const childKey = activeChild?.id ?? "";
+  const [prevChildKey, setPrevChildKey] = useState(childKey);
+  if (prevChildKey !== childKey) {
+    setPrevChildKey(childKey);
     setData(null);
     setQueue(null);
-    void load();
-  }, [activeChild?.id, load]);
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchNotebook().then((notebook) => {
+      if (!cancelled) setData(notebook);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeChild?.id, fetchNotebook]);
 
   const visibleOpen = useMemo(
     () => (data?.open || []).filter((i) => !subjectFilter || i.subject_id === subjectFilter || i.subject_name === subjectFilter),

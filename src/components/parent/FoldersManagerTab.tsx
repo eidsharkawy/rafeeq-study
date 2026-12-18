@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ChevronDown,
   ChevronLeft,
@@ -156,39 +156,83 @@ export function FoldersManagerTab({
     });
   }, [words, wordsQuery]);
 
+  const [detailsSettledFor, setDetailsSettledFor] = useState("");
+  // Selecting a folder shows its details as loading until that folder's
+  // fetch settles (derived, instead of load() flipping a flag in an effect).
+  const detailsLoading =
+    loadingDetails || (Boolean(selectedFolderId) && detailsSettledFor !== selectedFolderId);
+
+  const fetchFolderItems = useCallback(async (id: string) => {
+    const res = await fetch(`/api/folders/${id}`, { cache: "no-store" });
+    return res.ok ? await res.json() : null;
+  }, []);
+
+  const applyFolderItems = useCallback(
+    (json: {
+      words?: VocabWord[];
+      cards?: StudyCard[];
+      questions?: QuizQuestion[];
+      media?: LessonMedia[];
+      availablePages?: FolderPageSummary[];
+    }) => {
+      setWords(json.words || []);
+      setCards(json.cards || []);
+      setQuestions(json.questions || []);
+      setMedia(json.media || []);
+      setAvailablePages(json.availablePages || []);
+    },
+    []
+  );
+
   const loadFolderItems = async (id: string) => {
     if (!id) return;
     setLoadingDetails(true);
     try {
-      const res = await fetch(`/api/folders/${id}`, { cache: "no-store" });
-      if (res.ok) {
-        const json = await res.json();
-        setWords(json.words || []);
-        setCards(json.cards || []);
-        setQuestions(json.questions || []);
-        setMedia(json.media || []);
-        setAvailablePages(json.availablePages || []);
-      }
+      const json = await fetchFolderItems(id);
+      if (json) applyFolderItems(json);
     } finally {
       setLoadingDetails(false);
+      setDetailsSettledFor(id);
     }
   };
 
-  useEffect(() => {
+  // Another child starts with a fresh tree: re-derive during render
+  // (prev-prop pattern) instead of resetting inside an effect.
+  const [prevChildId, setPrevChildId] = useState(activeChild?.id);
+  if (prevChildId !== activeChild?.id) {
+    setPrevChildId(activeChild?.id);
     setNodeOverrides({});
     setTreeExpandMode("default");
-  }, [activeChild?.id]);
+  }
+
+  // Switching folders clears the per-folder filters/paging during render
+  // (prev-prop pattern) instead of inside an effect.
+  const [prevSelectedFolderId, setPrevSelectedFolderId] = useState(selectedFolderId);
+  if (prevSelectedFolderId !== selectedFolderId) {
+    setPrevSelectedFolderId(selectedFolderId);
+    setQuizPages([]);
+    setWordsQuery("");
+    setWordsVisibleCount(100);
+    setCardsVisibleCount(100);
+    setQuestionsVisibleCount(100);
+  }
 
   useEffect(() => {
-    if (selectedFolderId) {
-      setQuizPages([]);
-      setWordsQuery("");
-      setWordsVisibleCount(100);
-      setCardsVisibleCount(100);
-      setQuestionsVisibleCount(100);
-      loadFolderItems(selectedFolderId);
-    }
-  }, [selectedFolderId]);
+    if (!selectedFolderId) return;
+    let alive = true;
+    fetchFolderItems(selectedFolderId)
+      .then((json) => {
+        if (!alive) return;
+        if (json) applyFolderItems(json);
+        setDetailsSettledFor(selectedFolderId);
+      })
+      .catch(() => {
+        if (alive) setDetailsSettledFor(selectedFolderId);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [selectedFolderId, fetchFolderItems, applyFolderItems]);
 
   const handleCreateFolder = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -874,7 +918,7 @@ export function FoldersManagerTab({
             </form>
 
             {/* Existing Items Lists */}
-            {loadingDetails ? (
+            {detailsLoading ? (
               <div className="h-32 rounded-2xl bg-[#F2EADB] animate-pulse" />
             ) : (
               <div className="space-y-4">

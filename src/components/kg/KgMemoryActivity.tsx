@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { speakArabic, speakEnglishKg } from "@/lib/kg-audio";
 import type { KgMemoryCard, KgMemoryRound } from "@/lib/kg-engine";
 import { playFeedbackSound } from "@/lib/tts";
@@ -33,13 +33,17 @@ export function KgMemoryActivity({
   const [lastMatch, setLastMatch] = useState<boolean | null>(null);
   const { previewing, secondsLeft, skipPreview } = useMemoryPreview(round?.id ?? "kg-memory");
 
-  useEffect(() => {
+  // تصفير حالة الجولة أثناء الـrender نفسه لما تتغير الجولة (نمط React
+  // الرسمي لضبط state عند تغيّر prop) بدل setState داخل effect.
+  const [prevRound, setPrevRound] = useState(round);
+  if (prevRound !== round) {
+    setPrevRound(round);
     setFlippedIds([]);
     setMatchedPairIds([]);
     setTotalFlips(0);
     setBusy(false);
     setLastMatch(null);
-  }, [round]);
+  }
 
   if (!round) return null;
 

@@ -56,49 +56,86 @@ export function AdminParentsTab() {
   const [schoolNotice, setSchoolNotice] = useState("");
   const [copiedSchoolId, setCopiedSchoolId] = useState("");
 
+  const applySchools = useCallback((data: {
+    schools?: unknown;
+    eligible_coordinators?: unknown;
+  }) => {
+    setSchools(Array.isArray(data.schools) ? (data.schools as AdminSchoolRow[]) : []);
+    const eligible = Array.isArray(data.eligible_coordinators)
+      ? (data.eligible_coordinators as EligibleCoordinator[])
+      : [];
+    setEligibleCoordinators(eligible);
+    setCoordinatorId((prev) => (prev && eligible.some((c) => c.id === prev) ? prev : eligible[0]?.id || ""));
+  }, []);
+
+  const fetchSchools = useCallback(async () => {
+    const res = await fetch("/api/admin/schools", { cache: "no-store" });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "تعذر تحميل قائمة المدارس");
+    return data as { schools?: unknown; eligible_coordinators?: unknown };
+  }, []);
+
   const loadSchools = useCallback(async () => {
     setSchoolsLoading(true);
     setSchoolError("");
     try {
-      const res = await fetch("/api/admin/schools", { cache: "no-store" });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "تعذر تحميل قائمة المدارس");
-      setSchools(Array.isArray(data.schools) ? (data.schools as AdminSchoolRow[]) : []);
-      const eligible = Array.isArray(data.eligible_coordinators)
-        ? (data.eligible_coordinators as EligibleCoordinator[])
-        : [];
-      setEligibleCoordinators(eligible);
-      setCoordinatorId((prev) => (prev && eligible.some((c) => c.id === prev) ? prev : eligible[0]?.id || ""));
+      applySchools(await fetchSchools());
     } catch (err) {
       setSchoolError(err instanceof Error ? err.message : "خطأ في تحميل المدارس");
     } finally {
       setSchoolsLoading(false);
     }
+  }, [applySchools, fetchSchools]);
+
+  const fetchParents = useCallback(async () => {
+    const res = await fetch("/api/admin/parents", { cache: "no-store" });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "تعذر تحميل حسابات أولياء الأمور");
+    return Array.isArray(data.parents) ? (data.parents as ParentAccount[]) : [];
   }, []);
 
   const loadParents = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const res = await fetch("/api/admin/parents", { cache: "no-store" });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "تعذر تحميل حسابات أولياء الأمور");
-      setParents(Array.isArray(data.parents) ? data.parents : []);
+      setParents(await fetchParents());
     } catch (err) {
       setError(err instanceof Error ? err.message : "خطأ في التحميل");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [fetchParents]);
 
   useEffect(() => {
-    loadParents();
-    loadSchools();
+    let alive = true;
+    fetchParents()
+      .then((list) => {
+        if (alive) setParents(list);
+      })
+      .catch((err) => {
+        if (alive) setError(err instanceof Error ? err.message : "خطأ في التحميل");
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    fetchSchools()
+      .then((data) => {
+        if (alive) applySchools(data);
+      })
+      .catch((err) => {
+        if (alive) setSchoolError(err instanceof Error ? err.message : "خطأ في تحميل المدارس");
+      })
+      .finally(() => {
+        if (alive) setSchoolsLoading(false);
+      });
     fetch("/api/admin/teacher-classes", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j) => setClassesFlag(j?.flag ?? null))
-      .catch(() => setClassesFlag(null));
-  }, [loadParents, loadSchools]);
+      .then((j) => alive && setClassesFlag(j?.flag ?? null))
+      .catch(() => alive && setClassesFlag(null));
+    return () => {
+      alive = false;
+    };
+  }, [fetchParents, fetchSchools, applySchools]);
 
   const toggleClassesFlag = async () => {
     if (classesFlag === null || classesFlag === "env") return;

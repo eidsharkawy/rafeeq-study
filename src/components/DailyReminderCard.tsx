@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Bell, BellOff } from "lucide-react";
 import { DEFAULT_REMINDER_TIME, msUntilReminder, shouldShowReminder } from "@/lib/reminder";
 
@@ -20,14 +20,28 @@ interface Prefs {
   time: string;
 }
 
-function loadPrefs(): Prefs {
+function parsePrefs(raw: string | null): Prefs {
   try {
-    const raw = JSON.parse(localStorage.getItem(PREF_KEY) || "{}") as Partial<Prefs>;
-    return { enabled: raw.enabled === true, time: raw.time || DEFAULT_REMINDER_TIME };
+    const parsed = JSON.parse(raw || "{}") as Partial<Prefs>;
+    return { enabled: parsed.enabled === true, time: parsed.time || DEFAULT_REMINDER_TIME };
   } catch {
     return { enabled: false, time: DEFAULT_REMINDER_TIME };
   }
 }
+
+function loadPrefs(): Prefs {
+  try {
+    return parsePrefs(localStorage.getItem(PREF_KEY));
+  } catch {
+    return { enabled: false, time: DEFAULT_REMINDER_TIME };
+  }
+}
+
+const subscribeStorage = (onChange: () => void) => {
+  window.addEventListener("storage", onChange);
+  return () => window.removeEventListener("storage", onChange);
+};
+const noSubscribe = () => () => {};
 
 function todayKey(): string {
   return new Intl.DateTimeFormat("en-CA").format(new Date());
@@ -59,9 +73,36 @@ async function showReminder(dueCount: number) {
 }
 
 export function DailyReminderCard() {
-  const [prefs, setPrefs] = useState<Prefs>({ enabled: false, time: DEFAULT_REMINDER_TIME });
-  const [permission, setPermission] = useState<string>("default");
-  const [supported, setSupported] = useState(true);
+  // Prefs / permission / support all live outside React (localStorage +
+  // the Notification API): read them as external stores, with in-session
+  // overrides for the values this card itself changes.
+  const storedPrefsRaw = useSyncExternalStore(
+    subscribeStorage,
+    () => {
+      try {
+        return localStorage.getItem(PREF_KEY);
+      } catch {
+        return null;
+      }
+    },
+    () => null
+  );
+  const [prefsOverride, setPrefsOverride] = useState<Prefs | null>(null);
+  const prefs = prefsOverride ?? parsePrefs(storedPrefsRaw);
+  const setPrefs = (p: Prefs) => setPrefsOverride(p);
+  const permissionSnapshot = useSyncExternalStore<string>(
+    noSubscribe,
+    () => ("Notification" in window ? Notification.permission : "default"),
+    () => "default"
+  );
+  const [permissionOverride, setPermissionOverride] = useState<string | null>(null);
+  const permission = permissionOverride ?? permissionSnapshot;
+  const setPermission = (p: string) => setPermissionOverride(p);
+  const supported = useSyncExternalStore<boolean>(
+    noSubscribe,
+    () => "Notification" in window,
+    () => true
+  );
   const [msg, setMsg] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -106,13 +147,8 @@ export function DailyReminderCard() {
   );
 
   useEffect(() => {
-    if (!("Notification" in window)) {
-      setSupported(false);
-      return;
-    }
-    setPermission(Notification.permission);
+    if (!("Notification" in window)) return;
     const p = loadPrefs();
-    setPrefs(p);
     if (p.enabled) {
       void maybeRemind(p); // opened after the chosen time?
       schedule(p); // still open when the time comes?

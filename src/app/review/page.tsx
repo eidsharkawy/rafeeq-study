@@ -30,8 +30,14 @@ export default function ReviewPage() {
   const [data, setData] = useState<ReviewPayload | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const loadKey = activeChild?.id ?? "";
+  const [prevLoadKey, setPrevLoadKey] = useState(loadKey);
+  if (prevLoadKey !== loadKey) {
+    setPrevLoadKey(loadKey);
     setLoading(true);
+  }
+
+  useEffect(() => {
     fetch("/api/review?limit=30&mistakes=1", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((json) => setData(json))

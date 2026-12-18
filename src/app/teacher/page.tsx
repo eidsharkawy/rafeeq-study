@@ -182,92 +182,150 @@ function TeacherContent() {
   const [selectedMembers, setSelectedMembers] = useState<Set<string> | null>(null);
   const [openQuiz, setOpenQuiz] = useState<QuizRow | null>(null);
 
-  const load = useCallback(async (classIdOverride?: string) => {
-    setLoading(true);
-    try {
-      const schoolRes = await fetch("/api/teacher/school", { cache: "no-store" });
-      const schoolJson = await schoolRes.json().catch(() => ({}));
-      if (!schoolRes.ok) {
-        setGate({ code: String(schoolJson.code || ""), error: String(schoolJson.error || "تعذر التحميل") });
-        setTeacherInfo(null);
-        setMembership(null);
-        setData(null);
-        return;
-      }
-      setGate(null);
-      const tInfo = schoolJson.teacher as { id: string; name: string } | undefined;
-      const mState = schoolJson.membership as TeacherSchoolMembership | undefined;
-      setTeacherInfo(tInfo || null);
-      setMembership(mState || null);
+  // The load is split in two: fetchTeacher only talks to the server and
+  // returns an outcome; applyTeacherOutcome performs the state updates.
+  // Effects call fetch+apply (state lands in promise callbacks), while
+  // buttons/actions keep using load() below.
+  type TeacherLoadOutcome = {
+    gate: { code: string; error: string } | null;
+    teacherInfo?: { id: string; name: string } | null;
+    membership?: TeacherSchoolMembership | null;
+    data?: Dashboard | null;
+    selectClassId?: string;
+    clearSubjects?: boolean;
+    bumpReload?: boolean;
+    resetSelection?: boolean;
+    options?: { subjects: SubjectOption[]; bankAvailable: boolean; mixedGrades: boolean };
+  };
 
-      if (!mState || mState.status !== "approved") {
-        setData(null);
-        setSelectedClassId("");
-        setSubjects([]);
-        return;
-      }
+  const fetchTeacher = useCallback(
+    async (classIdOverride?: string): Promise<TeacherLoadOutcome> => {
+      let base: TeacherLoadOutcome = { gate: null };
+      try {
+        const schoolRes = await fetch("/api/teacher/school", { cache: "no-store" });
+        const schoolJson = await schoolRes.json().catch(() => ({}));
+        if (!schoolRes.ok) {
+          return {
+            gate: { code: String(schoolJson.code || ""), error: String(schoolJson.error || "تعذر التحميل") },
+            teacherInfo: null,
+            membership: null,
+            data: null,
+          };
+        }
+        const tInfo = schoolJson.teacher as { id: string; name: string } | undefined;
+        const mState = schoolJson.membership as TeacherSchoolMembership | undefined;
+        base = { gate: null, teacherInfo: tInfo || null, membership: mState || null };
 
-      const wanted = classIdOverride ?? selectedClassId;
-      const res = await fetch(
-        `/api/teacher/class${wanted ? `?class_id=${encodeURIComponent(wanted)}` : ""}`,
-        { cache: "no-store" }
-      );
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        // Fallback if the previously selected class was archived/removed: reload without class_id.
-        if (wanted && res.status === 404) {
-          setSelectedClassId("");
-          const retry = await fetch("/api/teacher/class", { cache: "no-store" });
-          const retryJson = await retry.json().catch(() => ({}));
-          if (retry.ok) {
-            setData(retryJson as Dashboard);
-            const loaded = (retryJson as Dashboard).class;
-            if (loaded) setSelectedClassId(loaded.id);
-            return;
+        if (!mState || mState.status !== "approved") {
+          return { ...base, data: null, selectClassId: "", clearSubjects: true };
+        }
+
+        const wanted = classIdOverride ?? selectedClassId;
+        const res = await fetch(
+          `/api/teacher/class${wanted ? `?class_id=${encodeURIComponent(wanted)}` : ""}`,
+          { cache: "no-store" }
+        );
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          // Fallback if the previously selected class was archived/removed: reload without class_id.
+          let clearedClassId = false;
+          if (wanted && res.status === 404) {
+            clearedClassId = true;
+            const retry = await fetch("/api/teacher/class", { cache: "no-store" });
+            const retryJson = await retry.json().catch(() => ({}));
+            if (retry.ok) {
+              const loaded = (retryJson as Dashboard).class;
+              return { ...base, data: retryJson as Dashboard, selectClassId: loaded ? loaded.id : "" };
+            }
+          }
+          if (json.code === "no_approved_school") {
+            return { ...base, data: null, ...(clearedClassId ? { selectClassId: "" } : {}) };
+          }
+          return {
+            ...base,
+            gate: { code: String(json.code || ""), error: String(json.error || "تعذر التحميل") },
+            data: null,
+            ...(clearedClassId ? { selectClassId: "" } : {}),
+          };
+        }
+        const loadedClass = (json as Dashboard).class;
+        let options: TeacherLoadOutcome["options"];
+        if (loadedClass) {
+          const optRes = await fetch(`/api/teacher/quiz?class_id=${encodeURIComponent(loadedClass.id)}`, {
+            cache: "no-store",
+          });
+          if (optRes.ok) {
+            const opt = await optRes.json();
+            options = {
+              subjects: Array.isArray(opt.subjects) ? opt.subjects : [],
+              bankAvailable: Boolean(opt.bank_available),
+              mixedGrades: Boolean(opt.mixed_grades),
+            };
           }
         }
-        if (json.code === "no_approved_school") {
-          setData(null);
-          return;
-        }
-        setGate({ code: String(json.code || ""), error: String(json.error || "تعذر التحميل") });
-        setData(null);
-        return;
+        return {
+          ...base,
+          data: json as Dashboard,
+          selectClassId: loadedClass ? loadedClass.id : "",
+          bumpReload: true,
+          resetSelection: true,
+          options,
+        };
+      } catch {
+        return { ...base, gate: { code: "", error: "تعذر الاتصال بالسيرفر" } };
       }
-      setData(json as Dashboard);
-      setReloadSeq((n) => n + 1);
+    },
+    [selectedClassId]
+  );
+
+  const applyTeacherOutcome = useCallback((outcome: TeacherLoadOutcome) => {
+    setGate(outcome.gate);
+    if (outcome.teacherInfo !== undefined) setTeacherInfo(outcome.teacherInfo);
+    if (outcome.membership !== undefined) setMembership(outcome.membership);
+    if (outcome.data !== undefined) setData(outcome.data);
+    if (outcome.bumpReload) setReloadSeq((n) => n + 1);
+    if (outcome.resetSelection) {
       setSelectedMembers(null);
       setOpenQuiz(null);
-      const loadedClass = (json as Dashboard).class;
-      if (loadedClass) setSelectedClassId(loadedClass.id);
-      else setSelectedClassId("");
-      if (loadedClass) {
-        const optRes = await fetch(`/api/teacher/quiz?class_id=${encodeURIComponent(loadedClass.id)}`, {
-          cache: "no-store",
-        });
-        if (optRes.ok) {
-          const opt = await optRes.json();
-          setSubjects(Array.isArray(opt.subjects) ? opt.subjects : []);
-          setBankAvailable(Boolean(opt.bank_available));
-          setMixedGrades(Boolean(opt.mixed_grades));
-        }
-      }
-    } catch {
-      setGate({ code: "", error: "تعذر الاتصال بالسيرفر" });
-    } finally {
-      setLoading(false);
     }
-  }, [selectedClassId]);
+    if (outcome.selectClassId !== undefined) setSelectedClassId(outcome.selectClassId);
+    if (outcome.clearSubjects) setSubjects([]);
+    if (outcome.options) {
+      setSubjects(outcome.options.subjects);
+      setBankAvailable(outcome.options.bankAvailable);
+      setMixedGrades(outcome.options.mixedGrades);
+    }
+    setLoading(false);
+  }, []);
+
+  const load = useCallback(
+    async (classIdOverride?: string) => {
+      setLoading(true);
+      applyTeacherOutcome(await fetchTeacher(classIdOverride));
+    },
+    [fetchTeacher, applyTeacherOutcome]
+  );
+
+  const [prevClassKey, setPrevClassKey] = useState(selectedClassId);
+  if (prevClassKey !== selectedClassId) {
+    setPrevClassKey(selectedClassId);
+    setLoading(true);
+  }
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let cancelled = false;
+    fetchTeacher().then((outcome) => {
+      if (!cancelled) applyTeacherOutcome(outcome);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchTeacher, applyTeacherOutcome]);
 
-  useEffect(() => {
-    if (data && selectedMembers === null) {
-      setSelectedMembers(new Set(data.students.map((s) => s.member_id)));
-    }
-  }, [data, selectedMembers]);
+  // Default selection: every student in the class (was an effect on data).
+  if (data && selectedMembers === null) {
+    setSelectedMembers(new Set(data.students.map((s) => s.member_id)));
+  }
 
   const act = async (
     key: string,

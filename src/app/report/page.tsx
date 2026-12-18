@@ -62,9 +62,14 @@ function ReportInner() {
   const [data, setData] = useState<{ child: { name: string; avatar: string; grade_level: string } | null; report: WeeklyReport } | null>(null);
   const [error, setError] = useState("");
 
+  const [prevChildKey, setPrevChildKey] = useState(childId);
+  if (prevChildKey !== childId) {
+    setPrevChildKey(childId);
+    if (childId) setError("");
+  }
+
   useEffect(() => {
     if (!childId) return;
-    setError("");
     fetch(`/api/reports/weekly?childId=${encodeURIComponent(childId)}`, { cache: "no-store" })
       .then(async (r) => {
         const json = await r.json();

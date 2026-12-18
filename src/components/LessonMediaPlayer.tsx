@@ -133,8 +133,22 @@ export function LessonMediaPlayer({
   }, [canManage]);
 
   useEffect(() => {
-    loadUsage();
-  }, [loadUsage, media.length]);
+    if (!canManage) return;
+    let alive = true;
+    fetch("/api/media/usage", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (alive && data) {
+          setUsage({ usedBytes: Number(data.usedBytes || 0), quotaBytes: Number(data.quotaBytes || 0) });
+        }
+      })
+      .catch(() => {
+        // ignore
+      });
+    return () => {
+      alive = false;
+    };
+  }, [canManage, media.length]);
 
   if (media.length === 0 && !canManage) {
     return null;

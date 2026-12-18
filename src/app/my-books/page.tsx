@@ -37,18 +37,40 @@ export default function MyBooksPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
 
+  const activeChildId = activeChild?.id;
+  const fetchGroups = useCallback(() => {
+    const q = activeChildId ? `?childId=${encodeURIComponent(activeChildId)}` : "";
+    return fetch(`/api/my-books${q}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((j) => (j.groups || []) as BookGroup[]);
+  }, [activeChildId]);
+
   const load = useCallback(() => {
     setFailed(false);
-    const q = activeChild?.id ? `?childId=${encodeURIComponent(activeChild.id)}` : "";
-    fetch(`/api/my-books${q}`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((j) => setGroups(j.groups || []))
+    fetchGroups()
+      .then((groups) => setGroups(groups))
       .catch(() => setFailed(true));
-  }, [activeChild?.id]);
+  }, [fetchGroups]);
+
+  const [prevChildKey, setPrevChildKey] = useState(activeChildId ?? "");
+  if (prevChildKey !== (activeChildId ?? "")) {
+    setPrevChildKey(activeChildId ?? "");
+    setFailed(false);
+  }
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let cancelled = false;
+    fetchGroups()
+      .then((groups) => {
+        if (!cancelled) setGroups(groups);
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchGroups]);
 
   const toggle = async (book: BookChoice) => {
     if (busyId) return;

@@ -119,7 +119,9 @@ function CreateForm({ kids, defaultChildId, onCreated, onCancel }: { kids: Child
   const [title, setTitle] = useState("");
   const titleTouchedRef = useRef(false);
   const [childIds, setChildIds] = useState<string[]>(defaultChildId ? [defaultChildId] : []);
-  const [subjects, setSubjects] = useState<SubjectOpt[] | null>(null);
+  // Subjects are tagged with the library they were fetched for: another
+  // library derives back to "not loaded" during render.
+  const [subjectsState, setSubjectsState] = useState<{ key: string; list: SubjectOpt[] } | null>(null);
   const [subjectId, setSubjectId] = useState("");
   const [unitIds, setUnitIds] = useState<string[]>([]);
   const [bankCount, setBankCount] = useState(10);
@@ -132,21 +134,27 @@ function CreateForm({ kids, defaultChildId, onCreated, onCancel }: { kids: Child
   const lib = useMemo(() => kids.find((c) => c.id === childIds[0])?.library_id || "", [kids, childIds]);
   const firstChild = childIds[0] || "";
 
+  const subjects =
+    firstChild && subjectsState && subjectsState.key === lib ? subjectsState.list : null;
+
   useEffect(() => {
-    if (!firstChild) {
-      setSubjects(null);
-      return;
-    }
-    setSubjects(null);
+    if (!firstChild) return;
+    let alive = true;
     fetch(`/api/parent-quizzes/options?childId=${encodeURIComponent(firstChild)}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : { subjects: [] }))
       .then((j) => {
+        if (!alive) return;
         const list = (j.subjects || []) as SubjectOpt[];
-        setSubjects(list);
+        setSubjectsState({ key: lib, list });
         setSubjectId((cur) => (list.some((s) => s.id === cur) ? cur : list.find((s) => s.questions > 0)?.id || list[0]?.id || ""));
         setUnitIds([]);
       })
-      .catch(() => setSubjects([]));
+      .catch(() => {
+        if (alive) setSubjectsState({ key: lib, list: [] });
+      });
+    return () => {
+      alive = false;
+    };
     // the lesson list depends on the library, not on which sibling of the same grade is first
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lib]);
@@ -503,18 +511,37 @@ export function ParentQuizzesTab() {
   const [notice, setNotice] = useState("");
   const [flagBusy, setFlagBusy] = useState(false);
 
-  const load = useCallback(async () => {
+  const fetchQuizzes = useCallback(async () => {
     const res = await fetch("/api/parent-quizzes", { cache: "no-store" }).catch(() => null);
-    if (!res || !res.ok) {
+    if (!res || !res.ok) return null;
+    return (await res.json()) as { quizzes: QuizListItem[]; children: ChildOpt[]; isOwner: boolean; flag?: string };
+  }, []);
+
+  const load = useCallback(async () => {
+    const json = await fetchQuizzes();
+    if (!json) {
       setFailed(true);
       return;
     }
-    setData(await res.json());
+    setData(json);
     setFailed(false);
-  }, []);
+  }, [fetchQuizzes]);
+
   useEffect(() => {
-    load();
-  }, [load]);
+    let alive = true;
+    fetchQuizzes().then((json) => {
+      if (!alive) return;
+      if (!json) {
+        setFailed(true);
+        return;
+      }
+      setData(json);
+      setFailed(false);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [fetchQuizzes]);
 
   const toggleEveryone = async (on: boolean) => {
     const msg = on

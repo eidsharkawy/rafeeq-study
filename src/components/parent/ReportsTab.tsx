@@ -47,23 +47,42 @@ export function ReportsTab() {
   const [msg, setMsg] = useState("");
   const [loadError, setLoadError] = useState("");
 
+  const fetchReports = useCallback(
+    async (sync = false): Promise<Payload> => {
+      const res = await fetch(`/api/content-reports?status=${filter}${sync ? "&sync=1" : ""}`, { cache: "no-store" });
+      if (!res.ok) throw new Error();
+      return (await res.json()) as Payload;
+    },
+    [filter]
+  );
+
   const load = useCallback(
     async (sync = false) => {
       try {
-        const res = await fetch(`/api/content-reports?status=${filter}${sync ? "&sync=1" : ""}`, { cache: "no-store" });
-        if (!res.ok) throw new Error();
-        setData((await res.json()) as Payload);
+        setData(await fetchReports(sync));
         setLoadError("");
       } catch {
         setLoadError("تعذر تحميل البلاغات");
       }
     },
-    [filter]
+    [fetchReports]
   );
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let alive = true;
+    fetchReports()
+      .then((payload) => {
+        if (!alive) return;
+        setData(payload);
+        setLoadError("");
+      })
+      .catch(() => {
+        if (alive) setLoadError("تعذر تحميل البلاغات");
+      });
+    return () => {
+      alive = false;
+    };
+  }, [fetchReports]);
 
   const act = async (key: string, fn: () => Promise<Response>) => {
     setBusy(key);

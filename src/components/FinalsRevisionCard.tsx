@@ -13,23 +13,25 @@ import { useApp } from "./AppProvider";
 /** Today's finals set for the signed-in child (null outside the plan). */
 export function useFinalsSet(): FinalsDaySet | null {
   const { studentAuthenticated, authenticated, activeChild } = useApp();
-  const [set, setSet] = useState<FinalsDaySet | null>(null);
+  // Fetch state is tagged with the key it belongs to: whenever the key
+  // changes (other child / signed out) the derived value falls back to
+  // null during render instead of being cleared inside the effect.
+  const fetchKey =
+    studentAuthenticated && !authenticated ? `child:${activeChild?.id || ""}` : null;
+  const [loaded, setLoaded] = useState<{ key: string; set: FinalsDaySet | null } | null>(null);
 
   useEffect(() => {
-    if (!studentAuthenticated || authenticated) {
-      setSet(null);
-      return;
-    }
+    if (fetchKey === null) return;
     let active = true;
     fetch("/api/finals-revision", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j) => active && setSet((j?.set as FinalsDaySet | null) ?? null))
-      .catch(() => active && setSet(null));
+      .then((j) => active && setLoaded({ key: fetchKey, set: (j?.set as FinalsDaySet | null) ?? null }))
+      .catch(() => active && setLoaded({ key: fetchKey, set: null }));
     return () => {
       active = false;
     };
-  }, [studentAuthenticated, authenticated, activeChild?.id]);
-  return set;
+  }, [fetchKey]);
+  return loaded && loaded.key === fetchKey ? loaded.set : null;
 }
 
 export function FinalsRevisionCard() {

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CheckCircle2, Volume2, XCircle } from "lucide-react";
 import { NewBadge } from "./NewBadge";
 import { RafiqFace } from "./learn/RafiqFace";
@@ -66,12 +66,17 @@ interface Rec {
 }
 /** Browser speech recognition (Arabic), same approach as pronunciation/reading. */
 export function useSpeechRecognition(lang = "ar-EG") {
-  const [supported, setSupported] = useState<boolean | null>(null);
+  // Browser capability is an external (window) value: null on the server
+  // snapshot, the real support flag on the client.
+  const supported = useSyncExternalStore<boolean | null>(
+    () => () => {},
+    () => {
+      const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
+      return Boolean(w.SpeechRecognition || w.webkitSpeechRecognition);
+    },
+    () => null
+  );
   const [listening, setListening] = useState(false);
-  useEffect(() => {
-    const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
-    setSupported(Boolean(w.SpeechRecognition || w.webkitSpeechRecognition));
-  }, []);
   const listen = useCallback((onText: (text: string) => void, onFail?: () => void) => {
     const w = window as unknown as { SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec };
     const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;

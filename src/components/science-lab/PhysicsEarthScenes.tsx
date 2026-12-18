@@ -846,6 +846,7 @@ export function RubberBandScene() {
   const [pullBack, setPullBack] = useState(0); // 0..8
   const [launchedCm, setLaunchedCm] = useState(0);
   const draggingCar = useRef(false);
+  const [isDraggingCar, setIsDraggingCar] = useState(false);
   const svgRef = useRef<SVGSVGElement | null>(null);
 
   const { drag, registerZone, startDrag } = useLabDrag({
@@ -871,6 +872,7 @@ export function RubberBandScene() {
     const up = () => {
       if (!draggingCar.current) return;
       draggingCar.current = false;
+      setIsDraggingCar(false);
       if (pullBack > 0) {
         const cm = Math.round(bands * pullBack * 11);
         setLaunchedCm(cm);
@@ -917,6 +919,7 @@ export function RubberBandScene() {
           className="w-full h-36 touch-none select-none cursor-ew-resize"
           onPointerDown={() => {
             draggingCar.current = true;
+            setIsDraggingCar(true);
             play("tap");
           }}
         >
@@ -934,7 +937,7 @@ export function RubberBandScene() {
               strokeDasharray="4 2"
             />
           ))}
-          <g style={{ transform: `translateX(${carX - 96}px)`, transition: draggingCar.current ? "none" : "transform 500ms ease-out" }}>
+          <g style={{ transform: `translateX(${carX - 96}px)`, transition: isDraggingCar ? "none" : "transform 500ms ease-out" }}>
             <rect x="96" y="74" width="40" height="18" rx="5" fill="#7A4FB5" />
             <circle cx="106" cy="96" r="5" fill="#1F242B" />
             <circle cx="126" cy="96" r="5" fill="#1F242B" />
