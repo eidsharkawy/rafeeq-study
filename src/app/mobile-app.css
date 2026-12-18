@@ -1,0 +1,161 @@
+/*
+ * Rafiq mobile/tablet "app" layer (< xl, i.e. below 1280px).
+ *
+ * Imported from AppShell + FloatingCompanion (client components) so
+ * globals.css stays untouched. Everything here is scoped to phone /
+ * tablet widths or to the new home-dashboard hooks, and colors come
+ * from the theme variables (--bg-*, --ink-*, --accent-*, --border-*)
+ * so light/dark and the retro/cartoon/anime student themes keep
+ * working exactly as globals.css defines them. RTL-safe: logical
+ * properties only (inset-inline-*, margin-inline, padding-inline).
+ */
+
+/* ---------- Bottom navigation: floating app dock ---------- */
+@media (max-width: 1279.98px) {
+  .rafiq-bottom-nav {
+    inset-inline: 10px;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    border: 1.5px solid var(--border-warm);
+    border-radius: 22px;
+    box-shadow:
+      0 10px 28px -10px rgba(31, 36, 43, 0.35),
+      0 2px 0 0 rgba(31, 36, 43, 0.06);
+  }
+  .rafiq-bottom-nav a {
+    border-radius: 16px;
+  }
+
+  /* Slim app header: one quiet line, no website chrome. */
+  .rafiq-topbar {
+    box-shadow: 0 1px 0 0 var(--border-warm);
+  }
+}
+
+/* ---------- Folded sections (details) ---------- */
+.rafiq-fold > summary {
+  list-style: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.rafiq-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* ---------- Home subjects: short visual cards ----------
+ * The subjects node itself is rendered by the home page (outside this
+ * redesign's file scope), so its tall stacked cards are compacted
+ * here through the .rafiq-home-subjects wrapper MyStudyHome puts
+ * around it: 2 columns on phones, 3 on small tablets, 4 on large
+ * tablets; descriptions and stat pills fold away on phones so the
+ * first screen reaches real subjects. xl+ keeps the desktop cards.
+ */
+@media (max-width: 1279.98px) {
+  /* The "add sources" row: keep the button, drop the explainer line. */
+  .rafiq-home-subjects > div:first-child {
+    margin-bottom: 10px;
+  }
+  .rafiq-home-subjects > div:first-child > p {
+    display: none;
+  }
+
+  /* Word-search card: slimmer, still one tap away. */
+  .rafiq-home-subjects > section.tactile-card {
+    margin-bottom: 12px;
+    padding: 10px;
+  }
+
+  /* Subject grid (identified by its folder-card children, so other
+     grids inside the node — tools, search hits — are untouched). */
+  .rafiq-home-subjects .grid:has(> div > a[href^="/folder/"]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .rafiq-home-subjects a[href^="/folder/"].tactile-card {
+    padding: 12px 12px 38px;
+    gap: 8px;
+    min-height: 112px;
+    border-radius: 20px;
+  }
+  .rafiq-home-subjects a[href^="/folder/"] h3 {
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  /* Long description + stat pills: folded on phones. */
+  .rafiq-home-subjects a[href^="/folder/"] > p {
+    display: none;
+  }
+  .rafiq-home-subjects a[href^="/folder/"] > div:last-child {
+    display: none;
+  }
+  /* Explorer heading block: tighter, subtitle folded on phones. */
+  .rafiq-home-subjects section.space-y-4 {
+    margin-top: 2px;
+  }
+  .rafiq-home-subjects section.space-y-4 h2 {
+    font-size: 17px;
+  }
+  /* Grade tabs row: tighter under the search card. */
+  .rafiq-home-subjects > div.overflow-x-auto {
+    margin-bottom: 10px;
+    padding-bottom: 4px;
+  }
+}
+
+@media (max-width: 639.98px) {
+  /* Explorer subtitle / shared-library note fold away on phones. */
+  .rafiq-home-subjects section.space-y-4 > div:first-child p {
+    display: none;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1279.98px) {
+  .rafiq-home-subjects .grid:has(> div > a[href^="/folder/"]) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  /* Tablets have room for the stat pills again (still no description). */
+  .rafiq-home-subjects a[href^="/folder/"] > div:last-child {
+    display: flex;
+    padding-top: 8px;
+  }
+  .rafiq-home-subjects a[href^="/folder/"].tactile-card {
+    padding-bottom: 44px;
+    min-height: 132px;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  .rafiq-home-subjects .grid:has(> div > a[href^="/folder/"]) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Floating companion on question screens ----------
+ * When a question prompt is on screen the companion shrinks hard
+ * toward its corner (inline-end = left in RTL) so it never covers
+ * answer options or the next button; encouragement bubbles still
+ * show, just smaller. Timed exams already hide him entirely
+ * (shouldShowCompanion).
+ */
+body:has(.rafiq-question-prompt) .rafiq-floating-companion {
+  transform: scale(0.6);
+  transform-origin: bottom left;
+  opacity: 0.92;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rafiq-floating-companion {
+    transition: transform 0.25s ease, opacity 0.25s ease;
+  }
+}
+
+/* Subject card inner row: title gets the width, meta label + arrow fold. */
+@media (max-width: 1279.98px) {
+  .rafiq-home-subjects a[href^="/folder/"] > div:first-child { min-width: 0; }
+  .rafiq-home-subjects a[href^="/folder/"] > div:first-child > div { min-width: 0; gap: 8px; }
+  .rafiq-home-subjects a[href^="/folder/"] > div:first-child > div > div { min-width: 0; }
+  .rafiq-home-subjects a[href^="/folder/"] > div:first-child > div > div > div:first-child { display: none; }
+  .rafiq-home-subjects a[href^="/folder/"] > div:first-child > span { display: none; }
+  .rafiq-home-subjects a[href^="/folder/"] h3 {
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  }
+}

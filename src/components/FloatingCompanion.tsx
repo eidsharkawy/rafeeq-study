@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { EyeOff, Maximize2, Minimize2, Sparkles, Store, X } from "lucide-react";
 import { useApp } from "./AppProvider";
+import "@/app/mobile-app.css";
 import { RafiqAvatar } from "./learn/RafiqAvatar";
 import { NewBadge } from "./NewBadge";
 import {
@@ -37,8 +38,9 @@ const IDLE_COOLDOWN_MS = 10 * 60_000;
  * answer (via RafiqFace mood events), on task completion, when idle,
  * and before exams. The bubble fades by itself; the child can shrink
  * him or hide him (saved per child on the server), and a tiny restore
- * button stays so hiding is never a dead end. He sits above the mobile
- * bottom nav, below headers/modals, and never blocks the page —
+ * button stays so hiding is never a dead end. He sits small above the
+ * floating bottom dock, below headers/modals, shrinks hard on question
+ * screens (mobile-app.css :has rule), and never blocks the page —
  * only Rafiq himself and his bubble/menu take pointer events.
  */
 export function FloatingCompanion() {
@@ -157,7 +159,7 @@ export function FloatingCompanion() {
         title="إظهار رفيق"
         aria-label="إظهار رفيق"
         data-testid="rafiq-companion-restore"
-        className="rafiq-floating-companion no-print fixed end-3 bottom-[calc(98px+env(safe-area-inset-bottom,0px))] xl:bottom-5 z-30 flex h-10 w-10 items-center justify-center rounded-full border border-[#E4D9C8] bg-[#FFFDF9]/90 text-[#C44A20] shadow-md opacity-70 transition-opacity hover:opacity-100 cursor-pointer"
+        className="rafiq-floating-companion no-print fixed end-3 bottom-[calc(92px+env(safe-area-inset-bottom,0px))] xl:bottom-5 z-30 flex h-11 w-11 items-center justify-center rounded-full border border-[#E4D9C8] bg-[#FFFDF9]/90 text-[#C44A20] shadow-md opacity-70 transition-opacity hover:opacity-100 cursor-pointer"
       >
         <Sparkles className="h-5 w-5" />
       </button>
@@ -168,20 +170,20 @@ export function FloatingCompanion() {
   return (
     <div
       data-testid="rafiq-companion"
-      className="rafiq-floating-companion no-print pointer-events-none fixed end-3 sm:end-4 bottom-[calc(96px+env(safe-area-inset-bottom,0px))] xl:bottom-5 z-30 flex flex-col items-end gap-1 max-w-[calc(100vw-24px)]"
+      className="rafiq-floating-companion no-print pointer-events-none fixed end-3 sm:end-4 bottom-[calc(90px+env(safe-area-inset-bottom,0px))] xl:bottom-5 z-30 flex flex-col items-end gap-1 max-w-[calc(100vw-24px)]"
     >
       {message && (
         <div
           role="status"
           data-testid="rafiq-companion-bubble"
-          className="pointer-events-auto relative flex items-start gap-2 max-w-[min(228px,calc(100vw-24px))] rounded-2xl rounded-ee-md border border-[#E4D9C8] bg-[#FFFDF9] ps-3 pe-2 py-2 text-[13px] font-extrabold leading-snug text-[#1F242B] shadow-lg"
+          className="pointer-events-auto relative flex items-start gap-2 max-w-[min(200px,calc(100vw-24px))] sm:max-w-[228px] rounded-2xl rounded-ee-md border border-[#E4D9C8] bg-[#FFFDF9] ps-3 pe-2 py-2 text-[12px] sm:text-[13px] font-extrabold leading-snug text-[#1F242B] shadow-lg"
         >
           <span className="min-w-0 flex-1 break-words pt-0.5">{message}</span>
           <button
             type="button"
             aria-label="إخفاء الرسالة"
             onClick={() => setMessage("")}
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F2EADB] text-[#5C6370] hover:text-[#1F242B] cursor-pointer"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F2EADB] text-[#5C6370] hover:text-[#1F242B] cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -196,7 +198,7 @@ export function FloatingCompanion() {
               setCompanionMode(mini ? "full" : "mini");
               setMenuOpen(false);
             }}
-            className="flex min-h-[40px] items-center gap-2 rounded-xl px-3 text-[13px] font-extrabold text-[#1F242B] hover:bg-[#FAF6EE] cursor-pointer"
+            className="flex min-h-[44px] items-center gap-2 rounded-xl px-3 text-[13px] font-extrabold text-[#1F242B] hover:bg-[#FAF6EE] cursor-pointer"
           >
             {mini ? <Maximize2 className="h-4 w-4" /> : <Minimize2 className="h-4 w-4" />}
             {mini ? "كبّر رفيق" : "صغّر رفيق"}
@@ -204,7 +206,7 @@ export function FloatingCompanion() {
           <Link
             href="/store"
             onClick={() => setMenuOpen(false)}
-            className="flex min-h-[40px] items-center gap-2 rounded-xl px-3 text-[13px] font-extrabold text-[#1F242B] hover:bg-[#FAF6EE]"
+            className="flex min-h-[44px] items-center gap-2 rounded-xl px-3 text-[13px] font-extrabold text-[#1F242B] hover:bg-[#FAF6EE]"
           >
             <Store className="h-4 w-4" />
             لبّس رفيق من المتجر <NewBadge featureId="store" />
@@ -216,7 +218,7 @@ export function FloatingCompanion() {
               setMenuOpen(false);
               setMessage("");
             }}
-            className="flex min-h-[40px] items-center gap-2 rounded-xl px-3 text-[13px] font-extrabold text-[#5C6370] hover:bg-[#FAF6EE] cursor-pointer"
+            className="flex min-h-[44px] items-center gap-2 rounded-xl px-3 text-[13px] font-extrabold text-[#5C6370] hover:bg-[#FAF6EE] cursor-pointer"
           >
             <EyeOff className="h-4 w-4" />
             اخفي رفيق مؤقتاً
@@ -236,13 +238,13 @@ export function FloatingCompanion() {
             setMenuOpen(true);
           }
         }}
-        className="pointer-events-auto cursor-pointer rounded-full pt-3 transition-transform hover:scale-105 active:scale-95"
+        className="pointer-events-auto cursor-pointer rounded-full min-h-[44px] min-w-[44px] flex items-end justify-center transition-transform hover:scale-105 active:scale-95"
       >
         <RafiqAvatar
           mood={mood}
           bob={!mini && !message}
           pose={message && !mini ? "encourage" : undefined}
-          className={mini ? "w-10 sm:w-11" : "w-12 sm:w-16 xl:w-[72px]"}
+          className={mini ? "w-8 sm:w-9 xl:w-11" : "w-10 sm:w-12 xl:w-16"}
         />
       </button>
     </div>

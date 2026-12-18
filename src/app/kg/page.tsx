@@ -8,6 +8,7 @@ import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { KgStars } from "@/components/kg/KgStars";
 import { kgArithmeticHref, type KgTrack } from "@/lib/kg-engine";
+import "../mobile-screens.css";
 
 interface KgMapUnit {
   id: string;
@@ -39,19 +40,27 @@ interface KgMapResponse {
   isPreview: boolean;
 }
 
-const TRACK_SECTIONS: Array<{ track: KgTrack; title: string; emoji: string }> = [
-  { track: "ar_book", title: "كتاب العربي (صور وحروف)", emoji: "📗" },
-  { track: "math_book", title: "رياضيات: عدّ وجمع وطرح بالصور", emoji: "🧮" },
-  { track: "en_book", title: "كتاب الإنجليزي (صور واختيارات)", emoji: "📘" },
-  { track: "ar_letters", title: "الحروف العربية", emoji: "🌙" },
-  { track: "en_letters", title: "الحروف الإنجليزية", emoji: "🔤" },
-  { track: "numbers", title: "الأرقام والعدّ", emoji: "🔢" },
-  { track: "ar_words", title: "كلمات عربية", emoji: "🐱" },
-  { track: "en_words", title: "كلمات إنجليزية", emoji: "✨" },
-  { track: "colors", title: "الألوان", emoji: "🎨" },
-  { track: "shapes", title: "الأشكال", emoji: "🔺" },
+/* `title` is the full section name; `short` is the one-word label on the
+   swipeable filter card (full name stays in aria-label/title). */
+const TRACK_SECTIONS: Array<{ track: KgTrack; title: string; short: string; emoji: string }> = [
+  { track: "ar_book", title: "كتاب العربي (صور وحروف)", short: "عربي", emoji: "📗" },
+  { track: "math_book", title: "رياضيات: عدّ وجمع وطرح بالصور", short: "رياضيات", emoji: "🧮" },
+  { track: "en_book", title: "كتاب الإنجليزي (صور واختيارات)", short: "إنجليزي", emoji: "📘" },
+  { track: "ar_letters", title: "الحروف العربية", short: "حروف عربي", emoji: "🌙" },
+  { track: "en_letters", title: "الحروف الإنجليزية", short: "حروف إنجليزي", emoji: "🔤" },
+  { track: "numbers", title: "الأرقام والعدّ", short: "أرقام", emoji: "🔢" },
+  { track: "ar_words", title: "كلمات عربية", short: "كلمات عربي", emoji: "🐱" },
+  { track: "en_words", title: "كلمات إنجليزية", short: "كلمات إنجليزي", emoji: "✨" },
+  { track: "colors", title: "الألوان", short: "ألوان", emoji: "🎨" },
+  { track: "shapes", title: "الأشكال", short: "أشكال", emoji: "🔺" },
 ];
 
+/**
+ * «عالم رياض الأطفال» for a small child on a phone: giant coloured
+ * picture buttons, a swipeable row of filter cards instead of a long
+ * wrapped text list, and units as a two-column picture grid. Text is
+ * kept to the minimum a KG child (or the parent beside them) needs.
+ */
 function KgMapInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -97,7 +106,7 @@ function KgMapInner() {
 
   if (status === "loading") {
     return (
-      <div className="tactile-card rounded-3xl p-8 text-center text-base font-extrabold text-[#5C6370]">
+      <div className="tactile-card rounded-3xl p-8 text-center text-base font-extrabold text-[var(--ink-muted)]">
         جاري فتح خريطة رياض الأطفال... 🦉
       </div>
     );
@@ -107,7 +116,7 @@ function KgMapInner() {
     return (
       <div className="tactile-card rounded-3xl p-8 text-center space-y-4">
         <div className="text-5xl">🦉</div>
-        <h1 className="text-xl font-extrabold text-[#1F242B]">
+        <h1 className="text-xl font-extrabold text-[var(--ink-primary)]">
           {status === "notfound" ? "غير موجود" : "تعذر تحميل المحتوى"}
         </h1>
         <Link
@@ -128,163 +137,124 @@ function KgMapInner() {
   );
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="tactile-card rounded-3xl p-5 sm:p-6 bg-gradient-to-l from-[#FFFDF9] to-[#FAF1DC] border-2 border-[#E6A817]/35 space-y-4">
+    <div className="ms-page space-y-4 pb-4">
+      {/* Header: owl + name + stars, then the filter cards */}
+      <div className="tactile-card ms-kg-head">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3 min-w-0">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <span className="text-3xl sm:text-4xl leading-none shrink-0">🦉</span>
-              <div className="min-w-0">
-                <h1 className="text-lg sm:text-2xl font-extrabold text-[#1F242B] leading-snug">
-                  عالم رياض الأطفال — {data.grade}
-                </h1>
-                <p className="text-xs sm:text-sm font-bold text-[#5C6370]">
-                  اختار وحدة واضغط عشان نبدأ اللعب فوراً!
-                </p>
-              </div>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="text-4xl leading-none shrink-0" aria-hidden="true">🦉</span>
+            <div className="min-w-0">
+              <h1 className="ms-head-title ms-clamp2">عالم رياض الأطفال</h1>
+              <p className="ms-head-sub">{data.grade} — يلا نلعب! 🎈</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            {data.isPreview ? (
-              <div className="inline-flex rounded-2xl bg-[#F2EADB] p-1 border border-[#E4D9C8]">
-                <button
-                  type="button"
-                  onClick={() => router.push("/kg?library=lib:kg1")}
-                  className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer ${
-                    data.library_id === "lib:kg1"
-                      ? "bg-[#C44A20] text-[#FFFDF9]"
-                      : "text-[#5C6370]"
-                  }`}
-                >
-                  KG1
-                </button>
-                <button
-                  type="button"
-                  onClick={() => router.push("/kg?library=lib:kg2")}
-                  className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer ${
-                    data.library_id === "lib:kg2"
-                      ? "bg-[#146B5E] text-[#FFFDF9]"
-                      : "text-[#5C6370]"
-                  }`}
-                >
-                  KG2
-                </button>
-              </div>
-            ) : (
-              <div className="px-4 py-2 rounded-2xl bg-[#FFFDF9] border border-[#E4D9C8] flex items-center gap-2 text-sm font-extrabold text-[#1F242B]">
-                <Star className="w-5 h-5 fill-[#E6A817] text-[#E6A817]" />
-                <span>
-                  {data.total_stars} / {data.max_stars}
-                </span>
-              </div>
-            )}
-          </div>
+          {data.isPreview ? (
+            <div className="ms-kg-switch" role="group" aria-label="اختيار المستوى">
+              <button
+                type="button"
+                onClick={() => router.push("/kg?library=lib:kg1")}
+                aria-pressed={data.library_id === "lib:kg1"}
+              >
+                KG1
+              </button>
+              <button
+                type="button"
+                onClick={() => router.push("/kg?library=lib:kg2")}
+                aria-pressed={data.library_id === "lib:kg2"}
+              >
+                KG2
+              </button>
+            </div>
+          ) : (
+            <div className="ms-kg-chip" aria-label={`نجومك ${data.total_stars} من ${data.max_stars}`}>
+              <Star className="w-5 h-5 fill-[#E6A817] text-[#E6A817]" aria-hidden="true" />
+              <span>
+                {data.total_stars} / {data.max_stars}
+              </span>
+            </div>
+          )}
         </div>
 
         {data.isPreview && (
-          <div className="rounded-2xl px-4 py-2 bg-[#2457A7]/10 border border-[#2457A7]/25 text-xs font-extrabold text-[#2457A7] text-center">
+          <div className="mt-3 rounded-2xl px-4 py-2 bg-[color-mix(in_srgb,var(--accent-cobalt)_12%,var(--bg-surface))] border border-[color-mix(in_srgb,var(--accent-cobalt)_35%,transparent)] text-xs font-extrabold text-[var(--accent-cobalt)] text-center">
             معاينة — لا يتم تسجيل التقدم
           </div>
         )}
 
-        {/* Track filter pills */}
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Track filter cards: one swipeable row of picture cards */}
+        <div className="ms-kg-filters mt-2" role="group" aria-label="تصفية الوحدات">
           <button
             type="button"
             onClick={() => setSelectedTrack("all")}
             aria-pressed={selectedTrack === "all"}
-            className={`min-h-[44px] px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
-              selectedTrack === "all"
-                ? "bg-[#1F242B] text-[#FFFDF9]"
-                : "bg-[#FFFDF9] border border-[#E4D9C8] text-[#5C6370]"
-            }`}
+            className="ms-kg-filter"
           >
-            <Rainbow className="w-4 h-4 shrink-0" aria-hidden="true" /> الكل
+            <span className="ms-kg-filter-emoji" aria-hidden="true">
+              <Rainbow className="w-6 h-6 mx-auto" />
+            </span>
+            <span className="ms-kg-filter-label">الكل</span>
           </button>
           {TRACK_SECTIONS.map((s) => (
             <button
               key={s.track}
               type="button"
               onClick={() => setSelectedTrack(s.track)}
-              className={`min-h-[44px] px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                selectedTrack === s.track
-                  ? "bg-[#146B5E] text-[#FFFDF9]"
-                  : "bg-[#FFFDF9] border border-[#E4D9C8] text-[#1F242B]"
-              }`}
+              aria-pressed={selectedTrack === s.track}
+              aria-label={s.title}
+              title={s.title}
+              className="ms-kg-filter"
             >
-              <span>{s.emoji}</span>
-              <span>{s.title}</span>
+              <span className="ms-kg-filter-emoji" aria-hidden="true">{s.emoji}</span>
+              <span className="ms-kg-filter-label">{s.short}</span>
             </button>
           ))}
         </div>
       </div>
 
-      {/* Picture addition/subtraction: one tap from the KG map */}
-      <Link
-        href={kgArithmeticHref(data.library_id)}
-        className="tactile-card tactile-card-interactive rounded-3xl p-4 sm:p-5 bg-gradient-to-l from-[#2457A7]/12 to-[#FFFDF9] border-2 border-[#2457A7]/40 flex flex-wrap items-center justify-between gap-3"
-      >
-        <div className="flex items-center gap-3 min-w-0">
-          <span className="w-14 h-14 rounded-2xl bg-[#2457A7]/15 text-3xl flex items-center justify-center shrink-0" aria-hidden="true">
-            ➕➖
+      {/* The two big play doors */}
+      <div className="ms-kg-doors">
+        <Link
+          href={kgArithmeticHref(data.library_id)}
+          aria-label="تدريب الجمع والطرح بالصور"
+          className="ms-kg-door"
+          style={{ "--door": "#2457A7" } as React.CSSProperties}
+        >
+          <span className="ms-kg-door-icon" aria-hidden="true">➕➖</span>
+          <span className="ms-kg-door-label ms-clamp2">جمع وطرح بالصور</span>
+        </Link>
+        <Link
+          href={data.isPreview ? `/kg/write?library=${data.library_id}` : "/kg/write"}
+          aria-label="سبورة تعلّم الكتابة بخط اليد"
+          className="ms-kg-door"
+          style={{ "--door": "#146B5E" } as React.CSSProperties}
+        >
+          <span className="ms-kg-door-icon" aria-hidden="true">
+            <NotebookPen className="w-8 h-8" />
           </span>
-          <div className="min-w-0">
-            <div className="text-base sm:text-lg font-extrabold text-[#1F242B]">
-              تدريب الجمع والطرح بالصور
-            </div>
-            <div className="text-xs sm:text-sm font-bold text-[#5C6370]">
-              مسائل كثيرة متدرجة: عدّ الصور واختر الإجابة — اضغط وابدأ فوراً
-            </div>
-          </div>
-        </div>
-        <span className="tactile-btn min-h-[48px] px-5 py-2.5 rounded-2xl text-sm font-extrabold shrink-0 inline-flex items-center gap-2 bg-[#2457A7] text-[#FFFDF9]">
-          ابدأ الجمع والطرح ▶
-        </span>
-      </Link>
-
-      {/* Dedicated Handwriting Studio Banner */}
-      <Link
-        href={data.isPreview ? `/kg/write?library=${data.library_id}` : "/kg/write"}
-        className="tactile-card tactile-card-interactive rounded-3xl p-4 sm:p-5 bg-gradient-to-l from-[#146B5E]/10 to-[#FFFDF9] border-2 border-[#146B5E]/30 flex flex-wrap items-center justify-between gap-3"
-      >
-        <div className="flex items-center gap-3 min-w-0">
-          <span className="w-14 h-14 rounded-2xl bg-[#146B5E]/15 text-[#146B5E] flex items-center justify-center shrink-0">
-            <NotebookPen className="w-7 h-7" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <div className="text-base sm:text-lg font-extrabold text-[#1F242B]">
-              سبورة تعلّم الكتابة بخط اليد
-            </div>
-            <div className="text-xs sm:text-sm font-bold text-[#5C6370]">
-              ارسم واكتب الحروف والأرقام والكلمات بإصبعك على الشاشة أو بالماوس
-            </div>
-          </div>
-        </div>
-        <span className="tactile-btn tactile-btn-teal min-h-[48px] px-5 py-2.5 rounded-2xl text-sm font-extrabold shrink-0 inline-flex items-center gap-2">
-          <NotebookPen className="w-4 h-4" aria-hidden="true" /> افتح السبورة
-        </span>
-      </Link>
+          <span className="ms-kg-door-label ms-clamp2">سبورة الكتابة ✏️</span>
+        </Link>
+      </div>
 
       {data.units.length === 0 ? (
-        <div className="tactile-card rounded-3xl p-8 text-center text-sm font-bold text-[#5C6370]">
+        <div className="tactile-card rounded-3xl p-8 text-center text-sm font-bold text-[var(--ink-muted)]">
           لم يتم استيراد وحدات رياض الأطفال بعد.
         </div>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-5">
           {visibleSections.map((sec) => {
             const units = data.units.filter((u) => u.track === sec.track);
             if (units.length === 0) return null;
 
             return (
-              <section key={sec.track} className="space-y-3">
-                <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B] flex items-center gap-2 px-1">
-                  <span className="text-2xl leading-none">{sec.emoji}</span>
-                  <span>{sec.title}</span>
+              <section key={sec.track} className="space-y-2.5">
+                <h2 className="ms-section-head" style={{ fontSize: 16 }}>
+                  <span className="text-[22px] leading-none shrink-0" aria-hidden="true">{sec.emoji}</span>
+                  <span className="truncate">{sec.title}</span>
+                  <span className="ms-count">{units.length}</span>
                 </h2>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                <div className="ms-kg-units">
                   {units.map((u) => {
                     const isNext = u.id === nextUnfinishedId;
                     const avgStars =
@@ -296,36 +266,26 @@ function KgMapInner() {
                       <Link
                         key={u.id}
                         href={`/kg/${encodeURIComponent(u.id)}`}
-                        className={`tactile-card tactile-card-interactive min-h-[104px] rounded-3xl p-4 flex items-center gap-3.5 bg-[#FFFDF9] border-2 ${
-                          u.progress.completed
-                            ? "border-[#146B5E]/40"
-                            : isNext
-                              ? "border-[#C44A20]"
-                              : "border-[#E4D9C8]"
-                        }`}
+                        data-state={u.progress.completed ? "done" : isNext ? "next" : undefined}
+                        aria-label={`${u.title} — ${u.subtitle}`}
+                        title={u.subtitle}
+                        className="ms-kg-unit"
                       >
-                        <div
-                          className={`w-16 h-16 rounded-2xl flex items-center justify-center text-3xl shrink-0 border border-[#E4D9C8] ${
-                            isNext ? "motion-safe:animate-bounce" : ""
-                          }`}
-                          style={{ backgroundColor: `${u.color}1A` }}
+                        {isNext && <span className="ms-kg-next-chip">التالي ▶</span>}
+                        <span
+                          className={`ms-kg-unit-icon ${isNext ? "motion-safe:animate-bounce" : ""}`}
+                          style={{ backgroundColor: `${u.color}26` }}
+                          aria-hidden="true"
                         >
                           {u.icon}
-                        </div>
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <div className="font-extrabold text-base text-[#1F242B] truncate">
-                            {u.title}
-                          </div>
-                          <div className="text-xs font-bold text-[#5C6370] truncate">
-                            {u.subtitle}
-                          </div>
-                          <div className="flex items-center justify-between gap-2 pt-0.5">
-                            <KgStars stars={avgStars} size="sm" />
-                            <span className="text-[11px] font-extrabold text-[#5C6370]">
-                              {u.progress.done} / {u.progress.total}
-                            </span>
-                          </div>
-                        </div>
+                        </span>
+                        <span className="ms-kg-unit-title ms-clamp2">{u.title}</span>
+                        <span className="ms-kg-unit-progress">
+                          <KgStars stars={avgStars} size="sm" />
+                          <span>
+                            {u.progress.done} / {u.progress.total}
+                          </span>
+                        </span>
                       </Link>
                     );
                   })}
@@ -344,7 +304,7 @@ export default function KgMapPage() {
     <AppShell>
       <Suspense
         fallback={
-          <div className="tactile-card rounded-3xl p-8 text-center text-base font-extrabold text-[#5C6370]">
+          <div className="tactile-card rounded-3xl p-8 text-center text-base font-extrabold text-[var(--ink-muted)]">
             جاري التحميل... 🦉
           </div>
         }

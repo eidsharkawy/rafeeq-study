@@ -217,8 +217,8 @@ export default function HomePage() {
   if (isKgStudent) {
     return (
       <AppShell>
-        <section className="tactile-card rounded-3xl p-5 sm:p-7 mb-6 bg-gradient-to-l from-[#FFFDF9] to-[#FAF1DC] border-2 border-[#E6A817]/35 flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-2">
+        <section className="tactile-card rounded-3xl p-4 sm:p-5 mb-4 bg-gradient-to-l from-[#FFFDF9] to-[#FAF1DC] border-2 border-[#E6A817]/35 flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#146B5E]/12 text-xs font-extrabold text-[#146B5E]">
               <Sparkles className="w-3.5 h-3.5" />
               <span>{activeChild?.grade_level || "KG"}</span>
@@ -227,9 +227,7 @@ export default function HomePage() {
               {activeChild?.avatar && <ChildAvatarBadge avatar={activeChild.avatar} size="lg" />}
               <span>أهلاً يا {activeChild?.name || settings.childName}!</span>
             </h1>
-            <p className="text-sm font-bold text-[#5C6370]">
-              اختار عالم الألعاب أو افتح سبورة الكتابة واجمع النجوم كل يوم!
-            </p>
+            <p className="text-sm font-bold text-[#5C6370]">يلا نلعب ونجمع النجوم! ⭐</p>
           </div>
           <div className="px-5 py-3.5 rounded-2xl bg-[#FFFDF9] border-2 border-[#E4D9C8] flex items-center gap-3">
             <div className="w-11 h-11 rounded-2xl bg-[#E6A817]/15 text-[#B87D00] flex items-center justify-center">
@@ -243,10 +241,15 @@ export default function HomePage() {
         </section>
 
         <KgHomeCard />
-        <CertificatesCard />
-        <LevelsMapCard />
-        <GamificationPanel />
         <ParentQuizzesCard />
+        <details className="tactile-card rounded-3xl p-4 mt-4">
+          <summary className="min-h-[48px] flex items-center cursor-pointer text-base font-extrabold text-[#1F242B]">🏆 شهاداتي ومستواي</summary>
+          <div className="pt-3 space-y-4">
+            <CertificatesCard />
+            <LevelsMapCard />
+            <GamificationPanel />
+          </div>
+        </details>
       </AppShell>
     );
   }
