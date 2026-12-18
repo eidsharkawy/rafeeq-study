@@ -2706,3 +2706,92 @@ body:has(.smart-bank-layout) .rafiq-guided-tour { display: none; }
   }
   .smart-bank-layout .sb-feedback > div { box-shadow: 0 8px 24px rgba(31, 36, 43, 0.18); }
 }
+
+/* ===== إحساس تطبيق جوال أصلي (2026-12-18) =====
+   طبقة فوق نفس الكود: شريط علوي مدمج، تنقل سفلي بحبة نشطة،
+   انتقالات شاشات، لمس فوري، وإيقاع كروت تطبيق على الجوال
+   واستغلال عرض التابلت. الديسكتوب ما يتكسرش. */
+html { -webkit-tap-highlight-color: transparent; }
+body { overscroll-behavior-y: none; }
+button, a, [role="button"] { touch-action: manipulation; }
+
+/* انتقال ناعم بين الشاشات */
+@keyframes rafiq-page-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.rafiq-page-enter { animation: rafiq-page-in 240ms ease-out both; }
+
+/* لمس فوري: الكروت والأزرار تستجيب تحت الصباع */
+@media (hover: none) {
+  button:active, a:active, [role="button"]:active {
+    transform: scale(0.98);
+    transition: transform 90ms ease-out;
+  }
+}
+
+/* شريط علوي مدمج بإحساس تطبيق على الجوال والتابلت */
+@media (max-width: 1279px) {
+  .rafiq-topbar {
+    padding-top: env(safe-area-inset-top, 0px);
+    box-shadow: 0 1px 12px rgba(31, 36, 43, 0.06);
+  }
+  .rafiq-topbar-inner { height: 56px !important; }
+  .rafiq-main { padding-top: 14px !important; }
+}
+
+/* تنقل سفلي: حبة نشطة واضحة ومساحة آمنة وظل تطبيق */
+.rafiq-bottom-nav {
+  box-shadow: 0 -6px 24px rgba(31, 36, 43, 0.10);
+  border-top-left-radius: 20px;
+  border-top-right-radius: 20px;
+}
+.rafiq-bottom-nav-item { min-height: 56px; border-radius: 16px; }
+.rafiq-bottom-nav-item[data-active="true"]::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  width: 44px;
+  height: 30px;
+  border-radius: 999px;
+  background: rgba(196, 74, 32, 0.14);
+  z-index: -1;
+}
+.rafiq-bottom-nav-item .rafiq-bottom-nav-icon { width: 23px; height: 23px; }
+.rafiq-bottom-nav-item[data-active="true"] .rafiq-bottom-nav-icon { transform: translateY(-1px) scale(1.08); }
+.rafiq-bottom-nav-label { font-size: 11px; font-weight: 700; line-height: 14px; }
+
+/* مؤشر السحب للتحديث */
+.rafiq-pull-refresh {
+  position: fixed;
+  top: calc(64px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  z-index: 45;
+  width: 40px; height: 40px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 999px;
+  background: #FFFDF9;
+  color: #C44A20;
+  border: 1px solid #E4D9C8;
+  box-shadow: 0 8px 24px rgba(31, 36, 43, 0.18);
+  pointer-events: none;
+}
+
+/* إيقاع كروت تطبيق على الجوال: حواف أنعم ومسافات أقصر */
+@media (max-width: 767px) {
+  .rafiq-main { padding-inline: 14px !important; }
+  .rafiq-main [class*="rounded-["] { scroll-margin-top: 72px; }
+}
+
+/* التابلت يستغل عرضه بدل عمود موبايل ممدود */
+@media (min-width: 768px) and (max-width: 1279px) {
+  .rafiq-main { max-width: 1080px !important; padding-inline: 28px !important; }
+  .rafiq-topbar-inner { max-width: 1080px !important; padding-inline: 28px !important; }
+}
+
+/* تقليل الحركة يحترم اختيار الجهاز */
+@media (prefers-reduced-motion: reduce) {
+  .rafiq-page-enter { animation: none; }
+  button:active, a:active, [role="button"]:active { transform: none; }
+  .rafiq-bottom-nav-item[data-active="true"] .rafiq-bottom-nav-icon { transform: none; }
+}
