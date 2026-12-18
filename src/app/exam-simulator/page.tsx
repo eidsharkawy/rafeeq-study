@@ -38,7 +38,9 @@ function Inner() {
   const [lastBattle, setLastBattle] = useState<{ key: string; correct: boolean } | null>(null);
   const submittedRef = useRef(false);
   const answersRef = useRef(answers);
-  answersRef.current = answers;
+  useEffect(() => {
+    answersRef.current = answers;
+  }, [answers]);
 
   useEffect(() => {
     fetch("/api/learn/exam", { cache: "no-store" }).then((r) => r.json()).then((j) => {
@@ -71,6 +73,7 @@ function Inner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeChild?.id]);
 
+  const activeChildId = activeChild?.id;
   const submit = useCallback(async () => {
     if (!exam || submittedRef.current) return;
     submittedRef.current = true;
@@ -83,14 +86,14 @@ function Inner() {
     setBusy(false);
     if (j?.exam) {
       setResult(j.exam as Result);
-      try { localStorage.removeItem(`rafeeq-sim-exam-${activeChild?.id || ""}`); } catch { /* ignore */ }
+      try { localStorage.removeItem(`rafeeq-sim-exam-${activeChildId || ""}`); } catch { /* ignore */ }
     } else {
       // Allow retrying: a failed submit must not lock the paper forever.
       // Answers are saved on the server, so the retry grades them all.
       submittedRef.current = false;
       setError(j?.error || "حصلت مشكلة في التسليم — جرّب تاني");
     }
-  }, [exam, activeChild?.id]);
+  }, [exam, activeChildId]);
 
   useEffect(() => {
     if (!exam || result) return;

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { isOfflineResponse, postToServiceWorker } from "@/lib/pwa-client";
 import type { ChildProfile, ParentAccount, PublicSettings } from "@/lib/types";
@@ -166,6 +166,47 @@ const AppContext = createContext<AppContextValue>({
   refreshState: async () => {},
 });
 
+// ---- External stores: localStorage + prefers-color-scheme ----
+const subscribeStorage = (onChange: () => void) => {
+  window.addEventListener("storage", onChange);
+  return () => window.removeEventListener("storage", onChange);
+};
+const subscribeColorScheme = (onChange: () => void) => {
+  const mq = window.matchMedia?.("(prefers-color-scheme: dark)");
+  if (!mq) return () => {};
+  mq.addEventListener?.("change", onChange);
+  return () => mq.removeEventListener?.("change", onChange);
+};
+function readLocal(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+interface AppStateSnapshot {
+  auth: {
+    authenticated: boolean;
+    parentAccount: ParentAccount | null;
+    isOwner: boolean;
+    parentQuizzesEnabled: boolean;
+    teacherClassesEnabled: boolean;
+    isTeacher: boolean;
+    studyPlanEnabled: boolean;
+    scienceLabEnabled: boolean;
+    settings: PublicSettings;
+  } | null;
+  stats: DashboardSummary | null;
+  children: {
+    list: ChildProfile[];
+    activeChildId: string;
+    studentAuthenticated: boolean;
+    loginRequired: boolean;
+    hasConfiguredStudents: boolean;
+  } | null;
+}
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [settings, setSettings] = useState<PublicSettings>(DEFAULT_SETTINGS);
@@ -184,58 +225,120 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [stats, setStats] = useState<DashboardSummary>(DEFAULT_STATS);
   const [childrenList, setChildrenList] = useState<ChildProfile[]>([]);
   const [activeChildId, setActiveChildId] = useState<string>("");
+  const activeChildIdRef = useRef("");
+  useEffect(() => {
+    activeChildIdRef.current = activeChildId;
+  }, [activeChildId]);
   const [soundMuted, setSoundMuted] = useState(false);
-  const [displayOverride, setDisplayOverride] = useState<DisplayMode | null>(null);
+
+  // «وضع الصغيرين» override, saved per child in localStorage: the stored
+  // value is an external store; a toggle in this session overrides it
+  // (tagged with its child) until the stored value catches up.
+  const displayRaw = useSyncExternalStore(
+    subscribeStorage,
+    () => (activeChildId ? readLocal(displayModeStorageKey(activeChildId)) : null),
+    () => null
+  );
+  const [displayOverrideState, setDisplayOverrideState] = useState<{
+    childId: string;
+    value: DisplayMode | null;
+  } | null>(null);
+  const displayOverride =
+    displayOverrideState && displayOverrideState.childId === activeChildId
+      ? displayOverrideState.value
+      : parseDisplayModeOverride(displayRaw);
+  const setDisplayOverride = useCallback((value: DisplayMode | null) => {
+    setDisplayOverrideState({ childId: activeChildIdRef.current, value });
+  }, []);
+
   const [theme, setTheme] = useState<ThemePref>("light");
-  const [hasManualPublicTheme, setHasManualPublicTheme] = useState(false);
   const [fontScale, setFontScale] = useState<FontScalePref>("normal");
   const [companionMode, setCompanionModeState] = useState<CompanionMode>("full");
   const [character, setCharacterState] = useState<RafiqCharacter>("boy");
-  const [savedStudentTheme, setSavedStudentTheme] = useState<StudentThemeId>(DEFAULT_STUDENT_THEME);
+
+  // Per-child student-theme / game-mode cache in localStorage (external
+  // store), with server-or-toggle values (tagged with their child) on top.
+  const prefsCacheRaw = useSyncExternalStore(
+    subscribeStorage,
+    () =>
+      activeChildId
+        ? `${readLocal(studentThemeCacheKey(activeChildId)) ?? ""}|${readLocal(gameModeCacheKey(activeChildId)) ?? ""}`
+        : "",
+    () => ""
+  );
+  const [studentThemePref, setStudentThemePref] = useState<{
+    childId: string;
+    value: StudentThemeId;
+  } | null>(null);
+  const [gameModePref, setGameModePref] = useState<{ childId: string; value: boolean } | null>(null);
+  const [cacheThemeRaw, cacheGameRaw] = prefsCacheRaw.split("|");
+  const savedStudentTheme =
+    studentThemePref && studentThemePref.childId === activeChildId
+      ? studentThemePref.value
+      : activeChildId
+        ? cacheThemeRaw
+          ? parseStudentTheme(cacheThemeRaw)
+          : DEFAULT_STUDENT_THEME
+        : DEFAULT_STUDENT_THEME;
+  const savedGameMode =
+    gameModePref && gameModePref.childId === activeChildId
+      ? gameModePref.value
+      : activeChildId
+        ? parseGameModeCache(cacheGameRaw || null)
+        : DEFAULT_GAME_MODE;
+  const setSavedStudentTheme = useCallback((value: StudentThemeId) => {
+    setStudentThemePref({ childId: activeChildIdRef.current, value });
+  }, []);
+  const setSavedGameMode = useCallback((value: boolean) => {
+    setGameModePref({ childId: activeChildIdRef.current, value });
+  }, []);
   const savedStudentThemeRef = useRef<StudentThemeId>(DEFAULT_STUDENT_THEME);
   const themeSaveSeqRef = useRef(0);
   useEffect(() => {
     savedStudentThemeRef.current = savedStudentTheme;
   }, [savedStudentTheme]);
 
-  const [savedGameMode, setSavedGameMode] = useState<boolean>(DEFAULT_GAME_MODE);
   const savedGameModeRef = useRef<boolean>(DEFAULT_GAME_MODE);
   const gameModeSaveSeqRef = useRef(0);
   useEffect(() => {
     savedGameModeRef.current = savedGameMode;
   }, [savedGameMode]);
 
-  const refreshState = useCallback(async () => {
-    try {
-      const [authRes, practiceRes, childrenRes] = await Promise.all([
-        fetch("/api/auth/parent", { cache: "no-store" }),
-        fetch("/api/practice", { cache: "no-store" }),
-        fetch("/api/children", { cache: "no-store" }),
-      ]);
-      // Tell the service worker who is signed in (only from live, non-cached answers),
-      // so it keeps offline data in that user's own cache and drops everyone else's.
-      if (!isOfflineResponse(authRes) && !isOfflineResponse(childrenRes) && authRes.ok && childrenRes.ok) {
-        const authPeek = await authRes.clone().json().catch(() => null);
-        const childPeek = await childrenRes.clone().json().catch(() => null);
-        const parentId = authPeek?.authenticated ? authPeek?.parent?.id || "parent" : "";
-        const studentId = childPeek?.studentAuthenticated ? childPeek?.activeChildId || "" : "";
-        postToServiceWorker({
-          type: "identity",
-          key: parentId ? `p:${parentId}` : studentId ? `s:${studentId}` : "",
-        });
-      }
+  // Fetch + parse everything refreshState needs, without touching state:
+  // the mount effect and refreshState share the collector, and only the
+  // applier (or refreshState's callers) writes state.
+  const collectAppState = useCallback(async (): Promise<AppStateSnapshot> => {
+    const [authRes, practiceRes, childrenRes] = await Promise.all([
+      fetch("/api/auth/parent", { cache: "no-store" }),
+      fetch("/api/practice", { cache: "no-store" }),
+      fetch("/api/children", { cache: "no-store" }),
+    ]);
+    // Tell the service worker who is signed in (only from live, non-cached answers),
+    // so it keeps offline data in that user's own cache and drops everyone else's.
+    if (!isOfflineResponse(authRes) && !isOfflineResponse(childrenRes) && authRes.ok && childrenRes.ok) {
+      const authPeek = await authRes.clone().json().catch(() => null);
+      const childPeek = await childrenRes.clone().json().catch(() => null);
+      const parentId = authPeek?.authenticated ? authPeek?.parent?.id || "parent" : "";
+      const studentId = childPeek?.studentAuthenticated ? childPeek?.activeChildId || "" : "";
+      postToServiceWorker({
+        type: "identity",
+        key: parentId ? `p:${parentId}` : studentId ? `s:${studentId}` : "",
+      });
+    }
 
-      if (authRes.ok) {
-        const data = await authRes.json();
-        setAuthenticated(Boolean(data.authenticated));
-        setParentAccount(data.parent || null);
-        setIsOwner(Boolean(data.isOwner));
-        setParentQuizzesEnabled(Boolean(data.parentQuizzesEnabled));
-        setTeacherClassesEnabled(Boolean(data.teacherClassesEnabled));
-        setIsTeacher(Boolean(data.isTeacher));
-        setStudyPlanEnabled(Boolean(data.studyPlanEnabled));
-        setScienceLabEnabled(Boolean(data.scienceLabEnabled));
-        setSettings({
+    let auth: AppStateSnapshot["auth"] = null;
+    if (authRes.ok) {
+      const data = await authRes.json();
+      auth = {
+        authenticated: Boolean(data.authenticated),
+        parentAccount: data.parent || null,
+        isOwner: Boolean(data.isOwner),
+        parentQuizzesEnabled: Boolean(data.parentQuizzesEnabled),
+        teacherClassesEnabled: Boolean(data.teacherClassesEnabled),
+        isTeacher: Boolean(data.isTeacher),
+        studyPlanEnabled: Boolean(data.studyPlanEnabled),
+        scienceLabEnabled: Boolean(data.scienceLabEnabled),
+        settings: {
           childName: data.childName || "بطل المذاكرة",
           geminiModel: data.geminiExtractModel || data.geminiModel || "gemini-3.8-flash",
           geminiExtractModel: data.geminiExtractModel || data.geminiModel || "gemini-3.8-flash",
@@ -249,39 +352,73 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           maskedKey: data.maskedKey || "",
           geminiKeysCount: Number(data.geminiKeysCount || 0),
           maskedKeys: Array.isArray(data.maskedKeys) ? data.maskedKeys : [],
-        });
-      }
+        },
+      };
+    }
 
-      if (practiceRes.ok) {
-        const pData = await practiceRes.json();
-        if (pData.stats) {
-          setStats({
-            totalStars: Number(pData.stats.totalStars || 0),
-            streakDays: Number(pData.stats.streakDays || 0),
-            masteredWords: Number(pData.stats.masteredWords || 0),
-            totalWords: Number(pData.stats.totalWords || 0),
-            weakWordsCount: Number(pData.stats.weakWordsCount || 0),
-            lecturesCount: Number(pData.stats.lecturesCount || 0),
-          });
-        }
-      } else {
-        setStats(DEFAULT_STATS);
+    let stats: DashboardSummary | null = null;
+    if (practiceRes.ok) {
+      const pData = await practiceRes.json();
+      if (pData.stats) {
+        stats = {
+          totalStars: Number(pData.stats.totalStars || 0),
+          streakDays: Number(pData.stats.streakDays || 0),
+          masteredWords: Number(pData.stats.masteredWords || 0),
+          totalWords: Number(pData.stats.totalWords || 0),
+          weakWordsCount: Number(pData.stats.weakWordsCount || 0),
+          lecturesCount: Number(pData.stats.lecturesCount || 0),
+        };
       }
+    } else {
+      stats = DEFAULT_STATS;
+    }
 
-      if (childrenRes.ok) {
-        const cData = await childrenRes.json();
-        setChildrenList(Array.isArray(cData.children) ? cData.children : []);
-        setActiveChildId(cData.activeChildId || "");
-        setStudentAuthenticated(Boolean(cData.studentAuthenticated));
-        setLoginRequired(cData.loginRequired !== false);
-        setHasConfiguredStudents(Boolean(cData.hasConfiguredStudents));
-      }
+    let childrenSnap: AppStateSnapshot["children"] = null;
+    if (childrenRes.ok) {
+      const cData = await childrenRes.json();
+      childrenSnap = {
+        list: Array.isArray(cData.children) ? cData.children : [],
+        activeChildId: cData.activeChildId || "",
+        studentAuthenticated: Boolean(cData.studentAuthenticated),
+        loginRequired: cData.loginRequired !== false,
+        hasConfiguredStudents: Boolean(cData.hasConfiguredStudents),
+      };
+    }
+
+    return { auth, stats, children: childrenSnap };
+  }, []);
+
+  const applyAppState = useCallback((snap: AppStateSnapshot) => {
+    if (snap.auth) {
+      setAuthenticated(snap.auth.authenticated);
+      setParentAccount(snap.auth.parentAccount);
+      setIsOwner(snap.auth.isOwner);
+      setParentQuizzesEnabled(snap.auth.parentQuizzesEnabled);
+      setTeacherClassesEnabled(snap.auth.teacherClassesEnabled);
+      setIsTeacher(snap.auth.isTeacher);
+      setStudyPlanEnabled(snap.auth.studyPlanEnabled);
+      setScienceLabEnabled(snap.auth.scienceLabEnabled);
+      setSettings(snap.auth.settings);
+    }
+    if (snap.stats) setStats(snap.stats);
+    if (snap.children) {
+      setChildrenList(snap.children.list);
+      setActiveChildId(snap.children.activeChildId);
+      setStudentAuthenticated(snap.children.studentAuthenticated);
+      setLoginRequired(snap.children.loginRequired);
+      setHasConfiguredStudents(snap.children.hasConfiguredStudents);
+    }
+    setAuthLoaded(true);
+  }, []);
+
+  const refreshState = useCallback(async () => {
+    try {
+      applyAppState(await collectAppState());
     } catch {
       // Ignore transient network errors
-    } finally {
       setAuthLoaded(true);
     }
-  }, []);
+  }, [collectAppState, applyAppState]);
 
   const selectChild = useCallback(
     async (childId: string) => {
@@ -322,7 +459,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setStats(DEFAULT_STATS);
       await refreshState();
     }
-  }, [refreshState]);
+  }, [refreshState, setSavedStudentTheme, setSavedGameMode]);
 
   const parentLogout = useCallback(async () => {
     try {
@@ -348,7 +485,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setStats(DEFAULT_STATS);
       await refreshState();
     }
-  }, [refreshState]);
+  }, [refreshState, setSavedStudentTheme, setSavedGameMode]);
 
   const activeChild = useMemo(
     () => childrenList.find((c) => c.id === activeChildId) || childrenList[0] || null,
@@ -356,27 +493,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => {
-    refreshState();
+    let alive = true;
+    collectAppState()
+      .then((snap) => {
+        if (alive) applyAppState(snap);
+      })
+      .catch(() => {
+        if (alive) setAuthLoaded(true);
+      });
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.getVoices();
     }
-  }, [refreshState]);
+    return () => {
+      alive = false;
+    };
+  }, [collectAppState, applyAppState]);
 
   const toggleMute = useCallback(() => {
     setSoundMuted((prev) => !prev);
   }, []);
 
   // «وضع الصغيرين»: auto from the child's grade; a manual toggle is saved per child.
-  useEffect(() => {
-    try {
-      setDisplayOverride(
-        parseDisplayModeOverride(window.localStorage.getItem(displayModeStorageKey(activeChildId)))
-      );
-    } catch {
-      setDisplayOverride(null);
-    }
-  }, [activeChildId]);
-
   const displayMode = resolveDisplayMode(activeChild?.grade_level, displayOverride);
 
   const density = resolveUiDensity(activeChild?.grade_level, displayOverride);
@@ -393,64 +530,40 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // storage unavailable: the toggle still applies for this session
     }
-  }, [displayMode, activeChildId]);
+  }, [displayMode, activeChildId, setDisplayOverride]);
 
   // الوضع الليلي والخط الأكبر: تفضيلات لكل طفل محفوظة على السيرفر،
   // وفي الصفحات العامة (قبل الدخول) نتبع تفضيل النظام prefers-color-scheme
-  // أو الاختيار اليدوي المحفوظ محلياً.
-  useEffect(() => {
-    if (activeChildId) return;
-    if (typeof window === "undefined") return;
-    let stored: string | null = null;
-    try {
-      stored = window.localStorage.getItem("rafiq-public-theme");
-    } catch {
-      stored = null;
-    }
-    if (stored === "dark" || stored === "light") {
-      setHasManualPublicTheme(true);
-      setTheme(stored);
-      return;
-    }
-    setHasManualPublicTheme(false);
-    const mq = window.matchMedia?.("(prefers-color-scheme: dark)");
-    if (!mq) return;
-    setTheme(mq.matches ? "dark" : "light");
-    const onChange = (e: MediaQueryListEvent) => {
-      setTheme(e.matches ? "dark" : "light");
-    };
-    mq.addEventListener?.("change", onChange);
-    return () => {
-      mq.removeEventListener?.("change", onChange);
-    };
-  }, [activeChildId, hasManualPublicTheme]);
+  // أو الاختيار اليدوي المحفوظ محلياً. دول external stores: الاختيار
+  // المحفوظ محلياً أو تفضيل النظام، وبيتطبق أثناء الـrender (prev-prop)
+  // بدل ما يتظبط جوه effect.
+  const publicStoredTheme = useSyncExternalStore(
+    subscribeStorage,
+    () => readLocal("rafiq-public-theme"),
+    () => null
+  );
+  const systemDark = useSyncExternalStore(
+    subscribeColorScheme,
+    () => window.matchMedia?.("(prefers-color-scheme: dark)")?.matches ?? false,
+    () => false
+  );
+  const publicTheme: ThemePref =
+    publicStoredTheme === "dark" || publicStoredTheme === "light"
+      ? publicStoredTheme
+      : systemDark
+        ? "dark"
+        : "light";
+  const publicScopeKey = activeChildId ? "" : `public:${publicTheme}`;
+  const [prevPublicScopeKey, setPrevPublicScopeKey] = useState<string | null>(null);
+  if (prevPublicScopeKey !== publicScopeKey) {
+    setPrevPublicScopeKey(publicScopeKey);
+    if (!activeChildId) setTheme(publicTheme);
+  }
 
   useEffect(() => {
-    if (!activeChildId) {
-      setSavedStudentTheme(DEFAULT_STUDENT_THEME);
-      setSavedGameMode(DEFAULT_GAME_MODE);
-      savedGameModeRef.current = DEFAULT_GAME_MODE;
-      return;
-    }
-    // Same-student localStorage cache only: prevents flash on reload without
-    // ever letting one student's cached theme override a different student.
-    let cachedTheme: StudentThemeId = DEFAULT_STUDENT_THEME;
-    let cachedGameMode: boolean = DEFAULT_GAME_MODE;
-    try {
-      const raw = window.localStorage.getItem(studentThemeCacheKey(activeChildId));
-      cachedTheme = raw ? parseStudentTheme(raw) : DEFAULT_STUDENT_THEME;
-      const rawGame = window.localStorage.getItem(gameModeCacheKey(activeChildId));
-      cachedGameMode = parseGameModeCache(rawGame);
-    } catch {
-      cachedTheme = DEFAULT_STUDENT_THEME;
-      cachedGameMode = DEFAULT_GAME_MODE;
-    }
-    setSavedStudentTheme(cachedTheme);
-    savedStudentThemeRef.current = cachedTheme;
-    // Reset to per-child cache (defaults to false for another child) until server responds.
-    setSavedGameMode(cachedGameMode);
-    savedGameModeRef.current = cachedGameMode;
-
+    if (!activeChildId) return;
+    // The per-child localStorage cache is derived above from its external
+    // store; this effect only syncs the server's display prefs.
     let alive = true;
     fetch("/api/display-prefs", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
@@ -477,7 +590,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => {
       alive = false;
     };
-  }, [activeChildId]);
+  }, [activeChildId, setSavedStudentTheme, setSavedGameMode]);
 
   const studentTheme = resolveEffectiveStudentTheme({
     savedTheme: savedStudentTheme,
@@ -500,21 +613,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const toggleTheme = useCallback(() => {
-    setTheme((prev) => {
-      const next: ThemePref = prev === "dark" ? "light" : "dark";
-      if (activeChildId) {
-        saveDisplayPrefs({ theme: next, fontScale });
-      } else {
-        setHasManualPublicTheme(true);
-        try {
-          window.localStorage.setItem("rafiq-public-theme", next);
-        } catch {
-          // ignore storage unavailability
-        }
+    const next: ThemePref = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    if (activeChildId) {
+      saveDisplayPrefs({ theme: next, fontScale });
+    } else {
+      try {
+        window.localStorage.setItem("rafiq-public-theme", next);
+      } catch {
+        // ignore storage unavailability
       }
-      return next;
-    });
-  }, [activeChildId, fontScale, saveDisplayPrefs]);
+    }
+  }, [theme, activeChildId, fontScale, saveDisplayPrefs]);
 
   const cycleFontScale = useCallback(() => {
     setFontScale((prev) => {
@@ -574,7 +684,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       });
       return result.ok ? { ok: true } : { ok: false, error: result.error };
     },
-    [activeChildId]
+    [activeChildId, setSavedStudentTheme]
   );
 
   const setGameMode = useCallback(
@@ -609,7 +719,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       });
       return result.ok ? { ok: true } : { ok: false, error: result.error };
     },
-    [activeChildId]
+    [activeChildId, setSavedGameMode]
   );
 
   const gameMode = activeChildId ? savedGameMode : DEFAULT_GAME_MODE;

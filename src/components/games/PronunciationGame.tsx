@@ -84,24 +84,20 @@ export function PronunciationGame({
   const [finished, setFinished] = useState(false);
   const [starsEarned, setStarsEarned] = useState(0);
   const [startedAt] = useState(() => Date.now());
-  const [supported, setSupported] = useState({ speech: false, recorder: false, checked: false });
+  const [supported] = useState(() => ({
+    speech: Boolean(getSpeechCtor()),
+    recorder: typeof MediaRecorder !== "undefined" && Boolean(navigator.mediaDevices?.getUserMedia),
+    checked: true,
+  }));
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const timerRef = useRef<number | null>(null);
-  const scoredRef = useRef<Set<string>>(new Set());
+  const [scoredIds, setScoredIds] = useState<Set<string>>(new Set());
 
   const usableDeck = deck.length > 0 ? deck : words;
   const current = usableDeck[index];
-
-  useEffect(() => {
-    setSupported({
-      speech: Boolean(getSpeechCtor()),
-      recorder: typeof MediaRecorder !== "undefined" && Boolean(navigator.mediaDevices?.getUserMedia),
-      checked: true,
-    });
-  }, []);
 
   const cleanup = useCallback(() => {
     if (timerRef.current) window.clearTimeout(timerRef.current);
@@ -136,8 +132,8 @@ export function PronunciationGame({
       setPhase("done");
       playFeedbackSound(result.stars >= 2 ? "correct" : "wrong", !soundMuted);
       // Only the first scored try per word counts for spaced repetition / score.
-      if (!scoredRef.current.has(current.id)) {
-        scoredRef.current.add(current.id);
+      if (!scoredIds.has(current.id)) {
+        setScoredIds((prev) => new Set(prev).add(current.id));
         const ok = result.stars >= 2;
         if (ok) setScore((s) => s + 1);
         else setWrongWords((prev) => [...prev, current]);
@@ -148,7 +144,7 @@ export function PronunciationGame({
         }).catch(() => {});
       }
     },
-    [current, soundMuted]
+    [current, soundMuted, scoredIds]
   );
 
   const scoreWithServer = useCallback(
@@ -305,7 +301,7 @@ export function PronunciationGame({
           folder_id: folderId,
           mode: "pronounce",
           score,
-          total: scoredRef.current.size,
+          total: scoredIds.size,
           duration_sec: Math.round((Date.now() - startedAt) / 1000),
         }),
       }).catch(() => null);
@@ -325,7 +321,7 @@ export function PronunciationGame({
 
   const restart = (list: VocabWord[]) => {
     cleanup();
-    scoredRef.current = new Set();
+    setScoredIds(new Set());
     setDeck(list);
     setIndex(0);
     setAttempt(null);
@@ -341,7 +337,7 @@ export function PronunciationGame({
     return (
       <GameCompleteScreen
         score={score}
-        total={scoredRef.current.size}
+        total={scoredIds.size}
         starsEarned={starsEarned}
         backHref={backHref}
         wrongCount={wrongWords.length}

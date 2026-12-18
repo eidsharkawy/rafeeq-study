@@ -17,6 +17,11 @@ type Phase = "choose" | "focus" | "break" | "done";
  * الجلسة المكتملة بتتسجل في تقدم الطفل (وXP) من السيرفر بعد ما الوقت
  * الحقيقي يعدي فعلاً.
  */
+/** Current time at the moment an event happens (kept out of render). */
+function nowMs(): number {
+  return Date.now();
+}
+
 function FocusInner() {
   const { soundMuted, refreshState } = useApp();
   const [phase, setPhase] = useState<Phase>("choose");
@@ -84,7 +89,7 @@ function FocusInner() {
     setSessionId(j?.session?.id || null);
     setMinutes(mins);
     remainingRef.current = mins * 60;
-    endsAtRef.current = Date.now() + mins * 60 * 1000;
+    endsAtRef.current = nowMs() + mins * 60 * 1000;
     setSecondsLeft(mins * 60);
     setPaused(false);
     setPhase("focus");

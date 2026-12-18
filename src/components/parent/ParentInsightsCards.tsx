@@ -52,18 +52,29 @@ const BAND_DOT: Record<MasteryBand, string> = {
   none: "bg-[#B5A996]",
 };
 
+async function fetchInsights(): Promise<ChildInsights[]> {
+  const res = await fetch("/api/parent/insights", { cache: "no-store" }).catch(() => null);
+  if (res?.ok) {
+    const j = await res.json();
+    return (j.children || []) as ChildInsights[];
+  }
+  return [];
+}
+
 function useInsights() {
   const [children, setChildren] = useState<ChildInsights[] | null>(null);
   const load = useCallback(async () => {
-    const res = await fetch("/api/parent/insights", { cache: "no-store" }).catch(() => null);
-    if (res?.ok) {
-      const j = await res.json();
-      setChildren(j.children || []);
-    } else setChildren([]);
+    setChildren(await fetchInsights());
   }, []);
   useEffect(() => {
-    void load();
-  }, [load]);
+    let alive = true;
+    fetchInsights().then((list) => {
+      if (alive) setChildren(list);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
   return { children, load, setChildren };
 }
 

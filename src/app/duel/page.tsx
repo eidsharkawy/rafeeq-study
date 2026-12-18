@@ -13,6 +13,12 @@ interface Room {
   questions: Array<{ prompt: string; options: string[]; correct?: string }>;
   winnerName: string | null;
 }
+
+/** Current time at the moment an event happens (kept out of render). */
+function nowMs(): number {
+  return Date.now();
+}
+
 function Inner() {
   const { activeChild } = useApp();
   const [subjects, setSubjects] = useState<Array<{ id: string; name: string; questions: number }>>([]);
@@ -70,7 +76,7 @@ function Inner() {
       return;
     }
     setPlaying(false);
-    await post({ action: "submit", code: room.code, answers: next, seconds: Math.round((Date.now() - startRef.current) / 1000) });
+    await post({ action: "submit", code: room.code, answers: next, seconds: Math.round((nowMs() - startRef.current) / 1000) });
   }
 
   return (

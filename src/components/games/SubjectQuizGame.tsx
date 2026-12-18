@@ -12,6 +12,11 @@ import { useApp } from "../AppProvider";
 import { GameCompleteScreen } from "./GameCompleteScreen";
 import { ReportButton } from "@/components/ReportButton";
 
+/** ثواني منقضية منذ لحظة بدء المحاولة — تُحسب وقت الإرسال فقط، لا أثناء الـrender. */
+function elapsedSecondsSince(startMs: number): number {
+  return Math.round((Date.now() - startMs) / 1000);
+}
+
 function normalizeAnswer(text: string): string {
   return text
     .trim()
@@ -143,7 +148,7 @@ export function SubjectQuizGame({
           answers: answersRef.current,
           answers_complete: true,
           set_key: activeQs.map((q) => q.id).join(","),
-          duration_sec: Math.round((Date.now() - startedAt) / 1000),
+          duration_sec: elapsedSecondsSince(startedAt),
         }),
       });
       if (res.ok) {

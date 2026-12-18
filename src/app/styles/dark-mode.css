@@ -1,0 +1,768 @@
+/* Rafiq global styles — part 2 of 6: dark mode + font scale, dark
+   overrides for arbitrary hex utilities, question-screen fitting
+   (qfit / KG fit / battle strip). Split from globals.css in Wonder
+   audit round 3; content and cascade order unchanged. */
+/* ---------- الوضع الليلي + خط أكبر (تفضيلات لكل طفل) ----------
+   Same warm identity, darkened: canvas/surface/border/ink swap through the
+   CSS variables plus the most-used arbitrary hex utilities, so the whole
+   app (kid + parent) follows without touching component markup. */
+html[data-font-scale="large"] { font-size: 18px; }
+html[data-font-scale="xlarge"] { font-size: 20px; }
+html[data-display-mode="kids"][data-font-scale="large"] { font-size: 20px; }
+html[data-display-mode="kids"][data-font-scale="xlarge"] { font-size: 22px; }
+
+
+/* Dark mode is screen-only: printing (certificates, reports, worksheets)
+   always uses the light palette, even when the child uses dark mode. */
+@media screen {
+html[data-theme="dark"] {
+  --bg-canvas: #171a1f;
+  --bg-surface: #22262e;
+  --bg-recessed: #2b3038;
+  --border-warm: #3d434e;
+  --ink-primary: #f2ede3;
+  --ink-muted: #c6cdd8;
+  --focus-ring: #f08b67;
+  --link-color: #6fd8c6;
+  --link-hover: #ffb59d;
+  color-scheme: dark;
+}
+html[data-theme="dark"] .retro-paper-bg {
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(rgba(242, 237, 227, 0.045) 0.75px, transparent 0.75px),
+    radial-gradient(at 12% 14%, rgba(224, 90, 43, 0.12) 0px, transparent 48%),
+    radial-gradient(at 88% 12%, rgba(20, 107, 94, 0.16) 0px, transparent 46%),
+    radial-gradient(at 50% 100%, rgba(230, 168, 23, 0.08) 0px, transparent 52%);
+  background-size: 20px 20px, 100% 100%, 100% 100%, 100% 100%;
+}
+html[data-theme="dark"] .tactile-btn-primary:disabled,
+html[data-theme="dark"] .tactile-btn-primary:disabled:hover,
+html[data-theme="dark"] .tactile-btn-primary:disabled:active {
+  background-color: #2b3038;
+  color: #b8c0cc;
+  border-color: #3d434e;
+  box-shadow: 0 3px 0 0 #101216;
+}
+html[data-theme="dark"] .dark-arch-fill {
+  fill: #2b3038;
+}
+html[data-theme="dark"] .retro-google-btn {
+  border-color: #4a515d;
+  box-shadow: 0 4px 0 0 #101216;
+}
+html[data-theme="dark"] .retro-google-btn:hover {
+  box-shadow: 0 3px 0 0 #101216;
+}
+html[data-theme="dark"] .retro-google-btn:active {
+  box-shadow: none;
+}
+html[data-theme="dark"] body {
+  background-image:
+    radial-gradient(at 15% 10%, rgba(224, 90, 43, 0.1) 0px, transparent 45%),
+    radial-gradient(at 88% 18%, rgba(20, 107, 94, 0.14) 0px, transparent 45%);
+}
+html[data-theme="dark"] .tactile-card {
+  box-shadow: 0 3px 0 0 #101216, 0 8px 20px -10px rgba(0, 0, 0, 0.55);
+}
+html[data-theme="dark"] .tactile-card-interactive:hover {
+  box-shadow: 0 5px 0 0 #101216, 0 12px 24px -10px rgba(0, 0, 0, 0.6);
+}
+html[data-theme="dark"] .tactile-card-interactive:active { box-shadow: 0 1px 0 0 #101216; }
+html[data-theme="dark"] .tactile-btn-soft { box-shadow: 0 3px 0 0 #101216; }
+html[data-theme="dark"] .tactile-btn-soft:hover { background-color: #2b3038; }
+html[data-theme="dark"] .tactile-btn-soft:active { box-shadow: 0 1px 0 0 #101216; }
+html[data-theme="dark"] .rafiq-back-btn { box-shadow: 0 3px 0 0 #101216; }
+html[data-theme="dark"] .rafiq-back-btn:active { box-shadow: none; }
+
+/* Named-palette utilities (the rest of the app uses arbitrary hex, below). */
+html[data-theme="dark"] .bg-white { background-color: #22262e; }
+html[data-theme="dark"] img.bg-white { background-color: #ffffff; }
+html[data-theme="dark"] .hover\:bg-white:hover { background-color: #2b3038; }
+html[data-theme="dark"] .bg-red-50 { background-color: #3a2323; }
+html[data-theme="dark"] .bg-red-100 { background-color: #472a2a; }
+html[data-theme="dark"] .text-red-600,
+html[data-theme="dark"] .text-red-700,
+html[data-theme="dark"] .text-red-800 { color: #ffa3a3; }
+html[data-theme="dark"] .border-red-200 { border-color: #6e4040; }
+
+/* Inverted ink pill: cream background in dark, so its light text goes dark. */
+html[data-theme="dark"] .bg-\[\#1F242B\].text-\[\#FFFDF9\],
+html[data-theme="dark"] .bg-\[\#1F242B\].text-white { color: #171a1f; }
+/* ...except the parent shell header, which is a dark bar in both themes. */
+html[data-theme="dark"] header.bg-\[\#1F242B\] { background-color: #1c2027; border-color: #3d434e; }
+
+/* Inputs, selects, textareas and their placeholders/options. */
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+  background-color: #22262e;
+  color: #f2ede3;
+}
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder { color: #9aa3b1; opacity: 1; }
+html[data-theme="dark"] option { background-color: #22262e; color: #f2ede3; }
+html[data-theme="dark"] input:disabled,
+html[data-theme="dark"] select:disabled,
+html[data-theme="dark"] textarea:disabled { color: #9aa3b1; }
+
+/* Inline accent colors from data (subject/grade/score colors) are tuned for
+   light backgrounds; lift them so headings and chips stay readable. */
+html[data-theme="dark"] [style^="color:"],
+html[data-theme="dark"] [style*="; color:"] { filter: brightness(1.65) saturate(0.9); }
+html[data-theme="dark"] [style*="background: rgb(228, 217, 200)"],
+html[data-theme="dark"] [style*="background-color: rgb(228, 217, 200)"] { background: #3d434e !important; }
+html[data-theme="dark"] [style*="background: rgb(216, 205, 186)"] { background: #333945 !important; }
+
+html[data-theme="dark"] mark { background-color: #5c4a14; color: #ffe9a8; }
+html[data-theme="dark"] ::selection { background-color: #7a3a1e; color: #fff3e6; }
+html[data-theme="dark"] .skeleton-block {
+  background: linear-gradient(100deg, #2b3038 40%, #343a44 50%, #2b3038 60%);
+  background-size: 200% 100%;
+}
+
+/* Lesson summary panel in dark: dark tints, bright labels, readable text. */
+html[data-theme="dark"] .sum-panel { background: #22262e; border-color: #3d434e; }
+html[data-theme="dark"] [data-type="definition"] { --fg: #8fb8f5; --t: #22314a; --bar: #5b8fd6; }
+html[data-theme="dark"] [data-type="rule"]       { --fg: #5fd3ba; --t: #1d3530; --bar: #2a9d84; }
+html[data-theme="dark"] [data-type="example"]    { --fg: #f5c86e; --t: #3a2f18; --bar: #c98f1b; }
+html[data-theme="dark"] [data-type="mistake"]    { --fg: #ffa3a3; --t: #3d2323; --bar: #d65b5b; }
+html[data-theme="dark"] [data-type="check"]      { --fg: #f2ede3; --t: #2b3038; --bar: #9aa3b1; }
+html[data-theme="dark"] .sum-block { border-color: color-mix(in srgb, var(--bar) 45%, #22262e); }
+html[data-theme="dark"] .sum-text,
+html[data-theme="dark"] .sum-title,
+html[data-theme="dark"] .sum-head-title,
+html[data-theme="dark"] .sum-h2,
+html[data-theme="dark"] .sum-vocab-meaning { color: #f2ede3; }
+html[data-theme="dark"] .sum-head-sub,
+html[data-theme="dark"] .sum-hint,
+html[data-theme="dark"] .sum-vocab-example { color: #c6cdd8; }
+html[data-theme="dark"] .sum-audio { background: #2b3038; color: #f2ede3; }
+.sum-audio .listen-xp-hint { color: #5c6370; }
+.sum-audio .listen-xp-toast { color: #146b5e; }
+html[data-theme="dark"] .sum-audio .listen-xp-hint { color: #b9c0cb; }
+html[data-theme="dark"] .sum-audio .listen-xp-toast { color: #5fd3ba; }
+html[data-theme="dark"] .sum-toc-chip { border-color: color-mix(in srgb, var(--bar) 50%, #22262e); }
+html[data-theme="dark"] .sum-toc-chip[aria-selected="true"] { background: var(--bar); color: #171a1f; border-color: var(--bar); }
+html[data-theme="dark"] .sum-step-nav { border-top-color: #3d434e; }
+html[data-theme="dark"] .sum-label { background: #22262e; border-color: color-mix(in srgb, var(--bar) 55%, #22262e); }
+html[data-theme="dark"] .sum-label-n { color: #f2ede3; border-inline-start-color: #3d434e; }
+html[data-theme="dark"] .sum-count { color: #c6cdd8; background: #2b3038; }
+html[data-theme="dark"] .sum-h2-line { background: #3d434e; }
+html[data-theme="dark"] .sum-key { background: #5c4a14; color: #ffe9a8; }
+html[data-theme="dark"] .math-expr { color: #f2ede3; background: #22262e; border-color: #4a515d; }
+html[data-theme="dark"] .sum-chip { background: #22262e; color: #f2ede3; }
+html[data-theme="dark"] .sum-abbr-cell { background: #22262e; border-color: #3d434e; }
+html[data-theme="dark"] .sum-abbr-cell dt { color: #f2ede3; }
+html[data-theme="dark"] .sum-abbr-cell dd { color: #c6cdd8; }
+html[data-theme="dark"] .sum-result { background: #22262e; border-color: #2a9d84; color: #5fd3ba; }
+html[data-theme="dark"] .sum-result .sum-text { color: #f2ede3; }
+html[data-theme="dark"] .sum-tag { background: #22262e; }
+html[data-theme="dark"] .sum-tag-bad { color: #ffa3a3; border-color: #d65b5b; }
+html[data-theme="dark"] .sum-tag-good { color: #5fd3ba; border-color: #2a9d84; }
+html[data-theme="dark"] .sum-reveal { background: #f2ede3; color: #171a1f; box-shadow: 0 3px 0 0 #101216; }
+html[data-theme="dark"] .sum-answer { background: #1d3530; border-color: #2a9d84; }
+html[data-theme="dark"] .sum-answer-label { color: #5fd3ba; }
+html[data-theme="dark"] .sum-vocab-word { color: #8fb8f5; }
+html[data-theme="dark"] .en-expr { color: #a9c8f7; background: #22314a; border-color: #3c5a86; }
+
+/* Every arbitrary-hex utility actually used in the app, mapped to a dark
+   equivalent: light backgrounds become dark tints of the same hue (this
+   covers opacity variants like the sticky tabs bar bg-[#FAF6EE]/95),
+   dark/accent text is brightened, light borders become dark borders.
+   Saturated accent backgrounds and translucent accent tints are kept.
+   Regenerate with the same scan if new hex utilities are added. */
+/* generated: 212 dark overrides for 308 hex utilities in use */
+html[data-theme="dark"] .bg-\[\#1F242B\] { background-color: #f2ede3; }
+html[data-theme="dark"] .bg-\[\#93C5FD\] { background-color: #223c59; }
+html[data-theme="dark"] .bg-\[\#BFDBFE\] { background-color: #223a59; }
+html[data-theme="dark"] .bg-\[\#D9CEBC\] { background-color: #342c1e; }
+html[data-theme="dark"] .bg-\[\#E4D9C8\] { background-color: #3d434e; }
+html[data-theme="dark"] .bg-\[\#E4D9C8\]\/70 { background-color: color-mix(in srgb, #3d434e 70%, transparent); }
+html[data-theme="dark"] .bg-\[\#E4F3EE\] { background-color: #19382e; }
+html[data-theme="dark"] .bg-\[\#E7D7BE\] { background-color: #3b2d16; }
+html[data-theme="dark"] .bg-\[\#E8EEF9\] { background-color: #16233b; }
+html[data-theme="dark"] .bg-\[\#E8F4FF\] { background-color: #162a3b; }
+html[data-theme="dark"] .bg-\[\#E8F7EA\] { background-color: #163b1b; }
+html[data-theme="dark"] .bg-\[\#E9E1D2\] { background-color: #372d1b; }
+html[data-theme="dark"] .bg-\[\#EDE3D2\] { background-color: #3a2d17; }
+html[data-theme="dark"] .bg-\[\#F1F9F6\] { background-color: #18392d; }
+html[data-theme="dark"] .bg-\[\#F2EADB\] { background-color: #2b3038; }
+html[data-theme="dark"] .bg-\[\#F2EADB\]\/40 { background-color: color-mix(in srgb, #2b3038 40%, transparent); }
+html[data-theme="dark"] .bg-\[\#F2EADB\]\/50 { background-color: color-mix(in srgb, #2b3038 50%, transparent); }
+html[data-theme="dark"] .bg-\[\#F2EADB\]\/60 { background-color: color-mix(in srgb, #2b3038 60%, transparent); }
+html[data-theme="dark"] .bg-\[\#F2EADB\]\/70 { background-color: color-mix(in srgb, #2b3038 70%, transparent); }
+html[data-theme="dark"] .bg-\[\#F6F1E7\] { background-color: #3b2f16; }
+html[data-theme="dark"] .bg-\[\#F7F2FC\] { background-color: #29163b; }
+html[data-theme="dark"] .bg-\[\#F8E9E8\] { background-color: #3b1916; }
+html[data-theme="dark"] .bg-\[\#FAF6EE\] { background-color: #171a1f; }
+html[data-theme="dark"] .bg-\[\#FAF6EE\]\/60 { background-color: color-mix(in srgb, #171a1f 60%, transparent); }
+html[data-theme="dark"] .bg-\[\#FAF6EE\]\/92 { background-color: color-mix(in srgb, #171a1f 92%, transparent); }
+html[data-theme="dark"] .bg-\[\#FAF6EE\]\/95 { background-color: color-mix(in srgb, #171a1f 95%, transparent); }
+html[data-theme="dark"] .bg-\[\#FEF08A\]\/85 { background-color: color-mix(in srgb, #595222 85%, transparent); }
+html[data-theme="dark"] .bg-\[\#FEF3C7\] { background-color: #594e22; }
+html[data-theme="dark"] .bg-\[\#FFF1D6\] { background-color: #3b2f16; }
+html[data-theme="dark"] .bg-\[\#FFF3C4\] { background-color: #594e22; }
+html[data-theme="dark"] .bg-\[\#FFF3D6\] { background-color: #3b3016; }
+html[data-theme="dark"] .bg-\[\#FFF3F0\] { background-color: #3b1e16; }
+html[data-theme="dark"] .bg-\[\#FFF8D9\] { background-color: #3b3416; }
+html[data-theme="dark"] .bg-\[\#FFF8EC\] { background-color: #3b2e16; }
+html[data-theme="dark"] .bg-\[\#FFFDF9\] { background-color: #22262e; }
+html[data-theme="dark"] .bg-\[\#FFFDF9\]\/90 { background-color: color-mix(in srgb, #22262e 90%, transparent); }
+html[data-theme="dark"] .bg-\[\#FFFDF9\]\/95 { background-color: color-mix(in srgb, #22262e 95%, transparent); }
+html[data-theme="dark"] .border-\[\#0E4E44\] { border-color: #27d8bc; }
+html[data-theme="dark"] .border-\[\#146B5E\] { border-color: #28d7bd; }
+html[data-theme="dark"] .border-\[\#146B5E\]\/20 { border-color: color-mix(in srgb, #28d7bd 20%, transparent); }
+html[data-theme="dark"] .border-\[\#146B5E\]\/25 { border-color: color-mix(in srgb, #28d7bd 25%, transparent); }
+html[data-theme="dark"] .border-\[\#146B5E\]\/30 { border-color: color-mix(in srgb, #28d7bd 30%, transparent); }
+html[data-theme="dark"] .border-\[\#146B5E\]\/35 { border-color: color-mix(in srgb, #28d7bd 35%, transparent); }
+html[data-theme="dark"] .border-\[\#146B5E\]\/40 { border-color: color-mix(in srgb, #28d7bd 40%, transparent); }
+html[data-theme="dark"] .border-\[\#146B5E\]\/50 { border-color: color-mix(in srgb, #28d7bd 50%, transparent); }
+html[data-theme="dark"] .border-\[\#1F242B\] { border-color: #9aa3b1; }
+html[data-theme="dark"] .border-\[\#1F242B\]\/30 { border-color: color-mix(in srgb, #9aa3b1 30%, transparent); }
+html[data-theme="dark"] .border-\[\#1F242B\]\/60 { border-color: color-mix(in srgb, #9aa3b1 60%, transparent); }
+html[data-theme="dark"] .border-\[\#1F242B\]\/80 { border-color: color-mix(in srgb, #9aa3b1 80%, transparent); }
+html[data-theme="dark"] .border-\[\#2457A7\] { border-color: #2d6dd2; }
+html[data-theme="dark"] .border-\[\#2457A7\]\/20 { border-color: color-mix(in srgb, #2d6dd2 20%, transparent); }
+html[data-theme="dark"] .border-\[\#2457A7\]\/25 { border-color: color-mix(in srgb, #2d6dd2 25%, transparent); }
+html[data-theme="dark"] .border-\[\#2457A7\]\/30 { border-color: color-mix(in srgb, #2d6dd2 30%, transparent); }
+html[data-theme="dark"] .border-\[\#2457A7\]\/35 { border-color: color-mix(in srgb, #2d6dd2 35%, transparent); }
+html[data-theme="dark"] .border-\[\#2457A7\]\/40 { border-color: color-mix(in srgb, #2d6dd2 40%, transparent); }
+html[data-theme="dark"] .border-\[\#2457A7\]\/50 { border-color: color-mix(in srgb, #2d6dd2 50%, transparent); }
+html[data-theme="dark"] .border-\[\#5C6370\] { border-color: #737c8c; }
+html[data-theme="dark"] .border-\[\#6D3FA6\] { border-color: #7946b9; }
+html[data-theme="dark"] .border-\[\#7A3FB0\]\/25 { border-color: color-mix(in srgb, #8243bc 25%, transparent); }
+html[data-theme="dark"] .border-\[\#7A4FB5\] { border-color: #7a4fb5; }
+html[data-theme="dark"] .border-\[\#7A4FB5\]\/15 { border-color: color-mix(in srgb, #7a4fb5 15%, transparent); }
+html[data-theme="dark"] .border-\[\#7A4FB5\]\/20 { border-color: color-mix(in srgb, #7a4fb5 20%, transparent); }
+html[data-theme="dark"] .border-\[\#7A4FB5\]\/25 { border-color: color-mix(in srgb, #7a4fb5 25%, transparent); }
+html[data-theme="dark"] .border-\[\#7A4FB5\]\/40 { border-color: color-mix(in srgb, #7a4fb5 40%, transparent); }
+html[data-theme="dark"] .border-\[\#7A4FB5\]\/50 { border-color: color-mix(in srgb, #7a4fb5 50%, transparent); }
+html[data-theme="dark"] .border-\[\#8B8172\] { border-color: #8c8273; }
+html[data-theme="dark"] .border-\[\#8D5524\] { border-color: #cb7a34; }
+html[data-theme="dark"] .border-\[\#94A3B8\] { border-color: #94a3b8; }
+html[data-theme="dark"] .border-\[\#9A6B16\] { border-color: #df9b20; }
+html[data-theme="dark"] .border-\[\#9A6B16\]\/25 { border-color: color-mix(in srgb, #df9b20 25%, transparent); }
+html[data-theme="dark"] .border-\[\#9A6B16\]\/30 { border-color: color-mix(in srgb, #df9b20 30%, transparent); }
+html[data-theme="dark"] .border-\[\#B42318\]\/30 { border-color: color-mix(in srgb, #e12c1e 30%, transparent); }
+html[data-theme="dark"] .border-\[\#B45309\] { border-color: #e67219; }
+html[data-theme="dark"] .border-\[\#B5A996\] { border-color: #b5a996; }
+html[data-theme="dark"] .border-\[\#C2410C\]\/25 { border-color: color-mix(in srgb, #e65519 25%, transparent); }
+html[data-theme="dark"] .border-\[\#C2410C\]\/30 { border-color: color-mix(in srgb, #e65519 30%, transparent); }
+html[data-theme="dark"] .border-\[\#C2410C\]\/35 { border-color: color-mix(in srgb, #e65519 35%, transparent); }
+html[data-theme="dark"] .border-\[\#C44A20\] { border-color: #db5324; }
+html[data-theme="dark"] .border-\[\#C44A20\]\/25 { border-color: color-mix(in srgb, #db5324 25%, transparent); }
+html[data-theme="dark"] .border-\[\#C44A20\]\/30 { border-color: color-mix(in srgb, #db5324 30%, transparent); }
+html[data-theme="dark"] .border-\[\#C44A20\]\/40 { border-color: color-mix(in srgb, #db5324 40%, transparent); }
+html[data-theme="dark"] .border-\[\#C44A20\]\/50 { border-color: color-mix(in srgb, #db5324 50%, transparent); }
+html[data-theme="dark"] .border-\[\#C8BCA9\] { border-color: #4a515d; }
+html[data-theme="dark"] .border-\[\#C93B3B\] { border-color: #c93b3b; }
+html[data-theme="dark"] .border-\[\#C93B3B\]\/20 { border-color: color-mix(in srgb, #c93b3b 20%, transparent); }
+html[data-theme="dark"] .border-\[\#C93B3B\]\/25 { border-color: color-mix(in srgb, #c93b3b 25%, transparent); }
+html[data-theme="dark"] .border-\[\#C93B3B\]\/30 { border-color: color-mix(in srgb, #c93b3b 30%, transparent); }
+html[data-theme="dark"] .border-\[\#C93B3B\]\/35 { border-color: color-mix(in srgb, #c93b3b 35%, transparent); }
+html[data-theme="dark"] .border-\[\#C93B3B\]\/40 { border-color: color-mix(in srgb, #c93b3b 40%, transparent); }
+html[data-theme="dark"] .border-\[\#C9BBA4\] { border-color: #4a515d; }
+html[data-theme="dark"] .border-\[\#CA8A04\] { border-color: #e6a419; }
+html[data-theme="dark"] .border-\[\#CBBBA3\] { border-color: #4a515d; }
+html[data-theme="dark"] .border-\[\#D1C3AE\] { border-color: #4a515d; }
+html[data-theme="dark"] .border-\[\#D8CBB8\] { border-color: #4a515d; }
+html[data-theme="dark"] .border-\[\#D97706\] { border-color: #e68719; }
+html[data-theme="dark"] .border-\[\#D9CEBC\] { border-color: #4a515d; }
+html[data-theme="dark"] .border-\[\#E05A2B\] { border-color: #e05a2b; }
+html[data-theme="dark"] .border-\[\#E05A2B\]\/25 { border-color: color-mix(in srgb, #e05a2b 25%, transparent); }
+html[data-theme="dark"] .border-\[\#E38B1F\] { border-color: #e38b1f; }
+html[data-theme="dark"] .border-\[\#E38B1F\]\/40 { border-color: color-mix(in srgb, #e38b1f 40%, transparent); }
+html[data-theme="dark"] .border-\[\#E38B1F\]\/45 { border-color: color-mix(in srgb, #e38b1f 45%, transparent); }
+html[data-theme="dark"] .border-\[\#E38B1F\]\/50 { border-color: color-mix(in srgb, #e38b1f 50%, transparent); }
+html[data-theme="dark"] .border-\[\#E4D9C8\] { border-color: #4a515d; }
+html[data-theme="dark"] .border-\[\#E4D9C8\]\/60 { border-color: color-mix(in srgb, #4a515d 60%, transparent); }
+html[data-theme="dark"] .border-\[\#E4D9C8\]\/70 { border-color: color-mix(in srgb, #4a515d 70%, transparent); }
+html[data-theme="dark"] .border-\[\#E6A817\] { border-color: #e6a819; }
+html[data-theme="dark"] .border-\[\#E6A817\]\/30 { border-color: color-mix(in srgb, #e6a819 30%, transparent); }
+html[data-theme="dark"] .border-\[\#E6A817\]\/35 { border-color: color-mix(in srgb, #e6a819 35%, transparent); }
+html[data-theme="dark"] .border-\[\#E6A817\]\/40 { border-color: color-mix(in srgb, #e6a819 40%, transparent); }
+html[data-theme="dark"] .border-\[\#E6A817\]\/45 { border-color: color-mix(in srgb, #e6a819 45%, transparent); }
+html[data-theme="dark"] .border-\[\#E6A817\]\/50 { border-color: color-mix(in srgb, #e6a819 50%, transparent); }
+html[data-theme="dark"] .border-\[\#E6A817\]\/60 { border-color: color-mix(in srgb, #e6a819 60%, transparent); }
+html[data-theme="dark"] .border-\[\#F59E0B\]\/40 { border-color: color-mix(in srgb, #e69a1a 40%, transparent); }
+html[data-theme="dark"] .divide-\[\#E4D9C8\] > :not([hidden]) ~ :not([hidden]) { border-color: #4a515d; }
+html[data-theme="dark"] .divide-\[\#E4D9C8\]\/60 > :not([hidden]) ~ :not([hidden]) { border-color: color-mix(in srgb, #4a515d 60%, transparent); }
+html[data-theme="dark"] .divide-\[\#E4D9C8\]\/70 > :not([hidden]) ~ :not([hidden]) { border-color: color-mix(in srgb, #4a515d 70%, transparent); }
+html[data-theme="dark"] .focus\:border-\[\#146B5E\]:focus { border-color: #28d7bd; }
+html[data-theme="dark"] .focus\:border-\[\#2457A7\]:focus { border-color: #2d6dd2; }
+html[data-theme="dark"] .focus\:border-\[\#9A6B16\]:focus { border-color: #df9b20; }
+html[data-theme="dark"] .focus\:border-\[\#C44A20\]:focus { border-color: #db5324; }
+html[data-theme="dark"] .focus\:ring-\[\#C44A20\]\/40:focus { --tw-ring-color: color-mix(in srgb, #db5324 40%, transparent); }
+html[data-theme="dark"] .from-\[\#F2EADB\] { --tw-gradient-from: #2b3038; }
+html[data-theme="dark"] .from-\[\#FFFDF9\] { --tw-gradient-from: #22262e; }
+html[data-theme="dark"] .group:hover .group-hover\:bg-\[\#F2EADB\] { background-color: #2b3038; }
+html[data-theme="dark"] .group:hover .group-hover\:text-\[\#2457A7\] { color: #8aade6; }
+html[data-theme="dark"] .group:hover .group-hover\:text-\[\#C44A20\] { color: #eb9f84; }
+html[data-theme="dark"] .hover\:bg-\[\#E4D9C8\]:hover { background-color: #3d434e; }
+html[data-theme="dark"] .hover\:bg-\[\#E4D9C8\]\/50:hover { background-color: color-mix(in srgb, #3d434e 50%, transparent); }
+html[data-theme="dark"] .hover\:bg-\[\#E4D9C8\]\/70:hover { background-color: color-mix(in srgb, #3d434e 70%, transparent); }
+html[data-theme="dark"] .hover\:bg-\[\#E8DEC9\]:hover { background-color: #392f18; }
+html[data-theme="dark"] .hover\:bg-\[\#E9DDC8\]:hover { background-color: #3a2e17; }
+html[data-theme="dark"] .hover\:bg-\[\#F2EADB\]:hover { background-color: #2b3038; }
+html[data-theme="dark"] .hover\:bg-\[\#FAF6EE\]:hover { background-color: #171a1f; }
+html[data-theme="dark"] .hover\:bg-\[\#FFFDF9\]:hover { background-color: #22262e; }
+html[data-theme="dark"] .hover\:bg-\[\#FFFDF9\]\/60:hover { background-color: color-mix(in srgb, #22262e 60%, transparent); }
+html[data-theme="dark"] .hover\:border-\[\#146B5E\]:hover { border-color: #28d7bd; }
+html[data-theme="dark"] .hover\:border-\[\#2457A7\]:hover { border-color: #2d6dd2; }
+html[data-theme="dark"] .hover\:border-\[\#2457A7\]\/50:hover { border-color: color-mix(in srgb, #2d6dd2 50%, transparent); }
+html[data-theme="dark"] .hover\:border-\[\#2457A7\]\/60:hover { border-color: color-mix(in srgb, #2d6dd2 60%, transparent); }
+html[data-theme="dark"] .hover\:border-\[\#7A4FB5\]:hover { border-color: #7a4fb5; }
+html[data-theme="dark"] .hover\:border-\[\#7A4FB5\]\/50:hover { border-color: color-mix(in srgb, #7a4fb5 50%, transparent); }
+html[data-theme="dark"] .hover\:border-\[\#9A6B16\]:hover { border-color: #df9b20; }
+html[data-theme="dark"] .hover\:border-\[\#C44A20\]:hover { border-color: #db5324; }
+html[data-theme="dark"] .hover\:border-\[\#C93B3B\]:hover { border-color: #c93b3b; }
+html[data-theme="dark"] .hover\:border-\[\#E05A2B\]:hover { border-color: #e05a2b; }
+html[data-theme="dark"] .hover\:text-\[\#1F242B\]:hover { color: #f2ede3; }
+html[data-theme="dark"] .hover\:text-\[\#C44A20\]:hover { color: #eb9f84; }
+html[data-theme="dark"] .hover\:text-\[\#C93B3B\]:hover { color: #e08f8f; }
+html[data-theme="dark"] .placeholder\:text-\[\#6B6358\]::placeholder { color: #d1cdc7; }
+html[data-theme="dark"] .placeholder\:text-\[\#8B8172\]::placeholder { color: #d1cdc7; }
+html[data-theme="dark"] .ring-\[\#146B5E\] { --tw-ring-color: #28d7bd; }
+html[data-theme="dark"] .ring-\[\#146B5E\]\/20 { --tw-ring-color: color-mix(in srgb, #28d7bd 20%, transparent); }
+html[data-theme="dark"] .ring-\[\#146B5E\]\/30 { --tw-ring-color: color-mix(in srgb, #28d7bd 30%, transparent); }
+html[data-theme="dark"] .ring-\[\#146B5E\]\/40 { --tw-ring-color: color-mix(in srgb, #28d7bd 40%, transparent); }
+html[data-theme="dark"] .ring-\[\#146B5E\]\/70 { --tw-ring-color: color-mix(in srgb, #28d7bd 70%, transparent); }
+html[data-theme="dark"] .ring-\[\#1F242B\] { --tw-ring-color: #9aa3b1; }
+html[data-theme="dark"] .ring-\[\#2457A7\] { --tw-ring-color: #2d6dd2; }
+html[data-theme="dark"] .ring-\[\#2457A7\]\/25 { --tw-ring-color: color-mix(in srgb, #2d6dd2 25%, transparent); }
+html[data-theme="dark"] .ring-\[\#2457A7\]\/30 { --tw-ring-color: color-mix(in srgb, #2d6dd2 30%, transparent); }
+html[data-theme="dark"] .ring-\[\#2457A7\]\/40 { --tw-ring-color: color-mix(in srgb, #2d6dd2 40%, transparent); }
+html[data-theme="dark"] .ring-\[\#E6A817\] { --tw-ring-color: #e6a819; }
+html[data-theme="dark"] .ring-\[\#E6A817\]\/50 { --tw-ring-color: color-mix(in srgb, #e6a819 50%, transparent); }
+html[data-theme="dark"] .selection\:text-\[\#1F242B\]::selection { color: #f2ede3; }
+html[data-theme="dark"] .text-\[\#0E4E44\] { color: #86e9da; }
+html[data-theme="dark"] .text-\[\#115c51\] { color: #86e9da; }
+html[data-theme="dark"] .text-\[\#146B5E\] { color: #87e9da; }
+html[data-theme="dark"] .text-\[\#1F242B\] { color: #f2ede3; }
+html[data-theme="dark"] .text-\[\#2457A7\] { color: #8aade6; }
+html[data-theme="dark"] .text-\[\#3B3F8F\] { color: #9a9dd5; }
+html[data-theme="dark"] .text-\[\#5A3F0B\] { color: #efc980; }
+html[data-theme="dark"] .text-\[\#5C6370\] { color: #c6cdd8; }
+html[data-theme="dark"] .text-\[\#5C6370\]\/60 { color: color-mix(in srgb, #c6cdd8 60%, transparent); }
+html[data-theme="dark"] .text-\[\#5C6370\]\/70 { color: color-mix(in srgb, #c6cdd8 70%, transparent); }
+html[data-theme="dark"] .text-\[\#6D28D9\] { color: #ad86ea; }
+html[data-theme="dark"] .text-\[\#6E4900\] { color: #f4cb7b; }
+html[data-theme="dark"] .text-\[\#6E4C0F\] { color: #eec781; }
+html[data-theme="dark"] .text-\[\#7A3FB0\] { color: #b996d9; }
+html[data-theme="dark"] .text-\[\#7A4FB5\] { color: #b39ad5; }
+html[data-theme="dark"] .text-\[\#7A5205\] { color: #f4cb7b; }
+html[data-theme="dark"] .text-\[\#7A5410\] { color: #eec781; }
+html[data-theme="dark"] .text-\[\#7A5A12\] { color: #edcc83; }
+html[data-theme="dark"] .text-\[\#8A4B00\] { color: #f4bd7b; }
+html[data-theme="dark"] .text-\[\#8A5A00\] { color: #f4ca7b; }
+html[data-theme="dark"] .text-\[\#8B6207\] { color: #f4cf7b; }
+html[data-theme="dark"] .text-\[\#8B8172\] { color: #d1cdc7; }
+html[data-theme="dark"] .text-\[\#8F3415\] { color: #ed9d82; }
+html[data-theme="dark"] .text-\[\#92400E\] { color: #f3a97d; }
+html[data-theme="dark"] .text-\[\#9A6B16\] { color: #edc782; }
+html[data-theme="dark"] .text-\[\#9AA0AA\] { color: #c8cbd0; }
+html[data-theme="dark"] .text-\[\#9B2222\] { color: #e58a8a; }
+html[data-theme="dark"] .text-\[\#A12F2F\] { color: #df9090; }
+html[data-theme="dark"] .text-\[\#B3261E\] { color: #eb8a85; }
+html[data-theme="dark"] .text-\[\#B42318\] { color: #ee8981; }
+html[data-theme="dark"] .text-\[\#B45F06\] { color: #f4b97b; }
+html[data-theme="dark"] .text-\[\#B5A996\] { color: #c4baab; }
+html[data-theme="dark"] .text-\[\#B85C38\] { color: #dea792; }
+html[data-theme="dark"] .text-\[\#B87D00\] { color: #f4cd7b; }
+html[data-theme="dark"] .text-\[\#C2410C\] { color: #f49e7b; }
+html[data-theme="dark"] .text-\[\#C44A20\] { color: #eb9f84; }
+html[data-theme="dark"] .text-\[\#C93B3B\] { color: #e08f8f; }
+html[data-theme="dark"] .text-\[\#C9BFA9\] { color: #c9bfa9; }
+html[data-theme="dark"] .text-\[\#D1C3AE\] { color: #d1c3ae; }
+html[data-theme="dark"] .text-\[\#D8CCB4\] { color: #d8ccb4; }
+html[data-theme="dark"] .text-\[\#E05A2B\] { color: #ed9e82; }
+html[data-theme="dark"] .text-\[\#E0A526\] { color: #edcb82; }
+html[data-theme="dark"] .text-\[\#E38B1F\] { color: #efbd80; }
+html[data-theme="dark"] .text-\[\#E6A817\] { color: #f2cf7d; }
+html[data-theme="dark"] .to-\[\#E9DCC6\] { --tw-gradient-to: #42331a; }
+html[data-theme="dark"] .to-\[\#FAF1DC\] { --tw-gradient-to: #453717; }
+html[data-theme="dark"] .to-\[\#FAF3E4\] { --tw-gradient-to: #453617; }
+html[data-theme="dark"] .to-\[\#FFFDF9\] { --tw-gradient-to: #22262e; }
+html[data-theme="dark"] .via-\[\#FFF9EC\] { --tw-gradient-via: #453617; }
+}
+@media print {
+  html[data-theme="dark"] { --bg-canvas: #fff; --bg-surface: #fff; --ink-primary: #1f242b; }
+}
+
+/* ---------- شاشات الأسئلة على قد الشاشة (من غير سكرول صفحة) ----------
+   شاشة السؤال (.rafiq-qfit) عمود بارتفاع الجهاز: شريط المعركة ثابت
+   فوق، السؤال والاختيارات في النص (ولو السؤال طويل جداً يتحرك جوّه
+   .rafiq-q-scroll بس)، وزرار «التالي» (.rafiq-next-bar) ثابت تحت.
+   الاختيارات عمودين من التابلت/الآيباد/اللابتوب (sm+) وعمود واحد
+   مدمج على الجوال. الهوامش والعناوين أصغر في شاشة الأسئلة بس. */
+.rafiq-qfit {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  /* 52 هيدر مضغوط + 8 بادنج علوي + 46 زرار رجوع + 78 ناف سفلي فعلي */
+  height: calc(100dvh - 176px);
+  min-height: 0;
+}
+@media (min-width: 1280px) {
+  /* xl+: مفيش ناف سفلي */
+  .rafiq-qfit { height: calc(100dvh - 114px); }
+}
+/* صفحات من غير AppShell (مراجعة الامتحانات/مجموعة الإجازة) */
+.rafiq-qfit-standalone {
+  height: calc(100dvh - 24px);
+  padding: 12px 16px;
+}
+.rafiq-qfit-center { justify-content: center; }
+.rafiq-qfit > * { flex: none; }
+.rafiq-q-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding-bottom: 2px;
+}
+.rafiq-next-bar {
+  /* Always visible: sticky above the bottom nav even if feedback /
+     explanation grows the column or the height offset is off on a
+     scaled laptop — «التالي» never sinks below the fold. */
+  position: sticky;
+  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  z-index: 30;
+  margin-top: auto;
+  padding-top: 6px;
+  padding-bottom: 2px;
+  background: linear-gradient(to bottom, transparent, var(--bg-canvas) 35%);
+}
+@media (min-width: 1280px) {
+  .rafiq-next-bar { bottom: 12px; }
+}
+.rafiq-qfit-standalone .rafiq-next-bar { bottom: 12px; }
+.rafiq-next-bar > button { min-height: 52px; }
+/* زرار تالي/تسليم ثابت تحت في الشاشات اللي فيها محتوى أطول من شاشة
+   (قصة + أسئلة، ورقة أسئلة كاملة): يفضل باين فوق الناف السفلي. */
+.rafiq-next-sticky {
+  position: sticky;
+  bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  z-index: 20;
+}
+@media (min-width: 1280px) {
+  .rafiq-next-sticky { bottom: 12px; }
+}
+/* ضغط الشل حوالين شاشة السؤال بس: هيدر أقصر، هوامش أصغر،
+   وعنوان الصفحة التعريفي وبانر الخطة والرفيق الطافي يختفوا
+   أثناء السؤال عشان المعركة+السؤال+الاختيارات+التالي يبانوا كلهم. */
+body:has(.rafiq-qfit) .rafiq-shell { padding-bottom: 0; }
+body:has(.rafiq-qfit) header > div { height: 52px; }
+body:has(.rafiq-qfit) .rafiq-main { padding-top: 8px; }
+body:has(.rafiq-qfit) .rafiq-back-row { margin-bottom: 6px; }
+body:has(.rafiq-qfit) .rafiq-back-btn { min-height: 40px; }
+body:has(.rafiq-qfit) .rafiq-q-head,
+body:has(.rafiq-qfit) [data-testid="plan-slim-banner"],
+body:has(.rafiq-qfit) .rafiq-floating-companion { display: none; }
+.rafiq-qfit [data-testid="due-summary"] { display: none; }
+@media print {
+  .rafiq-qfit { height: auto; display: block; }
+  .rafiq-q-scroll { overflow: visible; }
+  .rafiq-next-bar, .rafiq-next-sticky { position: static; }
+}
+/* وضع الصغيرين: الناف السفلي أطول، فشاشة السؤال تقصر على قده */
+html[data-display-mode="kids"] .rafiq-qfit { height: calc(100dvh - 188px); }
+@media (min-width: 1280px) {
+  html[data-display-mode="kids"] .rafiq-qfit { height: calc(100dvh - 114px); }
+  html[data-display-mode="kids"] .rafiq-qfit-standalone,
+  .rafiq-qfit-standalone { height: calc(100dvh - 24px); }
+}
+
+/* ---------- ضغط شاشات الأسئلة على الجوال والتابلت ----------
+   الأولاد كانوا بيضطروا يعملوا سكرول عشان يشوفوا الإجابات تحت:
+   وضع الصغيرين كان بيكبّر السؤال لـ30px والإجابة لـ81px. هنا مقاسات
+   ثابتة بالبكسل (مش rem) للجوال والتابلت بس: السؤال والإجابات الأربعة
+   وزرار التالي يبانوا في شاشة واحدة، واللمس لسه 44px+ والخط واضح.
+   اللابتوب (1024+) زي ما هو. */
+@media (max-width: 1023px) {
+  .rafiq-question-prompt {
+    font-size: 18px;
+    line-height: 1.5;
+  }
+  html[data-display-mode="kids"] .rafiq-question-prompt {
+    font-size: 19px;
+    line-height: 1.5;
+  }
+  .rafiq-question-option,
+  html[data-display-mode="kids"] .rafiq-question-option {
+    min-height: 48px;
+    padding: 8px 12px;
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  html[data-display-mode="kids"] .rafiq-question-option {
+    font-size: 17px;
+  }
+  .rafiq-question-card,
+  .rafiq-qfit .tactile-card {
+    padding: 12px;
+  }
+  .rafiq-qfit {
+    gap: 8px;
+  }
+  html[data-display-mode="kids"] .rafiq-next-bar > button,
+  .rafiq-next-bar > button {
+    min-height: 48px;
+    padding-block: 10px;
+  }
+  /* كروت الألعاب الكبيرة (ذاكرة/مطابقة/KG): أصغر شوية على الجوال
+     والتابلت عشان الشبكة كلها تبان، ولسه فوق 60px لمس. */
+  .min-h-\[104px\] { min-height: 80px; }
+  .min-h-\[96px\] { min-height: 76px; }
+  .min-h-\[88px\] { min-height: 72px; }
+  .min-h-\[86px\] { min-height: 70px; }
+  .min-h-\[84px\] { min-height: 68px; }
+  .min-h-\[80px\] { min-height: 64px; }
+  .min-h-\[76px\] { min-height: 60px; }
+  .min-h-\[72px\] { min-height: 60px; }
+  .flip-perspective { height: 280px; }
+}
+/* شاشات قصيرة (جوال صغير): ضغط زيادة، وعمودين للاختيارات في الأقصر
+   عشان الأربعة يبانوا من غير سكرول، واللمس لسه 44px. */
+@media (max-width: 1023px) and (max-height: 720px) {
+  .rafiq-question-prompt,
+  html[data-display-mode="kids"] .rafiq-question-prompt { font-size: 17px; line-height: 1.45; }
+  .rafiq-question-option,
+  html[data-display-mode="kids"] .rafiq-question-option {
+    min-height: 44px; padding: 6px 12px; font-size: 15px;
+  }
+  html[data-display-mode="kids"] .rafiq-question-option { font-size: 16px; }
+  .rafiq-question-card, .rafiq-qfit .tactile-card { padding: 10px; }
+  .rafiq-qfit { gap: 6px; }
+  html[data-display-mode="kids"] .rafiq-next-bar > button,
+  .rafiq-next-bar > button { min-height: 44px; padding-block: 8px; }
+}
+@media (max-width: 639px) and (max-height: 720px) {
+  /* شاشة قصيرة جداً: الاختيارات عمودين عشان الأربعة يبانوا */
+  .rafiq-q-scroll .grid.grid-cols-1 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* فحص التصميم الشامل 2026-12-17 (320×640): مراجعة قبل النوم والاستماع
+     واختبار الكلمات كانت إجاباتهم مقصوصة ورا الناف السفلي (تجاوز
+     19–45px جوّه .rafiq-q-scroll). ضغط الكروم وشريط المعركة وكارت
+     السؤال على الشاشات القصيرة بس عشان الأربعة يبانوا كلهم. */
+  body:has(.rafiq-qfit):has(.rafiq-battle-strip) header > div,
+  body:has(.rafiq-qfit) header > div { height: 44px; }
+  body:has(.rafiq-qfit):has(.rafiq-battle-strip) .rafiq-main,
+  body:has(.rafiq-qfit) .rafiq-main { padding-top: 4px; }
+  body:has(.rafiq-qfit):has(.rafiq-battle-strip) .rafiq-back-row,
+  body:has(.rafiq-qfit) .rafiq-back-row { margin-bottom: 4px; }
+  body:has(.rafiq-qfit):has(.rafiq-battle-strip) .rafiq-back-btn,
+  body:has(.rafiq-qfit) .rafiq-back-btn { min-height: 36px; }
+  .rafiq-qfit, html[data-display-mode="kids"] .rafiq-qfit { height: calc(100dvh - 172px); gap: 4px; }
+  .rafiq-qfit .rafiq-battle-strip { padding: 4px 8px; }
+  .rafiq-qfit .rafiq-battle-hero, .rafiq-qfit .rafiq-battle-foe { width: 32px; }
+  .rafiq-qfit .rafiq-battle-picker button { height: 26px; min-width: 26px; }
+  /* شرايح نوع السؤال/اسمع/المصدر في صف واحد بدل 3 صفوف على 320 */
+  .rafiq-question-card > .flex.flex-wrap { flex-wrap: nowrap; overflow: hidden; }
+  .rafiq-question-card > .flex.flex-wrap > * { white-space: nowrap; }
+  .rafiq-question-card, .rafiq-qfit .tactile-card { padding: 8px; }
+  .rafiq-question-prompt,
+  html[data-display-mode="kids"] .rafiq-question-prompt { font-size: 16px; line-height: 1.4; }
+  .rafiq-q-scroll { padding-bottom: 0; }
+}
+@media (max-width: 1023px) and (max-height: 720px) {
+  .rafiq-question-card img { width: 32px; }
+  .rafiq-q-scroll .grid { gap: 6px; }
+  .rafiq-qfit > .tactile-card { padding: 8px 10px; }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .flip-perspective { height: 300px; }
+}
+
+/* ---------- KG + ألعاب على قد الشاشة (إصلاح سكرول 2026-12-13) ----------
+   أنشطة KG كانت برّه نظام qfit: هيدر + عنوان وحدة + شرايح ألعاب
+   ملفوفة على كذا صف + شريط معركة + كارت صورة ضخم + إجابات، فالصفحة
+   كلها بتسكرول والإجابات تحت. دلوقتي مرحلة اللعب عمود qfit بارتفاع
+   الجهاز: عنوان مضغوط صف واحد، شرايح ألعاب صف واحد بيتحرك أفقي،
+   معركة صغيرة، والنشاط نفسه في .rafiq-q-scroll (سكرول داخلي بس لو
+   المحتوى أطول من الشاشة فعلاً). المقاسات بـ dvh/clamp على الجوال
+   والتابلت، واللابتوب (1024+) زي ما هو. */
+.rafiq-kg-topbar { min-height: 36px; }
+html[data-display-mode="kids"] .rafiq-kgfit { height: calc(100dvh - 188px); }
+.rafiq-kgfit { height: calc(100dvh - 176px); }
+@media (min-width: 1280px) {
+  .rafiq-kgfit, html[data-display-mode="kids"] .rafiq-kgfit { height: calc(100dvh - 110px); }
+}
+/* كارت اللعب يملأ اللي فاضل من ارتفاع الشاشة، والنشاط جوّه بيتحرك
+   داخلياً بس لو أطول من المساحة (صفحة نفسها ما بتسكرولش). */
+.rafiq-qfit > .rafiq-kg-playcard {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rafiq-kg-playcard > .rafiq-q-scroll { padding-inline-end: 2px; }
+.rafiq-kg-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.rafiq-kg-chips::-webkit-scrollbar { display: none; }
+.rafiq-kg-chips > button { flex: none; min-height: 40px; white-space: nowrap; }
+@media (min-width: 1024px) {
+  .rafiq-kg-chips { flex-wrap: wrap; overflow-x: visible; }
+}
+/* شاشات Wow/تحدي (سؤال واحد في كارت): الكارت بارتفاع الشاشة،
+   والسؤال الطويل يتحرك جوّه الكارت بس مش الصفحة كلها. */
+.rafiq-wowfit {
+  height: calc(100dvh - 176px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  margin-top: 0 !important;
+}
+@media (min-width: 1280px) {
+  .rafiq-wowfit { height: calc(100dvh - 110px); }
+}
+@media (max-width: 1023px) {
+  .rafiq-wowfit { padding: 12px; }
+  .rafiq-wowfit.space-y-3 > * + * { margin-top: 8px; }
+}
+/* أي شاشة فيها شريط معركة = شاشة سؤال: الشل يضغط زي qfit بالظبط،
+   وعنوان Wow التعريفي يختفي أثناء السؤال. */
+body:has(.rafiq-battle-strip) .rafiq-shell { padding-bottom: 0; }
+body:has(.rafiq-battle-strip) header > div { height: 52px; }
+body:has(.rafiq-battle-strip) .rafiq-main { padding-top: 8px; }
+body:has(.rafiq-battle-strip) .rafiq-back-row { margin-bottom: 6px; }
+body:has(.rafiq-battle-strip) .rafiq-back-btn { min-height: 40px; }
+/* شريط المعركة خلفيته فاتحة دايماً: خطه يفضل غامق في الداكن */
+@media screen {
+  html[data-theme="dark"] .rafiq-battle-strip .text-\[\#1F242B\] { color: #1f242b; }
+  html[data-theme="dark"] .rafiq-battle-strip .text-\[\#5C6370\] { color: #5c6370; }
+}
+body:has(.rafiq-battle-strip) .rafiq-wow-head,
+body:has(.rafiq-battle-strip) [data-testid="plan-slim-banner"],
+body:has(.rafiq-battle-strip) .rafiq-floating-companion { display: none; }
+@media (max-width: 1023px), (max-height: 900px) {
+  /* شريط المعركة صغير على الجوال والتابلت واللابتوب القصير: شخصيات على قد الشاشة،
+     من غير منتقي شخصيات على الجوال (موجود على التابلت واللابتوب). */
+  .rafiq-battle-strip { padding: 6px 8px; }
+  .rafiq-battle-hero, .rafiq-battle-foe { width: clamp(36px, 8dvh, 56px); }
+  .rafiq-battle-strip h2 { font-size: 11px; }
+  .rafiq-kgfit .rafiq-kg-card { padding: 10px; }
+  .rafiq-kgfit .space-y-5 > * + * { margin-top: 10px; }
+  .rafiq-kgfit .space-y-4 > * + * { margin-top: 8px; }
+  .rafiq-kgfit .space-y-3 > * + * { margin-top: 6px; }
+  .rafiq-kgfit .rafiq-kg-face { width: 40px; }
+  /* صور KG متناسبة مع ارتفاع الشاشة مش ثابتة ضخمة */
+  .rafiq-kgfit [data-kg-illus="xl"] { width: clamp(72px, 16dvh, 112px); height: clamp(72px, 16dvh, 112px); font-size: clamp(40px, 9dvh, 64px); }
+  .rafiq-kgfit [data-kg-illus="lg"] { width: clamp(48px, 10.5dvh, 76px); height: clamp(48px, 10.5dvh, 76px); font-size: clamp(28px, 6dvh, 42px); }
+  .rafiq-kgfit [data-kg-illus="md"] { width: clamp(44px, 10dvh, 64px); height: clamp(44px, 10dvh, 64px); font-size: clamp(26px, 6dvh, 36px); }
+  .rafiq-kgfit [data-kg-illus="sm"] { width: clamp(34px, 8dvh, 48px); height: clamp(34px, 8dvh, 48px); font-size: clamp(22px, 5dvh, 30px); }
+  /* كروت إجابات KG: لمس كبير لسه، بس على قد الشاشة */
+  .rafiq-kgfit .min-h-\[132px\] { min-height: clamp(88px, 17dvh, 116px); }
+  .rafiq-kgfit .min-h-\[112px\] { min-height: clamp(58px, 11dvh, 80px); }
+  .rafiq-kgfit .min-h-\[104px\] { min-height: clamp(56px, 11dvh, 72px); }
+  .rafiq-kgfit .min-h-\[96px\] { min-height: clamp(52px, 10dvh, 68px); }
+  .rafiq-kgfit .min-h-\[88px\] { min-height: clamp(52px, 10dvh, 64px); }
+  .rafiq-kgfit .min-h-\[86px\] { min-height: clamp(56px, 11dvh, 68px); }
+  .rafiq-kgfit .min-h-\[84px\] { min-height: clamp(54px, 10.5dvh, 66px); }
+  .rafiq-kgfit .min-h-\[80px\] { min-height: clamp(54px, 10.5dvh, 64px); }
+  .rafiq-kgfit .min-h-\[160px\] { min-height: clamp(92px, 20dvh, 136px); }
+  .rafiq-kgfit .min-h-\[88px\].min-w-\[88px\] { min-width: 64px; }
+  .rafiq-kgfit button.tactile-card { padding: 8px; }
+  /* وضع الصغيرين بيكبّر rem لـ19px: خطوط KG ثابتة بالبكسل على
+     الجوال والتابلت عشان السؤال والإجابات يبانوا كلهم. */
+  .rafiq-kgfit .text-base, .rafiq-kgfit .sm\:text-lg { font-size: 16px; line-height: 1.45; }
+  .rafiq-kgfit .text-3xl, .rafiq-kgfit .sm\:text-4xl { font-size: 24px; line-height: 1.3; }
+  .rafiq-kgfit .text-2xl { font-size: 20px; line-height: 1.35; }
+  .rafiq-kgfit .text-xl, .rafiq-kgfit .sm\:text-2xl { font-size: 18px; line-height: 1.35; }
+  .rafiq-kgfit .text-lg { font-size: 16px; }
+  .rafiq-kgfit .min-h-\[56px\] { min-height: 44px; }
+  .rafiq-kgfit .grid { gap: 8px; }
+  .rafiq-kg-chips > button { min-height: 34px; padding: 4px 10px; font-size: 12px; }
+  .rafiq-kg-topbar h1 { font-size: 15px; }
+  .rafiq-kg-topbar .text-3xl { font-size: 22px; }
+  /* rem الصغيرين (19px) بيضخّم البادنج والجاب: تثبيت بالبكسل جوّه KG */
+  .rafiq-kgfit .gap-3, .rafiq-kgfit .gap-4 { gap: 8px; }
+  .rafiq-kgfit .gap-2 { gap: 6px; }
+  .rafiq-kgfit .p-3, .rafiq-kgfit .p-4 { padding: 8px; }
+  .rafiq-kgfit .px-3 { padding-inline: 8px; }
+  .rafiq-kgfit .py-1 { padding-block: 2px; }
+  .rafiq-kgfit .py-2 { padding-block: 4px; }
+  .rafiq-kgfit .text-xs { font-size: 11.5px; line-height: 1.35; }
+  .rafiq-kgfit .text-sm { font-size: 13px; line-height: 1.4; }
+  .rafiq-kgfit .min-h-\[48px\] { min-height: 40px; padding-block: 6px; }
+  .rafiq-kgfit .w-9 { width: 28px; height: 28px; }
+  .rafiq-kgfit .w-14.h-14, .rafiq-kgfit .w-16.h-16 { width: 44px; height: 44px; }
+  .rafiq-kgfit .w-12.h-12 { width: 38px; height: 38px; }
+  .rafiq-kg-chips { padding-bottom: 6px; }
+  .rafiq-kgfit [data-kg-illus="xl"] { width: clamp(64px, 14dvh, 104px); height: clamp(64px, 14dvh, 104px); }
+  /* زرار tactile في وضع الصغيرين 66px: جوّه KG لمس 44 كفاية */
+  .rafiq-kgfit .tactile-btn,
+  html[data-display-mode="kids"] .rafiq-kgfit .tactile-btn { min-height: 44px; }
+  .rafiq-kgfit [data-kg-illus="md"] { width: clamp(38px, 8dvh, 56px); height: clamp(38px, 8dvh, 56px); }
+  .rafiq-kgfit .min-h-\[112px\] { min-height: clamp(52px, 9.5dvh, 72px); }
+  .rafiq-kg-banner { padding: 6px 10px; }
+  .rafiq-kg-banner p { font-size: 14px; line-height: 1.4; }
+  .rafiq-kgfit .rounded-full.text-xs { white-space: nowrap; }
+  .rafiq-kgfit .min-h-\[112px\] { min-height: clamp(48px, 8.5dvh, 64px); }
+  .rafiq-kgfit [data-kg-illus="lg"] { width: clamp(42px, 9dvh, 68px); height: clamp(42px, 9dvh, 68px); }
+  .rafiq-kgfit button.tactile-card { padding: 6px; gap: 2px; }
+  .rafiq-kgfit .min-h-\[88px\] { padding-block: 8px; }
+  .rafiq-kgfit [data-kg-illus="md"] { width: clamp(34px, 7dvh, 50px); height: clamp(34px, 7dvh, 50px); }
+  .rafiq-kg-banner p { font-size: 13px; }
+  .rafiq-kg-banner button { flex: none; padding-inline: 12px; }
+
+
+
+
+
+  .rafiq-kgfit .tactile-card.p-5, .rafiq-kgfit .tactile-card.p-6 { padding: 10px; }
+  /* جدول الضرب: وش أصغر وكارت أضغط ولوحة أرقام 48px لمس */
+  .rafiq-times-face { width: 48px; }
+  .rafiq-times-card { padding: 12px; }
+  [data-testid="times-quiz"] .min-h-\[56px\] { min-height: 48px; }
+  [data-testid="times-question"] { font-size: 40px; line-height: 1.2; }
+
+  /* ألعاب المواد جوّه qfit: وش وخط وكروت مضغوطة زي KG */
+  .rafiq-qfit .space-y-3 > * + * { margin-top: 8px; }
+  .rafiq-qfit .space-y-4 > * + * { margin-top: 10px; }
+  .rafiq-qfit .text-3xl, .rafiq-qfit .sm\:text-4xl { font-size: 26px; line-height: 1.3; }
+  .rafiq-qfit .text-4xl { font-size: 30px; }
+  .rafiq-qfit .text-2xl, .rafiq-qfit .sm\:text-3xl { font-size: 20px; line-height: 1.35; }
+  .rafiq-qfit .min-h-\[60px\] { min-height: 48px; padding-block: 8px; }
+  .rafiq-qfit .p-4 { padding: 12px; }
+  /* مطابقة الكلمات: 6 صفوف لازم تبان كلها */
+  .rafiq-qfit .space-y-2\.5 > * + * { margin-top: 6px; }
+  .rafiq-qfit .space-y-2\.5 > button { padding: 8px 10px; min-height: 44px; font-size: 14px; }
+  .rafiq-qfit .w-14 { width: 38px; }
+  .rafiq-qfit .w-12 { width: 36px; }
+  /* ألعاب البطاقات: الكارت يملأ المساحة اللي فاضلة بدل ارتفاع ثابت */
+  .rafiq-qfit .flip-perspective { flex: 1 1 auto; min-height: 190px; height: auto; }
+}
+@media (max-width: 639px) {
+  .rafiq-battle-picker { display: none; }
+  .rafiq-battle-strip .ds-badge-new { display: none; }
+  .rafiq-kg-topbar .rafiq-kg-subtitle { display: none; }
+}
+@media (max-width: 1023px) and (max-height: 700px) {
+  .rafiq-battle-hero, .rafiq-battle-foe { width: clamp(30px, 6dvh, 40px); }
+  .rafiq-kg-chips > button { min-height: 30px; font-size: 11px; }
+  .rafiq-kg-topbar { min-height: 30px; }
+  .rafiq-kgfit .text-base, .rafiq-kgfit .sm\:text-lg { font-size: 14px; }
+  .rafiq-kgfit .text-sm { font-size: 12px; }
+  .rafiq-kg-banner p { font-size: 12px; }
+  .rafiq-kg-banner button { font-size: 12px; padding-inline: 8px; }
+  .rafiq-kgfit .min-h-\[96px\] { min-height: clamp(46px, 7.5dvh, 56px); }
+  .rafiq-kgfit .min-h-\[112px\] { min-height: clamp(44px, 7.5dvh, 56px); }
+  .rafiq-kgfit [data-kg-illus="md"] { width: clamp(30px, 6dvh, 42px); height: clamp(30px, 6dvh, 42px); }
+  .rafiq-kgfit .space-y-3 > * + * { margin-top: 4px; }
+  .rafiq-kgfit .min-h-\[96px\] { padding: 4px; }
+  .rafiq-kgfit [data-kg-illus="xl"] { width: clamp(60px, 13dvh, 92px); height: clamp(60px, 13dvh, 92px); }
+  .rafiq-kgfit .rafiq-kg-face { width: 34px; }
+}
+@media print {
+  .rafiq-kg-chips { overflow: visible; flex-wrap: wrap; }
+}
+
+

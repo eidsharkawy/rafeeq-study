@@ -17,21 +17,25 @@ export function LibraryBookCover({
   color: string;
   single: boolean;
 }) {
-  const [loaded, setLoaded] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const imgRef = useRef<HTMLImageElement>(null);
   const src = `/api/books/${bookId}/page/1?size=thumb`;
-
-  useEffect(() => {
-    setLoaded(false);
-    setFailed(false);
-  }, [src]);
+  // Load state is tagged with its src: a new src derives back to
+  // not-loaded during render instead of being reset inside an effect.
+  const [imgState, setImgState] = useState<{ src: string; loaded: boolean; failed: boolean }>({
+    src,
+    loaded: false,
+    failed: false,
+  });
+  const imgRef = useRef<HTMLImageElement>(null);
+  const loaded = imgState.src === src ? imgState.loaded : false;
+  const failed = imgState.src === src ? imgState.failed : false;
+  const setLoaded = (v: boolean) => setImgState({ src, loaded: v, failed: false });
+  const setFailed = (v: boolean) => setImgState({ src, loaded: false, failed: v });
 
   useEffect(() => {
     const img = imgRef.current;
     if (!img || !img.complete) return;
-    if (img.naturalWidth > 0) setLoaded(true);
-    else setFailed(true);
+    if (img.naturalWidth > 0) setImgState({ src, loaded: true, failed: false });
+    else setImgState({ src, loaded: false, failed: true });
   }, [src]);
 
   const label = shortCoverTitle(title, subjectLabel);

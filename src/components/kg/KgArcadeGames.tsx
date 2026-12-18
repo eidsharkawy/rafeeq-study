@@ -95,14 +95,28 @@ export function KgArcadeGames({
     [soundMuted, ttsAccent, onNoArabicVoice]
   );
 
-  useEffect(() => {
-    if (!current) return;
+  const currentId = current?.id;
+  const [prevCurrentId, setPrevCurrentId] = useState(currentId);
+  if (prevCurrentId !== currentId) {
+    setPrevCurrentId(currentId);
     setSolved(false);
     setShakingId(null);
     setPoppedId(null);
-    speak(current.speakText, current.speakLang);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [current?.id]);
+  }
+
+  // النطق مرة واحدة لكل جولة: حارس بآخر معرّف منطوق يمنع التكرار لو
+  // اتغيرت هوية speak (كتم/لهجة) من غير ما تتغير الجولة نفسها.
+  const spokenForRef = React.useRef<string | null>(null);
+  useEffect(() => {
+    if (!current) return;
+    const id = current.id;
+    const t = setTimeout(() => {
+      if (spokenForRef.current === id) return;
+      spokenForRef.current = id;
+      speak(current.speakText, current.speakLang);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [current, speak]);
 
   if (!current) {
     return (

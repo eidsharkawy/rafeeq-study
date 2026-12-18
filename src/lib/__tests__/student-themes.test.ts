@@ -43,6 +43,18 @@ afterAll(() => {
 
 const ROOT = path.join(__dirname, "..", "..", "..");
 const readProjectFile = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+// globals.css was split into ordered parts (Wonder audit round 3);
+// the global stylesheet under test is their concatenation in import order.
+const GLOBAL_CSS_PARTS = [
+  "src/app/styles/foundation.css",
+  "src/app/styles/dark-mode.css",
+  "src/app/styles/design-system.css",
+  "src/app/styles/student-themes.css",
+  "src/app/styles/school-world.css",
+  "src/app/styles/feature-pages.css",
+];
+const readGlobalCss = () => GLOBAL_CSS_PARTS.map((p) => readProjectFile(p)).join("\n");
+
 
 describe("student theme validation and scoping", () => {
   it("validates theme ids and falls back to retro for missing or invalid values", () => {
@@ -329,7 +341,7 @@ describe("cartoon and anime SVG characters, expressions, outfits, and accessorie
 
 describe("CSS dark + theme combinations and settings UI wiring", () => {
   it("defines all 6 light/dark x theme combinations without breaking existing dark mode", () => {
-    const css = readProjectFile("src/app/globals.css");
+    const css = readGlobalCss();
     expect(css).toContain('html[data-theme="dark"]');
     expect(css).toContain('html[data-student-theme="cartoon"]');
     expect(css).toContain('html[data-student-theme="cartoon"][data-theme="dark"]');
@@ -376,7 +388,7 @@ describe("CSS dark + theme combinations and settings UI wiring", () => {
   });
 
   it("gives cartoon a distinct pale-sky, sky-blue, coral, and yellow palette in light and dark without tangerine", () => {
-    const css = readProjectFile("src/app/globals.css");
+    const css = readGlobalCss();
     const retroMeta = STUDENT_THEMES.find((t) => t.id === "retro")!;
     const cartoonMeta = STUDENT_THEMES.find((t) => t.id === "cartoon")!;
     const animeMeta = STUDENT_THEMES.find((t) => t.id === "anime")!;

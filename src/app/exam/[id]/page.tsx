@@ -174,7 +174,9 @@ function Runner({ exam, onDone }: { exam: ExamPayload; onDone: (e: ExamPayload) 
   const [lastBattle, setLastBattle] = useState<{ key: string; correct: boolean } | null>(null);
   const sent = useRef(false);
   const answersRef = useRef(answers);
-  answersRef.current = answers;
+  useEffect(() => {
+    answersRef.current = answers;
+  }, [answers]);
 
   useEffect(() => {
     // Push any local-only answers up so the server copy is complete.

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import thinkingFace from "../../../assets/رفيق بيفكر.webp";
 import happyFace from "../../../assets/رفيق فرحان بالإجابة الصح.webp";
 import sadFace from "../../../assets/رفيق حزين بالإجابة الغلط.webp";
@@ -581,17 +581,22 @@ export function RafiqAvatar({
   // crown / glasses / outfit badge move with Rafiq — same timing, same
   // tilt — instead of staying pinned while he moves underneath them.
   // The gentle bob uses the same wrapper for the same reason.
-  const prevMood = useRef<RafiqMood | null>(null);
+  const [prevMood, setPrevMood] = useState<RafiqMood | null>(null);
   const [reaction, setReaction] = useState<{ key: number; cls: string } | null>(null);
+  // ضبط أثناء الـrender عند تغيّر المزاج (نمط React الرسمي): ردّ الفعل يبدأ
+  // فوراً مع أول رسم للمزاج الجديد، بنفس توقيت الـeffect القديم عملياً.
+  if (prevMood !== mood) {
+    const prev = prevMood;
+    setPrevMood(mood);
+    if (prev !== null && (mood === "happy" || mood === "sad")) {
+      setReaction((r) => ({ key: (r?.key ?? 0) + 1, cls: mood === "happy" ? "rafiq-pop" : "rafiq-wiggle" }));
+    }
+  }
   useEffect(() => {
-    const prev = prevMood.current;
-    prevMood.current = mood;
-    if (prev === null || prev === mood) return;
-    if (mood !== "happy" && mood !== "sad") return;
-    setReaction((r) => ({ key: (r?.key ?? 0) + 1, cls: mood === "happy" ? "rafiq-pop" : "rafiq-wiggle" }));
+    if (!reaction) return;
     const timer = window.setTimeout(() => setReaction(null), 700);
     return () => window.clearTimeout(timer);
-  }, [mood]);
+  }, [reaction]);
   const motionClass = reaction
     ? reaction.cls
     : pose

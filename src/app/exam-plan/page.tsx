@@ -133,22 +133,41 @@ export default function ExamPlanPage() {
   const targetChildId = authenticated ? childId || activeChild?.id || "" : "";
   const todayKey = useMemo(() => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(new Date()), []);
 
-  const load = useCallback(async () => {
+  type PlansPayload = {
+    plans?: ExamStudyPlanView[];
+    subjects?: ExamSubjectOption[];
+    today?: TodayExamStudyPlan | null;
+  } | null;
+
+  const fetchPlans = useCallback(async (): Promise<PlansPayload> => {
     const url = authenticated && targetChildId ? `/api/exam-study-plan?childId=${encodeURIComponent(targetChildId)}` : "/api/exam-study-plan";
-    const j = await fetch(url, { cache: "no-store" })
+    return (await fetch(url, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .catch(() => null);
+      .catch(() => null)) as PlansPayload;
+  }, [authenticated, targetChildId]);
+
+  const applyPlans = useCallback((j: PlansPayload) => {
     setPlans((j?.plans as ExamStudyPlanView[]) || []);
     setSubjects((j?.subjects as ExamSubjectOption[]) || []);
     setToday((j?.today as TodayExamStudyPlan | null) ?? null);
-    if (j?.subjects?.[0]) setSubjectId((prev) => prev || j.subjects[0].id);
+    if (j?.subjects?.[0]) setSubjectId((prev) => prev || (j.subjects as ExamSubjectOption[])[0].id);
     const wanted = new URLSearchParams(window.location.search).get("plan") || "";
     setSelectedPlan((prev) => prev || wanted || j?.today?.items?.[0]?.planId || j?.plans?.[0]?.id || "");
-  }, [authenticated, targetChildId]);
+  }, []);
+
+  const load = useCallback(async () => {
+    applyPlans(await fetchPlans());
+  }, [fetchPlans, applyPlans]);
 
   useEffect(() => {
-    load();
-  }, [load, activeChild?.id]);
+    let cancelled = false;
+    fetchPlans().then((j) => {
+      if (!cancelled) applyPlans(j);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchPlans, applyPlans, activeChild?.id]);
 
   const create = async () => {
     if (!subjectId || !examDate) {

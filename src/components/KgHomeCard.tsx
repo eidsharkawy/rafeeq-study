@@ -26,35 +26,39 @@ interface KgHomeSummary {
  */
 export function KgHomeCard() {
   const { authLoaded, authenticated, studentAuthenticated, activeChild } = useApp();
-  const [data, setData] = useState<KgHomeSummary | null>(null);
 
   // KG card is for KG students only. A parent previewing a non-KG child
   // (e.g. Hazem, 2nd preparatory) must not see KG arithmetic on his home.
   const kgVisible = isKgGrade(activeChild?.grade_level);
 
+  // Fetch state is tagged with its key: when the key changes the derived
+  // data falls back to null during render instead of an effect clearing it.
+  const fetchKey =
+    authLoaded && kgVisible && (authenticated || studentAuthenticated)
+      ? `child:${activeChild?.id || ""}`
+      : null;
+  const [loaded, setLoaded] = useState<{ key: string; data: KgHomeSummary | null } | null>(null);
+  const data = loaded && loaded.key === fetchKey ? loaded.data : null;
+
   useEffect(() => {
-    if (!authLoaded || !kgVisible || (!authenticated && !studentAuthenticated)) {
-      setData(null);
-      return;
-    }
+    if (fetchKey === null) return;
     let alive = true;
     fetch("/api/kg", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((json) => {
         if (!alive) return;
-        if (json && typeof json.total_units === "number") {
-          setData(json as KgHomeSummary);
-        } else {
-          setData(null);
-        }
+        setLoaded({
+          key: fetchKey,
+          data: json && typeof json.total_units === "number" ? (json as KgHomeSummary) : null,
+        });
       })
       .catch(() => {
-        if (alive) setData(null);
+        if (alive) setLoaded({ key: fetchKey, data: null });
       });
     return () => {
       alive = false;
     };
-  }, [authLoaded, authenticated, studentAuthenticated, activeChild?.id, kgVisible]);
+  }, [fetchKey]);
 
   if (!kgVisible || !data) return null;
   // Doors stay even before units import: games/write/settings still work.

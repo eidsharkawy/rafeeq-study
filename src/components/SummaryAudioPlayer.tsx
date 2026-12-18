@@ -79,7 +79,12 @@ export function SummaryAudioPlayer({
     return () => el?.pause();
   }, [state, folderId, audio?.updatedAt]);
 
-  useEffect(() => {
+  // تصفير حالة المشغّل أثناء الـrender لما يتغير الدرس/الصوت (نمط React
+  // الرسمي لضبط state عند تغيّر props) بدل setState داخل effect.
+  const resetKey = `${folderId}|${audio?.updatedAt ?? ""}|${audio?.durationSec ?? ""}`;
+  const [prevResetKey, setPrevResetKey] = useState(resetKey);
+  if (prevResetKey !== resetKey) {
+    setPrevResetKey(resetKey);
     setPlaying(false);
     setStarted(false);
     setEnded(false);
@@ -90,8 +95,10 @@ export function SummaryAudioPlayer({
     setListenCap(0);
     setListenPct(0);
     setListenToast("");
+  }
+  useEffect(() => {
     listenSessionRef.current = null;
-  }, [folderId, audio?.updatedAt, audio?.durationSec]);
+  }, [resetKey]);
 
   // Heartbeat the real playhead to the server while playing; it credits
   // only wall-clock-plausible covered intervals and grants XP as coverage
@@ -146,7 +153,9 @@ export function SummaryAudioPlayer({
     }
   };
   const sendListenRef = useRef(sendListen);
-  sendListenRef.current = sendListen;
+  useEffect(() => {
+    sendListenRef.current = sendListen;
+  });
 
   useEffect(() => {
     return () => {
@@ -154,7 +163,6 @@ export function SummaryAudioPlayer({
       if (seekSyncRef.current) clearTimeout(seekSyncRef.current);
       if (listenSessionRef.current) void sendListenRef.current("finish");
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const triggerRebuild = async () => {

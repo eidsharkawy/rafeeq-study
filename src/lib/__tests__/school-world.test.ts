@@ -48,6 +48,18 @@ afterAll(() => {
 
 const ROOT = path.join(__dirname, "..", "..", "..");
 const readProjectFile = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+// globals.css was split into ordered parts (Wonder audit round 3);
+// the global stylesheet under test is their concatenation in import order.
+const GLOBAL_CSS_PARTS = [
+  "src/app/styles/foundation.css",
+  "src/app/styles/dark-mode.css",
+  "src/app/styles/design-system.css",
+  "src/app/styles/student-themes.css",
+  "src/app/styles/school-world.css",
+  "src/app/styles/feature-pages.css",
+];
+const readGlobalCss = () => GLOBAL_CSS_PARTS.map((p) => readProjectFile(p)).join("\n");
+
 
 function makeFolder(overrides: Partial<FolderWithStats> & { id: string; name: string }): FolderWithStats {
   return {
@@ -414,7 +426,7 @@ describe("school-world routes, classroom links, and isolation", () => {
     expect(sceneSrc).toContain("fullBody");
     expect(sceneSrc).toContain("data-char-walking");
 
-    const cssSrc = readProjectFile("src/app/globals.css");
+    const cssSrc = readGlobalCss();
     expect(cssSrc).toContain("schoolWorldLegLeft");
     expect(cssSrc).toContain("schoolWorldLegRight");
   });

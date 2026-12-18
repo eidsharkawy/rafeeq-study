@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { CheckCircle2, Flag, Loader2, Mic, Play, Square, Trash2, X } from "lucide-react";
 import {
@@ -315,8 +315,12 @@ export function ReportButton({
 }) {
   const target = resolveReportTarget(itemType, itemId);
   const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  // Portals need the client: false on the server snapshot, true on the client.
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
 
   return (
     <>

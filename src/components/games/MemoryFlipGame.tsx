@@ -66,11 +66,7 @@ export function MemoryFlipGame({
   const [lastBattle, setLastBattle] = useState<{ key: string; correct: boolean } | null>(null);
   const seqRef = useRef(0);
   const totalWords = useMemo(() => rounds.reduce((s, r) => s + r.length, 0), [rounds]);
-  const startedAtRef = useRef<number>(0);
-
-  if (startedAtRef.current === 0 && typeof window !== "undefined") {
-    startedAtRef.current = Date.now();
-  }
+  const [startedAt, setStartedAt] = useState(() => Date.now());
 
   const { previewing, secondsLeft, skipPreview } = useMemoryPreview(`${seed}:${roundIdx}`);
 
@@ -125,7 +121,7 @@ export function MemoryFlipGame({
                 score,
                 total: totalWords + mistakes,
                 set_key: rounds.flat().map((w) => w.id).join(","),
-                duration_sec: Math.max(1, Math.round((Date.now() - (startedAtRef.current || Date.now())) / 1000)),
+                duration_sec: Math.max(1, Math.round((Date.now() - (startedAt || Date.now())) / 1000)),
               }),
             }).catch(() => null);
             if (res?.ok) {
@@ -157,7 +153,7 @@ export function MemoryFlipGame({
     setLocked(false);
     setLastBattle(null);
     setFinished(false);
-    startedAtRef.current = Date.now();
+    setStartedAt(Date.now());
   };
 
   if (finished) {

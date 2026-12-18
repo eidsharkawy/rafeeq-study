@@ -10,6 +10,7 @@ import { ReportButton } from "@/components/ReportButton";
 import { RafiqFace } from "../learn/RafiqFace";
 import { BattleProvider } from "../learn/BattleArena";
 import { MistakeExplanation } from "../learn/MistakeExplanation";
+import { shuffleDeterministic } from "@/lib/game-characters";
 
 export function ListenPickGame({
   words,
@@ -24,18 +25,19 @@ export function ListenPickGame({
   const [seed, setSeed] = useState(0);
   const [activeWords, setActiveWords] = useState<VocabWord[]>(words);
 
+  // ترتيب الجولات والخيارات يُحسب بخلط حتمي مبذور برقم المحاولة (seed):
+  // كل إعادة محاولة بترتيب جديد، وبدون أي عشوائية أثناء الـrender.
   const rounds = useMemo(() => {
-    void seed;
-    return [...activeWords]
-      .sort(() => Math.random() - 0.5)
-      .map((target) => {
-        const distractors = words
-          .filter((w) => w.id !== target.id)
-          .sort(() => Math.random() - 0.5)
-          .slice(0, 3);
-        const options = [target, ...distractors].sort(() => Math.random() - 0.5);
+    return shuffleDeterministic(activeWords, `lp:${seed}:${activeWords.map((w) => w.id).join(",")}`).map(
+      (target) => {
+        const distractors = shuffleDeterministic(
+          words.filter((w) => w.id !== target.id),
+          `lp-d:${seed}:${target.id}`
+        ).slice(0, 3);
+        const options = shuffleDeterministic([target, ...distractors], `lp-o:${seed}:${target.id}`);
         return { target, options };
-      });
+      }
+    );
   }, [activeWords, words, seed]);
 
   const [index, setIndex] = useState(0);

@@ -4,6 +4,18 @@ import { describe, expect, it } from "vitest";
 
 const root = join(__dirname, "..", "..", "..");
 const read = (rel: string) => readFileSync(join(root, rel), "utf8");
+// globals.css was split into ordered parts (Wonder audit round 3);
+// the global stylesheet under test is their concatenation in import order.
+const GLOBAL_CSS_PARTS = [
+  "src/app/styles/foundation.css",
+  "src/app/styles/dark-mode.css",
+  "src/app/styles/design-system.css",
+  "src/app/styles/student-themes.css",
+  "src/app/styles/school-world.css",
+  "src/app/styles/feature-pages.css",
+];
+const readGlobalCss = () => GLOBAL_CSS_PARTS.map((p) => read(p)).join("\n");
+
 
 /**
  * شاشات الأسئلة على قد الشاشة: معركة شريط صغير ثابت فوق،
@@ -12,7 +24,7 @@ const read = (rel: string) => readFileSync(join(root, rel), "utf8");
  */
 describe("question screens fit the device height", () => {
   it("globals.css: qfit column on dvh, internal scroll only, next pinned", () => {
-    const css = read("src/app/globals.css");
+    const css = readGlobalCss();
     expect(css).toContain(".rafiq-qfit");
     expect(css).toContain("height: calc(100dvh - 176px)");
     // Next button sticks above the bottom nav after feedback appears.
@@ -25,7 +37,7 @@ describe("question screens fit the device height", () => {
   });
 
   it("short phones (320x640): chrome + battle + card compress so options are not cut by the bottom nav", () => {
-    const css = read("src/app/globals.css");
+    const css = readGlobalCss();
     expect(css).toContain("@media (max-width: 639px) and (max-height: 720px)");
     expect(css).toContain("height: calc(100dvh - 172px)");
     expect(css).toContain(".rafiq-qfit .rafiq-battle-hero, .rafiq-qfit .rafiq-battle-foe { width: 32px; }");
@@ -92,7 +104,7 @@ describe("KG and card games fit one screen (scroll fix 2026-12-13)", () => {
     expect(runner).toContain("rafiq-kg-chips");
     expect(runner).toContain("rafiq-kg-playcard");
     expect(runner).toContain("rafiq-q-scroll");
-    const css = read("src/app/globals.css");
+    const css = readGlobalCss();
     expect(css).toContain(".rafiq-kg-chips");
     expect(css).toContain("flex-wrap: nowrap");
     expect(css).toContain("overflow-x: auto");
@@ -103,7 +115,7 @@ describe("KG and card games fit one screen (scroll fix 2026-12-13)", () => {
   });
 
   it("battle strip compacts on phone/tablet and shell compacts with it", () => {
-    const css = read("src/app/globals.css");
+    const css = readGlobalCss();
     expect(css).toContain("body:has(.rafiq-battle-strip) header > div { height: 52px; }");
     expect(css).toContain(".rafiq-battle-hero, .rafiq-battle-foe { width: clamp(36px, 8dvh, 56px); }");
     expect(css).toContain(".rafiq-battle-picker { display: none; }");

@@ -28,28 +28,45 @@ export function FolderYoutube({
   const [imports, setImports] = useState<PublicImport[]>([]);
   const lastActiveIds = useRef<Set<string>>(new Set());
   const onAdded = useRef(onSourceAdded);
-  onAdded.current = onSourceAdded;
+  useEffect(() => {
+    onAdded.current = onSourceAdded;
+  }, [onSourceAdded]);
 
-  const load = useCallback(async () => {
+  const fetchImports = useCallback(async (): Promise<{ list: PublicImport[]; finished: boolean } | null> => {
     try {
       const res = await fetch(`/api/youtube?folderId=${encodeURIComponent(folderId)}`, { cache: "no-store" });
-      if (!res.ok) return;
+      if (!res.ok) return null;
       const j = (await res.json()) as { imports: PublicImport[] };
       const list = j.imports || [];
       const activeNow = new Set(list.filter((i) => i.status === "queued" || i.status === "working").map((i) => i.id));
       // An import that was running and is no longer listed has finished: refresh the sources list.
       const finished = [...lastActiveIds.current].some((id) => !list.some((i) => i.id === id));
       lastActiveIds.current = activeNow;
-      setImports(list);
-      if (finished) await onAdded.current();
+      return { list, finished };
     } catch {
       // keep what we have
+      return null;
     }
   }, [folderId]);
 
+  const load = useCallback(async () => {
+    const r = await fetchImports();
+    if (!r) return;
+    setImports(r.list);
+    if (r.finished) await onAdded.current();
+  }, [fetchImports]);
+
   useEffect(() => {
-    void load();
-  }, [load]);
+    let alive = true;
+    fetchImports().then((r) => {
+      if (!alive || !r) return;
+      setImports(r.list);
+      if (r.finished) void onAdded.current();
+    });
+    return () => {
+      alive = false;
+    };
+  }, [fetchImports]);
 
   const anyActive = imports.some((i) => i.status === "queued" || i.status === "working");
   useEffect(() => {

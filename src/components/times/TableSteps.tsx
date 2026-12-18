@@ -175,7 +175,7 @@ export function StepBlanks({ n, onDone }: StepProps) {
   const [checked, setChecked] = useState(false);
   const [allRight, setAllRight] = useState(false);
   const firstTry = useRef(false);
-  const started = useRef(Date.now());
+  const [started] = useState(() => Date.now());
 
   const check = async () => {
     const wrong: Record<number, boolean> = {};
@@ -186,7 +186,7 @@ export function StepBlanks({ n, onDone }: StepProps) {
       if (num === null || num !== expected) wrong[r.b] = true;
       // Always report as the product so the server grades the same fact.
       const given = num === null ? null : r.hide === "product" ? num : num * n;
-      return { a: n, b: r.b, given, ms: Math.max(250, Math.round((Date.now() - started.current) / rows.length)) };
+      return { a: n, b: r.b, given, ms: Math.max(250, Math.round((Date.now() - started) / rows.length)) };
     });
     setBad(wrong);
     setChecked(true);

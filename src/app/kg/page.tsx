@@ -71,10 +71,15 @@ function KgMapInner() {
   const [status, setStatus] = useState<"loading" | "ready" | "notfound" | "error">("loading");
   const [selectedTrack, setSelectedTrack] = useState<KgTrack | "all">("all");
 
+  const [prevLibKey, setPrevLibKey] = useState(requestedLib);
+  if (prevLibKey !== requestedLib) {
+    setPrevLibKey(requestedLib);
+    setStatus("loading");
+  }
+
   useEffect(() => {
     if (!authLoaded) return;
     let alive = true;
-    setStatus("loading");
     const qs =
       requestedLib === "lib:kg1" || requestedLib === "lib:kg2"
         ? `?library=${encodeURIComponent(requestedLib)}`

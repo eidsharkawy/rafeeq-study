@@ -146,27 +146,58 @@ function BooksManager({ childId, childName }: { childId: string; childName: stri
 
 export function HomeworkTab() {
   const { activeChild } = useApp();
-  const [list, setList] = useState<HwListItem[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  // List/failure are tagged with the child query: switching children
+  // derives back to "loading / not failed" during render, and the open
+  // item closes via the prev-prop pattern below.
+  const [listState, setListState] = useState<{ query: string; list: HwListItem[] | null } | null>(null);
+  const [failedFor, setFailedFor] = useState<string | null>(null);
   const [open, setOpen] = useState<string>("");
   const [detail, setDetail] = useState<HwSession | null>(null);
   const [deleting, setDeleting] = useState("");
 
   const query = activeChild?.id ? `?childId=${encodeURIComponent(activeChild.id)}` : "";
+  const list = listState && listState.query === query ? listState.list : null;
+  const failed = failedFor === query;
+  const setList = (updater: (l: HwListItem[] | null) => HwListItem[] | null) =>
+    setListState((prev) => ({
+      query,
+      list: updater(prev && prev.query === query ? prev.list : null),
+    }));
 
-  const load = useCallback(() => {
-    setFailed(false);
-    setList(null);
-    fetch(`/api/homework${query}`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((j) => setList(j.sessions || []))
-      .catch(() => setFailed(true));
+  const [prevQuery, setPrevQuery] = useState(query);
+  if (prevQuery !== query) {
+    setPrevQuery(query);
+    setOpen("");
+  }
+
+  const fetchSessions = useCallback(async (): Promise<HwListItem[]> => {
+    const r = await fetch(`/api/homework${query}`, { cache: "no-store" });
+    if (!r.ok) throw new Error("homework");
+    const j = await r.json();
+    return (j.sessions || []) as HwListItem[];
   }, [query]);
 
+  const load = useCallback(() => {
+    setFailedFor(null);
+    setListState({ query, list: null });
+    fetchSessions()
+      .then((sessions) => setListState({ query, list: sessions }))
+      .catch(() => setFailedFor(query));
+  }, [fetchSessions, query]);
+
   useEffect(() => {
-    load();
-    setOpen("");
-  }, [load]);
+    let alive = true;
+    fetchSessions()
+      .then((sessions) => {
+        if (alive) setListState({ query, list: sessions });
+      })
+      .catch(() => {
+        if (alive) setFailedFor(query);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [fetchSessions, query]);
 
   const toggle = async (id: string) => {
     if (open === id) {

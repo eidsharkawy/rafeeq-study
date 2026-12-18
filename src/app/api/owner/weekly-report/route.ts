@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { getAllChildren } from "@/lib/db";
+import { allowRequest, getClientIp } from "@/lib/rate-limit";
 import { getWeeklyReportsForChildren, resolveWeek } from "@/lib/weekly-parent-report";
 
 export const runtime = "nodejs";
@@ -24,6 +25,11 @@ function tokenOk(request: Request): boolean {
  * Query: ?week=current|last|YYYY-MM-DD  &childId=<id> (optional).
  */
 export async function GET(request: Request) {
+  // Throttle token guessing per IP (Wonder audit round 3): the token is
+  // long and timing-safe compared, this caps the guessing rate itself.
+  if (!allowRequest(`owner-weekly:${getClientIp(request)}`, 30, 15 * 60 * 1000)) {
+    return NextResponse.json({ error: "محاولات كتير، استنى شوية" }, { status: 429 });
+  }
   if (!process.env.WEEKLY_REPORT_TOKEN || process.env.WEEKLY_REPORT_TOKEN.length < 16) {
     return NextResponse.json({ error: "التقرير الأسبوعي غير مفعّل على هذا السيرفر" }, { status: 503 });
   }

@@ -24,19 +24,22 @@ function loadPlan(key: string, force: boolean): Promise<TodayPayload | null> {
 export function useTodayPlan(): TodayPayload | null {
   const { studentAuthenticated, authenticated, activeChild } = useApp();
   const pathname = usePathname();
-  const [plan, setPlan] = useState<TodayPayload | null>(null);
+  // Fetch state is tagged with its key: a new key derives back to null
+  // during render instead of the effect clearing the previous plan.
+  const fetchKey =
+    studentAuthenticated && !authenticated ? `${activeChild?.id || "me"}|${pathname}` : null;
+  const [loaded, setLoaded] = useState<{ key: string; plan: TodayPayload | null } | null>(null);
   useEffect(() => {
-    if (!studentAuthenticated || authenticated) {
-      setPlan(null);
-      return;
-    }
+    if (fetchKey === null) return;
     let active = true;
-    loadPlan(activeChild?.id || "me", false).then((p) => active && setPlan(p));
+    loadPlan(activeChild?.id || "me", false).then(
+      (p) => active && setLoaded({ key: fetchKey, plan: p })
+    );
     return () => {
       active = false;
     };
-  }, [studentAuthenticated, authenticated, activeChild?.id, pathname]);
-  return plan;
+  }, [fetchKey, activeChild?.id]);
+  return loaded && loaded.key === fetchKey ? loaded.plan : null;
 }
 
 export function stepHref(item: PlanItemView): string {

@@ -1,5 +1,5 @@
 "use client";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Home, Mic, MicOff, Volume2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
@@ -13,6 +13,15 @@ type Rec = { lang: string; interimResults: boolean; maxAlternatives: number; sta
   onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
   onerror: (() => void) | null; onend: (() => void) | null };
 
+/** SpeechRecognition support is an external (browser) capability: read it
+ *  through useSyncExternalStore; the server snapshot matches the old
+ *  initial state (true) so first paint is unchanged. */
+const subscribeNoop = () => () => {};
+function getSpeechSupported(): boolean {
+  const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
+  return !!(w.SpeechRecognition || w.webkitSpeechRecognition);
+}
+
 function Inner() {
   const { activeChild } = useApp();
   const [items, setItems] = useState<Item[] | null>(null);
@@ -20,13 +29,11 @@ function Inner() {
   const [mode, setMode] = useState<"word" | "sentence">("word");
   const [listening, setListening] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
-  const [supported, setSupported] = useState(true);
+  const supported = useSyncExternalStore(subscribeNoop, getSpeechSupported, () => true);
   const [typed, setTyped] = useState("");
   const recRef = useRef<Rec | null>(null);
 
   useEffect(() => {
-    const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
-    setSupported(!!(w.SpeechRecognition || w.webkitSpeechRecognition));
     fetch("/api/learn/pronunciation", { cache: "no-store" }).then((r) => r.json())
       .then((j) => setItems(j.items || [])).catch(() => setItems([]));
   }, [activeChild?.id]);
@@ -46,7 +53,7 @@ function Inner() {
   function listen() {
     const w = window as unknown as { SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec };
     const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
-    if (!Ctor) { setSupported(false); return; }
+    if (!Ctor) return;
     const rec = new Ctor();
     rec.lang = "en-US"; rec.interimResults = false; rec.maxAlternatives = 1;
     rec.onresult = (e) => { const t = e.results[0]?.[0]?.transcript || ""; void submit(t); };

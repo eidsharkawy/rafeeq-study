@@ -4,6 +4,18 @@ import { describe, expect, it } from "vitest";
 
 const root = join(__dirname, "..", "..", "..");
 const read = (rel: string) => readFileSync(join(root, rel), "utf8");
+// globals.css was split into ordered parts (Wonder audit round 3);
+// the global stylesheet under test is their concatenation in import order.
+const GLOBAL_CSS_PARTS = [
+  "src/app/styles/foundation.css",
+  "src/app/styles/dark-mode.css",
+  "src/app/styles/design-system.css",
+  "src/app/styles/student-themes.css",
+  "src/app/styles/school-world.css",
+  "src/app/styles/feature-pages.css",
+];
+const readGlobalCss = () => GLOBAL_CSS_PARTS.map((p) => read(p)).join("\n");
+
 
 /**
  * الناف السفلي + تجاوب الشاشات: الناف كروم ثابت بالبكسل (زي الهيدر)
@@ -13,7 +25,7 @@ const read = (rel: string) => readFileSync(join(root, rel), "utf8");
  */
 describe("bottom nav fits every phone width", () => {
   it("globals.css: equal grid cells, fixed-px label, wrap instead of clip", () => {
-    const css = read("src/app/globals.css");
+    const css = readGlobalCss();
     expect(css).toContain(".rafiq-bottom-nav {");
     expect(css).toContain("grid-auto-columns: minmax(0, 1fr)");
     // Nav really hides on xl (unlayered rule, xl:hidden alone loses).
@@ -42,7 +54,7 @@ describe("bottom nav fits every phone width", () => {
   });
 
   it("responsive safeguards: controls/media shrink, known rows wrap", () => {
-    const css = read("src/app/globals.css");
+    const css = readGlobalCss();
     expect(css).toContain("input, select, textarea { min-width: 0; max-width: 100%; }");
     expect(css).toContain("img, video, iframe, canvas { max-width: 100%; }");
     // Home sub-tabs share the row equally instead of overflowing at 320px.

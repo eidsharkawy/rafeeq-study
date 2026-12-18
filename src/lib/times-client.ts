@@ -38,8 +38,26 @@ export function useTimesState(enabled: boolean) {
   }, [enabled]);
 
   useEffect(() => {
-    void reload();
-  }, [reload]);
+    let alive = true;
+    void (async () => {
+      if (!enabled) return;
+      try {
+        const res = await fetch("/api/times-tables", { cache: "no-store" });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "تعذر تحميل جدول الضرب");
+        if (!alive) return;
+        setState(data.state);
+        setError("");
+      } catch (e) {
+        if (alive) setError(e instanceof Error ? e.message : "تعذر تحميل جدول الضرب");
+      } finally {
+        if (alive) setLoading(false);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [enabled]);
 
   return { state, setState, error, loading, reload };
 }

@@ -240,10 +240,14 @@ export function SummaryBody({
   const [activeTab, setActiveTab] = useState<SummarySectionId>("sum-idea");
   const [showAll, setShowAll] = useState(false);
 
-  useEffect(() => {
+  // A new resetKey (another lesson) restarts on the first tab: re-derive
+  // during render (prev-prop pattern) instead of resetting in an effect.
+  const [prevResetKey, setPrevResetKey] = useState(resetKey);
+  if (prevResetKey !== resetKey) {
+    setPrevResetKey(resetKey);
     setActiveTab("sum-idea");
     setShowAll(false);
-  }, [resetKey]);
+  }
 
   const effectiveTab: SummarySectionId = order.includes(activeTab) ? activeTab : "sum-idea";
 
@@ -679,26 +683,45 @@ function LifeExample({ folderId }: { folderId: string }) {
 }
 
 export function LessonSummaryPanel({ folderId }: { folderId: string }) {
-  const [data, setData] = useState<SummaryPayload | null>(null);
+  // Payload and error are tagged with their folderId: switching folders
+  // derives back to "not loaded / no error" during render instead of an
+  // effect clearing the previous folder's state.
+  const [loaded, setLoaded] = useState<{ folderId: string; data: SummaryPayload } | null>(null);
+  const data = loaded && loaded.folderId === folderId ? loaded.data : null;
   const [open, setOpen] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [errorState, setErrorState] = useState<{ folderId: string; msg: string } | null>(null);
+  const error = errorState && errorState.folderId === folderId ? errorState.msg : "";
+  const setError = (msg: string) => setErrorState({ folderId, msg });
+
+  const fetchSummary = useCallback(async (): Promise<SummaryPayload | null> => {
+    const res = await fetch(`/api/folders/${folderId}/summary`, { cache: "no-store" });
+    if (!res.ok) return null;
+    return (await res.json()) as SummaryPayload;
+  }, [folderId]);
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch(`/api/folders/${folderId}/summary`, { cache: "no-store" });
-      if (!res.ok) return;
-      setData((await res.json()) as SummaryPayload);
+      const json = await fetchSummary();
+      if (json) setLoaded({ folderId, data: json });
     } catch {
       // panel simply stays hidden
     }
-  }, [folderId]);
+  }, [fetchSummary, folderId]);
 
   useEffect(() => {
-    setData(null);
-    setError("");
-    void load();
-  }, [load]);
+    let alive = true;
+    fetchSummary()
+      .then((json) => {
+        if (alive && json) setLoaded({ folderId, data: json });
+      })
+      .catch(() => {
+        // panel simply stays hidden
+      });
+    return () => {
+      alive = false;
+    };
+  }, [fetchSummary, folderId]);
 
   useEffect(() => {
     if (!data?.pending || data?.summary) return;

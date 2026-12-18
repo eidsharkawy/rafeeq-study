@@ -187,7 +187,9 @@ export function KgTraceActivity({
   const glyphMaskRef = useRef<Uint8Array | null>(null);
   const dilatedGlyphRef = useRef<Uint8Array | null>(null);
   const showGuideRef = useRef(showGuide);
-  showGuideRef.current = showGuide;
+  useEffect(() => {
+    showGuideRef.current = showGuide;
+  }, [showGuide]);
 
   const current = rounds[index];
 
@@ -301,15 +303,28 @@ export function KgTraceActivity({
     [index, rounds.length, skippedCount, onComplete]
   );
 
-  useEffect(() => {
-    if (!current) return;
-    let alive = true;
+  const [prevCurrent, setPrevCurrent] = useState(current);
+  if (prevCurrent !== current) {
+    setPrevCurrent(current);
     setRoundDone(false);
     setFailedTries(0);
     setStatusMsg("اتّبع النقط واكتب بإصبعك أو الماوس");
     setAnimatingStroke(false);
+    setStrokeCount(0);
+  }
+
+  useEffect(() => {
+    if (!current) return;
+    let alive = true;
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    clearInk();
+    if (evalTimerRef.current) {
+      clearTimeout(evalTimerRef.current);
+      evalTimerRef.current = null;
+    }
+    strokesRef.current = [];
+    activeStrokeRef.current = null;
+    const ink = inkCanvasRef.current;
+    if (ink) renderAllStrokes(ink, canvasSize, [], null);
 
     void (async () => {
       try {
@@ -353,7 +368,7 @@ export function KgTraceActivity({
       if (evalTimerRef.current) clearTimeout(evalTimerRef.current);
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
-  }, [current, clearInk, drawGuide, speakCurrent, advanceRound]);
+  }, [current, canvasSize, drawGuide, speakCurrent, advanceRound]);
 
   const evaluateDrawing = useCallback(() => {
     if (!current || roundDone || strokesRef.current.length === 0) return;

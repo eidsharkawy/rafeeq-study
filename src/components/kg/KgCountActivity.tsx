@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { speakArabic } from "@/lib/kg-audio";
 import { seededRandom, type KgCountTapRound } from "@/lib/kg-engine";
 import { playFeedbackSound } from "@/lib/tts";
@@ -31,7 +31,9 @@ export function KgCountActivity({
 
   const current = rounds[index];
 
-  useEffect(() => {
+  const [prevCurrent, setPrevCurrent] = useState(current);
+  if (prevCurrent !== current) {
+    setPrevCurrent(current);
     setCountedIndices([]);
     setRoundWrong(0);
     setSolved(false);
@@ -41,7 +43,7 @@ export function KgCountActivity({
         ? "السلة فاضية! كام شكل موجود؟"
         : "اضغط على كل شكل لتعدّه ثم اختار الرقم"
     );
-  }, [current]);
+  }
 
   // Loose organic staggered offsets (never a dull rigid straight line)
   const itemLayout = useMemo(() => {

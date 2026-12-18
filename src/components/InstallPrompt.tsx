@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useSyncExternalStore } from "react";
 import { Download, Share, X } from "lucide-react";
 
 interface BeforeInstallPromptEvent extends Event {
@@ -29,38 +29,51 @@ function isIosSafari(): boolean {
  * Safari, with the manual Share -> Add to Home Screen steps. Hidden when
  * already installed/standalone and for a week after dismissal.
  */
+type InstallEnv = "standalone" | "dismissed" | "ios" | "other";
+
+function readInstallEnv(): InstallEnv {
+  if (isStandalone()) return "standalone";
+  try {
+    const dismissedAt = Number(localStorage.getItem(DISMISS_KEY) || 0);
+    if (dismissedAt && Date.now() - dismissedAt < DISMISS_DAYS * 24 * 3600 * 1000) return "dismissed";
+  } catch {
+    // storage unavailable: fall through to the platform checks
+  }
+  return isIosSafari() ? "ios" : "other";
+}
+
 export function InstallPrompt() {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
-  const [iosHint, setIosHint] = useState(false);
-  const [hidden, setHidden] = useState(true);
+  const [gone, setGone] = useState(false);
+
+  // Install availability lives outside React (window / localStorage):
+  // read it as an external store — "" on the server, the real env on the client.
+  const env = useSyncExternalStore<InstallEnv | "">(
+    () => () => {},
+    () => readInstallEnv(),
+    () => ""
+  );
+  const iosHint = env === "ios";
 
   useEffect(() => {
-    if (isStandalone()) return;
-    const dismissedAt = Number(localStorage.getItem(DISMISS_KEY) || 0);
-    if (dismissedAt && Date.now() - dismissedAt < DISMISS_DAYS * 24 * 3600 * 1000) return;
     const onPrompt = (e: Event) => {
       e.preventDefault();
       setDeferred(e as BeforeInstallPromptEvent);
-      setHidden(false);
     };
-    const onInstalled = () => setHidden(true);
+    const onInstalled = () => setGone(true);
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
-    if (isIosSafari()) {
-      setIosHint(true);
-      setHidden(false);
-    }
     return () => {
       window.removeEventListener("beforeinstallprompt", onPrompt);
       window.removeEventListener("appinstalled", onInstalled);
     };
   }, []);
 
-  if (hidden || (!deferred && !iosHint)) return null;
+  if (gone || env === "standalone" || env === "dismissed" || (!deferred && !iosHint)) return null;
 
   const dismiss = () => {
     localStorage.setItem(DISMISS_KEY, String(Date.now()));
-    setHidden(true);
+    setGone(true);
   };
 
   const install = async () => {
@@ -68,14 +81,13 @@ export function InstallPrompt() {
     await deferred.prompt();
     const choice = await deferred.userChoice.catch(() => null);
     setDeferred(null);
-    setHidden(true);
+    setGone(true);
     if (choice?.outcome === "dismissed") dismiss();
   };
 
   return (
     <div className="no-print fixed bottom-3 inset-x-3 sm:inset-x-auto sm:left-3 z-[70] sm:max-w-sm" data-testid="install-prompt">
       <div className="tactile-card rounded-3xl p-4 flex items-start gap-3 shadow-xl border-2 border-[#146B5E]/30">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/icons/icon-192.png" alt="" className="w-12 h-12 rounded-2xl shrink-0" />
         <div className="flex-1 space-y-1.5">
           <div className="font-extrabold text-[#1F242B] text-sm">ثبّت تطبيق رفيق على الموبايل 📱</div>

@@ -1,0 +1,939 @@
+/* Rafiq global styles — part 1 of 6: design tokens, base layer,
+   tactile cards/buttons, print, lesson summary, character animation,
+   bottom nav, chase game, skeletons. Split from globals.css in Wonder
+   audit round 3 (2026-12-18); content and cascade order unchanged —
+   globals.css imports the parts in the original order. */
+
+:root {
+  --bg-canvas: #faf6ee;
+  --bg-surface: #fffdf9;
+  --bg-recessed: #f2eadb;
+  --border-warm: #e4d9c8;
+  --ink-primary: #1f242b;
+  --ink-muted: #5c6370;
+  --accent-terracotta: #c44a20;
+  --accent-terracotta-dark: #8e3414;
+  --accent-teal: #146b5e;
+  --accent-teal-dark: #0e4e44;
+  --accent-marigold: #e6a817;
+  --accent-cobalt: #2457a7;
+  --danger-soft: #c93b3b;
+  --focus-ring: #c44a20;
+  --link-color: #146b5e;
+  --link-hover: #c44a20;
+  color-scheme: light;
+}
+
+@layer base {
+  /* Responsive safeguards: form controls and media can always shrink
+     inside flex/grid rows instead of pushing siblings off a phone. */
+  input, select, textarea { min-width: 0; max-width: 100%; }
+  img, video, iframe, canvas { max-width: 100%; }
+  html {
+    /* clip (not hidden) on BOTH html and body: in RTL Chrome/TWA a
+       body-only overflow-x:hidden still lets the page pan sideways
+       when unbroken text (long book titles) overflows its card.
+       clip also keeps position:sticky working. */
+    overflow-x: hidden;
+    overflow-x: clip;
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    accent-color: var(--accent-terracotta);
+  }
+  /* Smooth scrolling only when the user has not asked for reduced
+     motion (Wonder audit round 3: was unconditional). */
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+
+  body {
+    font-family: var(--font-readex), system-ui, sans-serif;
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    background-image:
+      radial-gradient(at 15% 10%, rgba(224, 90, 43, 0.05) 0px, transparent 45%),
+      radial-gradient(at 88% 18%, rgba(20, 107, 94, 0.06) 0px, transparent 45%);
+    min-height: 100dvh;
+    overflow-x: hidden;
+    overflow-x: clip;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-cairo), system-ui, sans-serif;
+  }
+}
+
+.font-english {
+  font-family: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.01em;
+}
+
+/* Tactile physical cards & buttons */
+.tactile-card {
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--border-warm);
+  box-shadow: 0 3px 0 0 #e6dccb, 0 8px 20px -10px rgba(31, 36, 43, 0.1);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.2s ease;
+}
+
+.tactile-card-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 0 0 #dfd2bd, 0 12px 24px -10px rgba(31, 36, 43, 0.14);
+}
+
+.tactile-card-interactive:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 0 #dfd2bd;
+}
+
+.tactile-btn {
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.14s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.15s ease;
+}
+
+.tactile-btn-primary {
+  background-color: var(--accent-terracotta);
+  color: #fffdf9;
+  box-shadow: 0 4px 0 0 var(--accent-terracotta-dark);
+}
+
+.tactile-btn-primary:hover {
+  background-color: #b54119;
+}
+
+.tactile-btn-primary:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 0 var(--accent-terracotta-dark);
+}
+
+.tactile-btn-primary:disabled {
+  opacity: 1;
+  background-color: #e7ddd0;
+  color: #4a505a;
+  border: 1.5px solid #d5c8b5;
+  box-shadow: 0 3px 0 0 #d5c8b5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.tactile-btn-primary:disabled:hover,
+.tactile-btn-primary:disabled:active {
+  background-color: #e7ddd0;
+  transform: none;
+  box-shadow: 0 3px 0 0 #d5c8b5;
+}
+
+/* Subtle warm retro paper texture (CSS-only, very light) */
+.retro-paper-bg {
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(rgba(142, 52, 20, 0.045) 0.75px, transparent 0.75px),
+    radial-gradient(at 12% 14%, rgba(196, 74, 32, 0.08) 0px, transparent 48%),
+    radial-gradient(at 88% 12%, rgba(20, 107, 94, 0.09) 0px, transparent 46%),
+    radial-gradient(at 50% 100%, rgba(230, 168, 23, 0.07) 0px, transparent 52%);
+  background-size: 20px 20px, 100% 100%, 100% 100%, 100% 100%;
+}
+
+.retro-link {
+  color: var(--link-color);
+  text-decoration-color: color-mix(in srgb, var(--link-color) 45%, transparent);
+  transition: color 0.15s ease;
+}
+
+.retro-link:hover {
+  color: var(--link-hover);
+}
+
+.tactile-btn-teal {
+  background-color: var(--accent-teal);
+  color: #fffdf9;
+  box-shadow: 0 4px 0 0 var(--accent-teal-dark);
+}
+
+.tactile-btn-teal:hover {
+  background-color: #115c51;
+}
+
+.tactile-btn-teal:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 0 var(--accent-teal-dark);
+}
+
+.tactile-btn-soft {
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+  border: 1.5px solid var(--border-warm);
+  box-shadow: 0 3px 0 0 #e2d7c4;
+}
+
+.tactile-btn-soft:hover {
+  background-color: #f7f1e6;
+}
+
+.tactile-btn-soft:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 #e2d7c4;
+}
+
+/* 3D Flip card */
+.flip-perspective {
+  perspective: 1200px;
+}
+
+.flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.52s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.flip-inner.flipped {
+  transform: rotateY(180deg);
+}
+
+.flip-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flip-face-back {
+  transform: rotateY(180deg);
+}
+
+@keyframes speakPulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(36, 87, 167, 0.35);
+  }
+  50% {
+    transform: scale(1.04);
+    box-shadow: 0 0 0 10px rgba(36, 87, 167, 0);
+  }
+}
+
+.speaking-pulse {
+  animation: speakPulse 0.9s ease-out infinite;
+}
+
+@keyframes gentleShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.animate-shake {
+  animation: gentleShake 0.36s ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flip-inner,
+  .tactile-card,
+  .tactile-btn {
+    transition: none;
+  }
+  .speaking-pulse,
+  .animate-shake {
+    animation: none;
+  }
+}
+
+/* ---------- Print (weekly report, worksheets) ---------- */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  header,
+  nav,
+  .no-print {
+    display: none !important;
+  }
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  .tactile-card,
+  .report-box {
+    box-shadow: none !important;
+    background: #fff !important;
+    border: 1px solid #ccc !important;
+    break-inside: avoid;
+  }
+  .print-only {
+    display: block !important;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+.print-only {
+  display: none;
+}
+@media print {
+  .worksheet {
+    border: none !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+  }
+  .worksheet .answer-key {
+    break-before: page;
+    border-top: none !important;
+  }
+}
+
+/* ---------- Printable achievement certificate (stage 7) ----------
+   Named page so only the certificate prints A4 landscape; worksheets and
+   reports keep the portrait @page above. Browser print / save-as-PDF keeps
+   Arabic shaped RTL with the app fonts (no server PDF shaping needed). */
+.certificate-sheet {
+  page: certificate;
+  border: 6px double #c44a20;
+  border-radius: 24px;
+  padding: 10px;
+}
+.certificate-inner {
+  border: 2px solid #e6a817;
+  border-radius: 16px;
+  padding: 28px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.certificate-title {
+  font-size: clamp(28px, 5vw, 44px);
+  line-height: 1.25;
+}
+.certificate-name {
+  font-size: clamp(30px, 6vw, 52px);
+  line-height: 1.3;
+  border-bottom: 3px dotted #e6a817;
+  padding: 0 24px 6px;
+}
+.certificate-footer {
+  width: 100%;
+  max-width: 720px;
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 24px;
+  margin-top: 18px;
+}
+.certificate-signature {
+  width: 200px;
+  max-width: 40vw;
+  height: 34px;
+  border-bottom: 2px solid #8b8172;
+  margin-bottom: 6px;
+}
+@page certificate {
+  size: A4 landscape;
+  margin: 10mm;
+}
+@media print {
+  .certificate-sheet {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+  .certificate-inner {
+    min-height: 168mm;
+    justify-content: center;
+  }
+}
+
+/* ---------- Lesson summary ("اشرح لي الدرس") ----------
+   Block palette (WCAG AA, no purple). --fg is the text/icon color, --t the light tint, --bar the accent bar.
+   definition cobalt | rule teal | example amber | mistake red | check ink. Every block also has an icon + Arabic label. */
+.sum-panel {
+  --sum-accent: #b5461f;
+  position: relative;
+  background: #ffffff;
+  border: 1px solid #e7dccb;
+  border-radius: 28px;
+  padding: 20px 16px 24px;
+  box-shadow: 0 1px 2px rgba(28, 33, 40, 0.05), 0 12px 28px -12px rgba(28, 33, 40, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  overflow: hidden;
+}
+.sum-panel::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 6px;
+  background: var(--sum-accent);
+}
+.sum-panel[data-kind="english"] { --sum-accent: #2457a7; }
+.sum-panel[data-kind="arabic"],
+.sum-panel[data-kind="religion"] { --sum-accent: #0f6b5c; }
+.sum-panel[data-kind="science"] { --sum-accent: #2f7a3d; }
+.sum-panel[data-kind="social"] { --sum-accent: #7a5410; }
+@media (min-width: 640px) {
+  .sum-panel { padding: 28px 28px 32px; }
+}
+
+.sum-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
+}
+.sum-audio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: #fffdf9;
+  border: 2px solid var(--sum-accent, #2457a7);
+  color: #1f242b;
+}
+/* Small visual summary-audio control with a comfortable 48px touch target.
+   It sits above the bottom nav and the sticky next bar, on the opposite
+   side from the floating companion. */
+.summary-audio-floating {
+  position: fixed;
+  inset-inline-start: 10px;
+  bottom: calc(152px + env(safe-area-inset-bottom, 0px));
+  z-index: 35;
+  width: 48px;
+  height: 48px;
+  padding: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.summary-audio-floating-face {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 999px;
+  border: 2px solid #fffdf9;
+  background: #2457a7;
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(31, 36, 43, 0.28);
+}
+.summary-audio-floating:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+html[data-theme="dark"] .summary-audio-floating-face {
+  border-color: #f2ede3;
+  background: #3b82c4;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+}
+@media (min-width: 1280px) {
+  .summary-audio-floating {
+    inset-inline-start: 18px;
+    bottom: 76px;
+  }
+}
+@media print {
+  .summary-audio-floating { display: none; }
+}
+.sum-head-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: var(--sum-accent);
+  color: #ffffff;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 6px 14px -6px var(--sum-accent);
+}
+.sum-head-title { font-size: 24px; line-height: 34px; font-weight: 800; color: #1c2128; }
+.sum-head-sub { font-size: 15px; line-height: 24px; font-weight: 600; color: #555d6b; }
+
+/* contents chips / inner summary tabs */
+.sum-toc {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 8px;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+.sum-toc::-webkit-scrollbar { display: none; }
+@media (min-width: 640px) {
+  .sum-toc { flex-wrap: wrap; overflow-x: visible; padding-bottom: 0; }
+}
+.sum-toc-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  flex-shrink: 0; white-space: nowrap; scroll-snap-align: start; cursor: pointer;
+  min-height: 44px; padding: 0 14px; border-radius: 999px;
+  background: var(--t); color: var(--fg); font-weight: 800; font-size: 15px;
+  border: 1px solid color-mix(in srgb, var(--bar) 30%, #ffffff);
+  transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.16s, color 0.16s;
+}
+.sum-toc-chip:active { transform: scale(0.97); }
+.sum-toc-chip[aria-selected="true"] {
+  background: var(--bar);
+  color: #ffffff;
+  border-color: var(--bar);
+  box-shadow: 0 2px 8px -2px color-mix(in srgb, var(--bar) 45%, transparent);
+}
+.sum-toc-count {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 0 7px;
+  border-radius: 999px;
+  line-height: 20px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.sum-step-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid #e7dccb;
+}
+
+/* block types */
+[data-type="definition"] { --fg: #2457a7; --t: #e9eef6; --bar: #2457a7; }
+[data-type="rule"]       { --fg: #0f6b5c; --t: #e7f0ef; --bar: #0f6b5c; }
+[data-type="example"]    { --fg: #7a5410; --t: #fbefd5; --bar: #a66f00; }
+[data-type="mistake"]    { --fg: #b42318; --t: #f8e9e8; --bar: #b42318; }
+[data-type="check"]      { --fg: #1c2128; --t: #f3f1ec; --bar: #1c2128; }
+
+.sum-block {
+  background: var(--t);
+  border: 1px solid color-mix(in srgb, var(--bar) 22%, #ffffff);
+  border-inline-start: 5px solid var(--bar);
+  border-radius: 18px;
+  padding: 14px 16px 16px;
+  box-shadow: 0 1px 2px rgba(28, 33, 40, 0.05), 0 6px 16px -8px rgba(28, 33, 40, 0.12);
+  min-width: 0;
+}
+.sum-label {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 30px; padding: 0 12px 0 10px; border-radius: 999px;
+  background: #ffffff; color: var(--fg);
+  border: 1px solid color-mix(in srgb, var(--bar) 35%, #ffffff);
+  font-size: 14px; font-weight: 800; line-height: 20px;
+}
+.sum-label-n { color: #1c2128; font-weight: 700; padding-inline-start: 6px; border-inline-start: 1px solid #e7dccb; }
+.sum-title { margin-top: 8px; font-size: 19px; line-height: 30px; font-weight: 800; color: #1c2128; }
+.sum-text { font-size: 17px; line-height: 1.95; color: #1c2128; font-weight: 500; overflow-wrap: anywhere; }
+.sum-text.font-bold { font-weight: 700; }
+.sum-text.font-extrabold { font-weight: 800; }
+
+/* section heading with numbered marker */
+.sum-h2 {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 21px; line-height: 32px; font-weight: 800; color: #1c2128;
+  scroll-margin-top: 96px;
+}
+.sum-num {
+  width: 30px; height: 30px; border-radius: 999px; flex-shrink: 0;
+  background: var(--sum-accent); color: #ffffff; font-size: 15px; font-weight: 800;
+  display: inline-grid; place-items: center;
+}
+.sum-count { font-size: 14px; font-weight: 800; color: #555d6b; background: #f4ede1; border-radius: 999px; padding: 0 10px; line-height: 24px; }
+.sum-h2-line { flex: 1; height: 2px; border-radius: 2px; background: #e7dccb; min-width: 12px; }
+@media (max-width: 639px) { .sum-h2-line { display: none; } .sum-count { margin-inline-start: auto; } }
+
+/* key terms (**term**) */
+.sum-key {
+  background: #fce8a6; color: #1c2128; font-weight: 800;
+  padding: 0 0.3em; border-radius: 6px;
+  box-decoration-break: clone; -webkit-box-decoration-break: clone;
+}
+
+/* equations and flow chips (inline math stays left-to-right inside Arabic) */
+.math-expr {
+  display: inline-block;
+  max-width: 100%;
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: "Cambria Math", "STIX Two Math", "Noto Serif", ui-serif, Georgia, serif;
+  font-weight: 700;
+  font-size: 1.05em;
+  line-height: 1.5;
+  color: #1c2128;
+  background: #ffffff;
+  border: 1px solid #e7dccb;
+  border-radius: 8px;
+  padding: 0 0.45em;
+  margin: 0 0.15em;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.sum-flow { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 6px; margin: 10px 0; }
+.sum-flow-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.sum-chip {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px;
+  background: #ffffff; color: #1c2128; font-weight: 800; font-size: 17px;
+  border: 2px solid var(--bar, #0f6b5c);
+}
+.sum-flow-arrow { width: 18px; height: 18px; color: var(--bar, #0f6b5c); flex-shrink: 0; }
+
+/* abbreviations: small 2-column table */
+.sum-abbr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.sum-abbr-cell { background: #ffffff; border: 1px solid #e7dccb; border-radius: 14px; padding: 8px 12px; text-align: center; }
+.sum-abbr-cell dt { font-size: 19px; line-height: 28px; font-weight: 800; color: #1c2128; }
+.sum-abbr-cell dd { font-size: 15px; line-height: 24px; font-weight: 600; color: #555d6b; }
+
+/* worked example */
+.sum-problem { margin-top: 8px; font-weight: 800; }
+.sum-steps { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.sum-steps > li { display: flex; align-items: flex-start; gap: 10px; }
+.sum-step-n {
+  width: 26px; height: 26px; margin-top: 7px; border-radius: 999px; flex-shrink: 0;
+  background: #7a5410; color: #ffffff; font-size: 14px; font-weight: 800; display: inline-grid; place-items: center;
+}
+.sum-result {
+  margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  background: #ffffff; border: 1.5px solid #0f6b5c; color: #0f6b5c; border-radius: 14px; padding: 8px 14px;
+}
+.sum-result .sum-text { color: #1c2128; }
+
+/* common mistake: wrong / right pair */
+.sum-pair { margin-top: 10px; display: flex; align-items: flex-start; gap: 10px; }
+.sum-tag {
+  display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; min-width: 64px; justify-content: center;
+  min-height: 28px; padding: 0 10px; border-radius: 999px; background: #ffffff; font-size: 14px; font-weight: 800; flex-shrink: 0;
+}
+.sum-tag-bad { color: #b42318; border: 1px solid #b42318; }
+.sum-tag-good { color: #0f6b5c; border: 1px solid #0f6b5c; }
+
+/* self-check: tap to reveal */
+.sum-reveal {
+  margin-top: 10px; width: 100%; min-height: 48px; border-radius: 14px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: #1c2128; color: #ffffff; font-size: 16px; font-weight: 800;
+  box-shadow: 0 3px 0 0 #000000;
+  transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.14s;
+}
+.sum-reveal:active { transform: translateY(2px); box-shadow: 0 1px 0 0 #000000; }
+@media (min-width: 640px) { .sum-reveal { width: auto; padding: 0 22px; } }
+.sum-answer { margin-top: 10px; background: #e7f0ef; border: 1.5px solid #0f6b5c; border-radius: 14px; padding: 10px 14px; animation: sum-rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.sum-answer[hidden] { display: none; }
+.sum-answer-label { display: inline-flex; align-items: center; gap: 6px; color: #0f6b5c; font-size: 14px; font-weight: 800; }
+@keyframes sum-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.sum-panel :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .sum-toc-chip, .sum-reveal { transition: none; }
+  .sum-answer { animation: none; }
+}
+@media print {
+  .sum-reveal, .sum-toc, .sum-step-nav { display: none !important; }
+  .sum-answer[hidden] { display: block !important; }
+}
+
+.sum-hint { font-size: 15px; line-height: 24px; font-weight: 600; color: #555d6b; }
+.sum-vocab-row { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.sum-vocab-word { font-size: 20px; line-height: 30px; font-weight: 800; color: #2457a7; }
+.sum-vocab-meaning { font-size: 17px; line-height: 28px; font-weight: 700; color: #1c2128; }
+.sum-vocab-example { display: block; margin-top: 4px; font-size: 15px; line-height: 26px; font-weight: 600; color: #555d6b; }
+
+/* Inline English words/sentences inside Arabic summary text (non-math subjects). */
+.en-expr {
+  display: inline-block;
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-weight: 800;
+  color: #1c4a8f;
+  background: #eaf1fb;
+  border: 1px solid #c9daf2;
+  border-radius: 0.5rem;
+  padding: 0 0.4rem;
+  margin: 0 0.1rem;
+}
+
+/* ---------- Phase 4: animated Rafiq, kids display mode, skeletons ---------- */
+
+/* Rafiq bounces on a correct answer, wiggles gently on a wrong one. */
+@keyframes rafiqPop {
+  0% { transform: scale(1, 1) translateY(0) rotate(0deg); }
+  18% { transform: scale(1.06, 0.94) translateY(2px) rotate(1deg); }
+  42% { transform: scale(1.12, 1.12) translateY(-10px) rotate(-3.5deg); }
+  68% { transform: scale(0.98, 1.03) translateY(1px) rotate(2deg); }
+  85% { transform: scale(1.02, 0.99) translateY(-2px) rotate(-0.8deg); }
+  100% { transform: scale(1, 1) translateY(0) rotate(0deg); }
+}
+
+@keyframes rafiqWiggle {
+  0%, 100% { transform: rotate(0) translateY(0); }
+  25% { transform: rotate(-4deg) translateY(2px); }
+  55% { transform: rotate(3deg) translateY(2px); }
+  80% { transform: rotate(-2deg) translateY(1px); }
+}
+
+/* Rafiq standing on the child's current station on the levels map. */
+@keyframes rafiqBob {
+  0%, 100% { transform: translateY(0) rotate(-0.6deg); }
+  50% { transform: translateY(-5px) rotate(0.8deg); }
+}
+
+/* Life at idle: gentle GPU-cheap breathing + subtle sway (no layout shift). */
+@keyframes rafiqIdleBreath {
+  0%, 100% { transform: scale(1, 1) translateY(0) rotate(0deg); }
+  35% { transform: scale(1.018, 0.99) translateY(-1.5px) rotate(1deg); }
+  70% { transform: scale(0.992, 1.02) translateY(-2.5px) rotate(-1deg); }
+}
+
+/* Key moment poses using existing states + CSS transforms only */
+@keyframes rafiqPoseCelebrate {
+  0%, 100% { transform: scale(1, 1) translateY(0) rotate(0deg); }
+  16% { transform: scale(1.06, 0.94) translateY(2px) rotate(1.5deg); }
+  38% { transform: scale(1.07, 1.09) translateY(-10px) rotate(-3.5deg); }
+  58% { transform: scale(1.03, 0.96) translateY(1px) rotate(2deg); }
+  76% { transform: scale(1.04, 1.05) translateY(-5px) rotate(-1.5deg); }
+}
+
+@keyframes rafiqPoseEncourage {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+  28% { transform: translateY(-2px) rotate(-3deg) scale(1.02); }
+  55% { transform: translateY(1px) rotate(2.5deg) scale(0.995); }
+  80% { transform: translateY(-1.5px) rotate(-1.5deg) scale(1.01); }
+}
+
+@keyframes rafiqPosePoint {
+  0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+  40% { transform: translate(-3px, -2px) rotate(-2.8deg) scale(1.02); }
+  72% { transform: translate(-1px, -1px) rotate(-1.2deg) scale(1.01); }
+}
+
+.rafiq-pop,
+.rafiq-wiggle,
+.rafiq-bob,
+.rafiq-idle,
+.rafiq-pose-celebrate,
+.rafiq-pose-encourage,
+.rafiq-pose-point {
+  transform-origin: 50% 88%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rafiq-pop {
+    animation: rafiqPop 0.62s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .rafiq-wiggle {
+    animation: rafiqWiggle 0.5s ease-in-out;
+  }
+  .rafiq-bob {
+    animation: rafiqBob 2.2s ease-in-out infinite;
+  }
+  .rafiq-idle {
+    animation: rafiqIdleBreath 4.2s ease-in-out infinite;
+  }
+  .rafiq-pose-celebrate {
+    animation: rafiqPoseCelebrate 1.15s cubic-bezier(0.16, 1, 0.3, 1) 2;
+  }
+  .rafiq-pose-encourage {
+    animation: rafiqPoseEncourage 2.8s ease-in-out infinite;
+  }
+  .rafiq-pose-point {
+    animation: rafiqPosePoint 3.2s ease-in-out infinite;
+  }
+}
+
+/* «وضع الصغيرين» (KG / primary): bigger base font — Tailwind rem sizes,
+   paddings and touch targets scale with it — plus explicit larger
+   question text/options and navigation targets. Standard mode keeps the
+   normal 16px base, i.e. visibly smaller for older children. */
+html[data-display-mode="kids"] {
+  font-size: 19px;
+}
+html[data-display-mode="kids"] .tactile-btn {
+  min-height: 3.5rem;
+}
+/* Library shelf actions: fixed-px like the nav chrome, so kids mode
+   does not inflate three button rows per book into a huge scroll. */
+.rafiq-library-actions .tactile-btn,
+html[data-display-mode="kids"] .rafiq-library-actions .tactile-btn {
+  min-height: 42px;
+}
+/* On the library shelf the floating companion shrinks toward its corner
+   (bottom-inline-end = bottom-left in RTL) so it stops covering the
+   download/menu buttons of the end column while scrolling; the page's
+   bottom padding lets the last row scroll fully clear of it. */
+body:has(.rafiq-library-actions) .rafiq-floating-companion {
+  transform: scale(0.72);
+  transform-origin: bottom left;
+}
+/* Bottom nav: fixed-px chrome like the top header bar, so kids mode and
+   the font-scale preference (root font-size up to 22px) can never inflate
+   the labels into each other on a phone. Five (or fewer, KG) equal cells
+   via grid; long two-word labels wrap to two centred lines on small
+   phones instead of overlapping or being clipped, and sit on one line
+   once there is room. */
+.rafiq-bottom-nav {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 2px;
+  width: 100%;
+  max-width: 100vw;
+  box-sizing: border-box;
+  padding-inline: 4px;
+}
+.rafiq-bottom-nav a {
+  min-width: 0;
+  width: 100%;
+  min-height: 56px;
+  box-sizing: border-box;
+  padding: 6px 1px;
+  overflow: hidden;
+}
+.rafiq-bottom-nav-icon {
+  width: 23px;
+  height: 23px;
+  flex-shrink: 0;
+}
+.rafiq-bottom-nav-label {
+  display: block;
+  max-width: 100%;
+  font-size: clamp(11px, 3.4vw, 13px);
+  line-height: 1.25;
+  font-weight: 700;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+.rafiq-bottom-nav a[aria-current="page"] {
+  box-shadow: inset 0 0 0 1.5px rgba(196, 74, 32, 0.45);
+}
+.rafiq-bottom-nav a[aria-current="page"] .rafiq-bottom-nav-label {
+  font-weight: 800;
+  /* Active label in the dark terracotta: the regular accent measured
+     4.43:1 on the nav surface (below WCAG AA 4.5 for small text). */
+  color: var(--accent-terracotta-dark);
+}
+.rafiq-bottom-nav-badge {
+  inset-inline-end: calc(50% - 24px);
+}
+html[data-display-mode="kids"] .rafiq-bottom-nav a {
+  min-height: 60px;
+}
+html[data-display-mode="kids"] .rafiq-bottom-nav-icon {
+  width: 24px;
+  height: 24px;
+}
+@media (max-width: 479px) {
+  /* Reserve two label lines so icons line up whether a label wraps. */
+  .rafiq-bottom-nav-label { min-height: 2.5em; }
+}
+@media (min-width: 480px) {
+  .rafiq-bottom-nav-label {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+}
+/* xl+: no bottom nav. Must be unlayered like display:grid above —
+   Tailwind's xl:hidden utility lives in @layer utilities and loses
+   to the unlayered .rafiq-bottom-nav rule, so the nav used to stay
+   visible on laptops and cover the «التالي» button. */
+@media (min-width: 1280px) {
+  .rafiq-bottom-nav { display: none; }
+}
+@media (min-width: 768px) {
+  .rafiq-bottom-nav {
+    gap: 6px;
+    padding-inline: 12px;
+  }
+  .rafiq-bottom-nav-label {
+    font-size: 14px;
+  }
+  .rafiq-bottom-nav-icon {
+    width: 22px;
+    height: 22px;
+  }
+}
+@media screen {
+  html[data-theme="dark"] .rafiq-bottom-nav a[aria-current="page"] {
+    color: #ffb59d;
+    background-color: rgba(196, 74, 32, 0.28);
+    box-shadow: inset 0 0 0 1.5px rgba(255, 181, 157, 0.55);
+  }
+  html[data-theme="dark"] .rafiq-bottom-nav a[aria-current="page"] .rafiq-bottom-nav-label {
+    color: #ffb59d;
+  }
+}
+html[data-display-mode="kids"] .rafiq-question-prompt {
+  font-size: 1.6rem;
+  line-height: 1.6;
+}
+html[data-display-mode="kids"] .rafiq-question-option {
+  min-height: 4.25rem;
+  font-size: 1.25rem;
+}
+html[data-display-mode="kids"] input,
+html[data-display-mode="kids"] select,
+html[data-display-mode="kids"] textarea {
+  font-size: 1.125rem;
+}
+
+/* Skeleton loading blocks (loading.tsx / first paint). */
+.skeleton-block {
+  border-radius: 1.5rem;
+  background: linear-gradient(100deg, #f2eadb 40%, #faf3e3 50%, #f2eadb 60%);
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.4s ease-in-out infinite;
+}
+@keyframes skeletonShimmer {
+  from { background-position: 120% 0; }
+  to { background-position: -80% 0; }
+}
+
+/* ---------- مطاردة الفأر ومشرط الشرير القط ---------- */
+/* كوريوجرافيا الجري والخبطة WAAPI في BattleArena (من غير إعادة
+   تركيب للشخصيات)، وهنا نجوم الدوخة وتنفس السكون ونطة الفوز. */
+@keyframes chaseIdle {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(1.025); }
+}
+.chase-idle { animation: chaseIdle 1.15s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+@keyframes chaseVictory {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  35% { transform: translateY(-9px) rotate(-4deg) scale(0.96, 1.06); }
+  60% { transform: translateY(0) scale(1.1, 0.9); }
+}
+.chase-victory { animation: chaseVictory 0.62s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes battleDizzy {
+  0% { transform: rotate(0); opacity: 1; }
+  100% { transform: rotate(360deg); opacity: 0.25; }
+}
+.battle-dizzy { animation: battleDizzy 0.8s ease-out; transform-origin: 50% 50%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rafiq-pop,
+  .rafiq-wiggle,
+  .rafiq-bob,
+  .rafiq-idle,
+  .rafiq-pose-celebrate,
+  .rafiq-pose-encourage,
+  .rafiq-pose-point,
+  .battle-dizzy,
+  .chase-idle,
+  .chase-victory,
+  .skeleton-block {
+    animation: none;
+  }
+}
+

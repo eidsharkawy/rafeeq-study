@@ -31,20 +31,45 @@ function HomeworkPageInner() {
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
 
+  const fetchList = useCallback(
+    () =>
+      fetch("/api/homework", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : Promise.reject()))
+        .then((j) => (j.sessions || []) as HwListItem[]),
+    []
+  );
+
   const loadList = useCallback(() => {
     setListFailed(false);
-    fetch("/api/homework", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((j) => setList(j.sessions || []))
+    fetchList()
+      .then((sessions) => setList(sessions))
       .catch(() => setListFailed(true));
-  }, []);
+  }, [fetchList]);
+
+  const [prevChildKey, setPrevChildKey] = useState(activeChild?.id ?? "");
+  if (prevChildKey !== (activeChild?.id ?? "")) {
+    setPrevChildKey(activeChild?.id ?? "");
+    setListFailed(false);
+  }
 
   useEffect(() => {
-    loadList();
-  }, [loadList, activeChild?.id]);
+    let alive = true;
+    fetchList()
+      .then((sessions) => {
+        if (alive) setList(sessions);
+      })
+      .catch(() => {
+        if (alive) setListFailed(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [fetchList, activeChild?.id]);
 
   const pickedRef = useRef(picked);
-  pickedRef.current = picked;
+  useEffect(() => {
+    pickedRef.current = picked;
+  }, [picked]);
   useEffect(() => () => pickedRef.current.forEach((p) => URL.revokeObjectURL(p.url)), []);
 
   const addFiles = (files: FileList | null) => {

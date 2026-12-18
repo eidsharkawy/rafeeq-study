@@ -15,30 +15,49 @@ export function SubjectSummaryBulkCard({
   title?: string;
   compact?: boolean;
 }) {
-  const [status, setStatus] = useState<BulkSummaryStatus | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [actionError, setActionError] = useState("");
-
   const endpoint = folderId
     ? `/api/folders/${encodeURIComponent(folderId)}/summary/bulk`
     : `/api/summaries/bulk${childId ? `?childId=${encodeURIComponent(childId)}` : ""}`;
 
+  // Status and action error are tagged with their endpoint: a new
+  // endpoint derives back to "not loaded / no error" during render
+  // instead of an effect resetting them.
+  const [loaded, setLoaded] = useState<{ endpoint: string; status: BulkSummaryStatus } | null>(null);
+  const status = loaded && loaded.endpoint === endpoint ? loaded.status : null;
+  const setStatus = (next: BulkSummaryStatus) => setLoaded({ endpoint, status: next });
+  const [errorState, setErrorState] = useState<{ endpoint: string; msg: string } | null>(null);
+  const actionError = errorState && errorState.endpoint === endpoint ? errorState.msg : "";
+  const setActionError = (msg: string) => setErrorState({ endpoint, msg });
+  const [submitting, setSubmitting] = useState(false);
+
+  const fetchStatus = useCallback(async (): Promise<BulkSummaryStatus | null> => {
+    const res = await fetch(endpoint, { cache: "no-store" });
+    if (!res.ok) return null;
+    return (await res.json()) as BulkSummaryStatus;
+  }, [endpoint]);
+
   const load = useCallback(async () => {
     try {
-      const res = await fetch(endpoint, { cache: "no-store" });
-      if (!res.ok) return;
-      const json = (await res.json()) as BulkSummaryStatus;
-      setStatus(json);
+      const json = await fetchStatus();
+      if (json) setLoaded({ endpoint, status: json });
     } catch {
       // stay quiet if endpoint unavailable
     }
-  }, [endpoint]);
+  }, [fetchStatus, endpoint]);
 
   useEffect(() => {
-    setStatus(null);
-    setActionError("");
-    void load();
-  }, [load]);
+    let alive = true;
+    fetchStatus()
+      .then((json) => {
+        if (alive && json) setLoaded({ endpoint, status: json });
+      })
+      .catch(() => {
+        // stay quiet if endpoint unavailable
+      });
+    return () => {
+      alive = false;
+    };
+  }, [fetchStatus, endpoint]);
 
   useEffect(() => {
     if (!status || (!status.running && status.pending === 0)) return;

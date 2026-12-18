@@ -41,17 +41,41 @@ export default function LibraryPage() {
   const [menuId, setMenuId] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  const fetchBooks = useCallback(
+    () =>
+      fetch("/api/books", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : Promise.reject()))
+        .then((j) => (j.books || []) as HwBook[]),
+    []
+  );
+
   const load = useCallback(() => {
     setFailed(false);
-    fetch("/api/books", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((j) => setBooks(j.books || []))
+    fetchBooks()
+      .then((books) => setBooks(books))
       .catch(() => setFailed(true));
-  }, []);
+  }, [fetchBooks]);
+
+  const childKey = activeChild?.id ?? "";
+  const [prevChildKey, setPrevChildKey] = useState(childKey);
+  if (prevChildKey !== childKey) {
+    setPrevChildKey(childKey);
+    setFailed(false);
+  }
 
   useEffect(() => {
-    load();
-  }, [load, activeChild?.id]);
+    let cancelled = false;
+    fetchBooks()
+      .then((books) => {
+        if (!cancelled) setBooks(books);
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchBooks, activeChild?.id]);
 
   useEffect(() => {
     if (!menuId) return;

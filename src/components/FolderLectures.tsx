@@ -10,21 +10,41 @@ import { formatDuration, isLectureWorking, type PublicLecture } from "@/lib/lect
 
 /** Audio lectures of a folder (and its sub-folders) with inline mini players. */
 export function FolderLectures({ folderId, canUpload }: { folderId: string; canUpload: boolean }) {
-  const [lectures, setLectures] = useState<PublicLecture[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  // Results are tagged with their folderId: a new folder derives back to
+  // "loading / not failed" during render instead of load() resetting state.
+  const [loaded, setLoaded] = useState<{ folderId: string; lectures: PublicLecture[] } | null>(null);
+  const [failedFor, setFailedFor] = useState<string | null>(null);
+  const lectures = loaded && loaded.folderId === folderId ? loaded.lectures : null;
+  const failed = failedFor === folderId;
   const [showUpload, setShowUpload] = useState(false);
 
-  const load = useCallback(() => {
-    setFailed(false);
-    fetch(`/api/lectures?folderId=${encodeURIComponent(folderId)}`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((j) => setLectures(j.lectures || []))
-      .catch(() => setFailed(true));
+  const fetchLectures = useCallback(async (): Promise<PublicLecture[]> => {
+    const r = await fetch(`/api/lectures?folderId=${encodeURIComponent(folderId)}`, { cache: "no-store" });
+    if (!r.ok) throw new Error("lectures");
+    const j = await r.json();
+    return (j.lectures || []) as PublicLecture[];
   }, [folderId]);
 
+  const load = useCallback(() => {
+    setFailedFor(null);
+    fetchLectures()
+      .then((list) => setLoaded({ folderId, lectures: list }))
+      .catch(() => setFailedFor(folderId));
+  }, [fetchLectures, folderId]);
+
   useEffect(() => {
-    load();
-  }, [load]);
+    let alive = true;
+    fetchLectures()
+      .then((list) => {
+        if (alive) setLoaded({ folderId, lectures: list });
+      })
+      .catch(() => {
+        if (alive) setFailedFor(folderId);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [fetchLectures, folderId]);
 
   const anyWorking = (lectures || []).some(isLectureWorking);
   useEffect(() => {

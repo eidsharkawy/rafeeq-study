@@ -68,14 +68,16 @@ export default function HomePage() {
   const [addFolderId, setAddFolderId] = useState("");
   const [showHidden, setShowHidden] = useState(false);
 
+  // An empty query shows no results: derive that during render instead of
+  // clearing the search state from an effect.
+  const queryActive = globalQuery.trim().length > 0;
+  const shownWordHits = queryActive ? wordHits : [];
+  const shownCardHits = queryActive ? cardHits : [];
+  const shownSearching = queryActive ? searching : false;
+
   useEffect(() => {
     const q = globalQuery.trim();
-    if (!q) {
-      setWordHits([]);
-      setCardHits([]);
-      setSearching(false);
-      return;
-    }
+    if (!q) return;
 
     const controller = new AbortController();
     const timer = setTimeout(async () => {
@@ -105,9 +107,15 @@ export default function HomePage() {
     };
   }, [globalQuery, activeChild?.id]);
 
+  const foldersKey = `${activeChild?.id ?? ""}|${foldersNonce}`;
+  const [prevFoldersKey, setPrevFoldersKey] = useState(foldersKey);
+  if (prevFoldersKey !== foldersKey) {
+    setPrevFoldersKey(foldersKey);
+    setLoading(true);
+  }
+
   useEffect(() => {
     let active = true;
-    setLoading(true);
     const query = activeChild?.id ? `?childId=${encodeURIComponent(activeChild.id)}` : "";
     fetch(`/api/folders${query}`, { cache: "no-store" })
       .then((r) => r.json())
@@ -407,11 +415,11 @@ export default function HomePage() {
 
             {globalQuery.trim() && (
               <div className="space-y-2 max-h-80 overflow-y-auto pt-1">
-                {searching ? (
+                {shownSearching ? (
                   <div className="text-center py-3 text-xs font-bold text-[#5C6370]">
                     جاري البحث...
                   </div>
-                ) : wordHits.length === 0 && cardHits.length === 0 ? (
+                ) : shownWordHits.length === 0 && shownCardHits.length === 0 ? (
                   <RafiqState
                     kind="empty"
                     compact
@@ -421,7 +429,7 @@ export default function HomePage() {
                   />
                 ) : (
                   <>
-                    {wordHits.map((w) => (
+                    {shownWordHits.map((w) => (
                       <div
                         key={w.id}
                         className="p-3 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] flex flex-wrap items-center justify-between gap-2.5"
@@ -471,7 +479,7 @@ export default function HomePage() {
                       </div>
                     ))}
 
-                    {cardHits.map((c) => (
+                    {shownCardHits.map((c) => (
                       <div
                         key={c.id}
                         className="p-3 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] flex flex-wrap items-center justify-between gap-2.5"

@@ -22,45 +22,62 @@ import type { ParentTab } from "@/lib/parent-nav";
  * عمل إيه النهارده؟ ضعيف في إيه؟ محتاج مني إيه؟
  * التقارير والإعدادات في أقسامها المنفصلة بعدها.
  */
+type SummaryResult =
+  | { state: "ready"; summary: ParentSummary }
+  | { state: "error" | "empty"; summary: null };
+
+async function fetchSummary(childId: string): Promise<SummaryResult> {
+  try {
+    const [dashRes, insRes] = await Promise.all([
+      fetch(`/api/reports/smart-dashboard?childId=${encodeURIComponent(childId)}`, { cache: "no-store" }),
+      fetch("/api/parent/insights", { cache: "no-store" }),
+    ]);
+    if (!dashRes.ok) throw new Error("dashboard");
+    const dash = (await dashRes.json()) as { dashboards: SummaryDashboard[] };
+    const dashboard = dash.dashboards?.[0];
+    if (!dashboard) return { state: "empty", summary: null };
+    let insight: SummaryInsight | null = null;
+    if (insRes.ok) {
+      const ins = (await insRes.json()) as { children: SummaryInsight[] };
+      insight = ins.children?.find((c) => c.id === childId) || null;
+    }
+    return { state: "ready", summary: buildParentSummary(dashboard, insight, dayKey()) };
+  } catch {
+    return { state: "error", summary: null };
+  }
+}
+
 export function ParentSummaryTab({ onOpenTab }: { onOpenTab: (tab: ParentTab) => void }) {
   const router = useRouter();
   const { activeChild, selectChild } = useApp();
-  const [summary, setSummary] = useState<ParentSummary | null>(null);
-  const [state, setState] = useState<"loading" | "ready" | "error" | "empty">("loading");
+  const activeChildId = activeChild?.id;
+  // The result is tagged with its child: another child derives back to
+  // "loading" during render instead of an effect resetting the state.
+  const [result, setResult] = useState<{ childId: string; value: SummaryResult } | null>(null);
+  const current = result && activeChildId && result.childId === activeChildId ? result.value : null;
+  const state: "loading" | "ready" | "error" | "empty" = !activeChildId
+    ? "empty"
+    : current
+      ? current.state
+      : "loading";
+  const summary = current?.summary ?? null;
 
   const load = useCallback(async () => {
-    if (!activeChild?.id) {
-      setState("empty");
-      return;
-    }
-    setState("loading");
-    try {
-      const [dashRes, insRes] = await Promise.all([
-        fetch(`/api/reports/smart-dashboard?childId=${encodeURIComponent(activeChild.id)}`, { cache: "no-store" }),
-        fetch("/api/parent/insights", { cache: "no-store" }),
-      ]);
-      if (!dashRes.ok) throw new Error("dashboard");
-      const dash = (await dashRes.json()) as { dashboards: SummaryDashboard[] };
-      const dashboard = dash.dashboards?.[0];
-      if (!dashboard) {
-        setState("empty");
-        return;
-      }
-      let insight: SummaryInsight | null = null;
-      if (insRes.ok) {
-        const ins = (await insRes.json()) as { children: SummaryInsight[] };
-        insight = ins.children?.find((c) => c.id === activeChild.id) || null;
-      }
-      setSummary(buildParentSummary(dashboard, insight, dayKey()));
-      setState("ready");
-    } catch {
-      setState("error");
-    }
-  }, [activeChild?.id]);
+    if (!activeChildId) return;
+    const value = await fetchSummary(activeChildId);
+    setResult({ childId: activeChildId, value });
+  }, [activeChildId]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    if (!activeChildId) return;
+    let alive = true;
+    fetchSummary(activeChildId).then((value) => {
+      if (alive) setResult({ childId: activeChildId, value });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [activeChildId]);
 
   if (state === "loading") {
     return <div className="h-56 rounded-3xl bg-[#F2EADB]/70 animate-pulse" data-testid="parent-summary-loading" />;

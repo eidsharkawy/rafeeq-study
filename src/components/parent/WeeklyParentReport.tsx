@@ -37,23 +37,41 @@ function Box({ label, value, children }: { label: string; value: string; childre
 export function WeeklyParentReport() {
   const { activeChild } = useApp();
   const [week, setWeek] = useState("current");
-  const [report, setReport] = useState<ChildWeeklyReport | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  // Report/error are tagged with child+week: switching either derives
+  // back to "loading, no error" during render instead of an effect reset.
+  const reportKey = activeChild?.id ? `${activeChild.id}|${week}` : "";
+  const [loaded, setLoaded] = useState<{
+    key: string;
+    report: ChildWeeklyReport | null;
+    error: string;
+  } | null>(null);
+  const current = loaded && loaded.key === reportKey ? loaded : null;
+  const report = current?.report ?? null;
+  const error = current?.error ?? "";
+  const loading = Boolean(activeChild?.id) && !current;
 
   useEffect(() => {
     if (!activeChild?.id) return;
-    setLoading(true);
-    setError("");
+    let alive = true;
     fetch(`/api/reports/weekly-subjects?childId=${encodeURIComponent(activeChild.id)}&week=${encodeURIComponent(week)}`, { cache: "no-store" })
       .then(async (r) => {
         const json = await r.json();
         if (!r.ok) throw new Error(json.error || "تعذر تحميل التقرير");
-        setReport(json.report as ChildWeeklyReport);
+        if (alive) setLoaded({ key: reportKey, report: json.report as ChildWeeklyReport, error: "" });
       })
-      .catch((e) => setError(e instanceof Error ? e.message : "تعذر تحميل التقرير"))
-      .finally(() => setLoading(false));
-  }, [activeChild?.id, week]);
+      .catch((e) => {
+        if (alive) {
+          setLoaded({
+            key: reportKey,
+            report: null,
+            error: e instanceof Error ? e.message : "تعذر تحميل التقرير",
+          });
+        }
+      });
+    return () => {
+      alive = false;
+    };
+  }, [activeChild?.id, week, reportKey]);
 
   if (!activeChild?.id) {
     return <div className="tactile-card rounded-2xl p-6 text-center font-bold text-[#5C6370]">اختر طفلًا من الأعلى لعرض تقريره الأسبوعي.</div>;

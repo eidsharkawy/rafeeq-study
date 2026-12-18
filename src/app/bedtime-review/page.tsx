@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import confetti from "canvas-confetti";
 import { ArrowLeft, Home, MoonStar } from "lucide-react";
@@ -39,28 +39,33 @@ function BedtimeInner() {
   const [reveal, setReveal] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
-    const res = await fetch("/api/learn/bedtime-review", {
+  const childKey = activeChild?.id ?? "";
+  const [prevChildKey, setPrevChildKey] = useState(childKey);
+  if (prevChildKey !== childKey) {
+    setPrevChildKey(childKey);
+    setData(null);
+  }
+
+  useEffect(() => {
+    fetch("/api/learn/bedtime-review", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "start" }),
-    }).catch(() => null);
-    if (!res?.ok) {
-      setData(null);
-      return;
-    }
-    const payload = (await res.json()) as BedtimePayload;
-    setData(payload);
-    const firstOpen = payload.items.findIndex((i) => !i.answered);
-    setIndex(firstOpen === -1 ? payload.items.length : firstOpen);
-    setValue("");
-    setReveal(undefined);
-  }, []);
-
-  useEffect(() => {
-    setData(null);
-    void load();
-  }, [activeChild?.id, load]);
+    })
+      .catch(() => null)
+      .then(async (res) => {
+        if (!res?.ok) {
+          setData(null);
+          return;
+        }
+        const payload = (await res.json()) as BedtimePayload;
+        setData(payload);
+        const firstOpen = payload.items.findIndex((i) => !i.answered);
+        setIndex(firstOpen === -1 ? payload.items.length : firstOpen);
+        setValue("");
+        setReveal(undefined);
+      });
+  }, [activeChild?.id]);
 
   const current = data?.items[index];
   const done = Boolean(data && data.items.length > 0 && index >= data.items.length);

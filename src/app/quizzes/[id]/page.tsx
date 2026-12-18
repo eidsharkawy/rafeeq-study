@@ -104,7 +104,9 @@ function Runner({ a, onDone }: { a: Assignment; onDone: (x: Assignment) => void 
   const [lastBattle, setLastBattle] = useState<{ key: string; correct: boolean } | null>(null);
   const sent = useRef(false);
   const answersRef = useRef(answers);
-  answersRef.current = answers;
+  useEffect(() => {
+    answersRef.current = answers;
+  }, [answers]);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const submit = useCallback(async () => {

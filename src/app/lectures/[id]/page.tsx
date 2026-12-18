@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -42,6 +42,27 @@ interface Detail {
   canDelete: boolean;
 }
 
+/** Playback speed lives in localStorage (an external store): read it with
+ *  useSyncExternalStore; the server snapshot (1) matches the old initial
+ *  state, and changeSpeed writes + notifies subscribers. */
+function subscribeLectureSpeed(callback: () => void): () => void {
+  window.addEventListener("rafeeq-lecture-speed-change", callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener("rafeeq-lecture-speed-change", callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+function getLectureSpeedSnapshot(): number {
+  try {
+    const s = Number(localStorage.getItem("rafeeq-lecture-speed"));
+    if (LECTURE_SPEEDS.includes(s)) return s;
+  } catch {
+    // ignore
+  }
+  return 1;
+}
+
 function escapeRegExp(s: string) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -75,7 +96,7 @@ export default function LecturePlayerPage() {
   const [playing, setPlaying] = useState(false);
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(0);
-  const [speed, setSpeed] = useState(1);
+  const speed = useSyncExternalStore(subscribeLectureSpeed, getLectureSpeedSnapshot, () => 1);
   const [resumedFrom, setResumedFrom] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const [follow, setFollow] = useState(true);
@@ -88,42 +109,76 @@ export default function LecturePlayerPage() {
   const resumeApplied = useRef(false);
   const segRefs = useRef<Map<number, HTMLLIElement>>(new Map());
 
+  type LoadOutcome =
+    | { kind: "notfound" }
+    | { kind: "unauthorized" }
+    | { kind: "failed" }
+    | { kind: "ok"; detail: Detail };
+
+  const fetchLecture = useCallback(
+    (light = false): Promise<LoadOutcome> =>
+      fetch(`/api/lectures/${id}${light ? "?light=1" : ""}`, { cache: "no-store" })
+        .then(async (r): Promise<LoadOutcome> => {
+          if (r.status === 404 || r.status === 403) return { kind: "notfound" };
+          if (r.status === 401) return { kind: "unauthorized" };
+          if (!r.ok) throw new Error();
+          const j = await r.json();
+          return { kind: "ok", detail: j as Detail };
+        })
+        .catch((): LoadOutcome => ({ kind: "failed" })),
+    [id]
+  );
+
+  const applyLecture = useCallback(
+    (light: boolean, outcome: LoadOutcome) => {
+      if (outcome.kind === "notfound") {
+        setNotFound(true);
+        return;
+      }
+      if (outcome.kind === "unauthorized") {
+        router.push("/login");
+        return;
+      }
+      if (outcome.kind === "failed") {
+        setFailed(true);
+        return;
+      }
+      const j = outcome.detail;
+      setData((prev) =>
+        light && prev
+          ? { ...prev, lecture: j.lecture, canManage: j.canManage, canGenerate: Boolean(j.canGenerate), canDelete: Boolean(j.canDelete ?? j.lecture?.can_delete) }
+          : j
+      );
+    },
+    [router]
+  );
+
   const load = useCallback(
     (light = false) => {
       setFailed(false);
-      return fetch(`/api/lectures/${id}${light ? "?light=1" : ""}`, { cache: "no-store" })
-        .then(async (r) => {
-          if (r.status === 404 || r.status === 403) {
-            setNotFound(true);
-            return;
-          }
-          if (r.status === 401) {
-            router.push("/login");
-            return;
-          }
-          if (!r.ok) throw new Error();
-          const j = await r.json();
-          setData((prev) =>
-            light && prev
-              ? { ...prev, lecture: j.lecture, canManage: j.canManage, canGenerate: Boolean(j.canGenerate), canDelete: Boolean(j.canDelete ?? j.lecture?.can_delete) }
-              : (j as Detail)
-          );
-          return j as Detail;
-        })
-        .catch(() => setFailed(true));
+      return fetchLecture(light).then((outcome) => {
+        applyLecture(light, outcome);
+        return outcome.kind === "ok" ? outcome.detail : undefined;
+      });
     },
-    [id, router]
+    [fetchLecture, applyLecture]
   );
 
+  const [prevLoadKey, setPrevLoadKey] = useState(id);
+  if (prevLoadKey !== id) {
+    setPrevLoadKey(id);
+    setFailed(false);
+  }
+
   useEffect(() => {
-    void load();
-    try {
-      const s = Number(localStorage.getItem("rafeeq-lecture-speed"));
-      if (LECTURE_SPEEDS.includes(s)) setSpeed(s);
-    } catch {
-      // ignore
-    }
-  }, [load]);
+    let cancelled = false;
+    fetchLecture().then((outcome) => {
+      if (!cancelled) applyLecture(false, outcome);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchLecture, applyLecture]);
 
   // Poll while transcribing; reload transcript when new chunks land.
   const lecture = data?.lecture;
@@ -214,9 +269,9 @@ export default function LecturePlayerPage() {
   };
 
   const changeSpeed = (s: number) => {
-    setSpeed(s);
     try {
       localStorage.setItem("rafeeq-lecture-speed", String(s));
+      window.dispatchEvent(new Event("rafeeq-lecture-speed-change"));
     } catch {
       // ignore
     }

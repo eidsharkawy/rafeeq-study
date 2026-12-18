@@ -37,8 +37,11 @@ export function QuizRunner({ facts, timeLimitSec, showCorrection = true, onFinis
   const [flash, setFlash] = useState<"" | "ok" | "bad">("");
   const [lastBattle, setLastBattle] = useState<{ key: string; correct: boolean } | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(initialSecondsLeft ?? timeLimitSec ?? 0);
-  const startedAt = useRef(Date.now());
+  const [startedAt, setStartedAt] = useState(() => Date.now());
   const answers = useRef<RunnerAnswer[]>(initialAnswers ? [...initialAnswers] : []);
+  const [correctCount, setCorrectCount] = useState(
+    () => (initialAnswers || []).filter((a) => a.given === a.a * a.b).length
+  );
   const locked = useRef(false);
   const finished = useRef(false);
   const typedRef = useRef("");
@@ -81,8 +84,9 @@ export function QuizRunner({ facts, timeLimitSec, showCorrection = true, onFinis
       if (!current || locked.current || finished.current) return;
       locked.current = true;
       const given = value === "" ? null : Number(value);
-      const ms = Date.now() - startedAt.current;
+      const ms = Date.now() - startedAt;
       answers.current.push({ a: current.a, b: current.b, given, ms });
+      if (given === current.a * current.b) setCorrectCount((c) => c + 1);
       onAnswer?.([...answers.current]);
       const correct = given === factAnswer(current);
       setFlash(correct ? "ok" : "bad");
@@ -99,10 +103,10 @@ export function QuizRunner({ facts, timeLimitSec, showCorrection = true, onFinis
           return;
         }
         setIndex(next);
-        startedAt.current = Date.now();
+        setStartedAt(Date.now());
       }, delay);
     },
-    [current, facts.length, finish, index, showCorrection, onAnswer]
+    [current, facts.length, finish, index, showCorrection, onAnswer, startedAt]
   );
 
   const press = useCallback(
@@ -145,7 +149,7 @@ export function QuizRunner({ facts, timeLimitSec, showCorrection = true, onFinis
           </span>
         )}
         {timeLimitSec ? (
-          <span data-testid="times-score">صح: {answers.current.filter((a) => a.given === a.a * a.b).length}</span>
+          <span data-testid="times-score">صح: {correctCount}</span>
         ) : null}
       </div>
       <div className="h-2 rounded-full bg-[#F2EADB] overflow-hidden border border-[#E4D9C8]">

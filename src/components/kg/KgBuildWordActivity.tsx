@@ -46,13 +46,20 @@ export function KgBuildWordActivity({
     }
   }, [current, soundMuted, ttsAccent, onNoArabicVoice]);
 
+  const [prevCurrent, setPrevCurrent] = useState(current);
+  if (prevCurrent !== current) {
+    setPrevCurrent(current);
+    if (current) {
+      setSlots(Array(current.targetLetters.length).fill(null));
+      setRoundWrong(0);
+      setSolved(false);
+      setShakingTileId(null);
+      setFeedback(null);
+    }
+  }
+
   useEffect(() => {
     if (!current) return;
-    setSlots(Array(current.targetLetters.length).fill(null));
-    setRoundWrong(0);
-    setSolved(false);
-    setShakingTileId(null);
-    setFeedback(null);
     speakWord();
   }, [current, speakWord]);
 

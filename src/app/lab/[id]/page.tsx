@@ -31,29 +31,47 @@ export default function ScienceLabPage({ params }: { params: Promise<{ id: strin
   const [savingCheckIdx, setSavingCheckIdx] = useState<number | null>(null);
   const [xpBanner, setXpBanner] = useState<number>(0);
 
-  const loadLab = useCallback(async () => {
-    setLoading(true);
-    setError("");
+  type LabOutcome =
+    | { ok: true; lab: ScienceLabClientView }
+    | { ok: false; error: string };
+
+  const fetchLab = useCallback(async (): Promise<LabOutcome> => {
     try {
       const res = await fetch(`/api/science-lab/${encodeURIComponent(id)}`, { cache: "no-store" });
       if (!res.ok) {
         const j = await res.json().catch(() => ({}));
-        setError(j.error || "التجربة غير متاحة");
-        return;
+        return { ok: false, error: j.error || "التجربة غير متاحة" };
       }
       const j = (await res.json()) as { lab: ScienceLabClientView };
-      setLab(j.lab);
-      setPredictInput(j.lab.progress.predict_text || "");
+      return { ok: true, lab: j.lab };
     } catch {
-      setError("تعذر تحميل التجربة");
-    } finally {
-      setLoading(false);
+      return { ok: false, error: "تعذر تحميل التجربة" };
     }
   }, [id]);
 
+  const [prevIdKey, setPrevIdKey] = useState(id);
+  if (prevIdKey !== id) {
+    setPrevIdKey(id);
+    setLoading(true);
+    setError("");
+  }
+
   useEffect(() => {
-    loadLab();
-  }, [loadLab]);
+    let cancelled = false;
+    fetchLab().then((outcome) => {
+      if (cancelled) return;
+      if (!outcome.ok) {
+        setError(outcome.error);
+      } else {
+        setLab(outcome.lab);
+        setPredictInput(outcome.lab.progress.predict_text || "");
+      }
+      setLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchLab]);
 
   const handleReveal = async () => {
     if (!lab || lab.readOnly || savingPredict) return;

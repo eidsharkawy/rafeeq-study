@@ -13,8 +13,14 @@ export default function WeakWordsPage() {
   const [words, setWords] = useState<VocabWord[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const loadKey = activeChild?.id ?? "";
+  const [prevLoadKey, setPrevLoadKey] = useState(loadKey);
+  if (prevLoadKey !== loadKey) {
+    setPrevLoadKey(loadKey);
     setLoading(true);
+  }
+
+  useEffect(() => {
     const query = activeChild?.id ? `&childId=${encodeURIComponent(activeChild.id)}` : "";
     fetch(`/api/words?weakOnly=true${query}`, { cache: "no-store" })
       .then((r) => r.json())

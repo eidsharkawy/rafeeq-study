@@ -51,13 +51,7 @@ export default function StoriesPage() {
   // قصة مفتوحة = خطوة داخلية: أول ضغطة «رجوع» تقفلها وترجع لقائمة
   // القصص، والضغطة اللي بعدها ترجع خطوة في تاريخ التنقل.
   useEffect(() => {
-    if (!openId) {
-      stopReadRef.current = true;
-      stopSpeaking();
-      setReading(false);
-      setActivePara(null);
-      return;
-    }
+    if (!openId) return;
     window.scrollTo({ top: 0 });
     return registerBackHandler(() => {
       stopReadRef.current = true;
@@ -252,7 +246,7 @@ export default function StoriesPage() {
                   </p>
                   <button
                     type="button"
-                    onClick={() => setOpenId(null)}
+                    onClick={() => { stopReading(); setOpenId(null); }}
                     className="w-full inline-flex items-center justify-center gap-1.5 rounded-3xl bg-[#FFFDF9] border-2 border-[#E4D9C8] py-4 font-extrabold text-[#1F242B] min-h-[52px] cursor-pointer"
                   >
                     <ChevronRight className="w-5 h-5 text-[#C44A20]" aria-hidden="true" /> رجوع للقصص

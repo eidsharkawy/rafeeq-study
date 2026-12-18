@@ -107,6 +107,7 @@ export function HomeworkAnnotator({
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [aspect, setAspect] = useState(1.414);
   const [box, setBox] = useState({ w: 0, h: 0 });
+  const [stageW, setStageW] = useState(0);
   const [full, setFull] = useState(false);
   const [draft, setDraft] = useState<TextDraft | null>(null);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -115,13 +116,15 @@ export function HomeworkAnnotator({
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pagesRef = useRef(pages);
-  pagesRef.current = pages;
   const viewRef = useRef({ zoom, pan });
-  viewRef.current = { zoom, pan };
+  useLayoutEffect(() => {
+    pagesRef.current = pages;
+    viewRef.current = { zoom, pan };
+  }, [pages, zoom, pan]);
   const liveStroke = useRef<StrokeItem | null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number; type: string }>());
   const gesture = useRef<{ startZoom: number; startPan: { x: number; y: number }; d0: number; m0: { x: number; y: number } } | null>(null);
-  const penSeen = useRef(false);
+  const [penSeen, setPenSeen] = useState(false);
   const erasing = useRef(false);
   const dirty = useRef(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -135,6 +138,7 @@ export function HomeworkAnnotator({
     if (!el) return;
     const measure = () => {
       const w = el.clientWidth;
+      setStageW(w);
       const maxH = full ? el.clientHeight : Math.max(320, window.innerHeight * 0.72);
       const baseW = Math.max(200, Math.min(w, maxH / aspect));
       setBox({ w: baseW, h: full ? el.clientHeight : baseW * aspect });
@@ -151,13 +155,12 @@ export function HomeworkAnnotator({
 
   const baseW = box.w;
   const baseH = baseW * aspect;
-  const stageW = wrapRef.current?.clientWidth || baseW;
 
   const clampPan = useCallback(
     (p: { x: number; y: number }, z: number) => {
       const cw = baseW * z;
       const ch = baseH * z;
-      const sw = stageW;
+      const sw = stageW || baseW;
       const sh = box.h;
       const fitX = (sw - cw) / 2;
       const fitY = (sh - ch) / 2;
@@ -352,7 +355,7 @@ export function HomeworkAnnotator({
       return;
     }
     stageRef.current?.setPointerCapture(e.pointerId);
-    if (e.pointerType === "pen") penSeen.current = true;
+    if (e.pointerType === "pen") setPenSeen(true);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
     const touchCount = [...pointers.current.values()].filter((p) => p.type === "touch").length;
 
@@ -364,7 +367,7 @@ export function HomeworkAnnotator({
       scheduleRedraw();
       return;
     }
-    const panOnly = tool === "hand" || (e.pointerType === "touch" && penSeen.current);
+    const panOnly = tool === "hand" || (e.pointerType === "touch" && penSeen);
     if (panOnly) {
       startGesture();
       return;
@@ -699,7 +702,7 @@ export function HomeworkAnnotator({
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[11px] sm:text-xs text-[#5C6370]">
-          {penSeen.current ? "القلم بيكتب، والصباع بيحرّك الصفحة. " : ""}صباعين للتكبير والتحريك.
+          {penSeen ? "القلم بيكتب، والصباع بيحرّك الصفحة. " : ""}صباعين للتكبير والتحريك.
         </p>
         <div className="flex gap-2">
           <button

@@ -109,14 +109,11 @@ export function KgUnitRunner({ unitId }: { unitId: string }) {
   const [showNoVoiceBanner, setShowNoVoiceBanner] = useState(false);
   const [arcade, setArcade] = useState<KgArcadeKind | null>(null);
   const [arithmeticPractice, setArithmeticPractice] = useState(false);
-  const [battleSeq, setBattleSeq] = useState(0);
+  const battleSeqRef = React.useRef(0);
   const [lastBattle, setLastBattle] = useState<{ key: string; correct: boolean } | null>(null);
   const handleKgAnswer = useCallback((correct: boolean) => {
-    setBattleSeq((n) => {
-      const next = n + 1;
-      setLastBattle({ key: `kg:${next}`, correct });
-      return next;
-    });
+    battleSeqRef.current += 1;
+    setLastBattle({ key: `kg:${battleSeqRef.current}`, correct });
   }, []);
 
   const [celebrateInfo, setCelebrateInfo] = useState<{
@@ -128,13 +125,18 @@ export function KgUnitRunner({ unitId }: { unitId: string }) {
 
   useEffect(() => () => stopKgAudio(), []);
 
-  useEffect(() => {
-    let alive = true;
+  const [prevUnitId, setPrevUnitId] = useState(unitId);
+  if (prevUnitId !== unitId) {
+    setPrevUnitId(unitId);
     setStatus("loading");
     setStage("intro");
     setArithmeticPractice(false);
     setArcade(null);
     setCelebrateInfo(null);
+  }
+
+  useEffect(() => {
+    let alive = true;
 
     fetch(`/api/kg/${encodeURIComponent(unitId)}`, { cache: "no-store" })
       .then(async (r) => {

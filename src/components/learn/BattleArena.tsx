@@ -449,9 +449,9 @@ export function BattleProvider({
   const { settings, soundMuted, character, activeChild, studentTheme } = useApp();
   const look = useEquippedLook();
   const { themeId, theme, setTheme } = useBattleTheme(activeChild?.id);
-  const initialTotal = useRef(total);
-  const villain = villainForTotal(initialTotal.current);
-  const [state, setState] = useState<BattleState>(() => initialBattle(initialTotal.current));
+  const [initialTotal, setInitialTotal] = useState(total);
+  const villain = villainForTotal(initialTotal);
+  const [state, setState] = useState<BattleState>(() => initialBattle(initialTotal));
   const [anim, setAnim] = useState<{ key: number; kind: "rafiq-hit" | "villain-hit" } | null>(null);
   const [reward, setReward] = useState<{ xp: number; already: boolean } | null>(null);
   const [fallen, setFallen] = useState(false);
@@ -464,11 +464,11 @@ export function BattleProvider({
   const selectedHeroLabel = character === "girl" ? theme.heroNameFemale : theme.heroNameMale;
 
   useEffect(() => {
-    if (answeredRef.current.size === 0 && initialTotal.current < 2 && total >= 2) {
-      initialTotal.current = total;
+    if (answeredRef.current.size === 0 && initialTotal < 2 && total >= 2) {
+      setInitialTotal(total);
       setState(initialBattle(total));
     }
-  }, [total]);
+  }, [total, initialTotal]);
 
   const reportAnswer = useCallback(
     (correct: boolean, questionKey: string) => {
@@ -750,7 +750,7 @@ export function BattleProvider({
     }
   }, [anim]);
 
-  if (!settings.battleEnabled || initialTotal.current < 2) return <>{children}</>;
+  if (!settings.battleEnabled || initialTotal < 2) return <>{children}</>;
 
   const mouseDizzy = anim?.kind === "villain-hit";
   const catDizzy = anim?.kind === "rafiq-hit";

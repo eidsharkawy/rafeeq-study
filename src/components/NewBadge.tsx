@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useSyncExternalStore } from "react";
 import {
   FEATURE_SEEN_EVENT,
-  readSeenFeatures,
+  parseSeenFeatures,
+  seenFeaturesStorageKey,
   shouldShowNewBadge,
 } from "@/lib/new-features";
 import { useApp } from "./AppProvider";
@@ -17,14 +18,29 @@ import { useApp } from "./AppProvider";
 export function NewBadge({ featureId, className = "" }: { featureId: string; className?: string }) {
   const { activeChild } = useApp();
   const childId = activeChild?.id;
-  const [seen, setSeen] = useState<ReadonlySet<string>>(() => new Set());
 
-  useEffect(() => {
-    setSeen(readSeenFeatures(childId));
-    const onSeen = () => setSeen(readSeenFeatures(childId));
-    window.addEventListener(FEATURE_SEEN_EVENT, onSeen);
-    return () => window.removeEventListener(FEATURE_SEEN_EVENT, onSeen);
-  }, [childId]);
+  // The seen set lives in localStorage: read it as an external store
+  // (raw string snapshot, parsed during render) and re-read whenever a
+  // feature is marked seen anywhere in the app.
+  const rawSeen = useSyncExternalStore(
+    (onChange) => {
+      window.addEventListener(FEATURE_SEEN_EVENT, onChange);
+      window.addEventListener("storage", onChange);
+      return () => {
+        window.removeEventListener(FEATURE_SEEN_EVENT, onChange);
+        window.removeEventListener("storage", onChange);
+      };
+    },
+    () => {
+      try {
+        return window.localStorage.getItem(seenFeaturesStorageKey(childId));
+      } catch {
+        return null;
+      }
+    },
+    () => null
+  );
+  const seen = parseSeenFeatures(rawSeen);
 
   if (!shouldShowNewBadge(featureId, { seen })) return null;
   return (
