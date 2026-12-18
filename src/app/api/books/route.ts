@@ -17,6 +17,7 @@ import {
 } from "@/lib/homework-books";
 import { linkBookCoverToFolder } from "@/lib/book-covers";
 import { normalizeBookName } from "@/lib/book-selection-core";
+import { normalizeTerm } from "@/lib/term-core";
 import { getDb } from "@/lib/db";
 import { requireMayAddSources } from "@/lib/source-access";
 import type { ParentAccount } from "@/lib/types";
@@ -135,6 +136,14 @@ export async function POST(request: Request) {
     subject_type: subject || guessBookSubject(title),
     sha256,
     origin: folderId ? "source" : "library",
+    // Term: explicit ?term= wins; a source PDF inherits its subject's term.
+    term: url.searchParams.get("term")
+      ? normalizeTerm(url.searchParams.get("term"))
+      : folderId
+        ? normalizeTerm(
+            (getDb().prepare("SELECT term FROM folders WHERE id = ?").get(folderId) as { term?: string } | undefined)?.term
+          )
+        : normalizeTerm(null),
     original_name: (url.searchParams.get("name") || title).slice(0, 200),
   };
   addBook(book);

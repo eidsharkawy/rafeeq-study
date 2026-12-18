@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireChildAccess } from "@/lib/auth";
 import { getChildById, updateChild } from "@/lib/db";
+import { assertValidAppearanceIds, normalizeAppearance } from "@/lib/child-profile-core";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,10 @@ export async function PATCH(request: Request) {
       birth_date?: string | null;
       appearance?: Record<string, string>;
     };
+    // Phase 3 editor saves (site + in-game) must use catalog ids only.
+    if (body.appearance !== undefined) {
+      assertValidAppearanceIds(normalizeAppearance(body.appearance));
+    }
     const child = updateChild(access.childId!, {
       ...(body.gender !== undefined ? { gender: body.gender } : {}),
       ...(body.birth_date !== undefined ? { birth_date: body.birth_date } : {}),

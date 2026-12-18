@@ -12,6 +12,7 @@ import {
 import type { FolderKind, SubjectType } from "@/lib/types";
 import { ensureFolderCoverBackfill } from "@/lib/book-covers";
 import { duplicateSubjectBookNames } from "@/lib/book-selection";
+import { normalizeTerm } from "@/lib/term-core";
 
 export async function GET(request: Request) {
   const access = await resolveChildAccess(request);
@@ -46,6 +47,7 @@ export async function POST(request: Request) {
       color?: string;
       icon?: string;
       description?: string;
+      term?: string;
     };
 
     if (!body.name?.trim()) {
@@ -106,6 +108,7 @@ export async function POST(request: Request) {
       color: body.color || "#2457A7",
       icon: body.icon || "book",
       description: body.description || "",
+      term: normalizeTerm(body.term),
     });
 
     return NextResponse.json({ folder }, { status: 201 });

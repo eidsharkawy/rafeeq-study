@@ -38,6 +38,7 @@ import { SUBJECT_META } from "@/components/SubjectBadge";
 import { FolderCover } from "@/components/FolderCover";
 import { ChildAvatarBadge } from "@/components/ChildAvatarBadge";
 import { isKgGrade } from "@/lib/grades";
+import { groupByTerm, normalizeTerm, TERM_BADGES } from "@/lib/term-core";
 import { speakEnglish } from "@/lib/tts";
 import type { FolderWithStats, StudyCard, SubjectType, VocabWord } from "@/lib/types";
 
@@ -144,15 +145,20 @@ export default function HomePage() {
     return children.length > 0 ? children : [activeGrade];
   }, [folders, activeGrade]);
 
-  const hiddenSubjectsCount = visibleSubjects.filter((f) => f.hidden).length;
-  const shownSubjects = showHidden ? visibleSubjects : visibleSubjects.filter((f) => !f.hidden);
+  // Term-archived subjects never show here (not even behind the hidden
+  // toggle — that toggle is only for «اختيار كتبي» choices).
+  const hiddenSubjectsCount = visibleSubjects.filter((f) => f.hidden && !f.archived).length;
+  const shownSubjects = visibleSubjects.filter(
+    (f) => !f.archived && (showHidden || !f.hidden)
+  );
+  const subjectTermGroups = groupByTerm(shownSubjects, (f) => normalizeTerm(f.term));
   const setHiddenLocal = (id: string, hidden: boolean) =>
     setFolders((prev) => prev.map((f) => (f.id === id ? { ...f, hidden } : f)));
 
   const firstPlayableEnglish = useMemo(
     () =>
-      folders.find((f) => !f.hidden && f.subject_type === "english" && f.words_count > 0 && f.kind === "unit") ||
-      folders.find((f) => !f.hidden && f.subject_type === "english" && f.words_count > 0) ||
+      folders.find((f) => !f.hidden && !f.archived && f.subject_type === "english" && f.words_count > 0 && f.kind === "unit") ||
+      folders.find((f) => !f.hidden && !f.archived && f.subject_type === "english" && f.words_count > 0) ||
       null,
     [folders]
   );
@@ -164,9 +170,9 @@ export default function HomePage() {
   }, [folders]);
 
   const addableFolders = useMemo(() => {
-    const units = folders.filter((f) => f.kind === "unit" && !f.hidden);
+    const units = folders.filter((f) => f.kind === "unit" && !f.hidden && !f.archived);
     if (units.length > 0) return units;
-    const subjects = folders.filter((f) => f.kind === "subject" && !f.hidden);
+    const subjects = folders.filter((f) => f.kind === "subject" && !f.hidden && !f.archived);
     if (subjects.length > 0) return subjects;
     return folders;
   }, [folders]);
@@ -587,8 +593,16 @@ export default function HomePage() {
                 action={authenticated ? { label: "الذهاب للوحة ولي الأمر", href: "/parent" } : undefined}
               />
             ) : (
+              <div className="space-y-6">
+              {subjectTermGroups.map((group) => (
+              <div key={group.term}>
+              {subjectTermGroups.length > 1 && (
+                <h3 className="text-sm sm:text-base font-extrabold text-[#146B5E] mb-3" data-testid={`term-group-${group.term}`}>
+                  {group.label}
+                </h3>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
-                {shownSubjects.map((folder) => {
+                {group.items.map((folder) => {
                   const meta = SUBJECT_META[folder.subject_type] || SUBJECT_META.other;
                   const subUnits = folders.filter((f) => f.parent_id === folder.id);
                   const totalItems = folder.words_count + folder.cards_count + folder.questions_count;
@@ -662,11 +676,19 @@ export default function HomePage() {
                             مخفي عندك
                           </span>
                         )}
+                        {folder.kind === "subject" && (
+                          <span className="px-2.5 py-1 rounded-lg bg-[#146B5E]/10 text-xs font-bold text-[#146B5E]">
+                            {TERM_BADGES[normalizeTerm(folder.term)]}
+                          </span>
+                        )}
                       </div>
                     </Link>
                     </div>
                   );
                 })}
+              </div>
+              </div>
+              ))}
               </div>
             )}
           </section>

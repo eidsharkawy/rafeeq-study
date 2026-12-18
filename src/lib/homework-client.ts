@@ -117,6 +117,7 @@ export interface HwBook {
   size_mb: number;
   created_at: string;
   subject_type: string;
+  term?: string;
   origin: string;
   can_manage: boolean;
 }

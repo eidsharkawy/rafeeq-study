@@ -4,6 +4,8 @@ import { getChildById } from "@/lib/db";
 import { goldenSubjectsForChild } from "@/lib/game3d";
 import { getGamificationSummary } from "@/lib/gamification";
 import { listGoldenTrees, pickGoldenMission } from "@/lib/golden-slice";
+import { gameFamilyForChild } from "@/lib/game-students";
+import { firstNameOf } from "@/lib/child-profile-core";
 
 export const dynamic = "force-dynamic";
 
@@ -27,8 +29,11 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "ملف الطالب غير موجود" }, { status: 404 });
   }
   const summary = getGamificationSummary(access.childId);
+  // Phase 2: first name only + family (gender/age band/appearance/level).
+  // No birth date or username ever reaches the game.
   return NextResponse.json({
-    student: { name: child.name },
+    student: { name: firstNameOf(child.name) },
+    family: gameFamilyForChild(access.childId),
     xpTotal: summary.xpTotal,
     xpToday: summary.xpToday,
     subjects: goldenSubjectsForChild(access.childId),

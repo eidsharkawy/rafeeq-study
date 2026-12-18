@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import {
+  archivedFolderIds,
   contentOwnerIdsForChild,
   getCardMastery,
   getChildById,
@@ -181,7 +182,13 @@ export interface FolderRow {
   created_at: string;
 }
 
-/** All folders the child can see, minus hidden ones and everything below a hidden folder. */
+/**
+ * All folders the child can see, minus «اختيار كتبي»-hidden ones (and
+ * everything below them) and minus term-archived folders. This is the
+ * single gate behind today's tasks, study plans, mistake notebook,
+ * exams and daily review, so archived term-one content never leaks
+ * into any of them after «بدء الترم الثاني».
+ */
 export function visibleFolders(childId: string): FolderRow[] {
   const owners = contentOwnerIdsForChild(childId);
   const rows = db()
@@ -195,6 +202,7 @@ export function visibleFolders(childId: string): FolderRow[] {
       (r) => r.folder_id
     )
   );
+  for (const id of archivedFolderIds(childId)) hidden.add(id);
   if (hidden.size === 0) return rows;
   const byId = new Map(rows.map((r) => [r.id, r]));
   const isHidden = (f: FolderRow): boolean => {

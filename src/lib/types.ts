@@ -1,6 +1,8 @@
 import type { ChildAppearance, ChildGender } from "./child-profile-core";
+import type { Term } from "./term-core";
 
 export type { ChildAppearance, ChildGender };
+export type { Term };
 
 export type FolderKind = "grade" | "subject" | "unit";
 export type SubjectType = "english" | "arabic" | "science" | "social" | "math" | "other";
@@ -56,6 +58,10 @@ export interface ChildProfile {
   age_years?: number | null;
   /** Saved appearance choices (editor in phase 3). */
   appearance?: ChildAppearance;
+  /** 1 until the parent starts term two for this student, then 2. */
+  current_term?: 1 | 2;
+  /** Temporary «إظهار الترم الأول» while in term two. */
+  show_first_term?: boolean;
 }
 
 export interface Folder {
@@ -81,6 +87,10 @@ export interface Folder {
   cover_book_id?: string;
   /** Cover image URL derived from cover_book_id, or null when there is no cover. */
   cover_url?: string | null;
+  /** Effective term (units inherit their subject book; foundation/grade = general). */
+  term?: Term;
+  /** True when hidden for the active child by the term switch (never by «اختيار كتبي»). */
+  archived?: boolean;
 }
 
 export interface FolderWithStats extends Folder {

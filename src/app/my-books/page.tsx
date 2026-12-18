@@ -6,6 +6,7 @@ import { BookOpenCheck, Check, Library } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { RafiqState } from "@/components/RafiqState";
+import { normalizeTerm, TERM_BADGES } from "@/lib/term-core";
 
 interface BookChoice {
   id: string;
@@ -15,6 +16,7 @@ interface BookChoice {
   selected: boolean;
   detailCount: number;
   coverUrl: string | null;
+  term?: string;
 }
 
 interface BookGroup {
@@ -189,6 +191,8 @@ export default function MyBooksPage() {
                           : book.detailCount > 0
                             ? `${book.detailCount} ${book.detailCount === 1 ? "درس" : "دروس"}`
                             : "كتاب المادة"}
+                        {" · "}
+                        {TERM_BADGES[normalizeTerm(book.term)]}
                         {" · "}
                         {book.selected ? "ظاهر عندك" : "مخفي من عندك"}
                       </span>

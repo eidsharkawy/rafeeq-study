@@ -38,6 +38,14 @@ export async function GET(
   if (!folder) {
     return NextResponse.json({ error: "المجلد غير موجود" }, { status: 404 });
   }
+  // Term-archived content is hidden from the student even by direct link;
+  // the parent still opens it (classification / revision). Nothing deleted.
+  if (folder.archived && !access.isParent) {
+    return NextResponse.json(
+      { error: "المادة دي من الترم الأول واتأرشفت بعد بدء الترم الثاني", archived: true },
+      { status: 404 }
+    );
+  }
 
   const { searchParams } = new URL(request.url);
   const rawPages = (searchParams.get("pages") || "").trim();

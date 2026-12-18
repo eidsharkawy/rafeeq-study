@@ -3,11 +3,14 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   effectiveHiddenFolderIds,
+  getChildTermState,
   getDb,
   getHiddenBookIds,
   libraryIdForChild,
   parentMayAccessOwner,
 } from "./db";
+import { isFoundationLibraryId } from "./grades";
+import { isTermArchived, normalizeTerm, type Term } from "./term-core";
 import { getMediaDir, resolveMediaFilePath } from "./media-storage";
 import { clearCoverForBook, coverUrlForBook } from "./book-covers";
 
@@ -29,6 +32,8 @@ export interface HomeworkBook {
   /** library = added on the Library page, source = kept when a PDF was imported as a source, homework = legacy upload */
   origin: string;
   original_name: string;
+  /** first | second | general (foundation/general never archived). */
+  term: Term;
 }
 
 export const MAX_BOOK_BYTES = 120 * 1024 * 1024; // nginx allows 130m
@@ -58,14 +63,14 @@ export function newBookId(): string {
   return `bk_${crypto.randomBytes(9).toString("hex")}`;
 }
 
-type NewBook = Omit<HomeworkBook, "library_id" | "subject_type" | "sha256" | "origin" | "original_name"> &
-  Partial<Pick<HomeworkBook, "library_id" | "subject_type" | "sha256" | "origin" | "original_name">>;
+type NewBook = Omit<HomeworkBook, "library_id" | "subject_type" | "sha256" | "origin" | "original_name" | "term"> &
+  Partial<Pick<HomeworkBook, "library_id" | "subject_type" | "sha256" | "origin" | "original_name" | "term">>;
 
 export function addBook(b: NewBook) {
   getDb()
     .prepare(
-      `INSERT INTO homework_books (id, parent_id, child_id, title, file_path, file_size, page_count, page_offset, created_at, library_id, subject_type, sha256, origin, original_name)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO homework_books (id, parent_id, child_id, title, file_path, file_size, page_count, page_offset, created_at, library_id, subject_type, sha256, origin, original_name, term)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .run(
       b.id,
@@ -81,7 +86,10 @@ export function addBook(b: NewBook) {
       b.subject_type ?? "",
       b.sha256 ?? "",
       b.origin ?? "library",
-      b.original_name ?? ""
+      b.original_name ?? "",
+      isFoundationLibraryId(b.library_id ?? libraryIdForChild(b.child_id))
+        ? "general"
+        : normalizeTerm(b.term)
     );
 }
 
@@ -165,6 +173,8 @@ export function listBooks(
     )
     .all(lib || "", childId) as unknown as HomeworkBook[];
   if (options?.includeHidden) return rows;
+  const termState = getChildTermState(childId);
+  const visibleTerm = rows.filter((b) => !isTermArchived(normalizeTerm(b.term), termState));
   const hiddenBooks = new Set(getHiddenBookIds(childId));
   const hiddenFolders = effectiveHiddenFolderIds(childId);
   const coverHidden = new Set<string>();
@@ -177,7 +187,7 @@ export function listBooks(
       .all(...hiddenFolders) as Array<{ cover_book_id: string }>;
     for (const r of linked) coverHidden.add(r.cover_book_id);
   }
-  return rows.filter((b) => !hiddenBooks.has(b.id) && !coverHidden.has(b.id));
+  return visibleTerm.filter((b) => !hiddenBooks.has(b.id) && !coverHidden.has(b.id));
 }
 
 export function findBookByHash(libraryId: string, sha256: string): HomeworkBook | null {
@@ -194,6 +204,8 @@ export function bookVisibleToChild(book: HomeworkBook, childId: string | null | 
   // Unchecked in «اختيار كتبي» (the PDF itself, or its subject book) = not
   // visible to this student, even by direct link. Progress is untouched.
   if (getHiddenBookIds(childId).includes(book.id)) return false;
+  // Term-archived book: not visible to this student, even by direct link.
+  if (isTermArchived(normalizeTerm(book.term), getChildTermState(childId))) return false;
   const hiddenFolders = effectiveHiddenFolderIds(childId);
   if (hiddenFolders.size > 0) {
     const linked = getDb()
@@ -217,15 +229,20 @@ export function bookVisibleToParent(book: HomeworkBook, parentId: string | null 
   return Boolean(lib && parentMayAccessOwner(lib, parentId));
 }
 
-export function updateBook(id: string, fields: { title?: string; page_offset?: number; subject_type?: string }) {
+export function updateBook(id: string, fields: { title?: string; page_offset?: number; subject_type?: string; term?: Term }) {
   const b = getBook(id);
   if (!b) return;
   getDb()
-    .prepare("UPDATE homework_books SET title = ?, page_offset = ?, subject_type = ? WHERE id = ?")
+    .prepare("UPDATE homework_books SET title = ?, page_offset = ?, subject_type = ?, term = ? WHERE id = ?")
     .run(
       (fields.title ?? b.title).slice(0, 120),
       fields.page_offset ?? b.page_offset,
       fields.subject_type !== undefined ? normalizeBookSubject(fields.subject_type) || b.subject_type : b.subject_type,
+      isFoundationLibraryId(bookLibraryId(b))
+        ? "general"
+        : fields.term !== undefined
+          ? normalizeTerm(fields.term)
+          : normalizeTerm(b.term),
       id
     );
 }
@@ -253,6 +270,7 @@ export function toPublicBook(b: HomeworkBook, canManage = false) {
     size_mb: Math.round((b.file_size / (1024 * 1024)) * 10) / 10,
     created_at: b.created_at,
     subject_type: b.subject_type || "other",
+    term: normalizeTerm(b.term),
     cover_url: coverUrlForBook(b.id),
     origin: b.origin,
     can_manage: canManage,

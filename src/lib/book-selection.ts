@@ -1,11 +1,15 @@
 import {
+  archivedFolderIds,
   contentOwnerIdsForChild,
+  getChildTermState,
   getDb,
   getHiddenBookIds,
   getHiddenFolderIds,
   setBookHidden,
   setFolderHidden,
 } from "./db";
+import { isTermArchived, normalizeTerm, type Term } from "./term-core";
+import { isFoundationLibraryId } from "./grades";
 import { listBooks } from "./homework-books";
 import { normalizeBookName } from "./book-selection-core";
 
@@ -43,6 +47,8 @@ export interface BookChoice {
   /** lessons/units inside (subject books) or pages (PDFs) */
   detailCount: number;
   coverUrl: string | null;
+  /** Term this book belongs to (only visible-term books are listed). */
+  term: Term;
 }
 
 export interface BookChoiceGroup {
@@ -80,7 +86,7 @@ export function getBookSelection(childId: string): BookChoiceGroup[] {
 
   const subjects = db
     .prepare(
-      `SELECT f.id, f.name, f.subject_type, f.cover_book_id,
+      `SELECT f.id, f.name, f.subject_type, f.cover_book_id, f.term, f.child_id,
               (SELECT COUNT(*) FROM folders c WHERE c.parent_id = f.id) AS children_count
        FROM folders f
        WHERE f.kind = 'subject' AND f.child_id IN (${owners.map(() => "?").join(",")})
@@ -92,11 +98,19 @@ export function getBookSelection(childId: string): BookChoiceGroup[] {
     subject_type: string;
     cover_book_id: string;
     children_count: number;
+    term: string;
+    child_id: string;
   }>;
 
   const linkedBookIds = new Set(subjects.map((s) => s.cover_book_id).filter(Boolean));
 
-  const choices: BookChoice[] = subjects.map((s) => ({
+  // «اختيار كتبي» lives inside the visible term: term-archived books are
+  // not listed (and cannot be toggled) until the parent re-shows term one.
+  const archived = archivedFolderIds(childId);
+  const termState = getChildTermState(childId);
+  const choices: BookChoice[] = subjects
+    .filter((s) => !archived.has(s.id))
+    .map((s) => ({
     id: s.id,
     kind: "subject" as const,
     name: s.name,
@@ -106,12 +120,14 @@ export function getBookSelection(childId: string): BookChoiceGroup[] {
     coverUrl: s.cover_book_id
       ? `/api/books/${encodeURIComponent(s.cover_book_id)}/page/1?size=cover`
       : null,
-  }));
+    term: isFoundationLibraryId(s.child_id) ? ("general" as Term) : normalizeTerm(s.term),
+    }));
 
   // Library PDFs that are not a subject book's cover get their own checkbox;
   // linked PDFs follow their subject book's checkbox (see listBooks).
   for (const b of listBooks(childId, { includeHidden: true })) {
     if (linkedBookIds.has(b.id)) continue;
+    if (isTermArchived(normalizeTerm(b.term), termState)) continue;
     choices.push({
       id: b.id,
       kind: "pdf",
@@ -120,6 +136,7 @@ export function getBookSelection(childId: string): BookChoiceGroup[] {
       selected: !hiddenBooks.has(b.id),
       detailCount: Number(b.page_count || 0),
       coverUrl: `/api/books/${encodeURIComponent(b.id)}/page/1?size=cover`,
+      term: normalizeTerm(b.term),
     });
   }
 
