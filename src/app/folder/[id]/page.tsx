@@ -684,9 +684,14 @@ function FolderDetailInner() {
         <SubjectSummaryBulkCard folderId={folder.id} />
       )}
 
+      {/* Master-detail wrapper (app shell, 2026-12-18): from 1024px up
+          the sub-folders list becomes a sticky side column and the
+          tabbed content takes the main column (app-shell.css). Below
+          that width everything stacks exactly as before. */}
+      <div className="rafiq-folder-layout">
       {/* Sub-folders (units inside a subject, or lessons inside a unit) — shown right under the header above tabs */}
       {children.length > 0 && (
-        <section className="mb-8 space-y-3">
+        <section className="rafiq-folder-side mb-8 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg sm:text-xl font-extrabold text-[#1F242B] flex items-center gap-2"><FolderOpen className="w-6 h-6 text-[#C44A20]" aria-hidden="true" /> الدروس والمجلدات الفرعية</h2>
             <ShowHiddenToggle
@@ -1585,6 +1590,7 @@ function FolderDetailInner() {
           )}
         </div>
       )}
+      </div>
     </AppShell>
   );
 }

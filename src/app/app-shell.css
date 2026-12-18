@@ -1,0 +1,315 @@
+/*
+ * Rafiq tablet/desktop app shell (approved prototype generalized
+ * 2026-12-18). From 768px up the kid shell stops looking like a
+ * website: the top header and the bottom nav hide, a side navigation
+ * takes over (icon rail on tablets, full labelled sidebar on
+ * laptops), and the main column fills the available width instead of
+ * sitting in a narrow centered column. Phones (< 768px) keep the
+ * current bottom-nav design untouched. The parent shell has no
+ * .rafiq-shell-app class and is out of scope.
+ *
+ * Colors come from the theme variables (--bg-*, --ink-*, --border-*,
+ * --accent-*) so light/dark and the retro/cartoon/anime student
+ * themes keep working. RTL-safe: logical properties only.
+ */
+
+/* The sidenav only exists at tablet widths and up. */
+.rafiq-sidenav {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  /* No website chrome at these widths. */
+  .rafiq-shell-app .rafiq-topbar {
+    display: none;
+  }
+  .rafiq-shell-app .rafiq-bottom-nav {
+    display: none;
+  }
+  .rafiq-shell-app {
+    padding-bottom: 0;
+  }
+
+  /* --- Icon rail (tablet) --- */
+  .rafiq-sidenav {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    position: fixed;
+    inset-inline-start: 0;
+    top: 0;
+    bottom: 0;
+    width: 84px;
+    z-index: 45;
+    padding: 14px 10px calc(12px + env(safe-area-inset-bottom, 0px));
+    background-color: var(--bg-surface);
+    border-inline-end: 1.5px solid var(--border-warm);
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .rafiq-sidenav-brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    border-radius: 16px;
+    margin-bottom: 8px;
+  }
+  .rafiq-sidenav-brand-text {
+    display: none;
+  }
+  .rafiq-sidenav-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .rafiq-sidenav-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 56px;
+    padding: 7px 4px;
+    border-radius: 16px;
+    color: var(--ink-muted);
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+  }
+  .rafiq-sidenav-item:active {
+    transform: scale(0.96);
+  }
+  .rafiq-sidenav-item[data-active="true"] {
+    background-color: rgba(196, 74, 32, 0.1);
+    color: var(--accent-terracotta-dark, #c44a20);
+  }
+  .rafiq-sidenav-icon {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+  }
+  .rafiq-sidenav-label {
+    font-size: 10.5px;
+    line-height: 1.25;
+    text-align: center;
+    word-break: keep-all;
+  }
+  .rafiq-sidenav-badge {
+    position: absolute;
+    top: 5px;
+    inset-inline-end: 8px;
+    min-width: 18px;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background-color: var(--accent-terracotta);
+    color: #fffdf9;
+    font-size: 10px;
+    line-height: 15px;
+    font-weight: 800;
+    text-align: center;
+  }
+  .rafiq-sidenav-footer {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-warm);
+  }
+  .rafiq-sidenav-child {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    border-radius: 14px;
+    text-decoration: none;
+    color: var(--ink-primary);
+  }
+  .rafiq-sidenav-child-meta {
+    display: none;
+  }
+  .rafiq-sidenav-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .rafiq-sidenav-iconbtn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border-warm);
+    background-color: var(--bg-surface);
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition: color 0.15s ease, border-color 0.15s ease;
+  }
+  .rafiq-sidenav-iconbtn:hover {
+    color: var(--ink-primary);
+  }
+  .rafiq-sidenav-iconbtn-danger:hover {
+    color: #c93b3b;
+    border-color: #c93b3b;
+  }
+
+  /* Main fills the width left of the rail — no narrow website column. */
+  .rafiq-shell-app .rafiq-main {
+    margin-inline-start: 84px;
+    max-width: none;
+    padding: 20px 22px 36px;
+  }
+}
+
+@media (min-width: 1280px) {
+  /* --- Full sidebar (laptop) --- */
+  .rafiq-sidenav {
+    width: 240px;
+    padding: 18px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+    gap: 8px;
+  }
+  .rafiq-sidenav-brand {
+    justify-content: flex-start;
+    gap: 10px;
+    padding-inline: 8px;
+    margin-bottom: 12px;
+  }
+  .rafiq-sidenav-brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.3;
+    min-width: 0;
+  }
+  .rafiq-sidenav-brand-name {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--ink-primary);
+  }
+  .rafiq-sidenav-brand-tag {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+  .rafiq-sidenav-item {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 10px;
+    min-height: 48px;
+    padding: 10px 14px;
+  }
+  .rafiq-sidenav-icon {
+    width: 20px;
+    height: 20px;
+  }
+  .rafiq-sidenav-label {
+    font-size: 15px;
+    text-align: start;
+  }
+  .rafiq-sidenav-badge {
+    position: static;
+    margin-inline-start: auto;
+  }
+  .rafiq-sidenav-child {
+    justify-content: flex-start;
+    gap: 8px;
+    padding-inline: 10px;
+  }
+  .rafiq-sidenav-child-meta {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.3;
+    min-width: 0;
+  }
+  .rafiq-sidenav-child-name {
+    font-size: 13.5px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rafiq-sidenav-child-stars {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--ink-muted);
+  }
+  .rafiq-sidenav-actions {
+    flex-direction: row;
+    justify-content: flex-start;
+    padding-inline: 6px;
+  }
+  .rafiq-shell-app .rafiq-main {
+    margin-inline-start: 240px;
+    padding: 28px 36px 44px;
+  }
+}
+
+/* --- Full-screen question/exam screens: no shell chrome at all --- */
+.rafiq-shell-full .rafiq-topbar,
+.rafiq-shell-full .rafiq-bottom-nav,
+.rafiq-shell-full .rafiq-sidenav {
+  display: none !important;
+}
+.rafiq-shell-full {
+  padding-bottom: 0 !important;
+}
+.rafiq-shell-full .rafiq-main {
+  margin-inline-start: 0 !important;
+  max-width: none;
+  padding: 10px 12px 16px;
+}
+@media (min-width: 768px) {
+  .rafiq-shell-full .rafiq-main {
+    padding: 16px 22px 24px;
+  }
+}
+
+/* --- Folder (subject/lesson) master-detail on large screens ---
+ * The lessons/units list becomes a sticky side column and the tabbed
+ * content takes the main column, so moving between lessons and tabs
+ * no longer means scrolling past the whole list every time. Only
+ * applies when the folder actually has sub-folders (:has guard), and
+ * only from 1024px up; smaller widths keep the stacked layout. */
+@media (min-width: 1024px) {
+  .rafiq-folder-layout:has(> .rafiq-folder-side) {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    column-gap: 22px;
+    align-items: start;
+  }
+  .rafiq-folder-layout:has(> .rafiq-folder-side) > *:not(.rafiq-folder-side) {
+    grid-column: 2;
+    min-width: 0;
+  }
+  .rafiq-folder-side {
+    grid-column: 1;
+    grid-row: 1 / span 40;
+    position: sticky;
+    top: 16px;
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    margin-bottom: 0;
+    padding-inline-end: 2px;
+  }
+  /* Inside the side column the lesson cards stack in one column. */
+  .rafiq-folder-side .grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+@media (min-width: 1440px) {
+  .rafiq-folder-layout:has(> .rafiq-folder-side) {
+    grid-template-columns: 330px minmax(0, 1fr);
+  }
+  /* Home subjects get a third column once the screen is truly wide. */
+  .rafiq-home-subjects .grid:has(> div > a[href^="/folder/"]) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
