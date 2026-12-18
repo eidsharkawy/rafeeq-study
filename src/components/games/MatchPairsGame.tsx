@@ -74,7 +74,7 @@ export function MatchPairsGame({
       fetch(`/api/words/${enId}/progress`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ correct: true, mode: "match-pairs" }),
+        body: JSON.stringify({ answerId: arId, mode: "match-pairs" }),
       }).catch(() => {});
 
       if (nextMatched.size === currentGroup.length) {

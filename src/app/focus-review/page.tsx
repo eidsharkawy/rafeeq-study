@@ -26,9 +26,11 @@ function FocusReviewInner() {
   const [index, setIndex] = useState(0);
   const [answer, setAnswer] = useState<string>("");
   const [revealed, setRevealed] = useState(false);
-  const [results, setResults] = useState<Array<{ item: FocusItem; ok: boolean }>>([]);
+  const [results, setResults] = useState<Array<{ item: FocusItem; ok: boolean; given: string; correctAnswer: string }>>([]);
+  const [revealInfo, setRevealInfo] = useState<{ correct: boolean; correctAnswer: string } | null>(null);
   const [finished, setFinished] = useState<{ xp: number } | null>(null);
   const startedAt = useRef(Date.now());
+  const submissionKey = useRef(`focus-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
 
   useEffect(() => {
     setItems(null);
@@ -40,20 +42,34 @@ function FocusReviewInner() {
 
   const item = items?.[index];
 
-  const record = (ok: boolean, given?: number | null) => {
+  // Server grading: send the answer given; the server computes the verdict
+  // and returns the correct answer for the reveal.
+  const record = async (givenText: string, givenNum?: number | null) => {
     if (!item) return;
+    let ok = false;
+    let correctAnswer =
+      item.kind === "word" ? item.meaning_ar : item.kind === "times" ? String(item.a * item.b) : "";
+    try {
+      const res = await fetch("/api/learn/focus-review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind: item.kind,
+          id: item.id,
+          answer: givenText,
+          ...(item.kind === "times" ? { a: item.a, b: item.b, given: givenNum ?? null } : {}),
+        }),
+      });
+      if (res.ok) {
+        const j = await res.json();
+        ok = Boolean(j.correct);
+        if (j.correct_answer) correctAnswer = String(j.correct_answer);
+      }
+    } catch {}
     playFeedbackSound(ok ? "correct" : "wrong", !soundMuted);
-    setResults((r) => [...r, { item, ok }]);
-    fetch("/api/learn/focus-review", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        kind: item.kind,
-        id: item.id,
-        correct: ok,
-        ...(item.kind === "times" ? { a: item.a, b: item.b, given: given ?? null } : {}),
-      }),
-    }).catch(() => {});
+    setResults((r) => [...r, { item, ok, given: givenText, correctAnswer }]);
+    setRevealInfo({ correct: ok, correctAnswer });
+    setRevealed(true);
   };
 
   const next = async () => {
@@ -65,8 +81,13 @@ function FocusReviewInner() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "finish",
-          score,
-          total: results.length,
+          answers: results.map((r) => ({
+            kind: r.item.kind,
+            id: r.item.id,
+            answer: r.given,
+            ...(r.item.kind === "times" ? { given: Number(r.given) } : {}),
+          })),
+          submission_key: submissionKey.current,
           duration_sec: Math.round((Date.now() - startedAt.current) / 1000),
         }),
       }).catch(() => null);
@@ -80,6 +101,7 @@ function FocusReviewInner() {
     setIndex((i) => i + 1);
     setAnswer("");
     setRevealed(false);
+    setRevealInfo(null);
   };
 
   if (items === null) return <div className="h-64 rounded-3xl bg-[#F2EADB] animate-pulse" />;
@@ -137,14 +159,12 @@ function FocusReviewInner() {
         {wrong.length > 0 && (
           <div className="tactile-card rounded-3xl p-5 space-y-2">
             <h3 className="font-extrabold text-[#1F242B] flex items-center gap-2"><RotateCcw className="w-5 h-5 text-[#C44A20]" aria-hidden="true" /> راجع دول تاني:</h3>
-            {wrong.map(({ item: w }) => (
+            {wrong.map(({ item: w, correctAnswer }) => (
               <div key={w.kind + w.id} className="p-3 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] text-sm">
                 <div className="font-bold text-[#1F242B]">
                   {w.kind === "word" ? w.word : w.kind === "question" ? w.prompt : `${w.a} × ${w.b}`}
                 </div>
-                <div className="text-[#146B5E] font-bold mt-0.5">
-                  {w.kind === "word" ? w.meaning_ar : w.kind === "question" ? w.correct_answer : w.correct_answer}
-                </div>
+                <div className="text-[#146B5E] font-bold mt-0.5">{correctAnswer}</div>
               </div>
             ))}
           </div>
@@ -182,12 +202,11 @@ function FocusReviewInner() {
             mode="instant"
             question={item}
             value={answer}
-            reveal={revealed ? item.correct_answer : undefined}
+            reveal={revealed ? revealInfo?.correctAnswer : undefined}
             onChange={(v) => {
               if (revealed) return;
               setAnswer(v);
-              setRevealed(true);
-              record(isRightAnswer(v, item.correct_answer));
+              void record(v);
             }}
           />
         </>
@@ -223,8 +242,7 @@ function FocusReviewInner() {
                   disabled={revealed}
                   onClick={() => {
                     setAnswer(opt);
-                    setRevealed(true);
-                    record(right);
+                    void record(opt);
                   }}
                   className={`min-h-[52px] px-4 py-3 rounded-2xl border-2 font-bold text-lg text-right cursor-pointer disabled:cursor-default ${style}`}
                 >
@@ -249,7 +267,7 @@ function FocusReviewInner() {
           </div>
           <div className="grid grid-cols-2 gap-2.5">
             {item.options.map((opt) => {
-              const right = opt === item.correct_answer;
+              const right = revealed && revealInfo ? String(opt) === revealInfo.correctAnswer : false;
               const picked = answer === String(opt);
               let style = "bg-[#FFFDF9] border-[#E4D9C8] text-[#1F242B] hover:border-[#2457A7]";
               if (revealed) style = right ? "bg-[#146B5E]/15 border-[#146B5E] text-[#146B5E]" : picked ? "bg-[#C93B3B]/12 border-[#C93B3B] text-[#C93B3B]" : "bg-[#FFFDF9] border-[#E4D9C8] opacity-55";
@@ -260,8 +278,7 @@ function FocusReviewInner() {
                   disabled={revealed}
                   onClick={() => {
                     setAnswer(String(opt));
-                    setRevealed(true);
-                    record(right, opt);
+                    void record(String(opt), opt);
                   }}
                   className={`min-h-[52px] px-4 py-3 rounded-2xl border-2 font-extrabold text-2xl cursor-pointer disabled:cursor-default ${style}`}
                 >

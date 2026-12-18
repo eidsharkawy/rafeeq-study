@@ -8,7 +8,7 @@
  */
 
 /** Bump together with VERSION in public/sw.js. */
-export const OFFLINE_SW_VERSION = "v6";
+export const OFFLINE_SW_VERSION = "v7";
 
 /** GET endpoints whose last successful response may be served offline (per-user cache). */
 export const CACHEABLE_API_PATTERNS: readonly RegExp[] = [
@@ -38,14 +38,19 @@ export const CACHEABLE_API_PATTERNS: readonly RegExp[] = [
 /**
  * POST endpoints queued in IndexedDB while offline and replayed for the same
  * signed-in user when the network returns. Only small, progress-shaped writes:
- * no AI, no uploads, no exam/daily-finish submissions (those award stars/XP
- * and are not idempotent on the server, so a lost response could double-award).
+ * no AI, no uploads. Exam submits and review finishes joined the queue in v7
+ * (B6): they are idempotent on the server via submission_key (the exam id is
+ * the natural fallback key), so a replayed request returns the first result
+ * instead of double-awarding stars/XP.
  */
 export const QUEUEABLE_POST_PATTERNS: readonly RegExp[] = [
   /^\/api\/words\/[^/]+\/progress$/,
   /^\/api\/cards\/[^/]+\/progress$/,
   /^\/api\/learn\/answer$/,
   /^\/api\/learn\/daily$/,
+  /^\/api\/learn\/daily\/finish$/,
+  /^\/api\/learn\/focus-review$/,
+  /^\/api\/learn\/exam\/[^/]+$/,
   /^\/api\/practice$/,
   /^\/api\/times-tables$/,
   /^\/api\/kg\/[^/]+\/progress$/,
@@ -87,9 +92,11 @@ export const OUTBOX_DEDUPE_WINDOW_MS = 10_000;
 export const API_CACHE_MAX = 200;
 export const PAGES_CACHE_MAX = 60;
 
-/** Per-endpoint queued-body cap in bytes (times-tables sends up to 200 answers). */
+/** Per-endpoint queued-body cap in bytes (times-tables sends up to 200 answers; exam submits carry the full answer map). */
 export function maxQueuedBodyBytes(pathname: string): number {
-  return pathname === "/api/times-tables" ? 64_000 : 4_000;
+  if (pathname === "/api/times-tables" || /^\/api\/learn\/exam\/[^/]+$/.test(pathname)) return 64_000;
+  if (pathname === "/api/learn/daily/finish" || pathname === "/api/learn/focus-review") return 16_000;
+  return 4_000;
 }
 
 export function isCacheableApi(pathname: string): boolean {

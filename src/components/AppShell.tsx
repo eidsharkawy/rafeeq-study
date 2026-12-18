@@ -478,7 +478,7 @@ export function AppShell({
       {/* Mobile Bottom Navigation (kid shell only): five fixed equal
           items, never scrolls sideways. */}
       {!isParentShell && (
-      <nav aria-label="التنقل الرئيسي" className="rafiq-bottom-nav xl:hidden fixed bottom-0 inset-x-0 z-40 bg-[#FFFDF9]/95 backdrop-blur-md border-t border-[#E4D9C8] px-[6px] py-[8px] pb-[calc(8px+env(safe-area-inset-bottom,0px))] flex items-stretch">
+      <nav aria-label="التنقل الرئيسي" className="rafiq-bottom-nav xl:hidden fixed bottom-0 inset-x-0 z-40 bg-[#FFFDF9]/95 backdrop-blur-md border-t border-[#E4D9C8] px-[6px] py-[8px] pb-[calc(8px+env(safe-area-inset-bottom,0px))]">
         {navItems.map((item) => {
           const Icon = item.icon;
           return (

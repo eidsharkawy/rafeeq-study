@@ -74,7 +74,7 @@ export function ListenPickGame({
     fetch(`/api/words/${current.target.id}/progress`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ correct: isCorrect, mode: "listen-pick" }),
+      body: JSON.stringify({ answerId: id, mode: "listen-pick" }),
     }).catch(() => {});
   };
 

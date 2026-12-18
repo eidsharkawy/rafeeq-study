@@ -116,6 +116,92 @@ export function gradeQuestionForChild(
   };
 }
 
+export type ReviewKind = "word" | "card" | "question" | "times";
+
+export interface ReviewGrade {
+  correct: boolean;
+  /** The right answer, revealed only AFTER the student answered. */
+  correctAnswer: string;
+  explanationAr: string;
+}
+
+/**
+ * Grade one daily/focus-review answer server-side (Wonder audit A3, phase 3ب).
+ * The client sends the answer it actually gave; the server derives the
+ * verdict from the stored item. Returns null for unknown/invisible items.
+ * Word/card answers are the study content itself (shown on flashcards), so
+ * this closes blind `correct:true` trust, it does not hide study material.
+ */
+export function gradeReviewAnswer(
+  childId: string,
+  kind: ReviewKind,
+  id: string,
+  answer: string
+): ReviewGrade | null {
+  const db = getDb();
+  if (kind === "times") {
+    const m = /^(\d{1,2})x(\d{1,2})$/.exec(id);
+    if (!m) return null;
+    const product = Number(m[1]) * Number(m[2]);
+    const given = Number(answer);
+    return {
+      correct: answer.trim() !== "" && Number.isFinite(given) && given === product,
+      correctAnswer: String(product),
+      explanationAr: "",
+    };
+  }
+  if (kind === "question") {
+    const g = gradeQuestionForChild(childId, id, answer);
+    return g ? { correct: g.correct, correctAnswer: g.correctAnswer, explanationAr: g.explanationAr } : null;
+  }
+  if (!childCanSeeItem(childId, kind, id)) return null;
+  if (kind === "word") {
+    const w = db
+      .prepare("SELECT meaning_ar FROM vocab_words WHERE id = ?")
+      .get(id) as { meaning_ar: string } | undefined;
+    if (!w) return null;
+    return { correct: isRightAnswer(answer, w.meaning_ar), correctAnswer: w.meaning_ar, explanationAr: "" };
+  }
+  const c = db
+    .prepare("SELECT back FROM study_cards WHERE id = ?")
+    .get(id) as { back: string } | undefined;
+  if (!c) return null;
+  return { correct: isRightAnswer(answer, c.back), correctAnswer: c.back, explanationAr: "" };
+}
+
+/** Modes whose verdict is a self-assessment no server can recompute (the
+ * student rates their own recall / a speech score) — kept as documented
+ * self-report; every other mode must submit an answer. */
+export const SELF_REPORT_WORD_MODES = new Set(["flashcards", "pronunciation"]);
+
+/**
+ * Grade a word-game progress report server-side. Games either submit the
+ * answer text they produced (`answer`) or, for pick-by-id games, the id of
+ * the tile they picked (`answerId` — correct iff it is the target word).
+ * Returns null when the payload carries no gradeable answer.
+ */
+export function gradeWordAnswer(
+  word: { id: string; word: string; meaning_ar: string },
+  mode: string,
+  payload: { answer?: unknown; answerId?: unknown }
+): boolean | null {
+  if (typeof payload.answerId === "string" && payload.answerId !== "") {
+    return payload.answerId === word.id;
+  }
+  if (typeof payload.answer !== "string" || payload.answer === "") return null;
+  const answer = payload.answer;
+  // Arabic-answer modes compare against the meaning; English-answer modes
+  // against the word; free-form modes (word-catch labels, sentence picks)
+  // accept either side of the pair the game presented.
+  if (mode === "dictation-ar" || mode === "vocab-mcq-ar") {
+    return isRightAnswer(answer, word.meaning_ar);
+  }
+  if (mode === "dictation" || mode === "spell-builder") {
+    return isRightAnswer(answer, word.word);
+  }
+  return isRightAnswer(answer, word.word) || isRightAnswer(answer, word.meaning_ar);
+}
+
 export interface AnswerSetResult {
   score: number;
   total: number;

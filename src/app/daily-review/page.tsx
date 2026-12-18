@@ -56,9 +56,11 @@ function DailyReviewInner() {
   const [answer, setAnswer] = useState<string>("");
   const [revealed, setRevealed] = useState(false);
   const [flipped, setFlipped] = useState(false);
-  const [results, setResults] = useState<Array<{ item: ReviewItem; ok: boolean }>>([]);
+  const [results, setResults] = useState<Array<{ item: ReviewItem; ok: boolean; given: string; correctAnswer: string }>>([]);
+  const [revealInfo, setRevealInfo] = useState<{ correct: boolean; correctAnswer: string } | null>(null);
   const [finished, setFinished] = useState<{ xp: number } | null>(null);
   const startedAt = useRef(Date.now());
+  const submissionKey = useRef(`daily-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
 
   useEffect(() => {
     setItems(null);
@@ -73,15 +75,34 @@ function DailyReviewInner() {
 
   const item = items?.[index];
 
-  const record = (ok: boolean) => {
+  // Server grading: the page sends the answer it gave, the server computes
+  // the verdict and returns the correct answer for the reveal. Card items
+  // are self-rated by design (flip + "كنت عارفها").
+  const record = async (given: string, selfCorrect?: boolean) => {
     if (!item) return;
+    let ok = Boolean(selfCorrect);
+    let correctAnswer =
+      item.kind === "word" ? item.meaning_ar : item.kind === "card" ? item.back : item.kind === "times" ? String(item.a * item.b) : "";
+    try {
+      const res = await fetch("/api/learn/daily", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          item.kind === "card"
+            ? { type: item.kind, id: item.id, correct: Boolean(selfCorrect) }
+            : { type: item.kind, id: item.id, answer: given }
+        ),
+      });
+      if (res.ok) {
+        const j = await res.json();
+        ok = Boolean(j.correct);
+        if (j.correct_answer) correctAnswer = String(j.correct_answer);
+      }
+    } catch {}
     playFeedbackSound(ok ? "correct" : "wrong", !soundMuted);
-    setResults((r) => [...r, { item, ok }]);
-    fetch("/api/learn/daily", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ type: item.kind, id: item.id, correct: ok }),
-    }).catch(() => {});
+    setResults((r) => [...r, { item, ok, given, correctAnswer }]);
+    setRevealInfo({ correct: ok, correctAnswer });
+    setRevealed(true);
   };
 
   const next = async () => {
@@ -91,7 +112,16 @@ function DailyReviewInner() {
       const res = await fetch("/api/learn/daily/finish", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ score, total: results.length, duration_sec: Math.round((Date.now() - startedAt.current) / 1000) }),
+        body: JSON.stringify({
+          answers: results.map((r) => ({
+            type: r.item.kind,
+            id: r.item.id,
+            answer: r.given,
+            ...(r.item.kind === "card" ? { correct: r.ok } : {}),
+          })),
+          submission_key: submissionKey.current,
+          duration_sec: Math.round((Date.now() - startedAt.current) / 1000),
+        }),
       }).catch(() => null);
       const j = res && res.ok ? await res.json() : { xp: 0 };
       setFinished({ xp: Number(j.xp || 0) });
@@ -103,6 +133,7 @@ function DailyReviewInner() {
     setIndex((i) => i + 1);
     setAnswer("");
     setRevealed(false);
+    setRevealInfo(null);
     setFlipped(false);
   };
 
@@ -162,14 +193,12 @@ function DailyReviewInner() {
         {wrong.length > 0 && (
           <div className="tactile-card rounded-3xl p-5 space-y-2">
             <h3 className="font-extrabold text-[#1F242B] flex items-center gap-2"><RotateCcw className="w-5 h-5 text-[#C44A20]" aria-hidden="true" /> راجع دول تاني:</h3>
-            {wrong.map(({ item: w }) => (
+            {wrong.map(({ item: w, correctAnswer }) => (
               <div key={w.kind + w.id} className="p-3 rounded-2xl bg-[#FAF6EE] border border-[#E4D9C8] text-sm">
                 <div className="font-bold text-[#1F242B]">
                   {w.kind === "word" ? w.word : w.kind === "card" ? w.front : w.kind === "times" ? `${w.a} × ${w.b}` : w.prompt}
                 </div>
-                <div className="text-[#146B5E] font-bold mt-0.5">
-                  {w.kind === "word" ? w.meaning_ar : w.kind === "card" ? w.back : w.correct_answer}
-                </div>
+                <div className="text-[#146B5E] font-bold mt-0.5">{correctAnswer}</div>
               </div>
             ))}
           </div>
@@ -204,13 +233,12 @@ function DailyReviewInner() {
             mode="instant"
             question={item}
             value={answer}
-            reveal={revealed ? item.correct_answer : undefined}
+            reveal={revealed ? revealInfo?.correctAnswer : undefined}
             tag={<ReasonTag item={item} />}
             onChange={(v) => {
               if (revealed) return;
               setAnswer(v);
-              setRevealed(true);
-              record(isRightAnswer(v, item.correct_answer));
+              void record(v);
             }}
           />
         </>
@@ -247,8 +275,7 @@ function DailyReviewInner() {
                   disabled={revealed}
                   onClick={() => {
                     setAnswer(opt);
-                    setRevealed(true);
-                    record(right);
+                    void record(opt);
                   }}
                   className={`min-h-[52px] px-4 py-3 rounded-2xl border-2 font-bold text-lg text-right cursor-pointer disabled:cursor-default ${style}`}
                 >
@@ -274,7 +301,7 @@ function DailyReviewInner() {
           </div>
           <div className="grid grid-cols-2 gap-2.5">
             {item.options.map((opt) => {
-              const right = opt === item.correct_answer;
+              const right = revealed && revealInfo ? String(opt) === revealInfo.correctAnswer : false;
               const picked = answer === String(opt);
               let style = "bg-[#FFFDF9] border-[#E4D9C8] text-[#1F242B] hover:border-[#2457A7]";
               if (revealed) style = right ? "bg-[#146B5E]/15 border-[#146B5E] text-[#146B5E]" : picked ? "bg-[#C93B3B]/12 border-[#C93B3B] text-[#C93B3B]" : "bg-[#FFFDF9] border-[#E4D9C8] opacity-55";
@@ -285,8 +312,7 @@ function DailyReviewInner() {
                   disabled={revealed}
                   onClick={() => {
                     setAnswer(String(opt));
-                    setRevealed(true);
-                    record(right);
+                    void record(String(opt));
                   }}
                   className={`min-h-[52px] px-4 py-3 rounded-2xl border-2 font-extrabold text-2xl cursor-pointer disabled:cursor-default ${style}`}
                 >
@@ -321,14 +347,14 @@ function DailyReviewInner() {
             <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
-                onClick={() => { setRevealed(true); record(true); }}
+                onClick={() => { void record("", true); }}
                 className="tactile-btn tactile-btn-teal min-h-[52px] rounded-2xl font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <CheckCircle2 className="w-5 h-5" /> كنت عارفها
               </button>
               <button
                 type="button"
-                onClick={() => { setRevealed(true); record(false); }}
+                onClick={() => { void record("", false); }}
                 className="tactile-btn tactile-btn-soft min-h-[52px] rounded-2xl font-bold inline-flex items-center justify-center gap-2 cursor-pointer text-[#C93B3B]"
               >
                 <XCircle className="w-5 h-5" /> لسه مش حافظها

@@ -1,7 +1,7 @@
 /**
  * Turns a lesson summary into a spoken script: a list of Arabic / English speech pieces and pauses.
  * Pure helpers, no app imports and no non-erasable TypeScript syntax, so Node can run it directly
- * (scripts/test-summary-speech.ts) and the server can reuse it. Arabic is spoken with the Egyptian
+ * and the server can reuse it. Arabic is spoken with the Egyptian
  * voice, Latin text (English words, sentences) with an English voice, and math is read out in words.
  */
 import type { LessonSummaryContent } from "./lesson-summary-core.ts";

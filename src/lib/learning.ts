@@ -112,6 +112,11 @@ export function ensureLearningSchema() {
   const cols = d.prepare("PRAGMA table_info(challenge_entries)").all() as Array<{ name: string }>;
   if (!cols.some((c) => c.name === "active_sec")) d.exec("ALTER TABLE challenge_entries ADD COLUMN active_sec INTEGER NOT NULL DEFAULT 0");
   if (!cols.some((c) => c.name === "last_seen_at")) d.exec("ALTER TABLE challenge_entries ADD COLUMN last_seen_at TEXT");
+  // Migration 2's column, re-checked here because mock_exams is created by
+  // this lazy DDL — on a brand-new database the numbered migration may have
+  // run before the table existed.
+  const examCols = d.prepare("PRAGMA table_info(mock_exams)").all() as Array<{ name: string }>;
+  if (!examCols.some((c) => c.name === "submission_key")) d.exec("ALTER TABLE mock_exams ADD COLUMN submission_key TEXT NOT NULL DEFAULT ''");
   schemaReady = true;
 }
 

@@ -173,7 +173,7 @@ export function WordCatchGame({
       fetch(`/api/words/${current.wordId}/progress`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ correct, mode: "word-catch" }),
+        body: JSON.stringify({ answer: opt.label, mode: "word-catch" }),
       }).catch(() => {});
     }
   };

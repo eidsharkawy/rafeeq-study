@@ -101,7 +101,7 @@ export function MemoryFlipGame({
       fetch(`/api/words/${a.wordId}/progress`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ correct: true, mode: "memory-flip" }),
+        body: JSON.stringify({ answerId: a.wordId, mode: "memory-flip" }),
       }).catch(() => {});
 
       if (nextMatched.size >= currentWords.length) {
