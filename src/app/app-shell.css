@@ -207,9 +207,15 @@
     border-color: #c93b3b;
   }
 
-  /* Main fills the width left of the rail — no narrow website column. */
+  /* Main fills the width left of the rail — no narrow website column.
+     The width must shrink by the rail width too: the element carries
+     Tailwind w-full + mx-auto, and margin alone left it 100% wide and
+     pushed it off the inline-end edge, clipping the leftmost cards
+     (visible in the PR #115/#117 verification shots). */
   .rafiq-shell-app .rafiq-main {
     margin-inline-start: 84px;
+    margin-inline-end: 0;
+    width: calc(100% - 84px);
     max-width: none;
     padding: 20px 22px 36px;
   }
@@ -318,6 +324,8 @@
   }
   .rafiq-shell-app .rafiq-main {
     margin-inline-start: 240px;
+    margin-inline-end: 0;
+    width: calc(100% - 240px);
     padding: 28px 36px 44px;
   }
 }
