@@ -12,10 +12,10 @@ export function SettingsTab({ onLogout }: { onLogout: () => void }) {
   const [geminiApiKeys, setGeminiApiKeys] = useState("");
   const [keysMode, setKeysMode] = useState<"append" | "replace">("append");
   const [geminiExtractModel, setGeminiExtractModel] = useState(
-    settings.geminiExtractModel || settings.geminiModel || "gemini-3.8-flash"
+    settings.geminiExtractModel || settings.geminiModel || "gemini-helium"
   );
   const [geminiSmartModel, setGeminiSmartModel] = useState(
-    settings.geminiSmartModel || "gemini-4-hydrogen"
+    settings.geminiSmartModel || "gemini-helium"
   );
   const [ttsAccent, setTtsAccent] = useState<"en-US" | "en-GB">(settings.ttsAccent);
   const [soundEnabled, setSoundEnabled] = useState(settings.soundEnabled);
@@ -248,7 +248,8 @@ export function SettingsTab({ onLogout }: { onLogout: () => void }) {
                   onChange={(e) => setGeminiExtractModel(e.target.value)}
                   className="w-full px-4 py-2.5 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] text-sm font-bold outline-none focus:border-[#2457A7]"
                 >
-                  <option value="gemini-3.8-flash">Gemini 3.8 Flash (الافتراضي للاستخراج السريع)</option>
+                  <option value="gemini-helium">Gemini Helium (الأحدث — الافتراضي للاستخراج)</option>
+                  <option value="gemini-3.8-flash">Gemini 3.8 Flash (استخراج سريع)</option>
                   <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (ذكي جداً)</option>
                   <option value="gemini-3.5-flash">Gemini 3.5 Flash (دقة عالية)</option>
                   <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (خفيف وسريع)</option>
@@ -264,7 +265,8 @@ export function SettingsTab({ onLogout }: { onLogout: () => void }) {
                   onChange={(e) => setGeminiSmartModel(e.target.value)}
                   className="w-full px-4 py-2.5 rounded-xl bg-[#FAF6EE] border border-[#E4D9C8] text-sm font-bold outline-none focus:border-[#2457A7]"
                 >
-                  <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (الأذكى للأسئلة — الافتراضي)</option>
+                  <option value="gemini-helium">Gemini Helium (الأحدث والأسرع للأسئلة — الافتراضي)</option>
+                  <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (ذكي جداً)</option>
                   <option value="gemini-3.8-flash">Gemini 3.8 Flash (سريع ومتوازن)</option>
                   <option value="gemini-3.5-flash">Gemini 3.5 Flash (دقة عالية)</option>
                   <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (الأوفر)</option>

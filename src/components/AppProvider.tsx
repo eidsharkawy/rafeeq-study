@@ -102,9 +102,9 @@ interface AppContextValue {
 
 const DEFAULT_SETTINGS: PublicSettings = {
   childName: "بطل المذاكرة",
-  geminiModel: "gemini-3.8-flash",
-  geminiExtractModel: "gemini-3.8-flash",
-  geminiSmartModel: "gemini-4-hydrogen",
+  geminiModel: "gemini-helium",
+  geminiExtractModel: "gemini-helium",
+  geminiSmartModel: "gemini-helium",
   ttsAccent: "en-US",
   soundEnabled: true,
   battleEnabled: true,
@@ -340,9 +340,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         scienceLabEnabled: Boolean(data.scienceLabEnabled),
         settings: {
           childName: data.childName || "بطل المذاكرة",
-          geminiModel: data.geminiExtractModel || data.geminiModel || "gemini-3.8-flash",
-          geminiExtractModel: data.geminiExtractModel || data.geminiModel || "gemini-3.8-flash",
-          geminiSmartModel: data.geminiSmartModel || "gemini-4-hydrogen",
+          geminiModel: data.geminiExtractModel || data.geminiModel || "gemini-helium",
+          geminiExtractModel: data.geminiExtractModel || data.geminiModel || "gemini-helium",
+          geminiSmartModel: data.geminiSmartModel || "gemini-helium",
           ttsAccent: data.ttsAccent === "en-GB" ? "en-GB" : "en-US",
           soundEnabled: data.soundEnabled !== false,
           battleEnabled: data.battleEnabled !== false,

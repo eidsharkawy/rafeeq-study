@@ -38,6 +38,7 @@ declare global {
 }
 
 const FALLBACK_MODELS = [
+  "gemini-helium",
   "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite",
   "gemini-3.5-flash",
@@ -180,7 +181,7 @@ export function getExtractModel(): string {
     process.env.GEMINI_EXTRACT_MODEL?.trim() ||
     getSetting("gemini_model")?.trim() ||
     process.env.GEMINI_MODEL?.trim() ||
-    "gemini-3.8-flash"
+    "gemini-helium"
   );
 }
 
@@ -188,7 +189,7 @@ export function getSmartModel(): string {
   return (
     getSetting("gemini_smart_model")?.trim() ||
     process.env.GEMINI_SMART_MODEL?.trim() ||
-    "gemini-4-hydrogen"
+    "gemini-helium"
   );
 }
 
