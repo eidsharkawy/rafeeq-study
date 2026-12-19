@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'api.dart';
+import 'prefs.dart';
 import 'screens/home.dart';
 import 'screens/login.dart';
 import 'theme.dart';
@@ -21,6 +22,7 @@ class RafiqApp extends StatefulWidget {
 
 class _RafiqAppState extends State<RafiqApp> {
   final Api _api = Api();
+  late final StudentPrefsController _prefs = StudentPrefsController(_api);
   Map<String, dynamic>? _student;
   bool _checking = true;
 
@@ -32,6 +34,7 @@ class _RafiqAppState extends State<RafiqApp> {
 
   Future<void> _restore() async {
     final student = await _api.session();
+    if (student != null) await _prefs.loadFor(student);
     if (!mounted) return;
     setState(() {
       _student = student;
@@ -39,37 +42,65 @@ class _RafiqAppState extends State<RafiqApp> {
     });
   }
 
+  Future<void> _onLoggedIn(Map<String, dynamic> student) async {
+    await _prefs.loadFor(student);
+    if (!mounted) return;
+    setState(() => _student = student);
+  }
+
+  Future<void> _refreshStudent() async {
+    final student = await _api.session();
+    if (!mounted || student == null) return;
+    setState(() => _student = student);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'رفيق المذاكرة',
-      debugShowCheckedModeBanner: false,
-      locale: const Locale('ar'),
-      supportedLocales: const [Locale('ar'), Locale('en')],
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ],
-      theme: rafiqTheme(Brightness.light),
-      darkTheme: rafiqTheme(Brightness.dark),
-      themeMode: ThemeMode.system,
-      builder: (context, child) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: child ?? const SizedBox.shrink(),
-      ),
-      home: _checking
-          ? const _Splash()
-          : _student == null
-              ? LoginScreen(
-                  api: _api,
-                  onLoggedIn: (s) => setState(() => _student = s),
-                )
-              : HomeShell(
-                  api: _api,
-                  student: _student!,
-                  onLogout: () => setState(() => _student = null),
+    return ListenableBuilder(
+      listenable: _prefs,
+      builder: (context, _) {
+        final p = _prefs.prefs;
+        return MaterialApp(
+          title: 'رفيق المذاكرة',
+          debugShowCheckedModeBanner: false,
+          locale: const Locale('ar'),
+          supportedLocales: const [Locale('ar'), Locale('en')],
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+          ],
+          theme: rafiqTheme(Brightness.light, studentTheme: p.studentTheme),
+          darkTheme: rafiqTheme(Brightness.dark, studentTheme: p.studentTheme),
+          themeMode: p.theme == 'dark' ? ThemeMode.dark : ThemeMode.light,
+          builder: (context, child) {
+            final mq = MediaQuery.of(context);
+            return Directionality(
+              textDirection: TextDirection.rtl,
+              child: MediaQuery(
+                data: mq.copyWith(
+                  textScaler: TextScaler.linear(p.textScale),
                 ),
+                child: child ?? const SizedBox.shrink(),
+              ),
+            );
+          },
+          home: _checking
+              ? const _Splash()
+              : _student == null
+                  ? LoginScreen(api: _api, onLoggedIn: _onLoggedIn)
+                  : HomeShell(
+                      api: _api,
+                      student: _student!,
+                      prefs: _prefs,
+                      onStudentChanged: _refreshStudent,
+                      onLogout: () {
+                        _prefs.clear();
+                        setState(() => _student = null);
+                      },
+                    ),
+        );
+      },
     );
   }
 }

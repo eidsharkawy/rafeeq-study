@@ -86,6 +86,29 @@ class Api {
     return res;
   }
 
+  Future<http.Response> _putJson(String path, Map<String, dynamic> body) async {
+    await _loadCookies();
+    final res = await _client.put(
+      _u(path),
+      headers: _headers({'Content-Type': 'application/json'}),
+      body: jsonEncode(body),
+    );
+    _absorbCookies(res);
+    return res;
+  }
+
+  Future<http.Response> _patchJson(
+      String path, Map<String, dynamic> body) async {
+    await _loadCookies();
+    final res = await _client.patch(
+      _u(path),
+      headers: _headers({'Content-Type': 'application/json'}),
+      body: jsonEncode(body),
+    );
+    _absorbCookies(res);
+    return res;
+  }
+
   static Map<String, dynamic> _decode(http.Response res) {
     final text = utf8.decode(res.bodyBytes);
     if (text.isEmpty) return {};
@@ -342,6 +365,204 @@ class Api {
       'accent': isArabic ? 'ar-EG' : 'en-US',
       'kind': 'instruction',
     }).toString();
+  }
+
+  // ---------- الدفعة الثالثة: تقدم/سجلي/إعدادات ----------
+
+  /// إعدادات عرض الطالب الخام من `/api/display-prefs` (أو null عند الفشل).
+  Future<Map<String, dynamic>?> displayPrefs() async {
+    try {
+      final res = await _get('/api/display-prefs');
+      if (res.statusCode != 200) return null;
+      return _decode(res);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// حفظ جزئي لإعدادات العرض — بيرجع الـprefs الكاملة بعد الحفظ.
+  Future<Map<String, dynamic>?> saveDisplayPrefs(
+      Map<String, dynamic> patch) async {
+    final res = await _putJson('/api/display-prefs', patch);
+    final data = _decode(res);
+    if (res.statusCode != 200) {
+      throw ApiException(res.statusCode, data['error']?.toString());
+    }
+    return data;
+  }
+
+  /// تعديل بروفايل الطالب نفسه (gender / birth_date / appearance).
+  /// بيرجع child المحدث.
+  Future<Map<String, dynamic>> patchMe(Map<String, dynamic> body) async {
+    final res = await _patchJson('/api/children/me', body);
+    final data = _decode(res);
+    if (res.statusCode != 200) {
+      throw ApiException(res.statusCode, data['error']?.toString());
+    }
+    final child = data['child'];
+    return child is Map ? Map<String, dynamic>.from(child) : data;
+  }
+
+  /// سجلي: {child, summary, entries[]} — لحد 300 عنصر، الفلترة عند العميل.
+  Future<Map<String, dynamic>> studentHistory() async {
+    final res = await _get('/api/student-history');
+    if (res.statusCode != 200) {
+      throw ApiException(
+          res.statusCode, _decode(res)['error']?.toString());
+    }
+    return _decode(res);
+  }
+
+  /// اختيار كتبي: {childId, groups[{subjectType,label,books[]}]}
+  Future<Map<String, dynamic>> myBooks() async {
+    final res = await _get('/api/my-books');
+    if (res.statusCode != 200) throw ApiException(res.statusCode);
+    return _decode(res);
+  }
+
+  Future<void> setBookSelected(String kind, String id, bool selected) async {
+    final res = await _postJson('/api/my-books', {
+      'kind': kind,
+      'id': id,
+      'selected': selected,
+    });
+    final data = _decode(res);
+    if (res.statusCode != 200) {
+      throw ApiException(res.statusCode, data['error']?.toString());
+    }
+  }
+
+  /// تسجيل جلسة تدريب عند إنهائها — السيرفر بيعيد حساب النتيجة والـXP
+  /// من الإجابات نفسها (أي score مرسل بيتجاهل).
+  Future<Map<String, dynamic>> recordPractice({
+    required String folderId,
+    required String mode,
+    required List<Map<String, dynamic>> answers,
+    required int durationSec,
+    required String setKey,
+  }) async {
+    final res = await _postJson('/api/practice', {
+      'folder_id': folderId,
+      'mode': mode,
+      'answers': answers,
+      'answers_complete': true,
+      'duration_sec': durationSec,
+      'set_key': setKey,
+    });
+    final data = _decode(res);
+    if (res.statusCode != 200 && res.statusCode != 201) {
+      throw ApiException(res.statusCode, data['error']?.toString());
+    }
+    return data;
+  }
+
+  // ---------- الدفعة الثالثة: تحدي اليوم ----------
+
+  /// Hub تحديات اليوم + لوحة نقاط التحديات (week_points/total_points —
+  /// رقم مختلف عن «نتيجة الأسبوع /100»).
+  Future<Map<String, dynamic>> challengesHub() async {
+    final res = await _get('/api/learn/challenges');
+    final data = _decode(res);
+    if (res.statusCode != 200) {
+      throw ApiException(res.statusCode, data['error']?.toString());
+    }
+    return data;
+  }
+
+  /// استدعاء جلسة تحدي واحد: من غير action = بدء/استئناف، وإلا
+  /// check/save/submit بنفس الراوت.
+  Future<Map<String, dynamic>> challengeCall(
+    String id, [
+    Map<String, dynamic> body = const {},
+  ]) async {
+    final res = await _postJson('/api/learn/challenges/$id', body);
+    final data = _decode(res);
+    if (res.statusCode != 200) {
+      throw ApiException(res.statusCode, data['error']?.toString());
+    }
+    return data;
+  }
+
+  // ---------- الدفعة الثالثة: خطة المذاكرة ----------
+
+  /// خطة اليوم للطالب: {plan: TodayPayload | null}
+  Future<Map<String, dynamic>> planToday() async {
+    final res = await _get('/api/plan/today');
+    if (res.statusCode != 200) throw ApiException(res.statusCode);
+    return _decode(res);
+  }
+
+  // ---------- الدفعة الثالثة: مؤقت التركيز ----------
+
+  Future<Map<String, dynamic>> focusStats() async {
+    final res = await _get('/api/learn/focus-timer');
+    if (res.statusCode != 200) throw ApiException(res.statusCode);
+    return _decode(res);
+  }
+
+  Future<Map<String, dynamic>> focusCall(Map<String, dynamic> body) async {
+    final res = await _postJson('/api/learn/focus-timer', body);
+    final data = _decode(res);
+    if (res.statusCode != 200) {
+      throw ApiException(res.statusCode, data['error']?.toString());
+    }
+    return data;
+  }
+
+  // ---------- الدفعة الثالثة: الشرف وتحدي العيلة ----------
+
+  /// لوحة الشرف: {weekFrom, weekTo, children[]} مرتبة بنتيجة الأسبوع /100.
+  Future<Map<String, dynamic>> honor() async {
+    final res = await _get('/api/learn/honor');
+    final data = _decode(res);
+    if (res.statusCode != 200) {
+      throw ApiException(res.statusCode, data['error']?.toString());
+    }
+    return data;
+  }
+
+  /// تجهيز إعلان الفائز الصوتي (Phonon بس): 200 ready مع key،
+  /// أو 202 pending — مفيش بديل صوت روبوت أبدًا.
+  Future<({bool ready, String? key})> honorVoicePrepare() async {
+    final res = await _postJson('/api/learn/honor-voice', {});
+    final data = _decode(res);
+    // الرد الفعلي: {state:"ready", cacheKey, ...} — و202/pending عند التجهيز.
+    final k = data['cacheKey'] ?? data['key'];
+    if (res.statusCode == 200 && data['state'] == 'ready' && k != null) {
+      return (ready: true, key: k.toString());
+    }
+    if (res.statusCode == 202 || data['state'] == 'pending') {
+      return (ready: false, key: null);
+    }
+    throw ApiException(res.statusCode, data['error']?.toString());
+  }
+
+  String honorVoiceUrl(String key) =>
+      _u('/api/learn/honor-voice', {'key': key}).toString();
+
+  /// تحدي العيلة الأسبوعي: {me, current, previous, ...}
+  Future<Map<String, dynamic>> familyChallenge() async {
+    final res = await _get('/api/family-challenge');
+    final data = _decode(res);
+    if (res.statusCode != 200) {
+      throw ApiException(res.statusCode, data['error']?.toString());
+    }
+    return data;
+  }
+
+  /// اختيار البطل لجائزته بعد انتهاء الأسبوع (مرة واحدة نهائية).
+  Future<Map<String, dynamic>> familyChoose(
+      String weekKey, String option) async {
+    final res = await _postJson('/api/family-challenge', {
+      'action': 'choose',
+      'weekKey': weekKey,
+      'option': option,
+    });
+    final data = _decode(res);
+    if (res.statusCode != 200) {
+      throw ApiException(res.statusCode, data['error']?.toString());
+    }
+    return data;
   }
 }
 

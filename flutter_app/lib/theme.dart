@@ -19,39 +19,74 @@ class RafiqTokens {
   static const danger = Color(0xFFD64541);
 
   // --- Gradients ---
+  // روح «الاستراحة»: أسطح مسطّحة بلون واحد مشبع — مفيش تدرّجات لونية.
+  // أسماء الـgradients القديمة باقية كأسماء مستعارة لألوان مسطّحة عشان
+  // كل مواضع الاستخدام تاخد الروح الجديدة من غير ما تتلمس.
   static const brandGradient = LinearGradient(
-    begin: Alignment.topRight,
-    end: Alignment.bottomLeft,
-    colors: [ember, terracotta, terracottaDeep],
+    colors: [terracotta, terracotta],
   );
   static const sunGradient = LinearGradient(
-    begin: Alignment.topRight,
-    end: Alignment.bottomLeft,
-    colors: [marigoldSoft, marigold],
+    colors: [cardYellow, cardYellow],
   );
   static const tealGradient = LinearGradient(
-    begin: Alignment.topRight,
-    end: Alignment.bottomLeft,
-    colors: [tealBright, teal],
+    colors: [cardTeal, cardTeal],
   );
 
-  // --- Surfaces (light: warm paper tiers / dark: designed warm charcoal) ---
-  static const canvasLight = Color(0xFFFAF5EC);
-  static const surfaceLight = Color(0xFFFFFDF8);
-  static const surface2Light = Color(0xFFF3EAD9);
-  static const inkLight = Color(0xFF2B211A);
-  static const inkSoftLight = Color(0xFF6E5F52);
+  // --- لوحة كروت الاستراحة المشبعة (لون مسطّح + نصّه المقرون) ---
+  static const cardYellow = Color(0xFFFFC93C); // نصّه: الحبر
+  static const cardTeal = Color(0xFF24C2A8); // نصّه: #14201E
+  static const cardViolet = Color(0xFF6A48F0); // #7B5CFF مغقّقة درجة لـAA
+  static const cardOrange = Color(0xFFFF8A3D); // نصّه: #2A1608 — أبيض ممنوع
+  static const cardBlue = Color(0xFF2457A7); // أزرق أغمق من #4B7BFF لنص صغير آمن
+  static const cardGreen = Color(0xFF5FD068); // نصّه: #10231A
+  static const cardGold = Color(0xFFF2C14E); // نصّه: #2A1D05
+  static const cardWine = Color(0xFF7A1F3D); // نصّه: أبيض كريمي
+  static const cardNight = Color(0xFF1D1724); // نصّه: كريمي
+  static const badgeRed = Color(0xFFE2462F);
+  static const onCardTeal = Color(0xFF14201E);
+  static const onCardOrange = Color(0xFF2A1608);
+  static const onCardGreen = Color(0xFF10231A);
+  static const onCardGold = Color(0xFF2A1D05);
 
-  static const canvasDark = Color(0xFF14161B);
-  static const surfaceDark = Color(0xFF1E2129);
-  static const surface2Dark = Color(0xFF282C36);
-  static const inkDark = Color(0xFFF5EFE6);
-  static const inkSoftDark = Color(0xFFB9AE9F);
+  /// النص المقرون الآمن فوق لون مشبع: غامق على الفواتح/المشبعة الفاتحة،
+  /// وأبيض على الغوامق فقط — بنفس أزواج الموقع الموثقة (AA).
+  static Color pairedTextFor(Color bg) {
+    final l = bg.computeLuminance();
+    return l > 0.28 ? inkLight : Colors.white;
+  }
+
+  /// حدّ الحبر الموحّد 3px (في الداكن بينقلب كريمي زي الموقع).
+  static Border inkBorder(bool dark, {double width = 3}) => Border.all(
+        color: dark ? inkDark : inkLight,
+        width: width,
+      );
+
+  /// ظلّ صلب منزاح بلا أي blur — توقيع الأسلوب.
+  static List<BoxShadow> hardShadow(bool dark, {double offset = 5}) => [
+        BoxShadow(
+          color: dark ? inkDark : inkLight,
+          offset: Offset(offset, offset),
+          blurRadius: 0,
+        ),
+      ];
+
+  // --- Surfaces (light: warm paper tiers / dark: designed warm charcoal) ---
+  static const canvasLight = Color(0xFFFFF4DC);
+  static const surfaceLight = Color(0xFFFFFFFF);
+  static const surface2Light = Color(0xFFFFF3CF);
+  static const inkLight = Color(0xFF1D1A16);
+  static const inkSoftLight = Color(0xFF6A5D48);
+
+  static const canvasDark = Color(0xFF141118);
+  static const surfaceDark = Color(0xFF221D28);
+  static const surface2Dark = Color(0xFF2C2534);
+  static const inkDark = Color(0xFFF7EFE2);
+  static const inkSoftDark = Color(0xFFB4A9BD);
 
   // --- Radius scale ---
-  static const rSm = 14.0;
-  static const rMd = 20.0;
-  static const rLg = 28.0;
+  static const rSm = 16.0;
+  static const rMd = 22.0;
+  static const rLg = 26.0;
   static const rXl = 36.0;
 
   // --- Spacing rhythm (4pt grid) ---
@@ -65,20 +100,15 @@ class RafiqTokens {
   static const s10 = 40.0;
 
   /// ظل ناعم ملوّن بلون العنصر نفسه — بديل الظلال الرمادية الثقيلة.
+  /// ظلّ صلب بلون العنصر نفسه (بلا blur) — بديل الظلال الناعمة القديمة.
   static List<BoxShadow> softShadow(Color color, {double opacity = 0.25}) => [
         BoxShadow(
-          color: color.withOpacity(opacity),
-          blurRadius: 24,
-          offset: const Offset(0, 10),
+          color: color,
+          blurRadius: 0,
+          offset: const Offset(6, 6),
         ),
       ];
-  static List<BoxShadow> cardShadow(bool dark) => [
-        BoxShadow(
-          color: Colors.black.withOpacity(dark ? 0.35 : 0.06),
-          blurRadius: 20,
-          offset: const Offset(0, 6),
-        ),
-      ];
+  static List<BoxShadow> cardShadow(bool dark) => hardShadow(dark);
 }
 
 /// خط عربي واضح بتدرّج مقاسات مقصود (display → caption).
@@ -100,17 +130,48 @@ TextTheme _type(TextTheme base, Color ink) {
   );
 }
 
-ThemeData rafiqTheme(Brightness brightness) {
+/// ثيمات الطالب الثلاثة من `student-themes` في الويب: ريترو (الافتراضي
+/// بهوية رفيق الحالية)، كرتوني، أنمي — بتغيّر ألوان التمييز والخلفية
+/// الفاتحة بس، والسطوح الداكنة بتفضل مصممة زي ما هي مع لون التمييز.
+({Color primary, Color secondary, Color tertiary, Color canvasLight})
+    studentThemePalette(String id) {
+  switch (id) {
+    case 'cartoon':
+      return (
+        primary: const Color(0xFF0274BD),
+        secondary: const Color(0xFFD92B4B),
+        tertiary: const Color(0xFFFACC15),
+        canvasLight: const Color(0xFFEBF7FF),
+      );
+    case 'anime':
+      return (
+        primary: const Color(0xFF6240D9),
+        secondary: const Color(0xFFD93678),
+        tertiary: const Color(0xFF38BDF8),
+        canvasLight: const Color(0xFFF5F3FF),
+      );
+    default:
+      return (
+        primary: RafiqTokens.terracotta,
+        secondary: RafiqTokens.teal,
+        tertiary: RafiqTokens.marigold,
+        canvasLight: RafiqTokens.canvasLight,
+      );
+  }
+}
+
+ThemeData rafiqTheme(Brightness brightness, {String studentTheme = 'retro'}) {
   final dark = brightness == Brightness.dark;
   final ink = dark ? RafiqTokens.inkDark : RafiqTokens.inkLight;
   final surface = dark ? RafiqTokens.surfaceDark : RafiqTokens.surfaceLight;
+  final palette = studentThemePalette(studentTheme);
   final scheme = ColorScheme.fromSeed(
-    seedColor: RafiqTokens.terracotta,
+    seedColor: palette.primary,
     brightness: brightness,
-    primary: RafiqTokens.terracotta,
+    primary: palette.primary,
     onPrimary: Colors.white,
-    secondary: RafiqTokens.teal,
-    tertiary: RafiqTokens.marigold,
+    secondary: palette.secondary,
+    tertiary: palette.tertiary,
     surface: surface,
     onSurface: ink,
     error: RafiqTokens.danger,
@@ -119,7 +180,7 @@ ThemeData rafiqTheme(Brightness brightness) {
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor:
-        dark ? RafiqTokens.canvasDark : RafiqTokens.canvasLight,
+        dark ? RafiqTokens.canvasDark : palette.canvasLight,
     splashFactory: InkSparkle.splashFactory,
   );
   return base.copyWith(
@@ -147,22 +208,22 @@ ThemeData rafiqTheme(Brightness brightness) {
       backgroundColor: surface,
       elevation: 0,
       height: 68,
-      indicatorColor: RafiqTokens.terracotta.withOpacity(dark ? 0.35 : 0.14),
+      indicatorColor: RafiqTokens.cardYellow,
       labelTextStyle: WidgetStatePropertyAll(
         GoogleFonts.cairo(fontSize: 12.5, fontWeight: FontWeight.w700),
       ),
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(
           color: states.contains(WidgetState.selected)
-              ? RafiqTokens.terracotta
+              ? RafiqTokens.inkLight
               : (dark ? RafiqTokens.inkSoftDark : RafiqTokens.inkSoftLight),
         ),
       ),
     ),
     navigationRailTheme: NavigationRailThemeData(
       backgroundColor: surface,
-      indicatorColor: RafiqTokens.terracotta.withOpacity(dark ? 0.35 : 0.14),
-      selectedIconTheme: const IconThemeData(color: RafiqTokens.terracotta),
+      indicatorColor: palette.primary.withOpacity(dark ? 0.35 : 0.14),
+      selectedIconTheme: IconThemeData(color: palette.primary),
       selectedLabelTextStyle:
           GoogleFonts.cairo(fontWeight: FontWeight.w700, fontSize: 13),
       unselectedLabelTextStyle: GoogleFonts.cairo(fontSize: 13),
@@ -186,7 +247,7 @@ ThemeData rafiqTheme(Brightness brightness) {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(RafiqTokens.rSm + 4),
-        borderSide: const BorderSide(color: RafiqTokens.terracotta, width: 2),
+        borderSide: BorderSide(color: palette.primary, width: 2),
       ),
     ),
     snackBarTheme: SnackBarThemeData(
@@ -194,8 +255,8 @@ ThemeData rafiqTheme(Brightness brightness) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       contentTextStyle: GoogleFonts.cairo(fontWeight: FontWeight.w600),
     ),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(
-      color: RafiqTokens.terracotta,
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: palette.primary,
     ),
   );
 }
@@ -203,20 +264,23 @@ ThemeData rafiqTheme(Brightness brightness) {
 /// لون وتدرج وأيقونة مادة حسب subject_type القادم من الـAPI.
 ({Color color, Gradient gradient, IconData icon}) subjectStyle(String? type) {
   switch (type) {
+    // ألوان مواد مسطّحة مشبعة من لوحة الاستراحة — الـgradient هنا لون
+    // واحد ثابت (بلا تدرّج)، والـcolor هو الدرجة الغامقة الآمنة للنصوص
+    // والأيقونات الصغيرة على الأسطح الفاتحة.
     case 'english':
       return (
         color: RafiqTokens.cobalt,
         gradient: const LinearGradient(
-          colors: [Color(0xFF4A7FD4), RafiqTokens.cobalt],
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
+          colors: [RafiqTokens.cardBlue, RafiqTokens.cardBlue],
         ),
         icon: Icons.translate_rounded,
       );
     case 'arabic':
       return (
         color: RafiqTokens.terracotta,
-        gradient: RafiqTokens.brandGradient,
+        gradient: const LinearGradient(
+          colors: [RafiqTokens.cardOrange, RafiqTokens.cardOrange],
+        ),
         icon: Icons.menu_book_rounded,
       );
     case 'science':
@@ -229,9 +293,7 @@ ThemeData rafiqTheme(Brightness brightness) {
       return (
         color: RafiqTokens.plum,
         gradient: const LinearGradient(
-          colors: [Color(0xFF9B6BC7), RafiqTokens.plum],
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
+          colors: [RafiqTokens.cardViolet, RafiqTokens.cardViolet],
         ),
         icon: Icons.calculate_rounded,
       );
@@ -239,11 +301,17 @@ ThemeData rafiqTheme(Brightness brightness) {
       return (
         color: const Color(0xFFA66F00),
         gradient: const LinearGradient(
-          colors: [Color(0xFFD29A26), Color(0xFFA66F00)],
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
+          colors: [RafiqTokens.cardGold, RafiqTokens.cardGold],
         ),
         icon: Icons.public_rounded,
+      );
+    case 'religion':
+      return (
+        color: RafiqTokens.teal,
+        gradient: const LinearGradient(
+          colors: [RafiqTokens.cardGreen, RafiqTokens.cardGreen],
+        ),
+        icon: Icons.mosque_rounded,
       );
     default:
       return (

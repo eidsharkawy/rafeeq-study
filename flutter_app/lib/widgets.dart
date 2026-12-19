@@ -32,57 +32,74 @@ class _GradientButtonState extends State<GradientButton> {
   Widget build(BuildContext context) {
     final reduce = MediaQuery.of(context).disableAnimations;
     final enabled = widget.onPressed != null && !widget.busy;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    // روح الاستراحة: لون مسطّح واحد (أول لون في الـgradient)، حدّ حبر
+    // 3px، ظلّ صلب بينكمش فعليًا مع الضغط، ونصّ مقرون آمن التباين.
+    final bg = widget.gradient.colors.first;
+    final fg = RafiqTokens.pairedTextFor(bg);
+    final pressed = _down && enabled && !reduce;
     return GestureDetector(
       onTapDown: enabled ? (_) => setState(() => _down = true) : null,
       onTapUp: enabled ? (_) => setState(() => _down = false) : null,
       onTapCancel: enabled ? () => setState(() => _down = false) : null,
-      child: AnimatedScale(
-        scale: _down && !reduce ? 0.97 : 1,
+      child: AnimatedContainer(
         duration: Duration(milliseconds: reduce ? 0 : 120),
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: enabled ? widget.gradient : null,
-            color: enabled ? null : Colors.grey.withOpacity(0.35),
-            borderRadius: BorderRadius.circular(RafiqTokens.rSm + 4),
-            boxShadow: enabled
-                ? RafiqTokens.softShadow(RafiqTokens.terracotta, opacity: 0.35)
-                : null,
-          ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(RafiqTokens.rSm + 4),
-              onTap: enabled ? widget.onPressed : null,
-              child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 26, vertical: 15),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (widget.busy)
-                      const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.5,
-                          color: Colors.white,
-                        ),
-                      )
-                    else if (widget.icon != null)
-                      Icon(widget.icon, color: Colors.white, size: 21),
-                    if (widget.busy || widget.icon != null)
-                      const SizedBox(width: RafiqTokens.s2),
-                    Text(
-                      widget.label,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 16.5,
-                        fontWeight: FontWeight.w700,
+        transform: Matrix4.translationValues(
+            pressed ? 2 : 0, pressed ? 2 : 0, 0),
+        decoration: BoxDecoration(
+          color: enabled ? bg : Colors.grey.withOpacity(0.35),
+          borderRadius: BorderRadius.circular(999),
+          border: enabled
+              ? Border.all(
+                  color: dark ? RafiqTokens.inkDark : RafiqTokens.inkLight,
+                  width: 3,
+                )
+              : null,
+          boxShadow: enabled
+              ? [
+                  BoxShadow(
+                    color:
+                        dark ? RafiqTokens.inkDark : RafiqTokens.inkLight,
+                    offset: pressed ? const Offset(2, 2) : const Offset(4, 4),
+                    blurRadius: 0,
+                  ),
+                ]
+              : null,
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(999),
+            onTap: enabled ? widget.onPressed : null,
+            child: Padding(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 26, vertical: 14),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (widget.busy)
+                    SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: fg,
                       ),
+                    )
+                  else if (widget.icon != null)
+                    Icon(widget.icon, color: fg, size: 21),
+                  if (widget.busy || widget.icon != null)
+                    const SizedBox(width: RafiqTokens.s2),
+                  Text(
+                    widget.label,
+                    style: TextStyle(
+                      color: fg,
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w800,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -159,6 +176,7 @@ class SkeletonCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: dark ? RafiqTokens.surfaceDark : RafiqTokens.surfaceLight,
         borderRadius: BorderRadius.circular(RafiqTokens.rMd),
+        border: RafiqTokens.inkBorder(dark),
         boxShadow: RafiqTokens.cardShadow(dark),
       ),
       child: const Row(
@@ -211,11 +229,20 @@ class EmptyState extends StatelessWidget {
             Container(
               width: 92,
               height: 92,
-              decoration: const BoxDecoration(
-                gradient: RafiqTokens.sunGradient,
+              decoration: BoxDecoration(
+                color: RafiqTokens.cardYellow,
                 shape: BoxShape.circle,
+                border: Border.all(
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? RafiqTokens.inkDark
+                      : RafiqTokens.inkLight,
+                  width: 3,
+                ),
+                boxShadow: RafiqTokens.hardShadow(
+                    Theme.of(context).brightness == Brightness.dark,
+                    offset: 4),
               ),
-              child: Icon(icon, size: 42, color: Colors.white),
+              child: Icon(icon, size: 42, color: RafiqTokens.inkLight),
             ),
             const SizedBox(height: RafiqTokens.s5),
             Text(
@@ -259,11 +286,17 @@ class SectionHeader extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 5,
-            height: 22,
+            width: 7,
+            height: 24,
             decoration: BoxDecoration(
-              gradient: RafiqTokens.brandGradient,
+              color: RafiqTokens.badgeRed,
               borderRadius: BorderRadius.circular(4),
+              border: Border.all(
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? RafiqTokens.inkDark
+                    : RafiqTokens.inkLight,
+                width: 1.6,
+              ),
             ),
           ),
           const SizedBox(width: RafiqTokens.s2),
@@ -284,25 +317,31 @@ class SoftChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fg = RafiqTokens.pairedTextFor(color);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.13),
+        color: color,
         borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: dark ? RafiqTokens.inkDark : RafiqTokens.inkLight,
+          width: 2,
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 14, color: color),
+            Icon(icon, size: 14, color: fg),
             const SizedBox(width: 4),
           ],
           Text(
             label,
             style: TextStyle(
-              color: color,
+              color: fg,
               fontSize: 12.5,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w800,
             ),
           ),
         ],
