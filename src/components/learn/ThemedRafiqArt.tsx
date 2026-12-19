@@ -14,7 +14,7 @@ export interface ThemedRafiqArtProps {
   className?: string;
   /** Tight square crop around the head for brand marks and circular avatars. */
   headOnly?: boolean;
-  /** Extend the character seamlessly into full-body legs & shoes (school-world courtyard). */
+  /** Extend the character seamlessly into full-body legs & shoes. */
   fullBody?: boolean;
 }
 

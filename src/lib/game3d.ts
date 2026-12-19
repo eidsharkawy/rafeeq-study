@@ -174,7 +174,7 @@ export function pickGameQuestion<T extends GameQuestionInput>(
   return usable[idx];
 }
 
-/** Return ALL visible subject folders for the child using the school-world selector (no cap). */
+/** Return ALL visible subject folders for the child using the world subject selector (no cap). */
 export function gameSubjectsForChild(childId: string): GameSubject[] {
   const folders = getFoldersWithStats(childId);
   const { subjects } = selectWorldSubjects(folders);

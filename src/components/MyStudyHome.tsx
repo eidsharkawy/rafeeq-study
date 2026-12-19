@@ -12,7 +12,6 @@ import {
   ClipboardCheck,
   ClipboardList,
   Flame,
-  Gamepad2,
   GraduationCap,
   Lock,
   Map as MapIcon,
@@ -42,8 +41,6 @@ import dynamic from "next/dynamic";
 import { useApp } from "./AppProvider";
 import { NewBadge } from "./NewBadge";
 import { ChildAvatarBadge } from "./ChildAvatarBadge";
-import { SchoolWorldEntryCard } from "./SchoolWorldEntryCard";
-import { SCHOOL_WORLD_ROUTE } from "@/lib/school-world";
 
 // Secondary cards split out of the home bundle; they load after first paint.
 const LevelsMapCard = dynamic(() => import("./LevelsMapCard").then((m) => m.LevelsMapCard));
@@ -147,7 +144,6 @@ export function MyStudyHome({
     soundMuted,
     toggleMute,
     toggleKidsMode,
-    setGameMode,
   } = useApp();
   // The deep-link tab (?tab= / #hash) is an external (URL) value: read it
   // as an external store; explicit tab clicks override it for the session.
@@ -354,17 +350,6 @@ export function MyStudyHome({
       sub: "صوّر وحل",
       icon: NotebookPen,
       cls: "bg-[#7A4FB5]/12 text-[#7A4FB5]",
-    },
-    {
-      id: "play",
-      href: SCHOOL_WORLD_ROUTE,
-      label: "العب",
-      sub: "عالم المدرسة",
-      icon: Gamepad2,
-      cls: "bg-[#146B5E]/12 text-[#146B5E]",
-      // Same entry behaviour as SchoolWorldEntryCard: persist game
-      // mode, then navigate (the full card folds in today's panel).
-      onClick: () => void setGameMode(true),
     },
     {
       id: "library",
@@ -788,22 +773,6 @@ export function MyStudyHome({
               </span>
             </button>
           )}
-
-          {/* School world full entry (incl. game version switch) folds
-              here; the «العب» shortcut above enters it directly. */}
-          <details className="rafiq-fold group" data-testid="home-school-world-fold">
-            <summary className="tactile-card flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-3 rounded-3xl p-3.5 font-extrabold text-[#1F242B]">
-              <span className="inline-flex items-center gap-2">
-                <Gamepad2 className="h-5 w-5 text-[#146B5E]" aria-hidden="true" />
-                عالم المدرسة وخيارات اللعب
-              </span>
-              <span className="text-xs font-bold text-[#2457A7] group-open:hidden">شوفها</span>
-              <span className="hidden text-xs font-bold text-[#2457A7] group-open:inline">اقفل</span>
-            </summary>
-            <div className="mt-3">
-              <SchoolWorldEntryCard />
-            </div>
-          </details>
 
           {/* Secondary cards (long explainers, week result, …) fold
               behind one tap on phone/tablet; open by default on xl+. */}

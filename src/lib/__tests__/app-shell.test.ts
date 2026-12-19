@@ -33,12 +33,14 @@ describe("tablet/desktop app shell", () => {
     const shell = read("src/components/AppShell.tsx");
     expect(shell).toContain("أدوات المذاكرة");
     expect(shell).toContain("rafiq-sidenav-tools");
-    for (const label of ["بنك الأخطاء", "خطة المذاكرة", "مؤقت التركيز", "تحدي اليوم", "سجلي", "عالم المدرسة", "اللعبة 3D"]) {
+    for (const label of ["بنك الأخطاء", "خطة المذاكرة", "مؤقت التركيز", "تحدي اليوم", "سجلي", "اللعبة 3D"]) {
       expect(shell).toContain(label);
     }
-    for (const href of ["/mistakes", "/exam-plan", "/focus-timer", "/challenges", "/my-history", "/school-world", "/game3d-golden/"]) {
+    for (const href of ["/mistakes", "/exam-plan", "/focus-timer", "/challenges", "/my-history", "/game3d-golden/"]) {
       expect(shell).toContain(href);
     }
+    expect(shell).not.toContain("school-world");
+    expect(shell).not.toContain("عالم المدرسة");
   });
 
   it("app-shell.css: rail at 560, sidebar at 1280, chrome hidden", () => {

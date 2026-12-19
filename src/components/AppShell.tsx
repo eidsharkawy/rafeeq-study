@@ -16,7 +16,6 @@ import {
   Library,
   Lock,
   LogOut,
-  Map,
   NotebookPen,
   ScrollText,
   ShieldCheck,
@@ -226,7 +225,6 @@ export function AppShell({
     { href: "/focus-timer", label: "مؤقت التركيز", icon: Timer, active: pathname.startsWith("/focus-timer") },
     { href: "/challenges", label: "تحدي اليوم", icon: Zap, active: pathname.startsWith("/challenges") },
     { href: "/my-history", label: "سجلي", icon: ScrollText, active: pathname.startsWith("/my-history") },
-    { href: "/school-world", label: "عالم المدرسة", icon: Map, active: pathname.startsWith("/school-world") },
     { href: "/game3d-golden/", label: "اللعبة 3D", icon: Gamepad2, active: false, external: true },
   ];
   const [toolsOpen, setToolsOpen] = useState<boolean>(

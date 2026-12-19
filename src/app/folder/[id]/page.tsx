@@ -71,7 +71,6 @@ import { TimesHub } from "@/components/times/TimesHub";
 import { foundationArtForFolder, isFoundationMathSubjectId } from "@/lib/foundation";
 import { FoundationArt } from "@/components/FoundationArt";
 import { NewBadge } from "@/components/NewBadge";
-import { isFromSchoolWorld, SCHOOL_WORLD_ROUTE } from "@/lib/school-world";
 
 interface FolderPayload {
   folder: FolderWithStats;
@@ -94,7 +93,6 @@ function FolderDetailInner() {
   const searchParams = useSearchParams();
   const folderId = params.id;
   const initialPagesParam = (searchParams.get("pages") || "").trim();
-  const fromSchoolWorld = isFromSchoolWorld(searchParams.get("from"));
 
   const [data, setData] = useState<FolderPayload | null>(null);
   const [loadedFolderId, setLoadedFolderId] = useState<string | null>(null);
@@ -553,18 +551,6 @@ function FolderDetailInner() {
   return (
     <AppShell>
       {/* Breadcrumbs */}
-      {fromSchoolWorld && (
-        <div className="mb-3">
-          <Link
-            href={SCHOOL_WORLD_ROUTE}
-            data-testid="back-to-school-world"
-            className="tactile-btn tactile-btn-teal min-h-[44px] px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold inline-flex items-center gap-2"
-          >
-            <span>ارجع لعالم المدرسة</span>
-            <ArrowLeft className="w-4 h-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
-          </Link>
-        </div>
-      )}
       <nav aria-label="مسار المجلد" className="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#5C6370] mb-4">
         <Link href="/" className="hover:text-[#1F242B] inline-flex items-center gap-1">
           <Home className="w-3.5 h-3.5" />

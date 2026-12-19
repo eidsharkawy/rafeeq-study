@@ -266,7 +266,7 @@ const POSE_CLASS: Record<RafiqPose, string> = {
  * auto-load the active child's equipped items.
  */
 /**
- * Seamless lower-body SVG composed under the Retro bust artwork in school-world.
+ * Seamless lower-body SVG composed under the Retro bust artwork.
  * Coordinates are measured against assets/رفيق *.webp & assets/outfits/*-happy-*.webp:
  *  - left sleeve bottom spans x=9..27
  *  - torso bottom spans x=27.5..71.5 (center cx=49.5)
@@ -557,7 +557,7 @@ export function RafiqAvatar({
   idle?: boolean;
   /** Expressive CSS motion pose for key moments (celebrate / encourage / point / idle). */
   pose?: RafiqPose;
-  /** Render full-body character with legs & shoes (used in `/school-world` courtyard). */
+  /** Render full-body character with legs & shoes. */
   fullBody?: boolean;
 }) {
   const { activeChild, character: chosenCharacter, studentTheme: activeStudentTheme } = useApp();
