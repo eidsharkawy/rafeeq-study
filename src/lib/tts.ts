@@ -26,6 +26,43 @@ let speakRequestId = 0;
 const audioBytesCache = new Map<string, ArrayBuffer>();
 
 let audioCtx: AudioContext | null = null;
+
+let cachedIsIosLike: boolean | null = null;
+
+/**
+ * iOS/iPadOS detection (incl. iPadOS 13+ "Macintosh" user agents with touch).
+ * On iOS, Web Audio output follows the Silent Mode switch (it is treated as
+ * ringer/ambient audio) while the HTML media channel (<audio>) ignores it —
+ * so Rafiq speech was inaudible on the iPad speaker but audible over Bluetooth.
+ */
+function isIosLike(): boolean {
+  if (cachedIsIosLike !== null) return cachedIsIosLike;
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent || "";
+  cachedIsIosLike =
+    /iPad|iPhone|iPod/i.test(ua) ||
+    (navigator.platform === "MacIntel" && (navigator.maxTouchPoints ?? 0) > 1);
+  return cachedIsIosLike;
+}
+
+/**
+ * Safari 17+ Audio Session API: declaring the "playback" session makes both
+ * Web Audio and media playback ignore Silent Mode, like native media apps.
+ * No-op where the API does not exist.
+ */
+function configureAudioSessionPlayback(): void {
+  if (typeof navigator === "undefined") return;
+  const nav = navigator as Navigator & {
+    audioSession?: { type?: string };
+  };
+  if (!nav.audioSession) return;
+  try {
+    nav.audioSession.type = "playback";
+  } catch {
+    // ignore
+  }
+}
+
 let keepaliveOsc: OscillatorNode | null = null;
 let keepaliveGain: GainNode | null = null;
 let keepaliveStartedAt = 0;
@@ -135,12 +172,16 @@ function resetKeepaliveIdleTimer() {
  * stream open between rapid clicks so Bluetooth/HDMI/Windows DACs stay awake without clipping.
  */
 function primeAudioContextSync(): void {
+  configureAudioSessionPlayback();
   const ctx = getAudioContext();
   if (!ctx) return;
   try {
     if (ctx.state === "suspended") {
       ctx.resume().catch(() => {});
     }
+    // iOS: never start the keepalive oscillator — it pins the page to the
+    // Web Audio session (the silent-mode-muted channel) for no benefit there.
+    if (isIosLike()) return;
     if (!keepaliveOsc) {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -411,6 +452,34 @@ async function playAudioBlobFallback(
   }
 }
 
+/**
+ * Play fetched speech/clip bytes through the preferred channel for this
+ * platform. iOS/iPadOS: the HTML media channel (<audio>) first, because Web
+ * Audio output is muted by Silent Mode on the device speaker; Web Audio is
+ * the fallback. Everywhere else: Web Audio first (pre-roll/no-clip path),
+ * with the media element as fallback — unchanged behavior.
+ */
+async function playAudioBytesPreferred(
+  bytes: ArrayBuffer,
+  reqId: number,
+  options?: {
+    playbackRate?: number;
+    onStart?: () => void;
+    onEnd?: () => void;
+  }
+): Promise<boolean> {
+  if (isIosLike()) {
+    const playedBlob = await playAudioBlobFallback(bytes, reqId, options);
+    if (reqId !== speakRequestId) return true;
+    if (playedBlob) return true;
+    return playAudioBytesNoClip(bytes, reqId, options);
+  }
+  const playedWebAudio = await playAudioBytesNoClip(bytes, reqId, options);
+  if (reqId !== speakRequestId) return true;
+  if (playedWebAudio) return true;
+  return playAudioBlobFallback(bytes, reqId, options);
+}
+
 function speakWithWebSpeech(
   text: string,
   reqId: number,
@@ -501,20 +570,12 @@ export function speakEnglish(
       if (reqId !== speakRequestId) return;
 
       if (bytes) {
-        const playedWebAudio = await playAudioBytesNoClip(bytes, reqId, {
+        const played = await playAudioBytesPreferred(bytes, reqId, {
           playbackRate: 1.0,
           onStart: options?.onStart,
           onEnd: options?.onEnd,
         });
-        if (reqId !== speakRequestId) return;
-        if (playedWebAudio) return;
-
-        const playedBlob = await playAudioBlobFallback(bytes, reqId, {
-          playbackRate: 1.0,
-          onStart: options?.onStart,
-          onEnd: options?.onEnd,
-        });
-        if (reqId !== speakRequestId || playedBlob) return;
+        if (reqId !== speakRequestId || played) return;
       }
 
       if (reqId === speakRequestId) {
@@ -614,20 +675,13 @@ export async function speakArabicAudio(
 
   if (bytes) {
     const serverOutcome = await runPlayback(async (notifyEnd) => {
-      const playedWebAudio = await playAudioBytesNoClip(bytes, reqId, {
+      const played = await playAudioBytesPreferred(bytes, reqId, {
         playbackRate: 1.0,
         onStart: options?.onStart,
         onEnd: notifyEnd,
       });
       if (reqId !== speakRequestId) return { ok: false, usedServer: true };
-      if (playedWebAudio) return { ok: true, usedServer: true };
-
-      const playedBlob = await playAudioBlobFallback(bytes, reqId, {
-        playbackRate: 1.0,
-        onStart: options?.onStart,
-        onEnd: notifyEnd,
-      });
-      return { ok: playedBlob, usedServer: true };
+      return { ok: played, usedServer: true };
     });
     if (serverOutcome.spoken || serverOutcome.cancelled) return serverOutcome;
   }
@@ -687,7 +741,7 @@ export async function speakEnglishAudio(
 
     void (async () => {
       if (bytes) {
-        const playedWeb = await playAudioBytesNoClip(bytes, reqId, {
+        const played = await playAudioBytesPreferred(bytes, reqId, {
           playbackRate: 1.0,
           onStart: options?.onStart,
           onEnd: finishAfterPlayback,
@@ -696,25 +750,7 @@ export async function speakEnglishAudio(
           finish({ spoken: false, cancelled: true });
           return;
         }
-        if (playedWeb) {
-          if (!waitForEnd) {
-            if (activeCancelResolver === onCancel) activeCancelResolver = null;
-            finished = true;
-            resolve({ spoken: true });
-          }
-          return;
-        }
-
-        const playedBlob = await playAudioBlobFallback(bytes, reqId, {
-          playbackRate: 1.0,
-          onStart: options?.onStart,
-          onEnd: finishAfterPlayback,
-        });
-        if (reqId !== speakRequestId) {
-          finish({ spoken: false, cancelled: true });
-          return;
-        }
-        if (playedBlob) {
+        if (played) {
           if (!waitForEnd) {
             if (activeCancelResolver === onCancel) activeCancelResolver = null;
             finished = true;
@@ -922,7 +958,7 @@ export function playStaticAudio(
     return;
   }
 
-  const fallbackHtmlAudio = () => {
+  const fallbackHtmlAudio = (onFail?: () => void) => {
     if (reqId !== speakRequestId) return;
     const audio = new Audio(url);
     audio.preload = "auto";
@@ -937,8 +973,10 @@ export function playStaticAudio(
         activeTimer = null;
       }
       if (activeAudio === audio) activeAudio = null;
-      if (errored) options?.onError?.();
-      else options?.onEnd?.();
+      if (errored) {
+        if (onFail) onFail();
+        else options?.onError?.();
+      } else options?.onEnd?.();
     };
 
     audio.onended = () => settle(false);
@@ -965,17 +1003,32 @@ export function playStaticAudio(
       .catch(() => settle(true));
   };
 
-  void (async () => {
+  const tryWebAudioBytes = async (): Promise<boolean> => {
     const bytes = await fetchAudioBytes(url, `static:${url}`);
-    if (reqId !== speakRequestId) return;
+    if (reqId !== speakRequestId) return true;
+    if (!bytes) return false;
+    return playAudioBytesNoClip(bytes, reqId, {
+      playbackRate: 1.0,
+      onEnd: options?.onEnd,
+    });
+  };
 
-    if (bytes) {
-      const played = await playAudioBytesNoClip(bytes, reqId, {
-        playbackRate: 1.0,
-        onEnd: options?.onEnd,
-      });
-      if (reqId !== speakRequestId || played) return;
-    }
+  if (isIosLike()) {
+    // Media channel first on iOS (Web Audio output is silent-mode muted on
+    // the device speaker there); Web Audio bytes remain the fallback.
+    fallbackHtmlAudio(() => {
+      void (async () => {
+        const ok = await tryWebAudioBytes();
+        if (reqId !== speakRequestId) return;
+        if (!ok) options?.onError?.();
+      })();
+    });
+    return;
+  }
+
+  void (async () => {
+    const ok = await tryWebAudioBytes();
+    if (reqId !== speakRequestId || ok) return;
 
     fallbackHtmlAudio();
   })();
