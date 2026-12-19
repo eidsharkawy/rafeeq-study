@@ -18,17 +18,17 @@ export async function GET() {
         getSetting("gemini_model") ||
         process.env.GEMINI_EXTRACT_MODEL ||
         process.env.GEMINI_MODEL ||
-        "gemini-3.8-flash"
+        "gemini-helium"
       : "",
     geminiExtractModel: isOwner
       ? getSetting("gemini_extract_model") ||
         getSetting("gemini_model") ||
         process.env.GEMINI_EXTRACT_MODEL ||
         process.env.GEMINI_MODEL ||
-        "gemini-3.8-flash"
+        "gemini-helium"
       : "",
     geminiSmartModel: isOwner
-      ? getSetting("gemini_smart_model") || process.env.GEMINI_SMART_MODEL || "gemini-4-hydrogen"
+      ? getSetting("gemini_smart_model") || process.env.GEMINI_SMART_MODEL || "gemini-helium"
       : "",
     ttsAccent: getSetting("tts_accent") === "en-GB" ? "en-GB" : "en-US",
     soundEnabled: getSetting("sound_enabled") !== "0",

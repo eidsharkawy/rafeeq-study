@@ -708,9 +708,9 @@ function seedInitialData(db: DatabaseSync) {
   if (!existingChildName) {
     const defaults: Array<[string, string]> = [
       ["child_name", "بطل المذاكرة"],
-      ["gemini_model", process.env.GEMINI_MODEL || "gemini-3.8-flash"],
-      ["gemini_extract_model", process.env.GEMINI_EXTRACT_MODEL || "gemini-3.8-flash"],
-      ["gemini_smart_model", process.env.GEMINI_SMART_MODEL || "gemini-4-hydrogen"],
+      ["gemini_model", process.env.GEMINI_MODEL || "gemini-helium"],
+      ["gemini_extract_model", process.env.GEMINI_EXTRACT_MODEL || "gemini-helium"],
+      ["gemini_smart_model", process.env.GEMINI_SMART_MODEL || "gemini-helium"],
       ["tts_accent", "en-US"],
       ["sound_enabled", "1"],
       ["pin_configured", "0"],
@@ -730,12 +730,12 @@ function seedInitialData(db: DatabaseSync) {
   );
   insertDualDefaults.run(
     "gemini_extract_model",
-    process.env.GEMINI_EXTRACT_MODEL || "gemini-3.8-flash",
+    process.env.GEMINI_EXTRACT_MODEL || "gemini-helium",
     now
   );
   insertDualDefaults.run(
     "gemini_smart_model",
-    process.env.GEMINI_SMART_MODEL || "gemini-4-hydrogen",
+    process.env.GEMINI_SMART_MODEL || "gemini-helium",
     now
   );
 
