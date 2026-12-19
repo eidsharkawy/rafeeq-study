@@ -26,6 +26,8 @@ var _hud: GameHUD
 var _started: bool = false
 var _nearest_teacher: TeacherNPC = null
 var _active_teacher: TeacherNPC = null
+var _nearest_portal: Dictionary = {}
+const PORTAL_INTERACT_DIST := 3.1
 var _nearest_station: GameStation = null
 var _active_station: GameStation = null
 var _active_question_id: String = ""
@@ -263,11 +265,22 @@ func _process(delta: float) -> void:
 	_nearest_teacher = best_teacher
 	_nearest_station = best_station
 
+	_nearest_portal = {}
+	var best_p_dist := PORTAL_INTERACT_DIST
+	for portal in _world.subject_portals:
+		var pp: Vector3 = portal["pos"]
+		var pd := Vector2(pp.x - p_pos.x, pp.z - p_pos.z).length()
+		if pd < best_p_dist:
+			best_p_dist = pd
+			_nearest_portal = portal
+
 	if _aim_active:
 		_update_aim_mode(delta)
 	elif _started and not _hud.is_any_modal_open() and not _overlay_open:
 		if _nearest_station != null:
 			_hud.set_interaction_prompt("اضغط E أو «تفاعل» للعب «%s»" % _nearest_station.title_ar)
+		elif not _nearest_portal.is_empty():
+			_hud.set_interaction_prompt("اضغط E أو «تفاعل» لبدء أسئلة «%s»" % str(_nearest_portal.get("name", "")))
 		elif _nearest_teacher != null:
 			var subj_part := (" (%s)" % _nearest_teacher.subject_name) if _nearest_teacher.subject_name != "" else ""
 			_hud.set_interaction_prompt("اضغط E أو «تفاعل» للتحدث مع %s%s" % [_nearest_teacher.teacher_name, subj_part])
@@ -408,6 +421,10 @@ func _try_interact() -> void:
 		)
 		_update_player_control()
 		return
+	if not _nearest_portal.is_empty():
+		_audio.play_click()
+		_start_portal_subject(_nearest_portal)
+		return
 	if _nearest_teacher != null:
 		_audio.play_click()
 		_active_teacher = _nearest_teacher
@@ -418,6 +435,24 @@ func _try_interact() -> void:
 		if d < 4.4:
 			door.force_open()
 			return
+
+
+## Subject portal door: point classroom 1 at the chosen subject (sign, board
+## and teacher), walk the player in, and start that subject's questions —
+## graded server-side by the existing teacher question flow.
+func _start_portal_subject(portal: Dictionary) -> void:
+	if _world.teachers.is_empty():
+		return
+	var room_idx := 0
+	_world.set_classroom_subject(room_idx, str(portal.get("id", "")), str(portal.get("name", "")))
+	var anchor := _world.get_classroom_aim_anchor(room_idx)
+	var stand: Vector3 = anchor["student_stand"]
+	_player.velocity = Vector3.ZERO
+	_player.position = Vector3(stand.x, 0.05, stand.z + 2.4)
+	_player.orbit_yaw = PI
+	_player.snap_camera()
+	_active_teacher = _world.teachers[room_idx]
+	_request_teacher_question()
 
 
 # ============================================================================
@@ -1060,6 +1095,9 @@ func _update_demo_qa_stats(delta: float) -> void:
 		"fireButtonPos": { "x": snappedf(fb_pt.x, 0.1), "y": snappedf(fb_pt.y, 0.1) },
 		"viewportSize": { "w": snappedf(vp_sz.x, 0.1), "h": snappedf(vp_sz.y, 0.1) },
 		"stationCount": _world.stations.size(),
+		"portals": _world.subject_portals.map(func(p: Dictionary) -> String: return str(p.get("name", ""))),
+		"nearestPortal": str(_nearest_portal.get("name", "")),
+		"teacherSubjects": _world.teachers.map(func(t: TeacherNPC) -> String: return t.subject_name),
 		"inYard": _player.global_position.x > 12.15,
 		"schoolInteriorVisible": _world.school_interior_visible,
 		"yardDetailVisible": _world.yard_detail_visible,
@@ -1077,6 +1115,18 @@ func _poll_demo_qa_command() -> void:
 		"start":
 			if not _started:
 				_on_start_pressed()
+		"portal_first":
+			if not _started:
+				_on_start_pressed()
+			_exit_aim_mode()
+			if not _world.subject_portals.is_empty():
+				_start_portal_subject(_world.subject_portals[0])
+		"portal_last":
+			if not _started:
+				_on_start_pressed()
+			_exit_aim_mode()
+			if not _world.subject_portals.is_empty():
+				_start_portal_subject(_world.subject_portals[_world.subject_portals.size() - 1])
 		"set_quality_low":
 			_settings.set_quality(SettingsManager.Quality.LOW, false)
 		"set_quality_medium":
