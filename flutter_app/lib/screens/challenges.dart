@@ -222,7 +222,14 @@ class _ChallengesTabState extends State<ChallengesTab> {
             if (myRow > 0) const SizedBox.shrink(),
           ],
           const SizedBox(height: RafiqTokens.s4),
-          if (status != 'done')
+          if (c['eligible'] != true)
+            Text(
+              'ده تحدي صف تاني — بيظهر لإخواتك بس',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurface.withOpacity(0.6),
+              ),
+            )
+          else if (status != 'done')
             GradientButton(
               label: status == 'started' ? 'كمّل التحدي' : 'ابدأ التحدي',
               icon: Icons.play_arrow_rounded,

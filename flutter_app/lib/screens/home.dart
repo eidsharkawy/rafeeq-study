@@ -164,17 +164,17 @@ class _HomeShellState extends State<HomeShell> {
           NavigationDestination(
             icon: Icon(Icons.today_outlined),
             selectedIcon: Icon(Icons.today_rounded),
-            label: 'مراجعة اليوم',
+            label: 'المراجعة',
           ),
           NavigationDestination(
             icon: Icon(Icons.fact_check_outlined),
             selectedIcon: Icon(Icons.fact_check_rounded),
-            label: 'بنك الأخطاء',
+            label: 'الأخطاء',
           ),
           NavigationDestination(
             icon: Icon(Icons.emoji_events_outlined),
             selectedIcon: Icon(Icons.emoji_events_rounded),
-            label: 'تحدي اليوم',
+            label: 'التحدي',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline_rounded),
@@ -670,11 +670,12 @@ class SubjectCard extends StatelessWidget {
                 // والاسم الكامل موجود جوه صفحة المادة نفسها.
                 final bookLine =
                     constraints.maxWidth >= 190 ? rawBookLine : null;
+                final compact = constraints.maxWidth < 210;
                 return Row(
                   children: [
                     Container(
-                      width: 56,
-                      height: 56,
+                      width: compact ? 46 : 56,
+                      height: compact ? 46 : 56,
                       decoration: BoxDecoration(
                         color: Colors.white.withOpacity(0.35),
                         borderRadius:
@@ -684,7 +685,8 @@ class SubjectCard extends StatelessWidget {
                           width: 2,
                         ),
                       ),
-                      child: Icon(style.icon, color: onCard, size: 27),
+                      child: Icon(style.icon,
+                          color: onCard, size: compact ? 23 : 27),
                     ),
                     const SizedBox(width: RafiqTokens.s3),
                     Expanded(
@@ -696,7 +698,7 @@ class SubjectCard extends StatelessWidget {
                             title,
                             style: theme.textTheme.titleMedium
                                 ?.copyWith(color: onCard),
-                            maxLines: 2,
+                            maxLines: 1,
                             minFontSize: 12,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -722,8 +724,8 @@ class SubjectCard extends StatelessWidget {
                               color: onCard.withOpacity(0.8),
                               fontWeight: FontWeight.w700,
                             ),
-                            maxLines: 2,
-                            minFontSize: 10,
+                            maxLines: 1,
+                            minFontSize: 9,
                             overflow: TextOverflow.ellipsis,
                           ),
                           if (wCount > 0) ...[
@@ -743,7 +745,8 @@ class SubjectCard extends StatelessWidget {
                       ),
                     ),
                     // زر تشغيل دائري منقلب اللون زي الموقع: دائرة حبر
-                    // والسهم بلون الكرت.
+                    // والسهم بلون الكرت (بيتخفى في الكروت الضيقة).
+                    if (!compact)
                     Container(
                       width: 40,
                       height: 40,

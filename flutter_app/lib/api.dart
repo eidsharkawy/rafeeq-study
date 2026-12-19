@@ -526,8 +526,10 @@ class Api {
   Future<({bool ready, String? key})> honorVoicePrepare() async {
     final res = await _postJson('/api/learn/honor-voice', {});
     final data = _decode(res);
-    if (res.statusCode == 200 && data['key'] != null) {
-      return (ready: true, key: data['key'].toString());
+    // الرد الفعلي: {state:"ready", cacheKey, ...} — و202/pending عند التجهيز.
+    final k = data['cacheKey'] ?? data['key'];
+    if (res.statusCode == 200 && data['state'] == 'ready' && k != null) {
+      return (ready: true, key: k.toString());
     }
     if (res.statusCode == 202 || data['state'] == 'pending') {
       return (ready: false, key: null);
