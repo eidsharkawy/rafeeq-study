@@ -564,6 +564,98 @@ class Api {
     }
     return data;
   }
+
+  // ---------- لوحة ولي الأمر (الدفعة: قسم ١٠ + دخول PIN من قسم ١) ----------
+
+  Future<http.Response> _delete(String path) async {
+    await _loadCookies();
+    final res = await _client.delete(_u(path), headers: _headers());
+    _absorbCookies(res);
+    return res;
+  }
+
+  /// GET عام بيرجع فكّ JSON أو بيرمي ApiException.
+  Future<Map<String, dynamic>> getJson(String path,
+      [Map<String, String>? query]) async {
+    final res = await _get(path, query);
+    final data = _decode(res);
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw ApiException(res.statusCode, data['error']?.toString());
+    }
+    return data;
+  }
+
+  Future<Map<String, dynamic>> postJson2(
+      String path, Map<String, dynamic> body) async {
+    final res = await _postJson(path, body);
+    final data = _decode(res);
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw ApiException(res.statusCode, data['error']?.toString());
+    }
+    return data;
+  }
+
+  Future<Map<String, dynamic>> patchJson2(
+      String path, Map<String, dynamic> body) async {
+    final res = await _patchJson(path, body);
+    final data = _decode(res);
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw ApiException(res.statusCode, data['error']?.toString());
+    }
+    return data;
+  }
+
+  Future<Map<String, dynamic>> putJson2(
+      String path, Map<String, dynamic> body) async {
+    final res = await _putJson(path, body);
+    final data = _decode(res);
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw ApiException(res.statusCode, data['error']?.toString());
+    }
+    return data;
+  }
+
+  Future<void> deleteJson(String path) async {
+    final res = await _delete(path);
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw ApiException(
+          res.statusCode, _decode(res)['error']?.toString());
+    }
+  }
+
+  /// حالة ولي الأمر + الأعلام: {authenticated, isOwner, pinConfigured,
+  /// googleAuthConfigured, ttsAccent, parentQuizzesEnabled,
+  /// studyPlanEnabled, teacherClassesEnabled, parent:{...}}
+  Future<Map<String, dynamic>> parentState() async {
+    final res = await _get('/api/auth/parent');
+    if (res.statusCode != 200) throw ApiException(res.statusCode);
+    return _decode(res);
+  }
+
+  Future<void> parentPinLogin(String pin) async {
+    final res = await _postJson('/api/auth/parent', {'pin': pin});
+    final data = _decode(res);
+    if (res.statusCode != 200) {
+      throw ApiException(res.statusCode,
+          data['error']?.toString() ?? 'رمز PIN غير صحيح');
+    }
+  }
+
+  Future<void> parentLogout() async {
+    try {
+      await _postJson('/api/auth/parent', {'action': 'logout'});
+    } catch (_) {}
+  }
+
+  /// أطفال ولي الأمر + الطفل النشط: {children[], activeChildId}
+  Future<Map<String, dynamic>> parentChildren() =>
+      getJson('/api/children');
+
+  Future<void> selectChild(String childId) async {
+    await postJson2('/api/children/select', {'childId': childId});
+  }
+
+  String get apiBase => base;
 }
 
 class ApiException implements Exception {
