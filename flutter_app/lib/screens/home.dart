@@ -2,13 +2,22 @@ import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../prefs.dart';
 import '../subject_names.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'challenges.dart';
+import 'focus.dart';
+import 'history.dart';
+import 'honor.dart';
 import 'library.dart';
 import 'mistakes.dart';
+import 'my_books.dart';
+import 'plan.dart';
+import 'progress.dart';
 import 'quiz.dart';
 import 'review.dart';
+import 'settings.dart';
 
 /// الهيكل الرئيسي بعد الدخول: bottom nav على العروض الضيقة،
 /// وnavigation rail من 840px — تجربة لمس أصلية حسب العرض.
@@ -18,11 +27,15 @@ class HomeShell extends StatefulWidget {
     required this.api,
     required this.student,
     required this.onLogout,
+    this.prefs,
+    this.onStudentChanged,
   });
 
   final Api api;
   final Map<String, dynamic> student;
   final VoidCallback onLogout;
+  final StudentPrefsController? prefs;
+  final VoidCallback? onStudentChanged;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -30,6 +43,29 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _tab = 0;
+
+  /// وجهات خريطة المستويات: تبويبات بتتبدل، وشاشات بتتفتح فوق الشل.
+  void _openTarget(BuildContext context, String target) {
+    switch (target) {
+      case 'review':
+        setState(() => _tab = 2);
+      case 'mistakes':
+        setState(() => _tab = 3);
+      case 'challenges':
+        setState(() => _tab = 4);
+      case 'library':
+        setState(() => _tab = 1);
+      case 'plan':
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => PlanScreen(api: widget.api)),
+        );
+      case 'focus':
+        Navigator.of(context).push(
+          MaterialPageRoute(
+              builder: (_) => FocusTimerScreen(api: widget.api)),
+        );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,10 +75,14 @@ class _HomeShellState extends State<HomeShell> {
       LibraryTab(api: widget.api),
       ReviewTab(api: widget.api),
       MistakesTab(api: widget.api),
+      ChallengesTab(api: widget.api),
       ProfileTab(
         api: widget.api,
         student: widget.student,
         onLogout: widget.onLogout,
+        prefs: widget.prefs,
+        onStudentChanged: widget.onStudentChanged ?? () {},
+        onOpenTarget: (target) => _openTarget(context, target),
       ),
     ];
     final body = IndexedStack(index: _tab, children: pages);
@@ -88,6 +128,11 @@ class _HomeShellState extends State<HomeShell> {
                   label: Text('بنك الأخطاء'),
                 ),
                 NavigationRailDestination(
+                  icon: Icon(Icons.emoji_events_outlined),
+                  selectedIcon: Icon(Icons.emoji_events_rounded),
+                  label: Text('تحدي اليوم'),
+                ),
+                NavigationRailDestination(
                   icon: Icon(Icons.person_outline_rounded),
                   selectedIcon: Icon(Icons.person_rounded),
                   label: Text('حسابي'),
@@ -125,6 +170,11 @@ class _HomeShellState extends State<HomeShell> {
             icon: Icon(Icons.fact_check_outlined),
             selectedIcon: Icon(Icons.fact_check_rounded),
             label: 'بنك الأخطاء',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.emoji_events_outlined),
+            selectedIcon: Icon(Icons.emoji_events_rounded),
+            label: 'تحدي اليوم',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline_rounded),
@@ -218,10 +268,14 @@ class _SubjectsTabState extends State<SubjectsTab> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _greeting(theme, firstName),
+                        const SizedBox(height: RafiqTokens.s4),
+                        const _DiceRow(),
                         if (data.game != null) ...[
                           const SizedBox(height: RafiqTokens.s5),
                           _goalHero(theme, data.game!),
                         ],
+                        PlanBanner(api: widget.api),
+                        _quickCards(theme),
                         const SectionHeader('موادي'),
                       ],
                     ),
@@ -306,7 +360,7 @@ class _SubjectsTabState extends State<SubjectsTab> {
           child: Text(
             firstName.isNotEmpty ? firstName.characters.first : 'ر',
             style: const TextStyle(
-              color: Colors.white,
+              color: RafiqTokens.inkLight,
               fontSize: 24,
               fontWeight: FontWeight.w800,
             ),
@@ -449,6 +503,119 @@ class _SubjectsTabState extends State<SubjectsTab> {
       ),
     );
   }
+
+  /// كروت سريعة زي كروت الويب في الرئيسية: مؤقت التركيز ولوحة الشرف.
+  Widget _quickCards(ThemeData theme) {
+    Widget card({
+      required IconData icon,
+      required String title,
+      required String subtitle,
+      required Gradient gradient,
+      required VoidCallback onTap,
+    }) {
+      return Expanded(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(RafiqTokens.rMd),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.all(RafiqTokens.s4),
+            decoration: BoxDecoration(
+              gradient: gradient,
+              borderRadius: BorderRadius.circular(RafiqTokens.rMd),
+              border: Border.all(color: RafiqTokens.inkLight, width: 3),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(icon, color: RafiqTokens.inkLight, size: 26),
+                const SizedBox(height: RafiqTokens.s2),
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: RafiqTokens.inkLight,
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    color: RafiqTokens.inkLight.withOpacity(0.8),
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: RafiqTokens.s4),
+      child: Row(
+        children: [
+          card(
+            icon: Icons.timer_rounded,
+            title: 'مؤقت التركيز',
+            subtitle: '١٥ أو ٢٥ دقيقة تركيز = XP',
+            gradient: RafiqTokens.tealGradient,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                  builder: (_) => FocusTimerScreen(api: widget.api)),
+            ),
+          ),
+          const SizedBox(width: RafiqTokens.s3),
+          card(
+            icon: Icons.emoji_events_rounded,
+            title: 'لوحة الشرف',
+            subtitle: 'ترتيب العيلة الأسبوع ده',
+            gradient: RafiqTokens.sunGradient,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => HonorScreen(api: widget.api)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// صفّ مربعات ملوّنة صغيرة — بصمة بصرية مرحة بروح الاستراحة
+/// (٦ ألوان مشبعة، حدّ حبر، زوايا 7px).
+class _DiceRow extends StatelessWidget {
+  const _DiceRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    const colors = [
+      RafiqTokens.cardYellow,
+      RafiqTokens.cardTeal,
+      RafiqTokens.badgeRed,
+      RafiqTokens.cardViolet,
+      RafiqTokens.cardOrange,
+      RafiqTokens.cardBlue,
+    ];
+    return Row(
+      children: [
+        for (final c in colors)
+          Container(
+            width: 22,
+            height: 22,
+            margin: const EdgeInsetsDirectional.only(end: 6),
+            decoration: BoxDecoration(
+              color: c,
+              borderRadius: BorderRadius.circular(7),
+              border: Border.all(
+                color: dark ? RafiqTokens.inkDark : RafiqTokens.inkLight,
+                width: 2,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 /// كارت مجلد/مادة. في وضع [subjectRoot] (كروت مواد الرئيسية) العنوان
@@ -472,6 +639,8 @@ class SubjectCard extends StatelessWidget {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final style = subjectStyle(folder['subject_type']?.toString());
+    final cardColor = style.gradient.colors.first;
+    final onCard = RafiqTokens.pairedTextFor(cardColor);
     final title = subjectRoot
         ? subjectShortName(folder)
         : folder['name']?.toString() ?? '';
@@ -482,14 +651,15 @@ class SubjectCard extends StatelessWidget {
     final progress = wCount > 0 ? mastered / wCount : 0.0;
     return Container(
       decoration: BoxDecoration(
-        color: dark ? RafiqTokens.surfaceDark : RafiqTokens.surfaceLight,
-        borderRadius: BorderRadius.circular(RafiqTokens.rMd),
+        color: cardColor,
+        borderRadius: BorderRadius.circular(RafiqTokens.rLg),
+        border: RafiqTokens.inkBorder(dark),
         boxShadow: RafiqTokens.cardShadow(dark),
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(RafiqTokens.rMd),
+          borderRadius: BorderRadius.circular(RafiqTokens.rLg),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(RafiqTokens.s4),
@@ -506,13 +676,15 @@ class SubjectCard extends StatelessWidget {
                       width: 56,
                       height: 56,
                       decoration: BoxDecoration(
-                        gradient: style.gradient,
+                        color: Colors.white.withOpacity(0.35),
                         borderRadius:
                             BorderRadius.circular(RafiqTokens.rSm + 2),
-                        boxShadow:
-                            RafiqTokens.softShadow(style.color, opacity: 0.3),
+                        border: Border.all(
+                          color: onCard.withOpacity(0.55),
+                          width: 2,
+                        ),
                       ),
-                      child: Icon(style.icon, color: Colors.white, size: 27),
+                      child: Icon(style.icon, color: onCard, size: 27),
                     ),
                     const SizedBox(width: RafiqTokens.s3),
                     Expanded(
@@ -522,7 +694,8 @@ class SubjectCard extends StatelessWidget {
                         children: [
                           AutoSizeText(
                             title,
-                            style: theme.textTheme.titleMedium,
+                            style: theme.textTheme.titleMedium
+                                ?.copyWith(color: onCard),
                             maxLines: 2,
                             minFontSize: 12,
                             overflow: TextOverflow.ellipsis,
@@ -533,8 +706,7 @@ class SubjectCard extends StatelessWidget {
                               bookLine,
                               style: theme.textTheme.bodySmall?.copyWith(
                                 fontSize: 12,
-                                color: theme.colorScheme.onSurface
-                                    .withOpacity(0.55),
+                                color: onCard.withOpacity(0.75),
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -547,8 +719,8 @@ class SubjectCard extends StatelessWidget {
                               if (wCount > 0) '$wCount كلمة',
                             ].join(' • '),
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color:
-                                  theme.colorScheme.onSurface.withOpacity(0.6),
+                              color: onCard.withOpacity(0.8),
+                              fontWeight: FontWeight.w700,
                             ),
                             maxLines: 2,
                             minFontSize: 10,
@@ -561,18 +733,31 @@ class SubjectCard extends StatelessWidget {
                               child: LinearProgressIndicator(
                                 value: progress,
                                 minHeight: 6,
-                                backgroundColor: style.color.withOpacity(0.15),
-                                valueColor: AlwaysStoppedAnimation(style.color),
+                                backgroundColor:
+                                    Colors.white.withOpacity(0.4),
+                                valueColor: AlwaysStoppedAnimation(onCard),
                               ),
                             ),
                           ],
                         ],
                       ),
                     ),
-                    Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      size: 16,
-                      color: theme.colorScheme.onSurface.withOpacity(0.35),
+                    // زر تشغيل دائري منقلب اللون زي الموقع: دائرة حبر
+                    // والسهم بلون الكرت.
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: dark
+                            ? RafiqTokens.inkDark
+                            : RafiqTokens.inkLight,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 20,
+                        color: cardColor,
+                      ),
                     ),
                   ],
                 );
@@ -672,7 +857,7 @@ class _FolderScreenState extends State<FolderScreen> {
                       const Text(
                         'أسئلة الدرس جاهزة',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: RafiqTokens.onCardTeal,
                           fontSize: 19,
                           fontWeight: FontWeight.w800,
                         ),
@@ -680,7 +865,7 @@ class _FolderScreenState extends State<FolderScreen> {
                       Text(
                         '${questions.length} سؤال للتدريب والمراجعة',
                         style: TextStyle(
-                          color: Colors.white.withOpacity(0.9),
+                          color: RafiqTokens.onCardTeal.withOpacity(0.85),
                           fontSize: 14,
                         ),
                       ),
@@ -689,8 +874,8 @@ class _FolderScreenState extends State<FolderScreen> {
                         alignment: AlignmentDirectional.centerStart,
                         child: FilledButton.icon(
                           style: FilledButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: RafiqTokens.teal,
+                            backgroundColor: RafiqTokens.inkLight,
+                            foregroundColor: RafiqTokens.cardTeal,
                           ),
                           onPressed: () => Navigator.of(context).push(
                             MaterialPageRoute(
@@ -740,11 +925,17 @@ class ProfileTab extends StatelessWidget {
     required this.api,
     required this.student,
     required this.onLogout,
+    this.prefs,
+    required this.onStudentChanged,
+    required this.onOpenTarget,
   });
 
   final Api api;
   final Map<String, dynamic> student;
   final VoidCallback onLogout;
+  final StudentPrefsController? prefs;
+  final VoidCallback onStudentChanged;
+  final void Function(String target) onOpenTarget;
 
   @override
   Widget build(BuildContext context) {
@@ -802,6 +993,7 @@ class ProfileTab extends StatelessWidget {
                       dark ? RafiqTokens.surfaceDark : RafiqTokens.surfaceLight,
                   borderRadius: BorderRadius.circular(RafiqTokens.rMd),
                   boxShadow: RafiqTokens.cardShadow(dark),
+                border: RafiqTokens.inkBorder(dark),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -821,6 +1013,93 @@ class ProfileTab extends StatelessWidget {
               );
             },
           ),
+          const SectionHeader('تقدمي وجوايزي'),
+          _menuCard(
+            context,
+            icon: Icons.trending_up_rounded,
+            color: RafiqTokens.teal,
+            title: 'تقدمي',
+            subtitle: 'نتيجة الأسبوع من ١٠٠، XP، المستويات، الشارات',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => ProgressScreen(
+                  api: api,
+                  onOpenTarget: (target) {
+                    Navigator.of(context).pop();
+                    onOpenTarget(target);
+                  },
+                ),
+              ),
+            ),
+          ),
+          _menuCard(
+            context,
+            icon: Icons.emoji_events_rounded,
+            color: RafiqTokens.marigold,
+            title: 'لوحة الشرف وتحدي العيلة',
+            subtitle: 'ترتيب الأسبوع وإعلان البطل الصوتي وجائزة البطل',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => HonorScreen(api: api)),
+            ),
+          ),
+          _menuCard(
+            context,
+            icon: Icons.assignment_rounded,
+            color: RafiqTokens.cobalt,
+            title: 'خطة المذاكرة',
+            subtitle: 'مهام النهارده في خطتك وتقدم كل مهمة',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => PlanScreen(api: api)),
+            ),
+          ),
+          _menuCard(
+            context,
+            icon: Icons.timer_rounded,
+            color: RafiqTokens.plum,
+            title: 'مؤقت التركيز',
+            subtitle: 'جلسات تركيز ١٥/٢٥ دقيقة بـXP',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => FocusTimerScreen(api: api)),
+            ),
+          ),
+          _menuCard(
+            context,
+            icon: Icons.history_rounded,
+            color: RafiqTokens.terracotta,
+            title: 'سجلي',
+            subtitle: 'امتحاناتي وتحدياتي وتدريبي ودرجاتي',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => HistoryScreen(api: api)),
+            ),
+          ),
+          _menuCard(
+            context,
+            icon: Icons.library_books_rounded,
+            color: RafiqTokens.teal,
+            title: 'اختيار كتبي',
+            subtitle: 'إظهار وإخفاء كتب كل مادة',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => MyBooksScreen(api: api)),
+            ),
+          ),
+          if (prefs != null)
+            _menuCard(
+              context,
+              icon: Icons.settings_rounded,
+              color: RafiqTokens.cobalt,
+              title: 'إعداداتي ومظهر رفيق',
+              subtitle: 'الثيم والوضع الليلي والخط والصوت وشخصيتي في الساحة',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => StudentSettingsScreen(
+                    api: api,
+                    student: student,
+                    prefs: prefs!,
+                    onStudentChanged: onStudentChanged,
+                  ),
+                ),
+              ),
+            ),
           const SizedBox(height: RafiqTokens.s8),
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
@@ -840,6 +1119,72 @@ class ProfileTab extends StatelessWidget {
                 style: TextStyle(fontWeight: FontWeight.w700)),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _menuCard(
+    BuildContext context, {
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    return Container(
+      margin: const EdgeInsets.only(bottom: RafiqTokens.s3),
+      decoration: BoxDecoration(
+        color: dark ? RafiqTokens.surfaceDark : RafiqTokens.surfaceLight,
+        borderRadius: BorderRadius.circular(RafiqTokens.rMd),
+        boxShadow: RafiqTokens.cardShadow(dark),
+      border: RafiqTokens.inkBorder(dark),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(RafiqTokens.rMd),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(RafiqTokens.s4),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: color.withOpacity(0.14),
+                    borderRadius:
+                        BorderRadius.circular(RafiqTokens.rSm + 2),
+                  ),
+                  child: Icon(icon, color: color, size: 25),
+                ),
+                const SizedBox(width: RafiqTokens.s3),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: theme.textTheme.titleMedium),
+                      Text(
+                        subtitle,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color:
+                              theme.colorScheme.onSurface.withOpacity(0.6),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  size: 15,
+                  color: theme.colorScheme.onSurface.withOpacity(0.35),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

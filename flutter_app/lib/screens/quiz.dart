@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../api.dart';
+import '../prefs.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
@@ -43,6 +44,9 @@ class _QuizScreenState extends State<QuizScreen> {
   int _score = 0;
   bool _finished = false;
   bool _speaking = false;
+  final List<Map<String, dynamic>> _givenAnswers = [];
+  final DateTime _startedAt = DateTime.now();
+  int _sessionXp = -1;
 
   @override
   void initState() {
@@ -86,6 +90,7 @@ class _QuizScreenState extends State<QuizScreen> {
   bool get _isFill => (_q['options'] as List?)?.isEmpty ?? true;
 
   Future<void> _speak() async {
+    if (SoundGate.muted) return;
     final prompt = _q['prompt']?.toString() ?? '';
     if (prompt.isEmpty) return;
     try {
@@ -108,6 +113,7 @@ class _QuizScreenState extends State<QuizScreen> {
     setState(() => _checking = true);
     try {
       final res = await widget.api.answer(_q['id'].toString(), answer);
+      _givenAnswers.add({'id': _q['id'].toString(), 'answer': answer});
       if (!mounted) return;
       setState(() {
         _checking = false;
@@ -126,9 +132,28 @@ class _QuizScreenState extends State<QuizScreen> {
     }
   }
 
+  Future<void> _recordSession() async {
+    if (_givenAnswers.isEmpty) return;
+    try {
+      final res = await widget.api.recordPractice(
+        folderId: widget.folderId,
+        mode: 'quiz',
+        answers: _givenAnswers,
+        durationSec: DateTime.now().difference(_startedAt).inSeconds,
+        setKey:
+            'flutter-${widget.folderId}-${_startedAt.millisecondsSinceEpoch}',
+      );
+      final xp = (res['xp_earned'] as num?)?.toInt();
+      if (xp != null && mounted) setState(() => _sessionXp = xp);
+    } catch (_) {
+      // تسجيل الجلسة إضافة فوق التصحيح الفوري — فشله مش بيكسر النتيجة.
+    }
+  }
+
   void _next() {
     if (_index + 1 >= _questions.length) {
       setState(() => _finished = true);
+      _recordSession();
     } else {
       setState(() {
         _index++;
@@ -246,6 +271,7 @@ class _QuizScreenState extends State<QuizScreen> {
               color: dark ? RafiqTokens.surfaceDark : Colors.white,
               borderRadius: BorderRadius.circular(RafiqTokens.rLg),
               boxShadow: RafiqTokens.cardShadow(dark),
+            border: RafiqTokens.inkBorder(dark),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -479,7 +505,7 @@ class _QuizScreenState extends State<QuizScreen> {
                 shape: BoxShape.circle,
               ),
               child: const Icon(Icons.emoji_events_rounded,
-                  color: Colors.white, size: 54),
+                  color: RafiqTokens.inkLight, size: 54),
             ),
             const SizedBox(height: RafiqTokens.s6),
             Text('انتهت الأسئلة', style: theme.textTheme.headlineMedium),
@@ -488,6 +514,14 @@ class _QuizScreenState extends State<QuizScreen> {
               'أجبت صح على $_score من $total أسئلة ($pct%)',
               style: theme.textTheme.bodyLarge,
             ),
+            if (_sessionXp > 0) ...[
+              const SizedBox(height: RafiqTokens.s2),
+              SoftChip(
+                label: 'كسبت +$_sessionXp XP من الجلسة',
+                color: RafiqTokens.marigold,
+                icon: Icons.bolt_rounded,
+              ),
+            ],
             const SizedBox(height: RafiqTokens.s8),
             GradientButton(
               label: 'رجوع للدروس',

@@ -126,6 +126,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               : RafiqTokens.surfaceLight,
                           borderRadius: BorderRadius.circular(RafiqTokens.rLg),
                           boxShadow: RafiqTokens.cardShadow(dark),
+                        border: RafiqTokens.inkBorder(dark),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,

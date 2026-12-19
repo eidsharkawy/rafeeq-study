@@ -240,6 +240,7 @@ class _BookRowCard extends StatelessWidget {
         color: dark ? RafiqTokens.surfaceDark : Colors.white,
         borderRadius: BorderRadius.circular(RafiqTokens.rLg),
         boxShadow: RafiqTokens.cardShadow(dark),
+      border: RafiqTokens.inkBorder(dark),
       ),
       child: Material(
         color: Colors.transparent,
@@ -319,6 +320,7 @@ class _BookGridCard extends StatelessWidget {
         color: dark ? RafiqTokens.surfaceDark : Colors.white,
         borderRadius: BorderRadius.circular(RafiqTokens.rLg),
         boxShadow: RafiqTokens.cardShadow(dark),
+      border: RafiqTokens.inkBorder(dark),
       ),
       child: Material(
         color: Colors.transparent,

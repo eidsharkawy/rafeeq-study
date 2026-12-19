@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../api.dart';
+import '../prefs.dart';
 import '../subject_names.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -124,6 +125,7 @@ class _MistakesTabState extends State<MistakesTab> {
                     ),
                     borderRadius: BorderRadius.circular(RafiqTokens.rLg),
                     boxShadow: RafiqTokens.cardShadow(dark),
+                  border: RafiqTokens.inkBorder(dark),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -215,6 +217,7 @@ class _MistakeRow extends StatelessWidget {
         color: dark ? RafiqTokens.surfaceDark : Colors.white,
         borderRadius: BorderRadius.circular(RafiqTokens.rMd),
         boxShadow: RafiqTokens.cardShadow(dark),
+      border: RafiqTokens.inkBorder(dark),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -331,6 +334,7 @@ class _MistakeSessionScreenState extends State<MistakeSessionScreen> {
   }
 
   Future<void> _speak() async {
+    if (SoundGate.muted) return;
     final prompt = _q['prompt']?.toString() ?? '';
     if (prompt.isEmpty) return;
     try {
@@ -452,6 +456,7 @@ class _MistakeSessionScreenState extends State<MistakeSessionScreen> {
               color: dark ? RafiqTokens.surfaceDark : Colors.white,
               borderRadius: BorderRadius.circular(RafiqTokens.rLg),
               boxShadow: RafiqTokens.cardShadow(dark),
+            border: RafiqTokens.inkBorder(dark),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -602,7 +607,7 @@ class _MistakeSessionScreenState extends State<MistakeSessionScreen> {
                 shape: BoxShape.circle,
               ),
               child: const Icon(Icons.emoji_events_rounded,
-                  color: Colors.white, size: 54),
+                  color: RafiqTokens.inkLight, size: 54),
             ),
             const SizedBox(height: RafiqTokens.s6),
             Text('خلص تدريب التصحيح', style: theme.textTheme.headlineMedium),

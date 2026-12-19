@@ -26,7 +26,7 @@
 | شاشة الدرس/المجلد (دروس فرعية + ابدأ الأسئلة) | `src/app/folder/[id]/page.tsx` | اتنقل | `FolderScreen` — جزئي: الأسئلة والدروس الفرعية بس، باقي تبويبات الدرس تحت |
 | شاشة السؤال (تصحيح خادمي + شرح بعد الإجابة + اسمع السؤال بصوت Phonon) | `src/app/play/[folderId]/[mode]/page.tsx` + `src/components/learn/*` | اتنقل | `screens/quiz.dart` + `screens/session_parts.dart` (just_audio) |
 | الوضع الليلي (تصميم داكن بيتبع نظام الجهاز) | `src/app/styles/dark-mode.css` + زرار الوضع الليلي في `AppShell` | اتنقل | `theme.dart` فيه ثيم فاتح وداكن مصمم، و`ThemeMode.system` في `main.dart` |
-| حسابي (أفاتار/الاسم/الصف + نقاطي/مستواي/أيام متتالية + تسجيل الخروج) | تبويب «حسابي» / صفحة الطالب | في الدفعة الحالية | موجود منه نسخة أساسية في `ProfileTab` (`screens/home.dart`) والدفعة الحالية بتوسّعه |
+| حسابي (أفاتار/الاسم/الصف + نقاطي/مستواي/أيام متتالية + تسجيل الخروج) | تبويب «حسابي» / صفحة الطالب | اتنقل | موجود منه نسخة أساسية في `ProfileTab` (`screens/home.dart`) والدفعة الحالية بتوسّعه |
 | دخول ولي الأمر بـGoogle | `src/app/api/auth/google/*` + `StudentLoginGate` | لسه | الدخول الحالي في Flutter للطالب بس |
 | دخول ولي الأمر بـPIN (٥ محاولات غلط = قفل ١٥ دقيقة) | `src/components/parent/PinGate.tsx` | لسه | |
 | اختيار/تبديل الطفل (children select + تبديل الطفل من الشل) | `src/app/api/children/select/route.ts` + `AppShell` | لسه | Flutter بيدخل طالب واحد بس |
@@ -70,8 +70,8 @@
 | قصة قبل النوم (من كلمات الطالب) | `/bedtime-story` | لسه | |
 | مراجعة النهائيات | `/finals-revision` + `FinalsRevisionCard` | لسه | خطة بمواعيد الامتحانات الفعلية |
 | خطة إجازة نص السنة | `/midyear-break` + `MidyearBreakCard` | لسه | ليها كارت لولي الأمر كمان |
-| خطة المذاكرة (صفحة الطالب) | `/exam-plan` + `src/components/StudyPlanCard.tsx` + `src/app/api/study-plan/*` | في الدفعة الحالية | غير تبويب «جدول المذاكرة» عند ولي الأمر |
-| مؤقت التركيز | `/focus-timer` + `src/app/api/learn/focus-timer/route.ts` | في الدفعة الحالية | ليه كارت مختصر في الرئيسية (`EightIdeasCards`) |
+| خطة المذاكرة (صفحة الطالب) | `/exam-plan` + `src/components/StudyPlanCard.tsx` + `src/app/api/study-plan/*` | اتنقل | غير تبويب «جدول المذاكرة» عند ولي الأمر |
+| مؤقت التركيز | `/focus-timer` + `src/app/api/learn/focus-timer/route.ts` | اتنقل | ليه كارت مختصر في الرئيسية (`EightIdeasCards`) |
 | كلمات اليوم | `src/components/WordsOfTheDayCard.tsx` + `src/app/api/learn/words-of-the-day/*` | لسه | مش في كتالوج اكتشف — لقيناها في كروت الرئيسية |
 | هدايا ولي الأمر للطالب (parent rewards) | `src/app/api/learn/parent-rewards/route.ts` + `ParentRewardCard` | لسه | ولي الأمر يحدد هدية على هدف، وتظهر للطالب في الرئيسية |
 
@@ -80,7 +80,7 @@
 | البند | مكانه في الويب | الحالة | ملحوظة |
 |---|---|---|---|
 | المكتبة (كتب بأغلفة + عدد الصفحات + فتح الدروس) | `/library` | اتنقل | `screens/library.dart` |
-| اختيار كتبي (إظهار/إخفاء كتب كل مادة) | `/my-books` + `src/lib/book-selection.ts` | لسه | الحفظ فوري وبيأثر على المواد والمكتبة والبحث ومهام اليوم |
+| اختيار كتبي (إظهار/إخفاء كتب كل مادة) | `/my-books` + `src/lib/book-selection.ts` | اتنقل | شاشة `screens/my_books.dart` — الحفظ فوري وبيأثر على المواد والمكتبة والبحث ومهام اليوم |
 | المحاضرات (قائمة + مشغل + علامات مرجعية + تقدم + تفريغ صوتي) | `/lectures` + `/lectures/[id]` + `src/app/api/lectures/*` | لسه | |
 | الكلمات الصعبة | `/weak-words` | لسه | بتشتغل أوفلاين في الويب |
 | جدول الضرب (تعلم/تدريب/تحدي بوقت) | `/times-tables` + `/times-tables/[mode]` + `src/components/times/*` | لسه | التحدي بوقت ودرجاته محسوبة صح حتى لو الوقت خلص |
@@ -104,7 +104,7 @@
 
 | البند | مكانه في الويب | الحالة | ملحوظة |
 |---|---|---|---|
-| تحدي اليوم (تحديات يومية + نقط أسبوعية وتراكمية) | `/challenges` + `/challenges/[id]` + `src/app/api/learn/challenges/*` | في الدفعة الحالية | فيه استئناف واضح للتحدي المتوقف وعدّاد وقت نشط بس، والجمعة إجازة |
+| تحدي اليوم (تحديات يومية + نقط أسبوعية وتراكمية) | `/challenges` + `/challenges/[id]` + `src/app/api/learn/challenges/*` | اتنقل | فيه استئناف واضح للتحدي المتوقف وعدّاد وقت نشط بس، والجمعة إجازة |
 | صالة الألعاب والشخصيات (اختيار شخصية المعركة) | `/games` + `src/lib/game-characters.ts` | لسه | الألعاب: صياد الكلمات، الذاكرة، سباق البطل، اسمع واختار، توصيل الكلمات، رتّب الحروف، تحدي الكلمات في دقيقة |
 | ألعاب المواد التفاعلية (13 لعبة) | `src/components/games/*` (ConceptCards, Dictation, Flashcards, ListenPick, MatchPairs, MemoryFlip, Pronunciation, SentenceHero, SpellBuilder, SubjectQuiz, VocabMcq, WordCatch + شاشة إتمام) | لسه | بتتلعب من صفحة اللعب `/play/[folderId]/[mode]` |
 | معركة رفيق (Battle Arena بشخصيات وثيمات معركة) | `src/components/learn/BattleArena.tsx` + `BattleCharacters` | لسه | جزء من جلسات التدريب في الويب |
@@ -125,16 +125,16 @@
 
 | البند | مكانه في الويب | الحالة | ملحوظة |
 |---|---|---|---|
-| خريطة المستويات (تقدمي) | `/levels` + `LevelsMapCard` + `src/lib/levels-map.ts` | في الدفعة الحالية | |
-| سجلي (امتحانات/تحديات/تدريب/واجب/درجات + ملخص يوم/أسبوع + فلاتر) | `/my-history` + `src/app/api/student-history/route.ts` | في الدفعة الحالية | |
-| إعدادات الطالب: البيانات (النوع/تاريخ الميلاد) | `src/components/StudentProfileSettings.tsx` في `/levels#student-settings` | في الدفعة الحالية | بتتعبّى مرة واحدة، وولي الأمر يقدر يعبّيها من لوحته |
-| إعدادات الطالب: محرر «شخصيتي في الساحة» (بشرة/شعر/عيون/نضارة/لبس) | `src/components/StudentAppearanceEditor.tsx` + `StudentAppearanceAvatar` | في الدفعة الحالية | بيأثر على شخصية الطالب في ساحة اللعبة 3D |
-| ثيمات الطالب (ريترو/كرتوني/أنمي) + الوضع الليلي | `src/components/StudentThemePicker.tsx` + `src/lib/student-themes.ts` | في الدفعة الحالية | صفحات ولي الأمر والعامة بتفضل ريترو في الويب |
-| رابطا «اختيار كتبي» و«سجلي» من الإعدادات | `/levels#student-settings` (my-books-link-settings / my-history-link-settings) | في الدفعة الحالية | روابط صغيرة جوه قسم الإعدادات |
-| لوحة شرف العيلة (ترتيب بنتيجة الأسبوع من ١٠٠) | `/honor` + `src/app/api/learn/honor/route.ts` | في الدفعة الحالية | مصدر الترتيب موحّد مع مصدر المنافسات |
-| تحدي العيلة (هدف شهري جماعي + تقدم العيلة) | `src/components/FamilyChallengeCard.tsx` + `src/app/api/family-challenge/route.ts` | في الدفعة الحالية | غير تحدي العيلة المباشر (لعب) وغير مسابقة الإخوات |
+| خريطة المستويات (تقدمي) | `/levels` + `LevelsMapCard` + `src/lib/levels-map.ts` | اتنقل | |
+| سجلي (امتحانات/تحديات/تدريب/واجب/درجات + ملخص يوم/أسبوع + فلاتر) | `/my-history` + `src/app/api/student-history/route.ts` | اتنقل | |
+| إعدادات الطالب: البيانات (النوع/تاريخ الميلاد) | `src/components/StudentProfileSettings.tsx` في `/levels#student-settings` | اتنقل | بتتعبّى مرة واحدة، وولي الأمر يقدر يعبّيها من لوحته |
+| إعدادات الطالب: محرر «شخصيتي في الساحة» (بشرة/شعر/عيون/نضارة/لبس) | `src/components/StudentAppearanceEditor.tsx` + `StudentAppearanceAvatar` | اتنقل | بيأثر على شخصية الطالب في ساحة اللعبة 3D |
+| ثيمات الطالب (ريترو/كرتوني/أنمي) + الوضع الليلي | `src/components/StudentThemePicker.tsx` + `src/lib/student-themes.ts` | اتنقل | صفحات ولي الأمر والعامة بتفضل ريترو في الويب |
+| رابطا «اختيار كتبي» و«سجلي» من الإعدادات | `/levels#student-settings` (my-books-link-settings / my-history-link-settings) | اتنقل | روابط صغيرة جوه قسم الإعدادات |
+| لوحة شرف العيلة (ترتيب بنتيجة الأسبوع من ١٠٠) | `/honor` + `src/app/api/learn/honor/route.ts` | اتنقل | مصدر الترتيب موحّد مع مصدر المنافسات |
+| تحدي العيلة (هدف شهري جماعي + تقدم العيلة) | `src/components/FamilyChallengeCard.tsx` + `src/app/api/family-challenge/route.ts` | اتنقل | غير تحدي العيلة المباشر (لعب) وغير مسابقة الإخوات |
 | مسابقة الإخوات (متوسط أسبوعي على الأيام اللي عدّت + نقط النهارده) | `src/components/SiblingCompetitionCard.tsx` + `src/app/api/learn/sibling-competition/route.ts` | لسه | ليها نسخة عند ولي الأمر كمان |
-| لوحة الشرف الصوتية (إعلان Phonon ببطل الأسبوع) | `/honor-voice` + `src/app/api/learn/honor-voice/route.ts` | لسه | تابعة للوحة الشرف لكن صفحة مستقلة في الويب |
+| لوحة الشرف الصوتية (إعلان Phonon ببطل الأسبوع) | `/honor-voice` + `src/app/api/learn/honor-voice/route.ts` | اتنقل | زر تشغيل جوه شاشة لوحة الشرف في Flutter مع حالة pending (مفيش صوت روبوت) |
 | متجر رفيق (ملابس/قبعة/نضارة/ثيم — شراء وتجهيز بالنجوم + معاينة على رفيق قبل الشراء) | `/store` + `src/app/api/learn/store/route.ts` + `RafiqAvatar` | لسه | اللبس الأصلي مجاني ودائم |
 | شهاداتي (عرض وطباعة) | `/certificates` + `/certificates/[id]` | لسه | |
 | الشهادات التلقائية (بتتولد لوحدها + صفحة شهادة عامة برابط) | `src/components/AutoCertificatesCard.tsx` + `/auto-certificates/[id]` + `src/lib/auto-certificates.ts` | لسه | |
@@ -249,7 +249,11 @@
 
 ---
 
-**إجمالي البنود الموثقة: 172 بند** — التوزيع: **11 اتنقل، 12 في الدفعة الحالية، 149 لسه**
+**إجمالي البنود الموثقة: 172 بند** — التوزيع: **25 اتنقل، 0 في الدفعة الحالية، 147 لسه**
+(تحديث الدفعة الثالثة 2026-12-19: بنود الدفعة الـ12 كلها اتنقلت — تقدمي/خريطة المستويات،
+سجلي، إعدادات الطالب والبيانات ومحرر الشخصية، الثيمات والوضع الليلي، روابط سجلي/اختيار كتبي،
+خطة المذاكرة، مؤقت التركيز، تحدي اليوم، لوحة الشرف وتحدي العيلة — وانضم ليهم بندا
+لوحة الشرف الصوتية واختيار كتبي نفسها.)
 (منهم ٦٢ ميزة كتالوج «اكتشف» موزعة على الأقسام،
 والباقي صفحات وسلوكيات وعناصر صغيرة لقيناها في الكود بره الكتالوج).
 

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../api.dart';
+import '../prefs.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'session_parts.dart';
@@ -77,6 +78,7 @@ class _ReviewTabState extends State<ReviewTab> {
                   gradient: RafiqTokens.tealGradient,
                   borderRadius: BorderRadius.circular(RafiqTokens.rLg),
                   boxShadow: RafiqTokens.cardShadow(dark),
+                border: RafiqTokens.inkBorder(dark),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -84,12 +86,12 @@ class _ReviewTabState extends State<ReviewTab> {
                     Row(
                       children: [
                         const Icon(Icons.today_rounded,
-                            color: Colors.white, size: 30),
+                            color: RafiqTokens.onCardTeal, size: 30),
                         const SizedBox(width: RafiqTokens.s3),
                         Text(
                           'مراجعة اليوم',
                           style: theme.textTheme.headlineSmall
-                              ?.copyWith(color: Colors.white),
+                              ?.copyWith(color: RafiqTokens.onCardTeal),
                         ),
                       ],
                     ),
@@ -98,15 +100,15 @@ class _ReviewTabState extends State<ReviewTab> {
                       count == 0
                           ? 'لا مراجعات مستحقة النهاردة — ذاكرت كل اللي عليك!'
                           : 'عندك $count عنصر مستحق للمراجعة النهاردة',
-                      style: theme.textTheme.bodyLarge
-                          ?.copyWith(color: Colors.white.withOpacity(0.92)),
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                          color: RafiqTokens.onCardTeal.withOpacity(0.9)),
                     ),
                     if (reviewed > 0) ...[
                       const SizedBox(height: RafiqTokens.s2),
                       Text(
                         'راجعت النهاردة $reviewed عنصر، منهم $correctToday صح',
-                        style: theme.textTheme.bodyMedium
-                            ?.copyWith(color: Colors.white.withOpacity(0.85)),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                            color: RafiqTokens.onCardTeal.withOpacity(0.85)),
                       ),
                     ],
                     if (finished) ...[
@@ -292,6 +294,7 @@ class _ReviewSessionScreenState extends State<ReviewSessionScreen> {
   }
 
   Future<void> _speak() async {
+    if (SoundGate.muted) return;
     final text = _speakText;
     if (text.isEmpty) return;
     try {
@@ -522,6 +525,7 @@ class _ReviewSessionScreenState extends State<ReviewSessionScreen> {
               color: dark ? RafiqTokens.surfaceDark : Colors.white,
               borderRadius: BorderRadius.circular(RafiqTokens.rLg),
               boxShadow: RafiqTokens.cardShadow(dark),
+            border: RafiqTokens.inkBorder(dark),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -717,7 +721,7 @@ class _ReviewSessionScreenState extends State<ReviewSessionScreen> {
                 shape: BoxShape.circle,
               ),
               child: const Icon(Icons.emoji_events_rounded,
-                  color: Colors.white, size: 54),
+                  color: RafiqTokens.inkLight, size: 54),
             ),
             const SizedBox(height: RafiqTokens.s6),
             Text('خلصت مراجعة اليوم', style: theme.textTheme.headlineMedium),
