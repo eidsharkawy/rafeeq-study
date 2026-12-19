@@ -125,7 +125,7 @@ func build(
 	sign_lbl.outline_size = 10
 	sign_lbl.outline_modulate = Color(0.06, 0.12, 0.12, 0.94)
 	sign_lbl.shaded = false
-	sign_lbl.double_sided = true
+	sign_lbl.double_sided = false
 	sign_lbl.text_direction = TextServer.DIRECTION_RTL
 	sign_lbl.language = "ar"
 	sign_lbl.position = Vector3(0.0, 3.28, 0.51)

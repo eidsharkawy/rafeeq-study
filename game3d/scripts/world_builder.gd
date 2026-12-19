@@ -124,6 +124,8 @@ var _board_title_labels: Array[Label3D] = []
 var _board_line_labels: Array = [] # per classroom: [line1 Label3D, line2 Label3D]
 var subject_portals: Array[Dictionary] = []
 var _portal_roots: Array[Node3D] = []
+var _portal_wall_root: Node3D = null
+var _portal_wall_mats: Dictionary = {}
 var _portal_door_states: Array[Dictionary] = [] # per portal: {pivot, angle, target}
 var _clouds: Array[Node3D] = []
 var _font: Font
@@ -169,6 +171,7 @@ func build_school(font: Font, bold_font: Font) -> void:
 	_build_corridor_props()
 	_build_classroom(0, -6.0, Color(0.08, 0.48, 0.42), Color(0.95, 0.72, 0.14), "فصل ١", "أستاذ كريم", "male")
 	_build_classroom(1, 6.0, Color(0.84, 0.38, 0.24), Color(0.10, 0.54, 0.46), "فصل ٢", "أستاذة سلمى", "female")
+	_build_south_wing()
 	_build_games_yard()
 	apply_quality_visuals(_current_quality)
 
@@ -346,6 +349,11 @@ func _build_subject_portals(subjects: Array) -> void:
 	_portal_roots.clear()
 	_portal_door_states.clear()
 	subject_portals.clear()
+	if _portal_wall_root != null and is_instance_valid(_portal_wall_root):
+		_portal_wall_root.queue_free()
+	_portal_wall_root = Node3D.new()
+	_portal_wall_root.name = "PortalWall"
+	_school_interior_root.add_child(_portal_wall_root)
 
 	var usable: Array[Dictionary] = []
 	for s in subjects:
@@ -372,7 +380,7 @@ func _build_subject_portals(subjects: Array) -> void:
 			col = Color.html(hex)
 		var x := start_x + float(i) * spacing
 		var root := Node3D.new()
-		root.position = Vector3(x, 0.0, 3.15)
+		root.position = Vector3(x, 0.0, 3.42)
 		_school_interior_root.add_child(root)
 		_portal_roots.append(root)
 
@@ -416,25 +424,20 @@ func _build_subject_portals(subjects: Array) -> void:
 		root.add_child(trim)
 
 		var sign_bg := _box(Vector3(2.06, 0.58, 0.08), _mat(col.darkened(0.25), 0.45))
-		sign_bg.position = Vector3(0.0, 3.14, -0.02)
+		sign_bg.position = Vector3(0.0, 3.14, -0.15)
 		sign_bg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(sign_bg)
-		# Sign faces the corridor (player side, -Z): Label3D's front is +Z by
-		# default, so rotate PI or the player reads mirrored text off the
-		# double-sided back. A twin label faces +Z for the return view.
+		# Sign faces the corridor only (player side, -Z): Label3D's front is
+		# +Z by default, so rotate PI. No back twin — labels are single-sided
+		# now, so from inside the wing you see the sign's plain back board,
+		# never mirrored text.
 		var sign := _make_label3d(s_name, _bold_font, 54, Color(1.0, 0.99, 0.95))
 		sign.pixel_size = 0.0062
 		sign.width = 2.0 / sign.pixel_size
 		sign.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		sign.rotation.y = PI
-		sign.position = Vector3(0.0, 3.14, -0.10)
+		sign.position = Vector3(0.0, 3.14, -0.21)
 		root.add_child(sign)
-		var sign_back := _make_label3d(s_name, _bold_font, 54, Color(1.0, 0.99, 0.95))
-		sign_back.pixel_size = 0.0062
-		sign_back.width = 2.0 / sign_back.pixel_size
-		sign_back.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		sign_back.position = Vector3(0.0, 3.14, 0.08)
-		root.add_child(sign_back)
 
 		# «ادخل الفصل» rides on the leaf itself (front face toward the
 		# player) so it swings away with the door as it opens.
@@ -445,11 +448,98 @@ func _build_subject_portals(subjects: Array) -> void:
 		leaf.add_child(hint)
 
 		subject_portals.append({
-			"pos": Vector3(x, 0.0, 3.15),
+			"pos": Vector3(x, 0.0, 3.42),
 			"id": s_id,
 			"name": s_name,
 			"color": col,
 		})
+
+	var door_xs: Array = subject_portals.map(func(p: Dictionary) -> float: return (p["pos"] as Vector3).x)
+	_build_portal_wall(door_xs)
+
+
+## The wall the portal doors actually sit in (z = 3.42): styled wall
+## segments between the door openings + a transom above each opening, built
+## with the same plaster/wainscot/trim language as the north classroom
+## wall — so the doors read as classrooms built into a wall, not boards
+## standing in the corridor. Behind it lies the south classrooms wing.
+func _build_portal_wall(door_xs: Array) -> void:
+	if _portal_wall_root == null:
+		return
+	if _portal_wall_mats.is_empty():
+		var trim_teal := _mat(Color(0.06, 0.40, 0.35), 0.44)
+		trim_teal.metallic = 0.08
+		var trim_gold := _mat(Color(0.92, 0.72, 0.18), 0.30)
+		trim_gold.metallic = 0.42
+		_portal_wall_mats = {
+			"upper": _make_plaster_mat(Color(0.88, 0.82, 0.73), 0.86, 0.20),
+			"lower": _make_plaster_mat(Color(0.67, 0.55, 0.43), 0.78, 0.24),
+			"trim": trim_teal,
+			"gold": trim_gold,
+			"base": _wood_dark_mat,
+		}
+	var upper: Material = _portal_wall_mats["upper"]
+
+	# Merge the door openings (they can overlap when many subjects shrink
+	# the spacing), then fill every gap with a wall segment.
+	var openings: Array = []
+	for dx in door_xs:
+		openings.append([dx - 0.98, dx + 0.98])
+	openings.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var cursor := -12.0
+	for op in openings:
+		var o0: float = op[0]
+		var o1: float = op[1]
+		if o0 > cursor + 0.05:
+			_portal_wall_segment(cursor, o0)
+		cursor = maxf(cursor, o1)
+		# Transom above this doorway (y = 2.52 .. 3.95), like the north doors
+		var transom := _box(Vector3(1.96, 1.43, 0.24), upper)
+		transom.position = Vector3((o0 + o1) * 0.5, 3.235, 3.42)
+		transom.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_portal_wall_root.add_child(transom)
+	if cursor < 12.0 - 0.05:
+		_portal_wall_segment(cursor, 12.0)
+
+
+func _portal_wall_segment(x0: float, x1: float) -> void:
+	var len := x1 - x0
+	if len <= 0.05:
+		return
+	var cx := (x0 + x1) * 0.5
+	var upper: Material = _portal_wall_mats["upper"]
+	var lower: Material = _portal_wall_mats["lower"]
+	var trim: Material = _portal_wall_mats["trim"]
+	var gold: Material = _portal_wall_mats["gold"]
+	var base: Material = _portal_wall_mats["base"]
+
+	var low_mesh := _box(Vector3(len, 1.15, 0.24), lower)
+	low_mesh.position = Vector3(cx, 0.575, 3.42)
+	_portal_wall_root.add_child(low_mesh)
+	var up_mesh := _box(Vector3(len, 2.80, 0.24), upper)
+	up_mesh.position = Vector3(cx, 1.15 + 1.40, 3.42)
+	_portal_wall_root.add_child(up_mesh)
+	var rail := _box(Vector3(len + 0.02, 0.10, 0.29), trim)
+	rail.position = Vector3(cx, 1.15, 3.42)
+	rail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_portal_wall_root.add_child(rail)
+	var accent := _box(Vector3(len + 0.015, 0.035, 0.30), gold)
+	accent.position = Vector3(cx, 1.215, 3.42)
+	accent.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_portal_wall_root.add_child(accent)
+	var base_mesh := _box(Vector3(len + 0.02, 0.14, 0.28), base)
+	base_mesh.position = Vector3(cx, 0.07, 3.42)
+	base_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_portal_wall_root.add_child(base_mesh)
+
+	var sb := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(len, 3.95, 0.24)
+	cs.shape = bs
+	sb.position = Vector3(cx, 1.975, 3.42)
+	sb.add_child(cs)
+	_portal_wall_root.add_child(sb)
 
 
 ## Swing portal leaves open while the player is near one, closed otherwise.
@@ -565,6 +655,7 @@ func _setup_lighting_and_sky() -> void:
 		Vector3(0.0, 3.45, 0.8),
 		Vector3(-6.0, 3.45, -8.2),
 		Vector3(6.0, 3.45, -8.2),
+		Vector3(0.0, 3.45, 7.0),
 	]
 	for pos in fill_positions:
 		var omni := OmniLight3D.new()
@@ -595,10 +686,10 @@ func _build_exterior_lawn_and_sky_props() -> void:
 	var leaf_b := _make_foliage_mat(Color(0.27, 0.68, 0.34))
 
 	var always_trees := [
-		{ "pos": Vector3(-9.5, 0.0, 9.6), "s": 1.00 },
-		{ "pos": Vector3(-2.5, 0.0, 10.4), "s": 1.14 },
-		{ "pos": Vector3(4.5, 0.0, 9.8), "s": 1.06 },
-		{ "pos": Vector3(10.0, 0.0, 10.6), "s": 1.02 },
+		{ "pos": Vector3(-9.5, 0.0, 15.2), "s": 1.00 },
+		{ "pos": Vector3(-2.5, 0.0, 16.2), "s": 1.14 },
+		{ "pos": Vector3(4.5, 0.0, 15.6), "s": 1.06 },
+		{ "pos": Vector3(10.0, 0.0, 16.4), "s": 1.02 },
 	]
 	var school_side_trees := [
 		{ "pos": Vector3(-15.5, 0.0, -6.2), "s": 1.08 },
@@ -713,28 +804,37 @@ func _build_floors_and_ceilings() -> void:
 
 	_add_solid_box(Vector3(0.0, -0.1, -8.25), Vector3(24.0, 0.2, 9.5), wood_floor_mat, self, false)
 
+	# South classrooms wing floor (same honey wood as the north classrooms):
+	# the subject portal doors open onto this real enclosed wing.
+	_add_solid_box(Vector3(0.0, -0.1, 6.91), Vector3(24.0, 0.2, 6.98), wood_floor_mat, self, false)
+
 	# Subtle floor-edge ambient occlusion strips along corridor & classroom walls
 	_add_ao_strip(Vector3(0.0, 0.014, -3.12), Vector2(23.6, 0.52), 0.0, _school_interior_root)
-	_add_ao_strip(Vector3(0.0, 0.014, 4.82), Vector2(23.6, 0.52), PI, _school_interior_root)
+	_add_ao_strip(Vector3(0.0, 0.014, 3.08), Vector2(23.6, 0.52), 0.0, _school_interior_root)
+	_add_ao_strip(Vector3(0.0, 0.014, 3.76), Vector2(23.6, 0.52), PI, _school_interior_root)
+	_add_ao_strip(Vector3(0.0, 0.014, 10.02), Vector2(23.6, 0.52), PI, _school_interior_root)
+	_add_ao_strip(Vector3(-11.62, 0.014, 6.9), Vector2(6.9, 0.52), PI * 0.5, _school_interior_root)
+	_add_ao_strip(Vector3(11.62, 0.014, 6.9), Vector2(6.9, 0.52), -PI * 0.5, _school_interior_root)
 	_add_ao_strip(Vector3(0.0, 0.014, -12.62), Vector2(23.6, 0.52), 0.0, _school_interior_root)
 	_add_ao_strip(Vector3(-11.62, 0.014, -3.9), Vector2(17.8, 0.52), PI * 0.5, _school_interior_root)
 	_add_ao_strip(Vector3(11.62, 0.014, -8.25), Vector2(9.2, 0.52), -PI * 0.5, _school_interior_root)
 
-	# Ceiling (warm cream plaster)
+	# Ceiling (warm cream plaster) — spans the north classrooms, the corridor
+	# and the south classrooms wing (z: -13.1 .. 10.4)
 	var ceil_mat := _make_plaster_mat(Color(0.93, 0.90, 0.84), 0.88, 0.14)
-	_add_solid_box(Vector3(0.0, 4.05, -3.9), Vector3(24.4, 0.2, 18.4), ceil_mat)
+	_add_solid_box(Vector3(0.0, 4.05, -1.35), Vector3(24.4, 0.2, 23.5), ceil_mat)
 
 	# School exterior terracotta roof overhang visible from the outdoor games yard
 	var roof_trim := _mat(Color(0.76, 0.35, 0.22), 0.68)
-	var roof_cap := _box(Vector3(25.2, 0.36, 19.2), roof_trim)
-	roof_cap.position = Vector3(0.0, 4.32, -3.9)
+	var roof_cap := _box(Vector3(25.2, 0.36, 24.3), roof_trim)
+	roof_cap.position = Vector3(0.0, 4.32, -1.35)
 	add_child(roof_cap)
 
 	# Wooden ceiling beams batched into 1 MultiMeshInstance3D (occluded by solid roof above, so shadow caster OFF)
 	var beam_transforms: Array[Transform3D] = []
 	for bx in [-9.0, -5.0, -1.6, 1.6, 5.0, 9.0]:
-		beam_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.26, 0.22, 17.8)), Vector3(bx, 3.84, -3.9)))
-	for bz in [-1.8, 0.85, 3.4]:
+		beam_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.26, 0.22, 23.3)), Vector3(bx, 3.84, -1.35)))
+	for bz in [-1.8, 0.85, 3.4, 6.4, 9.2]:
 		beam_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(23.8, 0.18, 0.24)), Vector3(0.0, 3.86, bz)))
 	var beams_mm := MultiMesh.new()
 	beams_mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -770,6 +870,12 @@ func _build_floors_and_ceilings() -> void:
 		Vector3(-6.0, 3.88, -9.2),
 		Vector3(6.0, 3.88, -6.2),
 		Vector3(6.0, 3.88, -9.2),
+		Vector3(-6.0, 3.88, 5.8),
+		Vector3(0.0, 3.88, 5.8),
+		Vector3(6.0, 3.88, 5.8),
+		Vector3(-6.0, 3.88, 8.8),
+		Vector3(0.0, 3.88, 8.8),
+		Vector3(6.0, 3.88, 8.8),
 	]
 
 	var frames_mm := MultiMesh.new()
@@ -857,8 +963,13 @@ func _build_walls_and_windows() -> void:
 	_build_window_wall_x(-12.0, -13.0, -3.5, wall_top, wainscot, trim_teal)
 	_build_window_wall_x(12.0, -13.0, -3.5, wall_top, wainscot, trim_teal)
 
-	# Corridor South wall (z = 5.2) with 4 panoramic daylight windows + center solid bay for trophy shelf
-	_build_window_wall_z(5.2, -12.0, 12.0, wall_top, wainscot, trim_teal)
+	# Side walls extended south to enclose the south classrooms wing (z: 5.2..10.4)
+	_build_styled_wall(Vector3(-12.0, 0.0, 7.8), Vector3(0.24, 3.95, 5.2), wall_top, wainscot, trim_teal, trim_gold, baseboard, _school_interior_root)
+	_build_styled_wall(Vector3(12.0, 0.0, 7.8), Vector3(0.26, 3.95, 5.2), wall_top, wainscot, trim_teal, trim_gold, baseboard, _school_interior_root)
+
+	# South exterior wall of the classrooms wing (z = 10.4) with 4 panoramic
+	# daylight windows — the wing's own outer wall, like the north classrooms.
+	_build_window_wall_z(10.4, -12.0, 12.0, wall_top, wainscot, trim_teal)
 
 	# Fake sunlit light shafts streaming inward through south corridor windows & classroom windows (Medium/High only)
 	_build_sunlight_shafts()
@@ -871,7 +982,7 @@ func _build_sunlight_shafts() -> void:
 	_school_interior_root.add_child(shaft_root)
 	_quality_fx_nodes.append(shaft_root)
 
-	# 4 angled sunbeams streaming from South corridor windows (-Z inward and slightly -X matching sun yaw)
+	# 4 angled sunbeams streaming from the south wing windows (-Z inward and slightly -X matching sun yaw)
 	var corr_windows := [-8.75, -3.45, 3.45, 8.75]
 	var corr_widths := [3.6, 3.3, 3.3, 3.6]
 	for i in range(corr_windows.size()):
@@ -880,7 +991,7 @@ func _build_sunlight_shafts() -> void:
 		pm.size = Vector2(corr_widths[i], 4.2)
 		beam.mesh = pm
 		beam.material_override = shaft_mat
-		beam.position = Vector3(corr_windows[i] - 0.55, 1.55, 3.55)
+		beam.position = Vector3(corr_windows[i] - 0.55, 1.55, 8.75)
 		beam.rotation_degrees = Vector3(-52.0, -14.0, 0.0)
 		beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		shaft_root.add_child(beam)
@@ -1119,7 +1230,7 @@ func _build_corridor_props() -> void:
 	_build_wall_clock(Vector3(0.0, 3.22, -3.33), 0.0, _school_interior_root)
 	_build_poster(Vector3(-2.65, 2.15, -3.34), 0.0, Color(0.13, 0.56, 0.46), "العلم نور", _school_interior_root)
 	_build_poster(Vector3(2.65, 2.15, -3.34), 0.0, Color(0.88, 0.52, 0.16), "ساحة الألعاب\nمن اليمين", _school_interior_root)
-	_build_poster(Vector3(-11.82, 2.55, 0.85), PI * 0.5, Color(0.84, 0.38, 0.26), "أنت بطل رفيق", _school_interior_root)
+	_build_poster(Vector3(11.82, 2.55, 7.8), -PI * 0.5, Color(0.84, 0.38, 0.26), "أنت بطل رفيق", _school_interior_root)
 
 	# Brushed metallic locker banks along north corridor flanks & west wall
 	_build_locker_bank(Vector3(-9.7, 0.0, -3.08), 0.0, 4, Color(0.10, 0.48, 0.44), Color(0.92, 0.68, 0.16), _school_interior_root)
@@ -1127,7 +1238,9 @@ func _build_corridor_props() -> void:
 	_build_locker_bank(Vector3(-11.55, 0.0, -1.2), PI * 0.5, 5, Color(0.12, 0.50, 0.45), Color(0.90, 0.66, 0.18), _school_interior_root)
 
 	_build_bench(Vector3(0.0, 0.0, -2.85), 0.0, _school_interior_root)
-	_build_trophy_shelf(Vector3(0.0, 0.0, 4.78), _school_interior_root)
+	# Honor board («لوحة الشرف») on the corridor's west end wall — a main wall
+	# every student passes, instead of floating behind the subject doors.
+	_build_trophy_shelf(Vector3(-11.62, 0.0, 1.6), _school_interior_root, PI * 0.5)
 
 	var corridor_plants: Array[Vector3] = [
 		Vector3(-3.65, 0.0, -2.95),
@@ -1135,16 +1248,16 @@ func _build_corridor_props() -> void:
 		Vector3(-11.0, 0.0, -2.95),
 		Vector3(11.1, 0.0, -2.65),
 		Vector3(11.1, 0.0, 3.85),
-		Vector3(-5.8, 0.0, 4.45),
-		Vector3(5.8, 0.0, 4.45),
+		Vector3(-11.2, 0.0, 9.85),
+		Vector3(11.2, 0.0, 9.85),
 	]
 	_build_potted_plant_batch(corridor_plants, _school_interior_root)
 
 
-func _build_trophy_shelf(pos: Vector3, visual_parent: Node3D = self) -> void:
+func _build_trophy_shelf(pos: Vector3, visual_parent: Node3D = self, yaw: float = PI) -> void:
 	var root := Node3D.new()
 	root.position = pos
-	root.rotation.y = PI
+	root.rotation.y = yaw
 	visual_parent.add_child(root)
 
 	var back_mat := _mat(Color(0.08, 0.36, 0.32), 0.62)
@@ -1199,7 +1312,8 @@ func _build_trophy_shelf(pos: Vector3, visual_parent: Node3D = self) -> void:
 	root.add_child(lbl)
 
 	_add_contact_shadow_at(pos + Vector3(0.0, 0.016, -0.10), Vector2(2.55, 0.85), visual_parent)
-	_add_collider_only(pos + Vector3(0.0, 1.05, 0.0), Vector3(2.35, 2.1, 0.56))
+	var shelf_col := Vector3(0.56, 2.1, 2.35) if absf(sin(yaw)) > 0.5 else Vector3(2.35, 2.1, 0.56)
+	_add_collider_only(pos + Vector3(0.0, 1.05, 0.0), shelf_col)
 
 
 func _build_classroom(
@@ -1304,6 +1418,76 @@ func _build_classroom(
 
 	var plant_x := center_x - 4.8 if idx == 0 else center_x + 4.8
 	_build_potted_plant_batch([Vector3(plant_x, 0.0, -11.9)], _school_interior_root)
+
+
+## The south classrooms wing behind the subject portal doors: a real,
+## enclosed, furnished classroom hall (board, teacher desk, student desks,
+## bookshelves) so every portal door opens onto an actual room — the same
+## construction language as the two north classrooms.
+func _build_south_wing() -> void:
+	var teal := Color(0.08, 0.48, 0.42)
+	var orange := Color(0.84, 0.38, 0.24)
+
+	# Woven rugs under the two desk rows
+	var rug_tex_a := _make_rug_texture(Color(0.13, 0.37, 0.34), Color(0.88, 0.69, 0.22), Color(0.19, 0.45, 0.41))
+	var rug_mat_a := StandardMaterial3D.new()
+	rug_mat_a.albedo_texture = rug_tex_a
+	rug_mat_a.roughness = 0.95
+	var rug_a := _box(Vector3(19.6, 0.022, 2.7), rug_mat_a)
+	rug_a.position = Vector3(0.0, 0.012, 5.75)
+	rug_a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_school_interior_root.add_child(rug_a)
+	var rug_tex_b := _make_rug_texture(Color(0.55, 0.30, 0.16), Color(0.92, 0.72, 0.24), Color(0.62, 0.38, 0.20))
+	var rug_mat_b := StandardMaterial3D.new()
+	rug_mat_b.albedo_texture = rug_tex_b
+	rug_mat_b.roughness = 0.95
+	var rug_b := _box(Vector3(19.6, 0.022, 2.7), rug_mat_b)
+	rug_b.position = Vector3(0.0, 0.012, 7.65)
+	rug_b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_school_interior_root.add_child(rug_b)
+
+	# Student desks in two rows, all facing the south board & teacher desk
+	var accents := [teal, orange]
+	var di := 0
+	for rz in [5.75, 7.65]:
+		for dx in [-8.6, -5.7, -2.9, 2.9, 5.7, 8.6]:
+			_build_student_desk_and_chair(Vector3(dx, 0.0, rz), accents[di % 2], _school_interior_root, PI)
+			di += 1
+
+	# Teacher desk at the south end, facing the class (-Z)
+	_build_teacher_desk(Vector3(0.0, 0.0, 9.35), teal, _school_interior_root, PI)
+
+	# Whiteboard on the south wall's solid center pillar, facing the class
+	var board_frame := _box(Vector3(2.72, 1.62, 0.08), _wood_dark_mat)
+	board_frame.position = Vector3(0.0, 2.22, 10.31)
+	board_frame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_school_interior_root.add_child(board_frame)
+	var board_face_mat := _mat(Color(0.97, 0.97, 0.94), 0.34)
+	var board_face := _box(Vector3(2.52, 1.42, 0.06), board_face_mat)
+	board_face.position = Vector3(0.0, 2.22, 10.27)
+	board_face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_school_interior_root.add_child(board_face)
+	var board_title := _make_label3d("فصول رفيق", _bold_font, 52, Color(0.10, 0.32, 0.30))
+	board_title.pixel_size = 0.0058
+	board_title.rotation.y = PI
+	board_title.position = Vector3(0.0, 2.52, 10.22)
+	_school_interior_root.add_child(board_title)
+	var board_line := _make_label3d("ادخل من أي باب مادة وابدأ أسئلة فصلك", _font, 36, Color(0.16, 0.22, 0.22))
+	board_line.pixel_size = 0.0046
+	board_line.width = 2.35 / board_line.pixel_size
+	board_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	board_line.rotation.y = PI
+	board_line.position = Vector3(0.0, 2.02, 10.22)
+	_school_interior_root.add_child(board_line)
+
+	# Bookshelves along both side walls of the wing
+	_build_bookshelf(Vector3(-11.5, 0.0, 6.2), PI * 0.5, _school_interior_root)
+	_build_bookshelf(Vector3(-11.5, 0.0, 8.9), PI * 0.5, _school_interior_root)
+	_build_bookshelf(Vector3(11.5, 0.0, 6.2), -PI * 0.5, _school_interior_root)
+	_build_bookshelf(Vector3(11.5, 0.0, 8.9), -PI * 0.5, _school_interior_root)
+
+	# Poster on the wing's west wall
+	_build_poster(Vector3(-11.82, 2.55, 7.8), PI * 0.5, Color(0.13, 0.56, 0.46), "اقرأ كل يوم", _school_interior_root)
 
 
 func _build_games_yard() -> void:
@@ -1440,7 +1624,7 @@ func _build_games_yard() -> void:
 	_build_fence_run(Vector3(12.2, 0.0, 18.8), Vector3(52.8, 0.0, 18.8), curb_mat, fence_teal, gold_mat, _yard_detail_root)
 	_build_fence_run(Vector3(52.8, 0.0, -17.8), Vector3(52.8, 0.0, 18.8), curb_mat, fence_teal, gold_mat, _yard_detail_root)
 	_build_fence_run(Vector3(12.15, 0.0, -17.8), Vector3(12.15, 0.0, -13.0), curb_mat, fence_teal, gold_mat, _yard_detail_root)
-	_build_fence_run(Vector3(12.15, 0.0, 5.2), Vector3(12.15, 0.0, 18.8), curb_mat, fence_teal, gold_mat, _yard_detail_root)
+	_build_fence_run(Vector3(12.15, 0.0, 10.4), Vector3(12.15, 0.0, 18.8), curb_mat, fence_teal, gold_mat, _yard_detail_root)
 
 	# 8. Kickable Soccer Ball
 	soccer_ball = SoccerBall.new()
@@ -1761,9 +1945,10 @@ func _build_fence_run(p_start: Vector3, p_end: Vector3, curb_mat: Material, rail
 	add_child(sb)
 
 
-func _build_student_desk_and_chair(pos: Vector3, accent: Color, visual_parent: Node3D = self) -> void:
+func _build_student_desk_and_chair(pos: Vector3, accent: Color, visual_parent: Node3D = self, yaw: float = 0.0) -> void:
 	var root := Node3D.new()
 	root.position = pos
+	root.rotation.y = yaw
 	visual_parent.add_child(root)
 
 	var metal := _mat(Color(0.24, 0.30, 0.38), 0.36)
@@ -1835,14 +2020,16 @@ func _build_student_desk_and_chair(pos: Vector3, accent: Color, visual_parent: N
 	cleg_mmi.material_override = metal
 	root.add_child(cleg_mmi)
 
-	_add_contact_shadow_at(pos + Vector3(0.0, 0.015, 0.22), Vector2(1.42, 1.48), visual_parent)
-	_add_collider_only(pos + Vector3(0.0, 0.5, 0.22), Vector3(1.24, 1.0, 1.32))
+	var desk_off := Vector3(0.0, 0.0, 0.22).rotated(Vector3.UP, yaw)
+	_add_contact_shadow_at(pos + Vector3(desk_off.x, 0.015, desk_off.z), Vector2(1.42, 1.48), visual_parent)
+	_add_collider_only(pos + Vector3(desk_off.x, 0.5, desk_off.z), Vector3(1.24, 1.0, 1.32))
 
 
-func _build_teacher_desk(pos: Vector3, accent: Color, visual_parent: Node3D = self) -> void:
+func _build_teacher_desk(pos: Vector3, accent: Color, visual_parent: Node3D = self, yaw: float = 0.0) -> void:
 	var panel := _mat(accent, 0.48)
 	var root := Node3D.new()
 	root.position = pos
+	root.rotation.y = yaw
 	visual_parent.add_child(root)
 
 	var top := _box(Vector3(1.65, 0.10, 0.82), _wood_dark_mat)
@@ -2186,7 +2373,10 @@ func _make_label3d(txt: String, fnt: Font, fsize: int, col: Color) -> Label3D:
 	lbl.text_direction = TextServer.DIRECTION_RTL
 	lbl.language = "ar"
 	lbl.shaded = false
-	lbl.double_sided = true
+	# Single-sided: text can never be read mirrored from behind a sign —
+	# from the back a label is simply not rendered (root fix for the
+	# «كتابة معكوسة من ورا» complaint on every world label).
+	lbl.double_sided = false
 	return lbl
 
 

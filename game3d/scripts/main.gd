@@ -1207,6 +1207,51 @@ func _poll_demo_qa_command() -> void:
 			_player.orbit_pitch = -0.15
 			_player.snap_camera()
 			_world.update_zone_visibility(_player.position.x)
+		"south_wing":
+			if not _started:
+				_on_start_pressed()
+			_exit_aim_mode()
+			_hud.close_question_modal()
+			_hud.close_station_modal()
+			_hud.close_settings_modal()
+			_player.position = Vector3(0.0, 0.05, 8.9)
+			_player.velocity = Vector3.ZERO
+			_player.set_facing_yaw(PI)
+			_player.set_in_yard(false)
+			_player.orbit_yaw = 0.0
+			_player.orbit_pitch = -0.10
+			_player.snap_camera()
+			_world.update_zone_visibility(_player.position.x)
+		"south_board":
+			if not _started:
+				_on_start_pressed()
+			_exit_aim_mode()
+			_hud.close_question_modal()
+			_hud.close_station_modal()
+			_hud.close_settings_modal()
+			_player.position = Vector3(0.0, 0.05, 6.2)
+			_player.velocity = Vector3.ZERO
+			_player.set_facing_yaw(0.0)
+			_player.set_in_yard(false)
+			_player.orbit_yaw = PI
+			_player.orbit_pitch = -0.10
+			_player.snap_camera()
+			_world.update_zone_visibility(_player.position.x)
+		"honor_board":
+			if not _started:
+				_on_start_pressed()
+			_exit_aim_mode()
+			_hud.close_question_modal()
+			_hud.close_station_modal()
+			_hud.close_settings_modal()
+			_player.position = Vector3(-8.2, 0.05, 1.6)
+			_player.velocity = Vector3.ZERO
+			_player.set_facing_yaw(-PI * 0.5)
+			_player.set_in_yard(false)
+			_player.orbit_yaw = PI * 0.5
+			_player.orbit_pitch = -0.10
+			_player.snap_camera()
+			_world.update_zone_visibility(_player.position.x)
 		"corridor_exit":
 			if not _started:
 				_on_start_pressed()
