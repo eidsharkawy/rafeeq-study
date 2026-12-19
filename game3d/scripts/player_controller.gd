@@ -433,6 +433,16 @@ func _update_camera(delta: float) -> void:
 	_spring_arm.spring_length = lerpf(_spring_arm.spring_length, _target_spring_len, minf(1.0, delta * spring_rate))
 	if _camera:
 		_camera.fov = lerpf(_camera.fov, _target_fov, minf(1.0, delta * 6.5))
+	# When a wall/board fully compresses the spring arm, the camera lands
+	# inside the character's head (documented clip bug). Fade the model out
+	# while the camera is very close, restore it when it pulls back.
+	if _model_root:
+		var cam_dist := _spring_arm.get_hit_length()
+		var too_close := cam_dist > 0.0 and cam_dist < 0.85
+		if _model_root.visible == too_close:
+			_model_root.visible = not too_close
+		if _name_label and student_name != "":
+			_name_label.visible = not too_close and not _aim_mode
 
 
 func _build_collider() -> void:

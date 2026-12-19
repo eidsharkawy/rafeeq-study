@@ -597,11 +597,16 @@ func _build_aim_layer() -> void:
 	# Top Arabic RTL Question Banner (sits cleanly under top bar)
 	_aim_banner = PanelContainer.new()
 	_aim_banner.add_theme_stylebox_override(&"panel", _pill_style(Color(0.06, 0.30, 0.27, 0.93), GOLD, 2, 18))
-	_aim_banner.anchor_left = 0.5
-	_aim_banner.anchor_right = 0.5
+	# Full-width banner with side margins: a long Arabic question wraps inside
+	# the screen instead of overflowing/clipping at the edges (the old
+	# center-anchored auto-width banner could grow past the viewport).
+	_aim_banner.anchor_left = 0.0
+	_aim_banner.anchor_right = 1.0
 	_aim_banner.anchor_top = 0.0
 	_aim_banner.anchor_bottom = 0.0
-	_aim_banner.offset_top = 60.0
+	_aim_banner.offset_left = 14.0
+	_aim_banner.offset_right = -14.0
+	_aim_banner.offset_top = 56.0
 	_aim_layer.add_child(_aim_banner)
 
 	var bvb := VBoxContainer.new()
@@ -638,7 +643,7 @@ func _build_aim_layer() -> void:
 	close_x.pressed.connect(func() -> void: aim_close_pressed.emit())
 	header.add_child(close_x)
 
-	_aim_prompt_lbl = _make_label("", _bold_font, 20, Color.WHITE)
+	_aim_prompt_lbl = _make_label("", _bold_font, 25, Color.WHITE)
 	_aim_prompt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_aim_prompt_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bvb.add_child(_aim_prompt_lbl)
@@ -704,8 +709,11 @@ func _build_aim_layer() -> void:
 	# Aim Feedback Panel (anchored lower-center so celebrating 3D target remains visible above!)
 	_aim_feedback_panel = PanelContainer.new()
 	_aim_feedback_panel.add_theme_stylebox_override(&"panel", _pill_style(CREAM, GOLD, 3, 20))
-	_aim_feedback_panel.anchor_left = 0.5
-	_aim_feedback_panel.anchor_right = 0.5
+	# Full-width with margins so long explanations wrap on-screen.
+	_aim_feedback_panel.anchor_left = 0.0
+	_aim_feedback_panel.anchor_right = 1.0
+	_aim_feedback_panel.offset_left = 14.0
+	_aim_feedback_panel.offset_right = -14.0
 	_aim_feedback_panel.anchor_top = 1.0
 	_aim_feedback_panel.anchor_bottom = 1.0
 	_aim_feedback_panel.visible = false
@@ -720,7 +728,7 @@ func _build_aim_layer() -> void:
 	_aim_feedback_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fvb.add_child(_aim_feedback_title)
 
-	_aim_feedback_exp = _make_label("", _font, 15, INK)
+	_aim_feedback_exp = _make_label("", _font, 17, INK)
 	_aim_feedback_exp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_aim_feedback_exp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fvb.add_child(_aim_feedback_exp)
@@ -1140,7 +1148,7 @@ func _build_question_modal() -> void:
 	_q_loading_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body_vb.add_child(_q_loading_lbl)
 
-	_q_prompt_lbl = _make_label("", _bold_font, 20, INK)
+	_q_prompt_lbl = _make_label("", _bold_font, 22, INK)
 	_q_prompt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_q_prompt_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body_vb.add_child(_q_prompt_lbl)
@@ -1158,7 +1166,7 @@ func _build_question_modal() -> void:
 	_q_feedback_title = _make_label("", _bold_font, 17, INK)
 	_q_feedback_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fb_vb.add_child(_q_feedback_title)
-	_q_feedback_exp = _make_label("", _font, 15, INK)
+	_q_feedback_exp = _make_label("", _font, 17, INK)
 	_q_feedback_exp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fb_vb.add_child(_q_feedback_exp)
 

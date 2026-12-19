@@ -12,6 +12,9 @@ export const GAME3D_MAX_SUBJECTS = Number.POSITIVE_INFINITY;
 export interface GameSubject {
   id: string;
   name: string;
+  color: string;
+  icon: string;
+  subjectType: string;
 }
 
 export interface GoldenSubject {
@@ -178,6 +181,9 @@ export function gameSubjectsForChild(childId: string): GameSubject[] {
   return subjects.map((s) => ({
     id: s.id,
     name: s.name,
+    color: s.color || "",
+    icon: s.icon || "",
+    subjectType: s.subject_type || "other",
   }));
 }
 

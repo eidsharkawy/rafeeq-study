@@ -121,6 +121,9 @@ var _school_interior_root: Node3D
 var _yard_detail_root: Node3D
 var _door_sign_labels: Array[Label3D] = []
 var _board_title_labels: Array[Label3D] = []
+var _board_line_labels: Array = [] # per classroom: [line1 Label3D, line2 Label3D]
+var subject_portals: Array[Dictionary] = []
+var _portal_roots: Array[Node3D] = []
 var _clouds: Array[Node3D] = []
 var _font: Font
 var _bold_font: Font
@@ -294,8 +297,133 @@ func apply_subjects(subjects: Array) -> void:
 			_door_sign_labels[i].text = s_name
 		if i < _board_title_labels.size():
 			_board_title_labels[i].text = s_name
+		if i < _board_line_labels.size():
+			_set_board_lines(i, s_name)
 		if i < teachers.size():
 			teachers[i].set_subject(s_id, s_name)
+	_build_subject_portals(subjects)
+
+
+## Point one physical classroom at a specific subject (used by the corridor
+## subject portals): door sign, board title/lines and the teacher all switch
+## to that subject, so its questions are asked here and only its questions.
+func set_classroom_subject(idx: int, s_id: String, s_name: String) -> void:
+	if idx < _door_sign_labels.size():
+		_door_sign_labels[idx].text = s_name
+	if idx < _board_title_labels.size():
+		_board_title_labels[idx].text = s_name
+	_set_board_lines(idx, s_name)
+	if idx < teachers.size():
+		teachers[idx].set_subject(s_id, s_name)
+
+
+func _set_board_lines(idx: int, s_name: String) -> void:
+	if idx < 0 or idx >= _board_line_labels.size():
+		return
+	var lines: Array = _board_line_labels[idx]
+	if lines.size() >= 2:
+		(lines[0] as Label3D).text = "أهلًا بكم في فصل %s" % s_name
+		(lines[1] as Label3D).text = "قرّب من الأستاذ واضغط E لبدء أسئلة المادة"
+
+
+const PORTAL_FALLBACK_COLORS := [
+	Color(0.08, 0.48, 0.42), Color(0.84, 0.38, 0.24), Color(0.15, 0.34, 0.85),
+	Color(0.62, 0.30, 0.85), Color(0.85, 0.55, 0.10), Color(0.10, 0.55, 0.70),
+	Color(0.75, 0.25, 0.45), Color(0.30, 0.55, 0.20), Color(0.45, 0.35, 0.85),
+	Color(0.85, 0.35, 0.55), Color(0.20, 0.60, 0.55), Color(0.55, 0.45, 0.15),
+]
+
+## Freestanding subject portal doors along the corridor south side: one per
+## subject the student actually has (from the session payload), each with a
+## big readable sign. Interacting (handled in main.gd) points classroom 1 at
+## that subject and starts its questions there.
+func _build_subject_portals(subjects: Array) -> void:
+	for r in _portal_roots:
+		if is_instance_valid(r):
+			r.queue_free()
+	_portal_roots.clear()
+	subject_portals.clear()
+
+	var usable: Array[Dictionary] = []
+	for s in subjects:
+		if typeof(s) == TYPE_DICTIONARY:
+			var d: Dictionary = s
+			if str(d.get("name", "")).strip_edges() != "":
+				usable.append(d)
+	var n := mini(usable.size(), 14)
+	if n == 0:
+		return
+	var spacing := minf(2.5, 20.0 / float(maxi(n, 1)))
+	var start_x := -float(n - 1) * spacing * 0.5
+	var gold := _mat(Color(0.95, 0.76, 0.18), 0.30)
+	gold.metallic = 0.40
+	var frame_mat := _mat(Color(0.36, 0.24, 0.14), 0.60)
+
+	for i in range(n):
+		var d: Dictionary = usable[i]
+		var s_name := str(d.get("name", "")).strip_edges()
+		var s_id := str(d.get("id", ""))
+		var col: Color = PORTAL_FALLBACK_COLORS[i % PORTAL_FALLBACK_COLORS.size()]
+		var hex := str(d.get("color", "")).strip_edges()
+		if hex != "" and Color.html_is_valid(hex.trim_prefix("#")):
+			col = Color.html(hex)
+		var x := start_x + float(i) * spacing
+		var root := Node3D.new()
+		root.position = Vector3(x, 0.0, 3.15)
+		_school_interior_root.add_child(root)
+		_portal_roots.append(root)
+
+		var panel := _box(Vector3(1.55, 2.30, 0.10), _mat(col, 0.50))
+		panel.position = Vector3(0.0, 1.17, 0.0)
+		panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(panel)
+		for px in [-0.92, 0.92]:
+			var post := _box(Vector3(0.18, 2.62, 0.16), frame_mat)
+			post.position = Vector3(px, 1.31, 0.0)
+			post.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(post)
+		var lintel := _box(Vector3(2.02, 0.20, 0.16), frame_mat)
+		lintel.position = Vector3(0.0, 2.68, 0.0)
+		lintel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(lintel)
+		var trim := _box(Vector3(2.02, 0.07, 0.18), gold)
+		trim.position = Vector3(0.0, 2.52, 0.0)
+		trim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(trim)
+
+		var sign_bg := _box(Vector3(2.06, 0.58, 0.08), _mat(col.darkened(0.25), 0.45))
+		sign_bg.position = Vector3(0.0, 3.14, -0.02)
+		sign_bg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(sign_bg)
+		var sign := _make_label3d(s_name, _bold_font, 54, Color(1.0, 0.99, 0.95))
+		sign.pixel_size = 0.0062
+		sign.width = 2.0 / sign.pixel_size
+		sign.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		sign.position = Vector3(0.0, 3.14, -0.10)
+		root.add_child(sign)
+
+		var hint := _make_label3d("اضغط E", _bold_font, 44, Color(1.0, 0.99, 0.95))
+		hint.pixel_size = 0.0056
+		hint.position = Vector3(0.0, 0.62, -0.09)
+		root.add_child(hint)
+
+		var body := StaticBody3D.new()
+		body.collision_layer = 1
+		body.collision_mask = 0
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(1.95, 2.5, 0.35)
+		cs.shape = bs
+		cs.position = Vector3(0.0, 1.25, 0.0)
+		body.add_child(cs)
+		root.add_child(body)
+
+		subject_portals.append({
+			"pos": Vector3(x, 0.0, 3.15),
+			"id": s_id,
+			"name": s_name,
+			"color": col,
+		})
 
 
 func _init_shared_procedural_textures() -> void:
@@ -878,6 +1006,7 @@ func _build_doors_and_signs() -> void:
 		_school_interior_root.add_child(border)
 
 		var lbl := _make_label3d(cfg["fallback"], _bold_font, 52, Color(1.0, 0.99, 0.95))
+		lbl.pixel_size = 0.0058
 		lbl.position = Vector3(dx, 2.94, -3.26)
 		_school_interior_root.add_child(lbl)
 		_door_sign_labels.append(lbl)
@@ -1056,17 +1185,26 @@ func _build_classroom(
 	_school_interior_root.add_child(board_header)
 
 	var board_title := _make_label3d(fallback_title, _bold_font, 52, Color(1.0, 0.99, 0.96))
+	board_title.pixel_size = 0.0058
 	board_title.position = Vector3(board_x, 2.99, -12.72)
 	_school_interior_root.add_child(board_title)
 	_board_title_labels.append(board_title)
 
-	var line_mat_a := _mat(theme_color.lightened(0.22), 0.55)
-	var line_mat_b := _mat(accent_color, 0.55)
-	for li in range(3):
-		var bar := _box(Vector3(2.3 - float(li) * 0.42, 0.055, 0.02), line_mat_a if li % 2 == 0 else line_mat_b)
-		bar.position = Vector3(board_x + 0.35, 2.52 - float(li) * 0.24, -12.75)
-		bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_school_interior_root.add_child(bar)
+	# Real readable board text (was 3 decorative placeholder bars): a welcome
+	# line + how-to-play line, updated per subject by apply_subjects /
+	# set_classroom_subject. Dark ink on the white board, no glow wash-out.
+	var board_lines: Array[Label3D] = []
+	for li in range(2):
+		var bl := _make_label3d(
+			"أهلًا بكم في الفصل" if li == 0 else "قرّب من الأستاذ واضغط E لبدء الأسئلة",
+			_bold_font, 40, Color(0.07, 0.24, 0.23))
+		bl.pixel_size = 0.0048
+		bl.outline_size = 3
+		bl.outline_modulate = Color(1.0, 1.0, 1.0, 0.85)
+		bl.position = Vector3(board_x, 2.42 - float(li) * 0.34, -12.72)
+		_school_interior_root.add_child(bl)
+		board_lines.append(bl)
+	_board_line_labels.append(board_lines)
 
 	var tray_mat := _mat(Color(0.76, 0.78, 0.80), 0.32)
 	tray_mat.metallic = 0.35

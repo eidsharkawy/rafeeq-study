@@ -228,8 +228,20 @@ describe("game3d server helpers (XP + subjects)", () => {
     const subjects = gameSubjectsForChild(childId);
     // All 10 grade subjects (plus any foundation subjects) — nothing capped.
     expect(subjects.length).toBeGreaterThanOrEqual(10);
-    expect(subjects).toContainEqual({ id: "subj-game3d-1", name: "مادة 1" });
-    expect(subjects).toContainEqual({ id: "subj-game3d-10", name: "مادة 10" });
+    expect(subjects).toContainEqual({
+      id: "subj-game3d-1",
+      name: "مادة 1",
+      color: "#146B5E",
+      icon: "book",
+      subjectType: "science",
+    });
+    expect(subjects).toContainEqual({
+      id: "subj-game3d-10",
+      name: "مادة 10",
+      color: "#146B5E",
+      icon: "book",
+      subjectType: "science",
+    });
   });
 });
 
