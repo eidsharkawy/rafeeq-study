@@ -655,6 +655,94 @@ class Api {
     await postJson2('/api/children/select', {'childId': childId});
   }
 
+
+  // ---------- الدفعة ٢: امتحانات/كويزات/واجب ----------
+
+  /// POST multipart (رفع صور الواجب / تصحيح بصور) — نفس الكوكيز.
+  Future<Map<String, dynamic>> postMultipart(
+    String path, {
+    Map<String, String> fields = const {},
+    List<http.MultipartFile> files = const [],
+  }) async {
+    await _loadCookies();
+    final req = http.MultipartRequest('POST', _u(path));
+    req.headers.addAll(_headers());
+    req.fields.addAll(fields);
+    req.files.addAll(files);
+    final streamed = await _client.send(req);
+    final res = await http.Response.fromStream(streamed);
+    _absorbCookies(res);
+    final data = _decode(res);
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw ApiException(res.statusCode, data['error']?.toString());
+    }
+    return data;
+  }
+
+  /// طابور إرسال الامتحان عند انقطاع النت: بنحفظ (examId + الإجابات +
+  /// نفس submission_key بتاع الويب `exam-submit-<id>`) في
+  /// SharedPreferences، وإعادة المحاولة بنفس المفتاح آمنة — السيرفر
+  /// بيرجع النتيجة الأولى ومفيش XP مكرر (idempotency خادمي).
+  /// ملحوظة: التنظيف التلقائي الكامل للطابور عند رجوع النت لسه في
+  /// دفعة الأوفلاين (٦)؛ هنا إعادة المحاولة يدوية من شاشة الامتحانات.
+  static const String _outboxKey = 'exam_outbox_v1';
+
+  Future<List<Map<String, dynamic>>> pendingExamSubmits() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_outboxKey);
+    if (raw == null) return [];
+    try {
+      final list = jsonDecode(raw);
+      if (list is List) {
+        return list
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  Future<void> _saveOutbox(List<Map<String, dynamic>> items) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_outboxKey, jsonEncode(items));
+  }
+
+  Future<void> queueExamSubmit(
+      String examId, Map<String, dynamic> answers, String key) async {
+    final items = await pendingExamSubmits();
+    items.removeWhere((e) => e['examId'] == examId);
+    items.add({'examId': examId, 'answers': answers, 'submission_key': key});
+    await _saveOutbox(items);
+  }
+
+  Future<void> dropExamSubmit(String examId) async {
+    final items = await pendingExamSubmits();
+    items.removeWhere((e) => e['examId'] == examId);
+    await _saveOutbox(items);
+  }
+
+  /// تسليم امتحان تجريبي/محاكي: نجاح = بيرجع رد السيرفر، فشل شبكة =
+  /// بيتحط في الطابور وبيرمي ApiException(0).
+  Future<Map<String, dynamic>> submitExam(
+      String examId, Map<String, dynamic> answers, String key) async {
+    try {
+      final data = await postJson2('/api/learn/exam/$examId', {
+        'answers': answers,
+        'submission_key': key,
+      });
+      await dropExamSubmit(examId);
+      return data;
+    } on ApiException catch (e) {
+      if (e.statusCode >= 400 && e.statusCode < 500) rethrow;
+      await queueExamSubmit(examId, answers, key);
+      throw ApiException(0, 'مفيش نت — اتحفظ التسليم وهنبعتة أول ما ترجع');
+    } catch (_) {
+      await queueExamSubmit(examId, answers, key);
+      throw ApiException(0, 'مفيش نت — اتحفظ التسليم وهنبعتة أول ما ترجع');
+    }
+  }
+
   String get apiBase => base;
 }
 

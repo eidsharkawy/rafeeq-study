@@ -7,6 +7,10 @@ import '../subject_names.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'challenges.dart';
+import 'exams.dart';
+import 'homework.dart';
+import 'parent_quizzes_student.dart';
+import 'saturday_focus.dart';
 import 'focus.dart';
 import 'history.dart';
 import 'honor.dart';
@@ -1053,6 +1057,77 @@ class ProfileTab extends StatelessWidget {
             subtitle: 'مهام النهارده في خطتك وتقدم كل مهمة',
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => PlanScreen(api: api)),
+            ),
+          ),
+          _menuCard(
+            context,
+            icon: Icons.assignment_turned_in_rounded,
+            color: RafiqTokens.plum,
+            title: 'الامتحانات والمحاكاة',
+            subtitle: 'امتحان تجريبي بوقت، محاكي كامل بشهادة، وورقة إجابة',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => ExamSetupScreen(api: api)),
+            ),
+          ),
+          _menuCard(
+            context,
+            icon: Icons.fact_check_rounded,
+            color: RafiqTokens.cobalt,
+            title: 'محاكي كامل',
+            subtitle: 'ورقة امتحان كاملة بمؤقت واحد وشهادة',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                  builder: (_) => ExamSetupScreen(api: api, simulator: true)),
+            ),
+          ),
+          _menuCard(
+            context,
+            icon: Icons.quiz_rounded,
+            color: RafiqTokens.teal,
+            title: 'اختبارات ولي الأمر',
+            subtitle: 'اختبارات اتبعتت لك — حلّها قبل الموعد (فيها أسئلة صورة الواجب المعتمدة)',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => StudentQuizzesScreen(api: api)),
+            ),
+          ),
+          _menuCard(
+            context,
+            icon: Icons.calendar_month_rounded,
+            color: RafiqTokens.terracotta,
+            title: 'اختبار السبت',
+            subtitle: 'اختبار قصير من دفتر أخطاء الأسبوع',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => SaturdayTestScreen(api: api)),
+            ),
+          ),
+          _menuCard(
+            context,
+            icon: Icons.note_alt_rounded,
+            color: RafiqTokens.terracotta,
+            title: 'حل الواجب',
+            subtitle: 'صوّر الواجب وحلّه مع رفيق أو لوحدك واكتب على الصفحة',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => HomeworkListScreen(api: api)),
+            ),
+          ),
+          _menuCard(
+            context,
+            icon: Icons.nightlight_rounded,
+            color: RafiqTokens.cobalt,
+            title: 'وضع امتحان الغد',
+            subtitle: 'خطة الليلة المركزة من أضعف نقاطك',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => ExamTomorrowScreen(api: api)),
+            ),
+          ),
+          _menuCard(
+            context,
+            icon: Icons.center_focus_strong_rounded,
+            color: RafiqTokens.plum,
+            title: 'مراجعة مركزة',
+            subtitle: 'مراجعة على نقاط الضعف بس',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => FocusReviewScreen(api: api)),
             ),
           ),
           _menuCard(
