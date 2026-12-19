@@ -1,6 +1,8 @@
+import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../subject_names.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'quiz.dart';
@@ -112,7 +114,8 @@ class SubjectsTab extends StatefulWidget {
 }
 
 class _SubjectsTabState extends State<SubjectsTab> {
-  late Future<({List<Map<String, dynamic>> folders, Map<String, dynamic>? game})>
+  late Future<
+          ({List<Map<String, dynamic>> folders, Map<String, dynamic>? game})>
       _future;
 
   @override
@@ -211,13 +214,14 @@ class _SubjectsTabState extends State<SubjectsTab> {
                             MediaQuery.of(context).size.width >= 840
                                 ? 340
                                 : 260,
-                        mainAxisExtent: 118,
+                        mainAxisExtent: 152,
                         crossAxisSpacing: RafiqTokens.s3,
                         mainAxisSpacing: RafiqTokens.s3,
                       ),
                       delegate: SliverChildBuilderDelegate(
-                        (context, i) => _SubjectCard(
+                        (context, i) => SubjectCard(
                           folder: roots[i],
+                          subjectRoot: true,
                           onTap: () => _openFolder(roots[i]),
                         ),
                         childCount: roots.length,
@@ -411,17 +415,31 @@ class _SubjectsTabState extends State<SubjectsTab> {
   }
 }
 
-class _SubjectCard extends StatelessWidget {
-  const _SubjectCard({required this.folder, required this.onTap});
+/// كارت مجلد/مادة. في وضع [subjectRoot] (كروت مواد الرئيسية) العنوان
+/// الرئيسي هو الاسم المختصر للمادة واسم الكتاب سطر ثانوي تحته، وفي
+/// شجرة المجلدات العنوان هو اسم المجلد نفسه. العنوان في الحالتين
+/// AutoSize: بيلف لحد سطرين وبيصغّر الخط تلقائيًا بدل القص الفوري.
+class SubjectCard extends StatelessWidget {
+  const SubjectCard({
+    super.key,
+    required this.folder,
+    required this.onTap,
+    this.subjectRoot = false,
+  });
 
   final Map<String, dynamic> folder;
   final VoidCallback onTap;
+  final bool subjectRoot;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final style = subjectStyle(folder['subject_type']?.toString());
+    final title = subjectRoot
+        ? subjectShortName(folder)
+        : folder['name']?.toString() ?? '';
+    final rawBookLine = subjectRoot ? subjectBookLine(folder) : null;
     final qCount = (folder['questions_count'] as num?)?.toInt() ?? 0;
     final wCount = (folder['words_count'] as num?)?.toInt() ?? 0;
     final mastered = (folder['mastered_words_count'] as num?)?.toInt() ?? 0;
@@ -439,62 +457,90 @@ class _SubjectCard extends StatelessWidget {
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(RafiqTokens.s4),
-            child: Row(
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    gradient: style.gradient,
-                    borderRadius: BorderRadius.circular(RafiqTokens.rSm + 2),
-                    boxShadow:
-                        RafiqTokens.softShadow(style.color, opacity: 0.3),
-                  ),
-                  child: Icon(style.icon, color: Colors.white, size: 27),
-                ),
-                const SizedBox(width: RafiqTokens.s3),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        folder['name']?.toString() ?? '',
-                        style: theme.textTheme.titleMedium,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                // سطر الكتاب بيظهر بس لو الكارت عريض كفاية إنه يتشاف منه
+                // جزء مفيد؛ في الكروت الضيقة (جوال) بيبقى مجرد قص مزعج
+                // والاسم الكامل موجود جوه صفحة المادة نفسها.
+                final bookLine =
+                    constraints.maxWidth >= 190 ? rawBookLine : null;
+                return Row(
+                  children: [
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        gradient: style.gradient,
+                        borderRadius:
+                            BorderRadius.circular(RafiqTokens.rSm + 2),
+                        boxShadow:
+                            RafiqTokens.softShadow(style.color, opacity: 0.3),
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        [
-                          if (qCount > 0) '$qCount سؤال',
-                          if (wCount > 0) '$wCount كلمة',
-                        ].join(' • '),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurface.withOpacity(0.6),
-                        ),
-                      ),
-                      if (wCount > 0) ...[
-                        const SizedBox(height: RafiqTokens.s2),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(99),
-                          child: LinearProgressIndicator(
-                            value: progress,
-                            minHeight: 6,
-                            backgroundColor: style.color.withOpacity(0.15),
-                            valueColor: AlwaysStoppedAnimation(style.color),
+                      child: Icon(style.icon, color: Colors.white, size: 27),
+                    ),
+                    const SizedBox(width: RafiqTokens.s3),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          AutoSizeText(
+                            title,
+                            style: theme.textTheme.titleMedium,
+                            maxLines: 2,
+                            minFontSize: 12,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  size: 16,
-                  color: theme.colorScheme.onSurface.withOpacity(0.35),
-                ),
-              ],
+                          if (bookLine != null) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              bookLine,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                fontSize: 12,
+                                color: theme.colorScheme.onSurface
+                                    .withOpacity(0.55),
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                          const SizedBox(height: 3),
+                          AutoSizeText(
+                            [
+                              if (qCount > 0) '$qCount سؤال',
+                              if (wCount > 0) '$wCount كلمة',
+                            ].join(' • '),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color:
+                                  theme.colorScheme.onSurface.withOpacity(0.6),
+                            ),
+                            maxLines: 2,
+                            minFontSize: 10,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          if (wCount > 0) ...[
+                            const SizedBox(height: RafiqTokens.s2),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(99),
+                              child: LinearProgressIndicator(
+                                value: progress,
+                                minHeight: 6,
+                                backgroundColor: style.color.withOpacity(0.15),
+                                valueColor: AlwaysStoppedAnimation(style.color),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      size: 16,
+                      color: theme.colorScheme.onSurface.withOpacity(0.35),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ),
@@ -615,8 +661,7 @@ class _FolderScreenState extends State<FolderScreen> {
                               builder: (_) => QuizScreen(
                                 api: widget.api,
                                 folderId: widget.folder['id'].toString(),
-                                title:
-                                    widget.folder['name']?.toString() ?? '',
+                                title: widget.folder['name']?.toString() ?? '',
                                 preloaded: questions,
                               ),
                             ),
@@ -633,7 +678,7 @@ class _FolderScreenState extends State<FolderScreen> {
               for (final child in children)
                 Padding(
                   padding: const EdgeInsets.only(bottom: RafiqTokens.s3),
-                  child: _SubjectCard(
+                  child: SubjectCard(
                     folder: child,
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(
@@ -717,9 +762,8 @@ class ProfileTab extends StatelessWidget {
               return Container(
                 padding: const EdgeInsets.symmetric(vertical: RafiqTokens.s5),
                 decoration: BoxDecoration(
-                  color: dark
-                      ? RafiqTokens.surfaceDark
-                      : RafiqTokens.surfaceLight,
+                  color:
+                      dark ? RafiqTokens.surfaceDark : RafiqTokens.surfaceLight,
                   borderRadius: BorderRadius.circular(RafiqTokens.rMd),
                   boxShadow: RafiqTokens.cardShadow(dark),
                 ),
