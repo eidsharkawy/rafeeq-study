@@ -1,0 +1,23 @@
+name: rafiq_flutter
+description: "رفيق المذاكرة — عميل Flutter (مرحلة الأساس): بيكلم نفس APIs رفيق اللايف بدون أي تغيير في الباك إند."
+publish_to: "none"
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.2
+  just_audio: ^0.9.42
+  shared_preferences: ^2.3.2
+  google_fonts: ^6.2.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
