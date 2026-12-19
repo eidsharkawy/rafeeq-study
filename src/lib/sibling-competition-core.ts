@@ -26,7 +26,11 @@ import { listeningCompetitionBonus } from "./summary-audio-listen-core";
  *                           activity yet never enters the denominator as
  *                           a zero and drags the score down in the
  *                           morning; finished days with no activity stay
- *                           zero; all 6 once Thursday ends)
+ *                           zero; all 6 once Thursday ends. Sole
+ *                           exception: on Saturday itself the one elapsed
+ *                           day stays in the denominator with its 0
+ *                           points — the score is 0 either way, and the
+ *                           denominator must never reach 0)
  *
  * The daily cap is the target itself: answering beyond it adds nothing
  * (only better accuracy still helps), so grinding cannot buy the week.
@@ -218,7 +222,13 @@ export function scoreChildWeek(
   // Today is still unfinished: it joins the denominator only when the
   // child already has counted activity today. Otherwise yesterday's
   // score stands all morning instead of dropping by a phantom zero.
-  if (elapsed > 0) {
+  // The exclusion never drops the denominator below 1: at week start
+  // (Saturday, the only elapsed day IS today) there is no earlier score
+  // to protect, the day's points are 0 either way, and a 0 denominator
+  // would make the week's mean undefined (0/0 = NaN) for any consumer
+  // averaging over elapsed_days. This matches the "1 on Saturday"
+  // contract below and honorBoard's own Math.max(1, …) elapsed.
+  if (elapsed > 1) {
     const last = days[elapsed - 1];
     if (last.day === todayDay && last.answered <= 0 && (last.listeningXp || 0) <= 0) {
       elapsed -= 1;

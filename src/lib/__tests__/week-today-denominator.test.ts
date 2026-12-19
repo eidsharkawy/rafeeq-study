@@ -43,3 +43,54 @@ describe("unfinished today never drags the week score down", () => {
     expect(w.score).toBe(50);
   });
 });
+
+describe("week-start boundary: the denominator never reaches 0 (Saturday NaN regression)", () => {
+  // Week of Sat 2026-12-19 .. Thu 2026-12-24, Friday 2026-12-25; goal 20.
+  const SAT = "2026-12-19";
+
+  it("Saturday morning, child with no activity at all: elapsed_days stays 1, score 0 and finite", () => {
+    const w = scoreChildWeek("idle", "الصف الثاني الإعدادي", SAT, [], 1, 20, SAT);
+    expect(w.elapsed_days).toBe(1);
+    expect(w.score).toBe(0);
+    expect(Number.isFinite(w.score)).toBe(true);
+    // The invariant every consumer relies on: score is the mean of the
+    // first elapsed_days day-points — with elapsed_days = 0 this mean
+    // was 0/0 = NaN and poisoned the sibling-competition server test
+    // (and any consumer averaging over elapsed_days) every Saturday.
+    const pts = w.days.slice(0, w.elapsed_days).map((d) => d.points);
+    expect(w.score).toBeCloseTo(pts.reduce((s, x) => s + x, 0) / w.elapsed_days, 1);
+  });
+
+  it("Saturday with solving activity: today counts in full", () => {
+    const w = scoreChildWeek("active", "الصف الثاني الإعدادي", SAT, [act(SAT, 20, 18)], 1, 20, SAT);
+    expect(w.elapsed_days).toBe(1);
+    expect(w.score).toBe(90);
+  });
+
+  it("Saturday listening-only counts as activity, elapsed stays 1, score is the listening bonus", () => {
+    const w = scoreChildWeek("listener", "الصف الثاني الإعدادي", SAT,
+      [{ day: SAT, answered: 0, correct: 0, sets: 0, listeningXp: 20 }], 1, 20, SAT);
+    expect(w.elapsed_days).toBe(1);
+    expect(w.score).toBe(10);
+    expect(Number.isFinite(w.score)).toBe(true);
+  });
+
+  it("Sunday morning: inactive today excluded, Saturday's score stands alone", () => {
+    const w = scoreChildWeek("x", "الصف الرابع الابتدائي", SAT, [act(SAT, 20, 20)], 2, 20, "2026-12-20");
+    expect(w.elapsed_days).toBe(1);
+    expect(w.score).toBe(100);
+  });
+
+  it("no activity all week, seen on Thursday: finished days are zero, score 0 and finite", () => {
+    const w = scoreChildWeek("idle", "الصف الثاني الإعدادي", SAT, [], 6, 20, "2026-12-24");
+    expect(w.score).toBe(0);
+    expect(Number.isFinite(w.score)).toBe(true);
+    expect(w.elapsed_days).toBeGreaterThanOrEqual(1);
+  });
+
+  it("Friday (week finished): all six days in the denominator, no-activity child scores 0", () => {
+    const w = scoreChildWeek("idle", "الصف الثاني الإعدادي", SAT, [], 6, 20, "2026-12-25");
+    expect(w.elapsed_days).toBe(6);
+    expect(w.score).toBe(0);
+  });
+});
