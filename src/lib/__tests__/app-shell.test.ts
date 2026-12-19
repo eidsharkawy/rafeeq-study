@@ -36,7 +36,7 @@ describe("tablet/desktop app shell", () => {
     for (const label of ["بنك الأخطاء", "خطة المذاكرة", "مؤقت التركيز", "تحدي اليوم", "سجلي", "اللعبة 3D"]) {
       expect(shell).toContain(label);
     }
-    for (const href of ["/mistakes", "/exam-plan", "/focus-timer", "/challenges", "/my-history", "/game3d-golden/"]) {
+    for (const href of ["/mistakes", "/exam-plan", "/focus-timer", "/challenges", "/my-history", "/game3d/"]) {
       expect(shell).toContain(href);
     }
     expect(shell).not.toContain("school-world");

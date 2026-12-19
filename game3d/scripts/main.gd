@@ -28,6 +28,7 @@ var _nearest_teacher: TeacherNPC = null
 var _active_teacher: TeacherNPC = null
 var _nearest_portal: Dictionary = {}
 const PORTAL_INTERACT_DIST := 3.1
+const PORTAL_ENTER_DIST := 1.15
 var _nearest_station: GameStation = null
 var _active_station: GameStation = null
 var _active_question_id: String = ""
@@ -242,6 +243,8 @@ func _process(delta: float) -> void:
 	for door in _world.doors:
 		door.update_proximity(p_pos, delta)
 
+	_world.update_portal_doors(p_pos, delta)
+
 	if _world.soccer_ball:
 		_world.soccer_ball.update_ball(p_pos, _player.velocity, delta)
 
@@ -274,13 +277,19 @@ func _process(delta: float) -> void:
 			best_p_dist = pd
 			_nearest_portal = portal
 
+	# Stepping through an open portal doorway takes the player into that
+	# subject's classroom — same destination as pressing E at the door.
+	if _started and not _aim_active and not _overlay_open and not _hud.is_any_modal_open() \
+			and not _nearest_portal.is_empty() and best_p_dist < PORTAL_ENTER_DIST:
+		_start_portal_subject(_nearest_portal)
+
 	if _aim_active:
 		_update_aim_mode(delta)
 	elif _started and not _hud.is_any_modal_open() and not _overlay_open:
 		if _nearest_station != null:
 			_hud.set_interaction_prompt("اضغط E أو «تفاعل» للعب «%s»" % _nearest_station.title_ar)
 		elif not _nearest_portal.is_empty():
-			_hud.set_interaction_prompt("اضغط E أو «تفاعل» لبدء أسئلة «%s»" % str(_nearest_portal.get("name", "")))
+			_hud.set_interaction_prompt("ادخل فصل «%s» — اقترب من الباب أو اضغط E" % str(_nearest_portal.get("name", "")))
 		elif _nearest_teacher != null:
 			var subj_part := (" (%s)" % _nearest_teacher.subject_name) if _nearest_teacher.subject_name != "" else ""
 			_hud.set_interaction_prompt("اضغط E أو «تفاعل» للتحدث مع %s%s" % [_nearest_teacher.teacher_name, subj_part])
@@ -1097,6 +1106,8 @@ func _update_demo_qa_stats(delta: float) -> void:
 		"stationCount": _world.stations.size(),
 		"portals": _world.subject_portals.map(func(p: Dictionary) -> String: return str(p.get("name", ""))),
 		"nearestPortal": str(_nearest_portal.get("name", "")),
+		"portalOpenCount": _world.get_open_portal_count(),
+		"playerPos": { "x": snappedf(_player.global_position.x, 0.01), "y": snappedf(_player.global_position.y, 0.01), "z": snappedf(_player.global_position.z, 0.01) },
 		"teacherSubjects": _world.teachers.map(func(t: TeacherNPC) -> String: return t.subject_name),
 		"inYard": _player.global_position.x > 12.15,
 		"schoolInteriorVisible": _world.school_interior_visible,
@@ -1127,6 +1138,55 @@ func _poll_demo_qa_command() -> void:
 			_exit_aim_mode()
 			if not _world.subject_portals.is_empty():
 				_start_portal_subject(_world.subject_portals[_world.subject_portals.size() - 1])
+		"goto_portal_first":
+			if not _started:
+				_on_start_pressed()
+			_exit_aim_mode()
+			_hud.close_question_modal()
+			_hud.close_station_modal()
+			_hud.close_settings_modal()
+			if not _world.subject_portals.is_empty():
+				var pp: Vector3 = _world.subject_portals[0]["pos"]
+				_player.position = Vector3(pp.x, 0.05, pp.z - 1.7)
+				_player.velocity = Vector3.ZERO
+				_player.set_facing_yaw(0.0)
+				_player.set_in_yard(false)
+				_player.orbit_yaw = PI
+				_player.orbit_pitch = -0.10
+				_player.snap_camera()
+				_world.update_zone_visibility(_player.position.x)
+		"goto_portal_last":
+			if not _started:
+				_on_start_pressed()
+			_exit_aim_mode()
+			_hud.close_question_modal()
+			_hud.close_station_modal()
+			_hud.close_settings_modal()
+			if not _world.subject_portals.is_empty():
+				var lp: Vector3 = _world.subject_portals[_world.subject_portals.size() - 1]["pos"]
+				_player.position = Vector3(lp.x, 0.05, lp.z - 1.7)
+				_player.velocity = Vector3.ZERO
+				_player.set_facing_yaw(0.0)
+				_player.set_in_yard(false)
+				_player.orbit_yaw = PI
+				_player.orbit_pitch = -0.10
+				_player.snap_camera()
+				_world.update_zone_visibility(_player.position.x)
+		"goto_classroom_door":
+			if not _started:
+				_on_start_pressed()
+			_exit_aim_mode()
+			_hud.close_question_modal()
+			_hud.close_station_modal()
+			_hud.close_settings_modal()
+			_player.position = Vector3(-5.0, 0.05, -5.6)
+			_player.velocity = Vector3.ZERO
+			_player.set_facing_yaw(0.0)
+			_player.set_in_yard(false)
+			_player.orbit_yaw = PI
+			_player.orbit_pitch = -0.10
+			_player.snap_camera()
+			_world.update_zone_visibility(_player.position.x)
 		"set_quality_low":
 			_settings.set_quality(SettingsManager.Quality.LOW, false)
 		"set_quality_medium":

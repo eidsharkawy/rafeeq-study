@@ -124,6 +124,7 @@ var _board_title_labels: Array[Label3D] = []
 var _board_line_labels: Array = [] # per classroom: [line1 Label3D, line2 Label3D]
 var subject_portals: Array[Dictionary] = []
 var _portal_roots: Array[Node3D] = []
+var _portal_door_states: Array[Dictionary] = [] # per portal: {pivot, angle, target}
 var _clouds: Array[Node3D] = []
 var _font: Font
 var _bold_font: Font
@@ -335,13 +336,15 @@ const PORTAL_FALLBACK_COLORS := [
 
 ## Freestanding subject portal doors along the corridor south side: one per
 ## subject the student actually has (from the session payload), each with a
-## big readable sign. Interacting (handled in main.gd) points classroom 1 at
-## that subject and starts its questions there.
+## big readable sign and a real hinged leaf that swings open as the player
+## approaches. Stepping through (or pressing E, handled in main.gd) takes
+## the player into the physical classroom, re-pointed at that subject.
 func _build_subject_portals(subjects: Array) -> void:
 	for r in _portal_roots:
 		if is_instance_valid(r):
 			r.queue_free()
 	_portal_roots.clear()
+	_portal_door_states.clear()
 	subject_portals.clear()
 
 	var usable: Array[Dictionary] = []
@@ -373,10 +376,31 @@ func _build_subject_portals(subjects: Array) -> void:
 		_school_interior_root.add_child(root)
 		_portal_roots.append(root)
 
+		# Hinged leaf on a left-side pivot: swings inward (away from the
+		# player) when approached — a real door, not a solid slab.
+		var pivot := Node3D.new()
+		pivot.position = Vector3(-0.80, 0.0, 0.0)
+		root.add_child(pivot)
+		var leaf := Node3D.new()
+		pivot.add_child(leaf)
 		var panel := _box(Vector3(1.55, 2.30, 0.10), _mat(col, 0.50))
-		panel.position = Vector3(0.0, 1.17, 0.0)
+		panel.position = Vector3(0.80, 1.17, 0.0)
 		panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(panel)
+		leaf.add_child(panel)
+		var handle := _box(Vector3(0.16, 0.05, 0.06), gold)
+		handle.position = Vector3(1.42, 1.08, -0.09)
+		handle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		leaf.add_child(handle)
+		var leaf_body := AnimatableBody3D.new()
+		leaf_body.sync_to_physics = false
+		var leaf_cs := CollisionShape3D.new()
+		var leaf_bs := BoxShape3D.new()
+		leaf_bs.size = Vector3(1.55, 2.30, 0.12)
+		leaf_cs.shape = leaf_bs
+		leaf_cs.position = Vector3(0.80, 1.17, 0.0)
+		leaf_body.add_child(leaf_cs)
+		leaf.add_child(leaf_body)
+		_portal_door_states.append({"pivot": pivot, "angle": 0.0, "target": 0.0})
 		for px in [-0.92, 0.92]:
 			var post := _box(Vector3(0.18, 2.62, 0.16), frame_mat)
 			post.position = Vector3(px, 1.31, 0.0)
@@ -395,28 +419,30 @@ func _build_subject_portals(subjects: Array) -> void:
 		sign_bg.position = Vector3(0.0, 3.14, -0.02)
 		sign_bg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(sign_bg)
+		# Sign faces the corridor (player side, -Z): Label3D's front is +Z by
+		# default, so rotate PI or the player reads mirrored text off the
+		# double-sided back. A twin label faces +Z for the return view.
 		var sign := _make_label3d(s_name, _bold_font, 54, Color(1.0, 0.99, 0.95))
 		sign.pixel_size = 0.0062
 		sign.width = 2.0 / sign.pixel_size
 		sign.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		sign.rotation.y = PI
 		sign.position = Vector3(0.0, 3.14, -0.10)
 		root.add_child(sign)
+		var sign_back := _make_label3d(s_name, _bold_font, 54, Color(1.0, 0.99, 0.95))
+		sign_back.pixel_size = 0.0062
+		sign_back.width = 2.0 / sign_back.pixel_size
+		sign_back.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		sign_back.position = Vector3(0.0, 3.14, 0.08)
+		root.add_child(sign_back)
 
-		var hint := _make_label3d("اضغط E", _bold_font, 44, Color(1.0, 0.99, 0.95))
+		# «ادخل الفصل» rides on the leaf itself (front face toward the
+		# player) so it swings away with the door as it opens.
+		var hint := _make_label3d("ادخل الفصل", _bold_font, 44, Color(1.0, 0.99, 0.95))
 		hint.pixel_size = 0.0056
-		hint.position = Vector3(0.0, 0.62, -0.09)
-		root.add_child(hint)
-
-		var body := StaticBody3D.new()
-		body.collision_layer = 1
-		body.collision_mask = 0
-		var cs := CollisionShape3D.new()
-		var bs := BoxShape3D.new()
-		bs.size = Vector3(1.95, 2.5, 0.35)
-		cs.shape = bs
-		cs.position = Vector3(0.0, 1.25, 0.0)
-		body.add_child(cs)
-		root.add_child(body)
+		hint.rotation.y = PI
+		hint.position = Vector3(0.80, 0.62, -0.09)
+		leaf.add_child(hint)
 
 		subject_portals.append({
 			"pos": Vector3(x, 0.0, 3.15),
@@ -424,6 +450,30 @@ func _build_subject_portals(subjects: Array) -> void:
 			"name": s_name,
 			"color": col,
 		})
+
+
+## Swing portal leaves open while the player is near one, closed otherwise.
+## Negative angle swings the leaf inward (+Z, away from the corridor player),
+## the same convention as SchoolDoor.
+func update_portal_doors(player_pos: Vector3, delta: float) -> void:
+	for i in range(mini(_portal_door_states.size(), subject_portals.size())):
+		var st: Dictionary = _portal_door_states[i]
+		var pivot: Node3D = st.get("pivot")
+		if pivot == null or not is_instance_valid(pivot):
+			continue
+		var pp: Vector3 = subject_portals[i]["pos"]
+		var dist := Vector2(pp.x - player_pos.x, pp.z - player_pos.z).length()
+		st["target"] = -1.85 if dist < 3.1 else 0.0
+		st["angle"] = lerpf(float(st["angle"]), float(st["target"]), minf(1.0, delta * 5.8))
+		pivot.rotation.y = float(st["angle"])
+
+
+func get_open_portal_count() -> int:
+	var c := 0
+	for st in _portal_door_states:
+		if float(st.get("angle", 0.0)) < -1.2:
+			c += 1
+	return c
 
 
 func _init_shared_procedural_textures() -> void:
