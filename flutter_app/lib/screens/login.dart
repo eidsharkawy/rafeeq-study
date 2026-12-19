@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'parent.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.api, required this.onLoggedIn});
@@ -91,7 +92,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Container(
+                      GestureDetector(
+                        onLongPress: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => ParentGateScreen(api: widget.api),
+                          ),
+                        ),
+                        child: Container(
                         width: 96,
                         height: 96,
                         decoration: BoxDecoration(
@@ -106,6 +113,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           Icons.school_rounded,
                           color: Colors.white,
                           size: 50,
+                        ),
                         ),
                       ),
                       const SizedBox(height: RafiqTokens.s5),
@@ -208,6 +216,17 @@ class _LoginScreenState extends State<LoginScreen> {
                               icon: Icons.login_rounded,
                               busy: _busy,
                               onPressed: _busy ? null : _submit,
+                            ),
+                            const SizedBox(height: RafiqTokens.s3),
+                            TextButton.icon(
+                              icon: const Icon(Icons.family_restroom_rounded),
+                              label: const Text('دخول ولي الأمر'),
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      ParentGateScreen(api: widget.api),
+                                ),
+                              ),
                             ),
                           ],
                         ),

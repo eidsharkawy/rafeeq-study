@@ -27,10 +27,10 @@
 | شاشة السؤال (تصحيح خادمي + شرح بعد الإجابة + اسمع السؤال بصوت Phonon) | `src/app/play/[folderId]/[mode]/page.tsx` + `src/components/learn/*` | اتنقل | `screens/quiz.dart` + `screens/session_parts.dart` (just_audio) |
 | الوضع الليلي (تصميم داكن بيتبع نظام الجهاز) | `src/app/styles/dark-mode.css` + زرار الوضع الليلي في `AppShell` | اتنقل | `theme.dart` فيه ثيم فاتح وداكن مصمم، و`ThemeMode.system` في `main.dart` |
 | حسابي (أفاتار/الاسم/الصف + نقاطي/مستواي/أيام متتالية + تسجيل الخروج) | تبويب «حسابي» / صفحة الطالب | اتنقل | موجود منه نسخة أساسية في `ProfileTab` (`screens/home.dart`) والدفعة الحالية بتوسّعه |
-| دخول ولي الأمر بـGoogle | `src/app/api/auth/google/*` + `StudentLoginGate` | لسه | الدخول الحالي في Flutter للطالب بس |
-| دخول ولي الأمر بـPIN (٥ محاولات غلط = قفل ١٥ دقيقة) | `src/components/parent/PinGate.tsx` | لسه | |
-| اختيار/تبديل الطفل (children select + تبديل الطفل من الشل) | `src/app/api/children/select/route.ts` + `AppShell` | لسه | Flutter بيدخل طالب واحد بس |
-| دخول ولي الأمر المخفي (ضغطة طويلة على اللوجو في شاشة دخول الطالب) | `StudentLoginGate.tsx` (pressTimer → /parent) | لسه | سلوك صغير مقصود عشان الأولاد |
+| دخول ولي الأمر بـGoogle | `src/app/api/auth/google/*` + `StudentLoginGate` | اتنقل (تحقق جزئي) | دفعة ولي الأمر ١ (2026-12-19): زرار في `ParentGateScreen` بيفتح `/api/auth/google/start` اللايف (googleAuthConfigured=true حيًا) — رجوع OAuth بيتم على السيرفر زي الويب؛ التحقق بحساب فعلي لسه (محتاج حساب المالك) |
+| دخول ولي الأمر بـPIN (٥ محاولات غلط = قفل ١٥ دقيقة) | `src/components/parent/PinGate.tsx` | اتنقل (تحقق جزئي) | دفعة ولي الأمر ١: `ParentGateScreen` (login + setup أول مرة) على `POST /api/auth/parent` — اتحقق حيًا من شكل الرد ورفض PIN غلط برسالة السيرفر العربية؛ الدخول الناجح بحساب فعلي لسه (PIN المالك مش متاح للفحص الآلي) |
+| اختيار/تبديل الطفل (children select + تبديل الطفل من الشل) | `src/app/api/children/select/route.ts` + `AppShell` | اتنقل (تحقق جزئي) | دفعة ولي الأمر ١: شريط أطفال في اللوحة + `POST /api/children/select` وكل تبويب بيتحمّل ببيانات الطفل النشط |
+| دخول ولي الأمر المخفي (ضغطة طويلة على اللوجو في شاشة دخول الطالب) | `StudentLoginGate.tsx` (pressTimer → /parent) | اتنقل (تحقق جزئي) | دفعة ولي الأمر ١: ضغطة طويلة على لوجو شاشة دخول الطالب بتفتح بوابة ولي الأمر + زرار ظاهر «دخول ولي الأمر» كمان |
 | رابط دخول المعلم من شاشة الدخول (يظهر لما علم المعلمين والفصول يشتغل) | `StudentLoginGate.tsx` + `src/app/teacher/page.tsx` | لسه | مربوط بعلم teacherClasses |
 | حذف الحساب (صفحة + API) | `src/app/delete-account/page.tsx` + `src/app/api/auth/delete-account/route.ts` | لسه | مطلوب لسياسات المتاجر كمان |
 | صفحات قانونية: الخصوصية والشروط | `src/app/privacy/page.tsx` + `src/app/terms/page.tsx` + `LegalFooter` | لسه | |
@@ -194,33 +194,33 @@
 
 | البند | مكانه في الويب | الحالة | ملحوظة |
 |---|---|---|---|
-| ملخص اليوم (عمل إيه/ضعيف في إيه/محتاج إيه + لوحة ذكية) | تبويب summary: `ParentSummaryTab` + `SmartDashboard` | لسه | أول شاشة ولي الأمر |
-| هدف اليوم القابل للتعديل لكل طفل | `DailyGoalEditor` + `src/lib/daily-goal.ts` | لسه | |
-| رؤى الأداء (insights + perf insights) | `ParentInsightsCards` + `PerfInsightsCard` + `src/app/api/parent/insights/*` | لسه | |
-| التقرير الصوتي الأسبوعي لولي الأمر | `VoiceReportPlayer` + `src/app/api/parent/voice-report/*` | لسه | صوت Phonon |
-| كروت Wow لولي الأمر (مكافآت/مفاجآت) | `WowParentCard` + `src/app/api/parent/wow/route.ts` | لسه | |
-| المجلدات والمحتوى (إدارة المواد والدروس والكتب + فاصل الكتب BookSplitter) | تبويب folders: `FoldersManagerTab` + `BookSplitterPanel` | لسه | |
-| إدارة الترمات والأرشفة (ترم ١/٢ + زرار بدء الترم الثاني + أرشفة من غير حذف) | `TermsManagerCard` + تبويب folders + `src/app/api/parent/terms/route.ts` | لسه | الأرشفة بتخفي من المواد والمكتبة والبحث والمهام وبنك الأخطاء واللعبة |
-| استيراد ذكي AI Studio (PDF/صور → دروس وأسئلة + رفع كتاب + تقسيمه) | تبويب ai: `AiStudioTab` + `SourceImporter` + `src/app/api/ai/*` | لسه | فيه توليد أسئلة وصوت وفيديو |
-| مسح بالكاميرا (Camera scan/upload) | `src/components/CameraPagesUpload.tsx` + `src/app/api/camera/scan/route.ts` | لسه | |
-| تقرير تقدم الطفل | تبويب report: `ProgressReportTab` | لسه | |
-| تقرير الأسبوع + صفحة طباعة التقرير الأسبوعي | تبويب weekly: `WeeklyParentReport` + `/parent/weekly-report-print` | لسه | |
-| الواجبات (متابعة واعتماد) | تبويب homework: `HomeworkTab` | لسه | |
-| أسئلة من صورة الواجب باعتماد ولي الأمر قبل ما توصل للطفل | `HomeworkPhotoQuestions` + `parent-quizzes/homework-photo/approve` | لسه | الصورة مش بتتخزن |
-| جدول المذاكرة (خطة ولي الأمر) | تبويب plan: `StudyPlanTab` (ورا علم studyPlan) | لسه | |
-| اختبارات الأولاد (إنشاء + نتائج + طباعة) | تبويب quizzes: `ParentQuizzesTab` (ورا علم parentQuizzes) | لسه | |
-| إدارة الأطفال (إضافة/تعديل: الصف، النوع/تاريخ الميلاد، الشخصية) | تبويب children: `ChildrenManagerTab` + `ChildProfileFields` | لسه | |
-| الإعدادات والنسخ الاحتياطي (نسخ احتياطي + أجهزة Push + لكنة نطق الإنجليزية + حسابات) | تبويب settings: `SettingsTab` + `src/app/api/backup/route.ts` | لسه | |
-| فصلي عند ولي الأمر (إشعار انضمام/سحب/حظر إعادة انضمام) | `ParentClassesCard` + `src/app/api/parent/classes/route.ts` | لسه | الإشعار جوه اللوحة بس (مفيش push لسه) |
-| شهادات الأولاد عند ولي الأمر | `CertificatesParentCard` + `src/app/api/parent/certificates/route.ts` | لسه | |
-| اختبارات تجريبية عند ولي الأمر (Mock Exams) | `MockExamsCard` + `src/app/api/parent/mock-exams/route.ts` | لسه | |
-| كروت Next Ten / Ten More لولي الأمر (مؤشرات إضافية) | `NextTenParentCard` + `TenMoreParentCard` | لسه | |
-| خطة إجازة نص السنة عند ولي الأمر | `MidyearBreakParentCard` | لسه | |
-| كلمات اليوم عند ولي الأمر | `WordsOfTheDayParentCard` | لسه | |
-| مسابقة الإخوات عند ولي الأمر | `src/app/api/parent/sibling-competition/route.ts` | لسه | |
-| بلاغات الأخطاء/المحتوى (للمالك بس) | تبويب reports: `ReportsTab` + `VerifyReport` | لسه | يشمل تقرير التحقق من المحتوى |
-| إدارة المستخدمين/أولياء الأمور (للمالك بس) | تبويب admin: `AdminParentsTab` + `src/app/api/admin/parents/*` | لسه | |
-| تقرير المالك الأسبوعي | `src/app/api/owner/weekly-report/route.ts` | لسه | API من غير شاشة طالب |
+| ملخص اليوم (عمل إيه/ضعيف في إيه/محتاج إيه + لوحة ذكية) | تبويب summary: `ParentSummaryTab` + `SmartDashboard` | اتنقل (تحقق جزئي) | أول شاشة ولي الأمر — تبويب summary في `screens/parent.dart`: smart-dashboard + gamification — أرقام الأسبوع /١٠٠ منفصلة التسمية عن نقاط التحدي وXP |
+| هدف اليوم القابل للتعديل لكل طفل | `DailyGoalEditor` + `src/lib/daily-goal.ts` | اتنقل (تحقق جزئي) | — `DailyGoalEditor` مكافئ في تبويب summary: نوع (XP/أسئلة) + قيمة + حفظ `POST /api/gamification {action:goal}` |
+| رؤى الأداء (insights + perf insights) | `ParentInsightsCards` + `PerfInsightsCard` + `src/app/api/parent/insights/*` | اتنقل (تحقق جزئي) | — كروت في summary من `/api/parent/insights` و`/api/parent/perf-insights` |
+| التقرير الصوتي الأسبوعي لولي الأمر | `VoiceReportPlayer` + `src/app/api/parent/voice-report/*` | اتنقل (تحقق جزئي) | صوت Phonon — تشغيل من summary: `/api/parent/voice-report` + audio بصوت Phonon (ready/pending زي الويب) |
+| كروت Wow لولي الأمر (مكافآت/مفاجآت) | `WowParentCard` + `src/app/api/parent/wow/route.ts` | اتنقل (تحقق جزئي) | — كارت في summary من `/api/parent/wow` |
+| المجلدات والمحتوى (إدارة المواد والدروس والكتب + فاصل الكتب BookSplitter) | تبويب folders: `FoldersManagerTab` + `BookSplitterPanel` | اتنقل (تحقق جزئي) | — تبويب folders: مواد وكتب + تعيين ترم مجلد/كتاب — **BookSplitter نفسه لسه**: تقسيم كتاب مرفوع محتاج رافع ملفات Flutter ومتحققش منه |
+| إدارة الترمات والأرشفة (ترم ١/٢ + زرار بدء الترم الثاني + أرشفة من غير حذف) | `TermsManagerCard` + تبويب folders + `src/app/api/parent/terms/route.ts` | اتنقل (تحقق جزئي) | الأرشفة بتخفي من المواد والمكتبة والبحث والمهام وبنك الأخطاء واللعبة — تبويب folders: start-second-term + show-first-term + revert-term على `/api/parent/terms` — أرشفة من غير حذف |
+| استيراد ذكي AI Studio (PDF/صور → دروس وأسئلة + رفع كتاب + تقسيمه) | تبويب ai: `AiStudioTab` + `SourceImporter` + `src/app/api/ai/*` | لسه | فيه توليد أسئلة وصوت وفيديو — **فضلت لسه (دفعة ولي الأمر ١)**: محتاجة file_picker/camera plugins في Flutter ومتحققش منها بحساب فعلي؛ الـAPIs جاهزة من غير باك إند جديد، وتبويب AI في اللوحة بيشرح ده وبيفتح استوديو الويب |
+| مسح بالكاميرا (Camera scan/upload) | `src/components/CameraPagesUpload.tsx` + `src/app/api/camera/scan/route.ts` | لسه | **فضلت لسه (دفعة ولي الأمر ١)**: محتاجة camera/image_picker plugins ومتحققش منها على جهاز فعلي؛ الـAPI جاهز من غير باك إند جديد |
+| تقرير تقدم الطفل | تبويب report: `ProgressReportTab` | اتنقل (تحقق جزئي) | — تبويب report من `/api/reports/weekly` + `weekly-subjects` |
+| تقرير الأسبوع + صفحة طباعة التقرير الأسبوعي | تبويب weekly: `WeeklyParentReport` + `/parent/weekly-report-print` | اتنقل (تحقق جزئي) | — تبويب weekly + زرار بيفتح صفحة الطباعة اللايف `/parent/weekly-report-print` |
+| الواجبات (متابعة واعتماد) | تبويب homework: `HomeworkTab` | اتنقل (تحقق جزئي) | — تبويب homework: قائمة `/api/homework` + اعتماد/فحص `POST /api/homework/{id}/check` |
+| أسئلة من صورة الواجب باعتماد ولي الأمر قبل ما توصل للطفل | `HomeworkPhotoQuestions` + `parent-quizzes/homework-photo/approve` | اتنقل (تحقق جزئي) | الصورة مش بتتخزن — قسم في تبويب homework: `/api/parent-quizzes/homework-photo` + اعتماد من `homework-photo/approve` |
+| جدول المذاكرة (خطة ولي الأمر) | تبويب plan: `StudyPlanTab` (ورا علم studyPlan) | اتنقل (تحقق جزئي) | — تبويب plan ورا علم studyPlanEnabled زي الويب — عرض `/api/study-plan?childId` (إضافة/تعديل بنود الخطة التفصيلي لسه) |
+| اختبارات الأولاد (إنشاء + نتائج + طباعة) | تبويب quizzes: `ParentQuizzesTab` (ورا علم parentQuizzes) | اتنقل (تحقق جزئي) | — تبويب quizzes ورا علم parentQuizzesEnabled: قائمة + إنشاء بسيط (سؤال نصي) + طباعة من صفحة الويب اللايف — محرر الأسئلة الكامل لسه |
+| إدارة الأطفال (إضافة/تعديل: الصف، النوع/تاريخ الميلاد، الشخصية) | تبويب children: `ChildrenManagerTab` + `ChildProfileFields` | اتنقل (تحقق جزئي) | — تبويب children: إضافة وتعديل (اسم/صف/نوع/تاريخ ميلاد) على `/api/children` و`PATCH /api/children/{id}` — محرر الشخصية عند الطفل نفسه (اتنقل قبل كده) |
+| الإعدادات والنسخ الاحتياطي (نسخ احتياطي + أجهزة Push + لكنة نطق الإنجليزية + حسابات) | تبويب settings: `SettingsTab` + `src/app/api/backup/route.ts` | اتنقل (تحقق جزئي) | — تبويب settings: لكنة `PATCH /api/settings` + تنزيل `/api/backup` + عرض أجهزة `/api/push` |
+| فصلي عند ولي الأمر (إشعار انضمام/سحب/حظر إعادة انضمام) | `ParentClassesCard` + `src/app/api/parent/classes/route.ts` | اتنقل (تحقق جزئي) | الإشعار جوه اللوحة بس (مفيش push لسه) — كارت في تبويب «المزيد» من `/api/parent/classes` (عرض — إجراءات الإشعارات التفصيلية لسه) |
+| شهادات الأولاد عند ولي الأمر | `CertificatesParentCard` + `src/app/api/parent/certificates/route.ts` | اتنقل (تحقق جزئي) | — كارت في «المزيد» من `/api/parent/certificates` |
+| اختبارات تجريبية عند ولي الأمر (Mock Exams) | `MockExamsCard` + `src/app/api/parent/mock-exams/route.ts` | اتنقل (تحقق جزئي) | — كارت في «المزيد» من `/api/parent/mock-exams` |
+| كروت Next Ten / Ten More لولي الأمر (مؤشرات إضافية) | `NextTenParentCard` + `TenMoreParentCard` | اتنقل (تحقق جزئي) | — كروت في «المزيد» من `/api/parent/next-ten` و`/api/parent/ten-more` |
+| خطة إجازة نص السنة عند ولي الأمر | `MidyearBreakParentCard` | اتنقل (تحقق جزئي) | — كارت في «المزيد» من `/api/parent/midyear-break` |
+| كلمات اليوم عند ولي الأمر | `WordsOfTheDayParentCard` | اتنقل (تحقق جزئي) | — كارت في «المزيد» من `/api/parent/words-of-the-day` |
+| مسابقة الإخوات عند ولي الأمر | `src/app/api/parent/sibling-competition/route.ts` | اتنقل (تحقق جزئي) | — كارت في «المزيد» من `/api/parent/sibling-competition` |
+| بلاغات الأخطاء/المحتوى (للمالك بس) | تبويب reports: `ReportsTab` + `VerifyReport` | اتنقل (تحقق جزئي) | يشمل تقرير التحقق من المحتوى — تبويب reports للمالك بس: `/api/content-reports` + تقرير التحقق `/api/verify/report` (عرض — إجراءات الحل/الرفض لسه) |
+| إدارة المستخدمين/أولياء الأمور (للمالك بس) | تبويب admin: `AdminParentsTab` + `src/app/api/admin/parents/*` | اتنقل (تحقق جزئي) | — تبويب admin للمالك بس: عرض `/api/admin/parents` (إجراءات التفعيل/التعطيل لسه) |
+| تقرير المالك الأسبوعي | `src/app/api/owner/weekly-report/route.ts` | اتنقل (تحقق جزئي) | API من غير شاشة طالب — قسم في تبويب admin من `/api/owner/weekly-report` |
 
 ## ١١) المعلم والفصول والمدارس (كله ورا علم teacherClasses — مقفول حاليًا)
 
@@ -249,7 +249,8 @@
 
 ---
 
-**إجمالي البنود الموثقة: 172 بند** — التوزيع: **25 اتنقل، 0 في الدفعة الحالية، 147 لسه**
+**إجمالي البنود الموثقة: 172 بند** — التوزيع: **25 اتنقل (متحقق كامل)، 29 اتنقل (تحقق جزئي)، 118 لسه**
+(دفعة ولي الأمر ١ — 2026-12-19: ٤ بنود من قسم ١ «دخول PIN/Google/اختيار الطفل/الدخول المخفي» و٢٥ بند من قسم ١٠ اتنقلت كودًا في `flutter_app/lib/screens/parent.dart` مع اختبارات وحدة وتحليل نضيف ومعاينة لايف، لكن التحقق بحساب ولي أمر فعلي (دخول ناجح + تعديل هدف وحفظه) لسه معلّق على PIN/Google المالك — عشان كده حالتها «اتنقل (تحقق جزئي)» مش «اتنقل» الكاملة. بندا AI Studio ومسح الكاميرا فضلوا «لسه» بأسباب صريحة جنبهم.)
 (تحديث الدفعة الثالثة 2026-12-19: بنود الدفعة الـ12 كلها اتنقلت — تقدمي/خريطة المستويات،
 سجلي، إعدادات الطالب والبيانات ومحرر الشخصية، الثيمات والوضع الليلي، روابط سجلي/اختيار كتبي،
 خطة المذاكرة، مؤقت التركيز، تحدي اليوم، لوحة الشرف وتحدي العيلة — وانضم ليهم بندا
