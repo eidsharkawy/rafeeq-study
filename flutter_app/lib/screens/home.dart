@@ -5,7 +5,10 @@ import '../api.dart';
 import '../subject_names.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'library.dart';
+import 'mistakes.dart';
 import 'quiz.dart';
+import 'review.dart';
 
 /// الهيكل الرئيسي بعد الدخول: bottom nav على العروض الضيقة،
 /// وnavigation rail من 840px — تجربة لمس أصلية حسب العرض.
@@ -33,6 +36,9 @@ class _HomeShellState extends State<HomeShell> {
     final wide = MediaQuery.of(context).size.width >= 840;
     final pages = [
       SubjectsTab(api: widget.api, student: widget.student),
+      LibraryTab(api: widget.api),
+      ReviewTab(api: widget.api),
+      MistakesTab(api: widget.api),
       ProfileTab(
         api: widget.api,
         student: widget.student,
@@ -67,6 +73,21 @@ class _HomeShellState extends State<HomeShell> {
                   label: Text('الرئيسية'),
                 ),
                 NavigationRailDestination(
+                  icon: Icon(Icons.menu_book_outlined),
+                  selectedIcon: Icon(Icons.menu_book_rounded),
+                  label: Text('المكتبة'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.today_outlined),
+                  selectedIcon: Icon(Icons.today_rounded),
+                  label: Text('مراجعة اليوم'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.fact_check_outlined),
+                  selectedIcon: Icon(Icons.fact_check_rounded),
+                  label: Text('بنك الأخطاء'),
+                ),
+                NavigationRailDestination(
                   icon: Icon(Icons.person_outline_rounded),
                   selectedIcon: Icon(Icons.person_rounded),
                   label: Text('حسابي'),
@@ -89,6 +110,21 @@ class _HomeShellState extends State<HomeShell> {
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home_rounded),
             label: 'الرئيسية',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.menu_book_outlined),
+            selectedIcon: Icon(Icons.menu_book_rounded),
+            label: 'المكتبة',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.today_outlined),
+            selectedIcon: Icon(Icons.today_rounded),
+            label: 'مراجعة اليوم',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.fact_check_outlined),
+            selectedIcon: Icon(Icons.fact_check_rounded),
+            label: 'بنك الأخطاء',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline_rounded),

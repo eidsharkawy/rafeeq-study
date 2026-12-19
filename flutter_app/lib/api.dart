@@ -199,6 +199,137 @@ class Api {
     );
   }
 
+  /// تحويل مسار نسبي من الـAPI (زي cover_url) لرابط كامل.
+  String resolveUrl(String path) =>
+      path.startsWith('http') ? path : '$base$path';
+
+  /// هيدرز الصور المحمية بالكوكيز (على الويب المتصفح بيبعتها تلقائيًا).
+  Map<String, String> imageHeaders() {
+    if (kIsWeb || _cookies.isEmpty) return const {};
+    return {
+      'Cookie': _cookies.entries.map((e) => '${e.key}=${e.value}').join('; '),
+    };
+  }
+
+  // ---------- المكتبة ----------
+
+  Future<List<Map<String, dynamic>>> books() async {
+    final res = await _get('/api/books');
+    if (res.statusCode != 200) throw ApiException(res.statusCode);
+    final data = _decode(res);
+    final list = data['books'];
+    if (list is List) {
+      return list
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    }
+    return [];
+  }
+
+  // ---------- مراجعة اليوم ----------
+
+  /// جلسة مراجعة اليوم كاملة: {items, summary, sessionXp}
+  Future<Map<String, dynamic>> dailyReview() async {
+    final res = await _get('/api/learn/daily');
+    if (res.statusCode != 200) throw ApiException(res.statusCode);
+    return _decode(res);
+  }
+
+  Future<Map<String, dynamic>> dailySummary() async {
+    final res = await _get('/api/learn/daily', {'summary': '1'});
+    if (res.statusCode != 200) throw ApiException(res.statusCode);
+    final data = _decode(res);
+    final s = data['summary'];
+    return s is Map ? Map<String, dynamic>.from(s) : {};
+  }
+
+  /// تسجيل إجابة عنصر مراجعة واحد — التصحيح خادمي ما عدا البطاقات
+  /// (تقييم ذاتي بطبيعتها زي الويب بالظبط).
+  Future<({bool correct, String correctAnswer, String explanation})>
+      dailyAnswer({
+    required String type,
+    required String id,
+    String? answer,
+    bool? selfCorrect,
+  }) async {
+    final body = <String, dynamic>{'type': type, 'id': id};
+    if (type == 'card') {
+      body['correct'] = selfCorrect == true;
+    } else {
+      body['answer'] = answer ?? '';
+    }
+    final res = await _postJson('/api/learn/daily', body);
+    final data = _decode(res);
+    if (res.statusCode != 200) {
+      throw ApiException(res.statusCode, data['error']?.toString());
+    }
+    return (
+      correct: data['correct'] == true,
+      correctAnswer: data['correct_answer']?.toString() ?? '',
+      explanation: data['explanation_ar']?.toString() ?? '',
+    );
+  }
+
+  /// إنهاء جلسة المراجعة: السيرفر بيعيد حساب النتيجة من الإجابات نفسها
+  /// ويدي XP الجلسة مرة واحدة (submission_key للـidempotency).
+  Future<Map<String, dynamic>> dailyFinish(
+    List<Map<String, dynamic>> answers,
+    int durationSec,
+    String submissionKey,
+  ) async {
+    final res = await _postJson('/api/learn/daily/finish', {
+      'answers': answers,
+      'duration_sec': durationSec,
+      'submission_key': submissionKey,
+    });
+    final data = _decode(res);
+    if (res.statusCode != 200) {
+      throw ApiException(res.statusCode, data['error']?.toString());
+    }
+    return data;
+  }
+
+  // ---------- بنك الأخطاء ----------
+
+  /// دفتر الأخطاء كامل: {open, mastered, openCount, masteredCount, recovery}
+  Future<Map<String, dynamic>> mistakes() async {
+    final res = await _get('/api/learn/mistakes');
+    if (res.statusCode != 200) throw ApiException(res.statusCode);
+    return _decode(res);
+  }
+
+  /// إجابة سؤال من بنك الأخطاء — السيرفر بيحكم ويرجع الحالة الجديدة
+  /// (open/mastered) وعدد المفتوح والمُتقن والنقط المسترجعة.
+  Future<
+      ({
+        bool correct,
+        String correctAnswer,
+        String status,
+        int correctStreak,
+        int openCount,
+        int masteredCount,
+        int recoveredPoints,
+      })> mistakeAnswer(String questionId, String answer) async {
+    final res = await _postJson('/api/learn/mistakes', {
+      'questionId': questionId,
+      'answer': answer,
+    });
+    final data = _decode(res);
+    if (res.statusCode != 200) {
+      throw ApiException(res.statusCode, data['error']?.toString());
+    }
+    return (
+      correct: data['correct'] == true,
+      correctAnswer: data['correctAnswer']?.toString() ?? '',
+      status: data['status']?.toString() ?? 'open',
+      correctStreak: (data['correctStreak'] as num?)?.toInt() ?? 0,
+      openCount: (data['openCount'] as num?)?.toInt() ?? 0,
+      masteredCount: (data['masteredCount'] as num?)?.toInt() ?? 0,
+      recoveredPoints: (data['recoveredPoints'] as num?)?.toInt() ?? 0,
+    );
+  }
+
   // ---------- الصوت ----------
 
   /// رابط TTS الحالي (Phonon للعربي). التشغيل بيتم بمشغّل ميديا قياسي
