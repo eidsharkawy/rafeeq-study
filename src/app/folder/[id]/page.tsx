@@ -686,8 +686,12 @@ function FolderDetailInner() {
               onToggle={() => setShowHiddenKids((v) => !v)}
             />
           </div>
-          {/* lg: عمودين بس — 3 أعمدة عند 1024 كانت بتزنق عنوان الوحدة
-              في 59px فينزل كلمة كلمة (فحص التصميم 2026-12-17) */}
+          {/* كارت الوحدة/الدرس ما بيحجزش padding جانبي لزر الإخفاء:
+              الزر في الركن السفلي وشريط سفلي محجوز بـinline
+              paddingBottom (كلاس pb-* ما بيغلبش p-* في ترتيب CSS
+              هنا)، فالعنوان بياخد عرض الكارت كله حتى في عمودين
+              عند 768 أو العمود الجانبي 300px من 1024
+              (كان بينزل كلمة كلمة — شكوى 2026-12-19) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
             {children
               .filter((c) => !c.archived && (showHiddenKids || !(hiddenOverride[c.id] ?? c.hidden)))
@@ -700,11 +704,12 @@ function FolderDetailInner() {
                   hidden={isHidden}
                   childId={activeChild?.id}
                   onChange={(h) => setHiddenOverride((prev) => ({ ...prev, [child.id]: h }))}
-                  className="absolute top-1/2 -translate-y-1/2 left-10 z-10"
+                  className="absolute bottom-2.5 left-2.5 z-10"
                 />
                 <Link
                   href={`/folder/${child.id}`}
-                  className="tactile-card tactile-card-interactive rounded-2xl p-3 pl-24 sm:p-4 sm:pl-28 flex items-center justify-between gap-2 sm:gap-3 group h-full"
+                  className="tactile-card tactile-card-interactive rounded-2xl p-3 sm:p-4 flex flex-col gap-2 group h-full"
+                  style={{ paddingBottom: "2.75rem" }}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     {foundationArtForFolder(child.id) ? (
@@ -715,23 +720,23 @@ function FolderDetailInner() {
                     ) : (
                       <FolderCover folder={child} variant="small" />
                     )}
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <div className="font-bold text-base text-[#1F242B] group-hover:text-[#C44A20] flex flex-wrap items-center gap-1.5">
                         <span className="min-w-0 leading-snug">{child.name}</span>
                         {child.id === "foundation-english-paragraph-writing" && <NewBadge featureId="paragraph-writing" />}
                       </div>
-                      <div className="text-xs text-[#5C6370] mt-0.5">
-                        {child.words_count > 0 && `${child.words_count} كلمة `}
-                        {child.cards_count > 0 && `${child.cards_count} بطاقة `}
-                        {child.questions_count > 0 && `• ${child.questions_count} سؤال`}
-                        {child.words_count === 0 &&
-                          child.cards_count === 0 &&
-                          child.questions_count === 0 &&
-                          "مجلد فارغ"}
-                      </div>
                     </div>
+                    <ArrowLeft className="w-4 h-4 text-[#5C6370] group-hover:text-[#C44A20] shrink-0" />
                   </div>
-                  <ArrowLeft className="w-4 h-4 text-[#5C6370] group-hover:text-[#C44A20] shrink-0" />
+                  <div className="text-xs text-[#5C6370] flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    {child.words_count > 0 && <span className="whitespace-nowrap">{child.words_count} كلمة</span>}
+                    {child.cards_count > 0 && <span className="whitespace-nowrap">• {child.cards_count} بطاقة</span>}
+                    {child.questions_count > 0 && <span className="whitespace-nowrap">• {child.questions_count} سؤال</span>}
+                    {child.words_count === 0 &&
+                      child.cards_count === 0 &&
+                      child.questions_count === 0 &&
+                      "مجلد فارغ"}
+                  </div>
                 </Link>
                 </div>
               );
