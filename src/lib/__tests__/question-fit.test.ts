@@ -11,7 +11,6 @@ const GLOBAL_CSS_PARTS = [
   "src/app/styles/dark-mode.css",
   "src/app/styles/design-system.css",
   "src/app/styles/student-themes.css",
-  "src/app/styles/school-world.css",
   "src/app/styles/feature-pages.css",
 ];
 const readGlobalCss = () => GLOBAL_CSS_PARTS.map((p) => read(p)).join("\n");

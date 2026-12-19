@@ -120,7 +120,7 @@ func build(
 	sign_lbl.text = title
 	sign_lbl.font = bold_font
 	sign_lbl.font_size = 44 if title.length() > 16 else 52
-	sign_lbl.pixel_size = 0.0052
+	sign_lbl.pixel_size = 0.0066
 	sign_lbl.modulate = Color(1.0, 0.99, 0.95)
 	sign_lbl.outline_size = 10
 	sign_lbl.outline_modulate = Color(0.06, 0.12, 0.12, 0.94)
@@ -164,7 +164,7 @@ func build(
 	_beacon_label.text = "العب!"
 	_beacon_label.font = bold_font
 	_beacon_label.font_size = 54
-	_beacon_label.pixel_size = 0.0052
+	_beacon_label.pixel_size = 0.0062
 	_beacon_label.modulate = Color(1.0, 0.86, 0.18)
 	_beacon_label.outline_size = 14
 	_beacon_label.outline_modulate = Color(0.14, 0.10, 0.02, 0.96)

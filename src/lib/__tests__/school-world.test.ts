@@ -55,7 +55,6 @@ const GLOBAL_CSS_PARTS = [
   "src/app/styles/dark-mode.css",
   "src/app/styles/design-system.css",
   "src/app/styles/student-themes.css",
-  "src/app/styles/school-world.css",
   "src/app/styles/feature-pages.css",
 ];
 const readGlobalCss = () => GLOBAL_CSS_PARTS.map((p) => readProjectFile(p)).join("\n");
@@ -366,15 +365,17 @@ describe("school-world routes, classroom links, and isolation", () => {
     ]);
   });
 
-  it("keeps home bundle free of SchoolWorldScene, wires folder back-link, and isolates parent/teacher/login", () => {
+  it("keeps the removed school world out of home/folder and isolates parent/teacher/login", () => {
     const homePage = readProjectFile("src/app/page.tsx");
     const myStudyHome = readProjectFile("src/components/MyStudyHome.tsx");
     expect(homePage).not.toContain("SchoolWorldScene");
     expect(myStudyHome).not.toContain("SchoolWorldScene");
+    expect(myStudyHome).not.toContain("SchoolWorldEntryCard");
+    expect(myStudyHome).not.toContain("school-world");
 
     const folderPage = readProjectFile("src/app/folder/[id]/page.tsx");
-    expect(folderPage).toContain("isFromSchoolWorld");
-    expect(folderPage).toContain("ارجع لعالم المدرسة");
+    expect(folderPage).not.toContain("isFromSchoolWorld");
+    expect(folderPage).not.toContain("ارجع لعالم المدرسة");
 
     for (const rel of [
       "src/app/parent/page.tsx",
@@ -422,12 +423,5 @@ describe("school-world routes, classroom links, and isolation", () => {
     expect(avatarSrc).toContain("rafiq-world-leg-left");
     expect(avatarSrc).toContain("rafiq-world-leg-right");
 
-    const sceneSrc = readProjectFile("src/components/SchoolWorldScene.tsx");
-    expect(sceneSrc).toContain("fullBody");
-    expect(sceneSrc).toContain("data-char-walking");
-
-    const cssSrc = readGlobalCss();
-    expect(cssSrc).toContain("schoolWorldLegLeft");
-    expect(cssSrc).toContain("schoolWorldLegRight");
   });
 });

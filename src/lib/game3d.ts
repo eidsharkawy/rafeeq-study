@@ -12,6 +12,9 @@ export const GAME3D_MAX_SUBJECTS = Number.POSITIVE_INFINITY;
 export interface GameSubject {
   id: string;
   name: string;
+  color: string;
+  icon: string;
+  subjectType: string;
 }
 
 export interface GoldenSubject {
@@ -171,13 +174,16 @@ export function pickGameQuestion<T extends GameQuestionInput>(
   return usable[idx];
 }
 
-/** Return ALL visible subject folders for the child using the school-world selector (no cap). */
+/** Return ALL visible subject folders for the child using the world subject selector (no cap). */
 export function gameSubjectsForChild(childId: string): GameSubject[] {
   const folders = getFoldersWithStats(childId);
   const { subjects } = selectWorldSubjects(folders);
   return subjects.map((s) => ({
     id: s.id,
     name: s.name,
+    color: s.color || "",
+    icon: s.icon || "",
+    subjectType: s.subject_type || "other",
   }));
 }
 

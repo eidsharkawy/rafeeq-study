@@ -597,11 +597,14 @@ func _build_aim_layer() -> void:
 	# Top Arabic RTL Question Banner (sits cleanly under top bar)
 	_aim_banner = PanelContainer.new()
 	_aim_banner.add_theme_stylebox_override(&"panel", _pill_style(Color(0.06, 0.30, 0.27, 0.93), GOLD, 2, 18))
+	# Center-anchored banner; _on_viewport_resized sets its exact width
+	# (clamped to the viewport) and lets its height fit the wrapped question
+	# instead of clipping long Arabic prompts at a fixed height.
 	_aim_banner.anchor_left = 0.5
 	_aim_banner.anchor_right = 0.5
 	_aim_banner.anchor_top = 0.0
 	_aim_banner.anchor_bottom = 0.0
-	_aim_banner.offset_top = 60.0
+	_aim_banner.offset_top = 56.0
 	_aim_layer.add_child(_aim_banner)
 
 	var bvb := VBoxContainer.new()
@@ -638,7 +641,7 @@ func _build_aim_layer() -> void:
 	close_x.pressed.connect(func() -> void: aim_close_pressed.emit())
 	header.add_child(close_x)
 
-	_aim_prompt_lbl = _make_label("", _bold_font, 20, Color.WHITE)
+	_aim_prompt_lbl = _make_label("", _bold_font, 25, Color.WHITE)
 	_aim_prompt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_aim_prompt_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bvb.add_child(_aim_prompt_lbl)
@@ -720,7 +723,7 @@ func _build_aim_layer() -> void:
 	_aim_feedback_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fvb.add_child(_aim_feedback_title)
 
-	_aim_feedback_exp = _make_label("", _font, 15, INK)
+	_aim_feedback_exp = _make_label("", _font, 17, INK)
 	_aim_feedback_exp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_aim_feedback_exp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fvb.add_child(_aim_feedback_exp)
@@ -1140,7 +1143,7 @@ func _build_question_modal() -> void:
 	_q_loading_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body_vb.add_child(_q_loading_lbl)
 
-	_q_prompt_lbl = _make_label("", _bold_font, 20, INK)
+	_q_prompt_lbl = _make_label("", _bold_font, 22, INK)
 	_q_prompt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_q_prompt_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body_vb.add_child(_q_prompt_lbl)
@@ -1158,7 +1161,7 @@ func _build_question_modal() -> void:
 	_q_feedback_title = _make_label("", _bold_font, 17, INK)
 	_q_feedback_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fb_vb.add_child(_q_feedback_title)
-	_q_feedback_exp = _make_label("", _font, 15, INK)
+	_q_feedback_exp = _make_label("", _font, 17, INK)
 	_q_feedback_exp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fb_vb.add_child(_q_feedback_exp)
 
@@ -1523,12 +1526,14 @@ func _on_viewport_resized() -> void:
 
 	# Responsive Aim Mode layout (clean on Desktop 1280x720 AND Mobile Portrait 390x844)
 	if _aim_banner:
-		var bw := clampf(sz.x - 24.0, 340.0, 740.0)
+		var bw := clampf(sz.x - 24.0, 340.0, 900.0)
 		_aim_banner.offset_left = -bw * 0.5
 		_aim_banner.offset_right = bw * 0.5
 		_aim_banner.offset_top = 66.0 if compact else 58.0
-		_aim_banner.offset_bottom = 190.0 if compact else 156.0
-		_aim_prompt_lbl.add_theme_font_size_override(&"font_size", 17 if compact else 20)
+		# Taller than the old fixed 156/190px: long Arabic questions wrap to
+		# several lines at the bigger font and used to clip at the bottom.
+		_aim_banner.offset_bottom = 268.0 if compact else 216.0
+		_aim_prompt_lbl.add_theme_font_size_override(&"font_size", 20 if compact else 24)
 
 	if _aim_bottom_wrap:
 		var btw := clampf(sz.x - 28.0, 340.0, 660.0)
@@ -1546,7 +1551,7 @@ func _on_viewport_resized() -> void:
 		var fw := clampf(sz.x - 28.0, 340.0, 620.0)
 		_aim_feedback_panel.offset_left = -fw * 0.5
 		_aim_feedback_panel.offset_right = fw * 0.5
-		_aim_feedback_panel.offset_top = -215.0 if compact else -182.0
+		_aim_feedback_panel.offset_top = -264.0 if compact else -218.0
 		_aim_feedback_panel.offset_bottom = -18.0
 
 
