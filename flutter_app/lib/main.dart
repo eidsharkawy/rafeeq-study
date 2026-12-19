@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'api.dart';
 import 'screens/home.dart';
@@ -45,6 +46,11 @@ class _RafiqAppState extends State<RafiqApp> {
       debugShowCheckedModeBanner: false,
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar'), Locale('en')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ],
       theme: rafiqTheme(Brightness.light),
       darkTheme: rafiqTheme(Brightness.dark),
       themeMode: ThemeMode.system,
