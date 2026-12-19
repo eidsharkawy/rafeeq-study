@@ -179,6 +179,14 @@ describe("elapsed-days weekly average (future days never count as zero)", () => 
     expect(elapsedCompetitionDays("2026-12-19", at("2026-12-14"))).toBe(0); // future week
   });
 
+  it("week start: Saturday with no activity that day keeps elapsed_days at 1, never 0", () => {
+    const days = competitionDays("2026-12-12");
+    const w = scoreChildWeek("ch-4b858222", PREP, "2026-12-12", [], 1, undefined, days[0]);
+    expect(w.elapsed_days).toBe(1);
+    expect(w.score).toBe(0);
+    expect(Number.isFinite(w.score)).toBe(true);
+  });
+
   it("averages only elapsed days at week start, middle and end, same for both siblings", () => {
     const days = competitionDays("2026-12-12");
     // Hazem (prep, target 40): Sat missed, then perfect Sun+Mon.
