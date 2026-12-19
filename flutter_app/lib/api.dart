@@ -1,0 +1,223 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// عميل APIs رفيق اللايف — نفس العقود الحالية بالظبط، بدون أي تغيير خادمي.
+/// المصادقة: كوكيز بيحطها السيرفر (rafeeq_student_session httpOnly).
+/// - على الويب: المتصفح بيخزن/يبعت الكوكيز تلقائيًا (same-origin).
+/// - على الموبايل: بنخزن الكوكيز من Set-Cookie ونبعتها يدويًا (cookie jar بسيط).
+class Api {
+  static const String base = String.fromEnvironment(
+    'API_BASE',
+    defaultValue: 'https://study.claimer.cc',
+  );
+
+  final http.Client _client = http.Client();
+  final Map<String, String> _cookies = {};
+  bool _cookiesLoaded = false;
+
+  Uri _u(String path, [Map<String, String>? query]) =>
+      Uri.parse('$base$path').replace(queryParameters: query);
+
+  Future<void> _loadCookies() async {
+    if (kIsWeb || _cookiesLoaded) return;
+    _cookiesLoaded = true;
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('cookie_jar');
+    if (raw != null) {
+      _cookies.addAll(Map<String, String>.from(jsonDecode(raw) as Map));
+    }
+  }
+
+  Future<void> _saveCookies() async {
+    if (kIsWeb) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('cookie_jar', jsonEncode(_cookies));
+  }
+
+  void _absorbCookies(http.Response res) {
+    if (kIsWeb) return;
+    final header = res.headers['set-cookie'];
+    if (header == null) return;
+    // فصل الكوكيز المتعددة مع الحفاظ على فاصلات التواريخ داخل expires.
+    final parts = header.split(RegExp(r',\s*(?=[A-Za-z0-9_\-]+=)'));
+    for (final part in parts) {
+      final first = part.split(';').first;
+      final eq = first.indexOf('=');
+      if (eq <= 0) continue;
+      final name = first.substring(0, eq).trim();
+      final value = first.substring(eq + 1).trim();
+      if (value.isEmpty || part.contains('Max-Age=0')) {
+        _cookies.remove(name);
+      } else {
+        _cookies[name] = value;
+      }
+    }
+    _saveCookies();
+  }
+
+  Map<String, String> _headers([Map<String, String>? extra]) {
+    final h = <String, String>{'Accept': 'application/json'};
+    if (!kIsWeb && _cookies.isNotEmpty) {
+      h['Cookie'] =
+          _cookies.entries.map((e) => '${e.key}=${e.value}').join('; ');
+    }
+    if (extra != null) h.addAll(extra);
+    return h;
+  }
+
+  Future<http.Response> _get(String path, [Map<String, String>? query]) async {
+    await _loadCookies();
+    final res = await _client.get(_u(path, query), headers: _headers());
+    _absorbCookies(res);
+    return res;
+  }
+
+  Future<http.Response> _postJson(String path, Map<String, dynamic> body) async {
+    await _loadCookies();
+    final res = await _client.post(
+      _u(path),
+      headers: _headers({'Content-Type': 'application/json'}),
+      body: jsonEncode(body),
+    );
+    _absorbCookies(res);
+    return res;
+  }
+
+  static Map<String, dynamic> _decode(http.Response res) {
+    final text = utf8.decode(res.bodyBytes);
+    if (text.isEmpty) return {};
+    final data = jsonDecode(text);
+    return data is Map<String, dynamic> ? data : {};
+  }
+
+  // ---------- المصادقة ----------
+
+  /// بيرجع خريطة الجلسة (فيها student أو null) أو null لو مفيش جلسة.
+  Future<Map<String, dynamic>?> session() async {
+    try {
+      final res = await _get('/api/auth/student');
+      if (res.statusCode != 200) return null;
+      final data = _decode(res);
+      if (data['studentAuthenticated'] == true && data['student'] is Map) {
+        return Map<String, dynamic>.from(data['student'] as Map);
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<({Map<String, dynamic>? student, String? error})> login(
+    String username,
+    String password,
+  ) async {
+    final res = await _postJson('/api/auth/student', {
+      'username': username,
+      'password': password,
+    });
+    final data = _decode(res);
+    if (res.statusCode == 200 && data['student'] is Map) {
+      return (
+        student: Map<String, dynamic>.from(data['student'] as Map),
+        error: null,
+      );
+    }
+    return (student: null, error: data['error']?.toString() ?? 'تعذر تسجيل الدخول');
+  }
+
+  Future<void> logout() async {
+    try {
+      await _postJson('/api/auth/student', {'action': 'logout'});
+    } catch (_) {}
+    _cookies.clear();
+    await _saveCookies();
+  }
+
+  // ---------- البيانات ----------
+
+  Future<List<Map<String, dynamic>>> folders() async {
+    final res = await _get('/api/folders');
+    if (res.statusCode != 200) throw ApiException(res.statusCode);
+    final data = _decode(res);
+    final list = data['folders'];
+    if (list is List) {
+      return list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    }
+    return [];
+  }
+
+  /// حزمة مجلد: {folder, children, questions, ...}
+  Future<Map<String, dynamic>> folderBundle(String id) async {
+    final res = await _get('/api/folders/$id');
+    if (res.statusCode != 200) throw ApiException(res.statusCode);
+    return _decode(res);
+  }
+
+  Future<Map<String, dynamic>?> gamification() async {
+    try {
+      final res = await _get('/api/gamification');
+      if (res.statusCode != 200) return null;
+      final data = _decode(res);
+      final s = data['summary'];
+      return s is Map ? Map<String, dynamic>.from(s) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> questions(String folderId) async {
+    final res = await _get('/api/questions', {'folderId': folderId});
+    if (res.statusCode != 200) throw ApiException(res.statusCode);
+    final data = _decode(res);
+    final list = data['questions'];
+    if (list is List) {
+      return list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    }
+    return [];
+  }
+
+  /// التصحيح خادمي: بنبعت نص الإجابة بس، والسيرفر بيرجع الصح والشرح.
+  Future<({bool correct, String correctAnswer, String explanation})> answer(
+    String questionId,
+    String answerText,
+  ) async {
+    final res = await _postJson('/api/learn/answer', {
+      'id': questionId,
+      'answer': answerText,
+    });
+    final data = _decode(res);
+    if (res.statusCode != 200) {
+      throw ApiException(res.statusCode, data['error']?.toString());
+    }
+    return (
+      correct: data['correct'] == true,
+      correctAnswer: data['correct_answer']?.toString() ?? '',
+      explanation: data['explanation_ar']?.toString() ?? '',
+    );
+  }
+
+  // ---------- الصوت ----------
+
+  /// رابط TTS الحالي (Phonon للعربي). التشغيل بيتم بمشغّل ميديا قياسي
+  /// (just_audio → عنصر <audio> على الويب) عشان صوت iOS ما يتكتمش.
+  String ttsUrl(String text) {
+    final trimmed = text.trim();
+    final isArabic = RegExp(r'[\u0600-\u06FF]').hasMatch(trimmed);
+    return _u('/api/tts', {
+      'text': trimmed.length > 260 ? trimmed.substring(0, 260) : trimmed,
+      'accent': isArabic ? 'ar-EG' : 'en-US',
+      'kind': 'instruction',
+    }).toString();
+  }
+}
+
+class ApiException implements Exception {
+  ApiException(this.statusCode, [this.message]);
+  final int statusCode;
+  final String? message;
+  @override
+  String toString() => message ?? 'خطأ في الاتصال ($statusCode)';
+}
